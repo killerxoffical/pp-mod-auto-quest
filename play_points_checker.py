@@ -1,6 +1,258 @@
 import requests
 import gpsoauth
 import re
+import time
+import datetime
+
+_KNOWN_GAME_NAMES = {
+    "com.ea.gp.fifamobile": "EA SPORTS FC Mobile",
+    "com.activision.callofduty.shooter": "Call of Duty: Mobile",
+    "com.gramgames.mergedragons": "Merge Dragons!",
+    "com.tencent.ig": "PUBG MOBILE",
+    "com.tencent.igfit": "PUBG MOBILE",
+    "com.supercell.brawlstars": "Brawl Stars",
+    "com.supercell.clashofclans": "Clash of Clans",
+    "com.supercell.clashroyale": "Clash Royale",
+    "com.king.candycrushsaga": "Candy Crush Saga",
+    "com.king.candycrushsodasaga": "Candy Crush Soda Saga",
+    "jp.pokemon.pokemontcgp": "Pokémon TCG Pocket",
+    "com.miHoYo.GenshinImpact": "Genshin Impact",
+    "com.HoYoverse.hkrpgoversea": "Honkai: Star Rail",
+    "com.dts.freefireth": "Free Fire",
+    "com.dts.freefiremax": "Free Fire MAX",
+    "com.mobile.legends": "Mobile Legends",
+    "com.roblox.client": "Roblox",
+    "com.gryphline.endfield.gp": "Arknights: Endfield",
+    "com.plarium.raidlegends": "RAID: Shadow Legends",
+    "com.scopely.monopolygo": "MONOPOLY GO!",
+    "com.moonactive.coinmaster": "Coin Master",
+}
+
+def _decode_pb(data: bytes):
+    idx = 0
+    n = len(data)
+    items = []
+    while idx < n:
+        shift = 0
+        tag = 0
+        while idx < n:
+            b = data[idx]
+            idx += 1
+            tag |= (b & 0x7F) << shift
+            if not (b & 0x80):
+                break
+            shift += 7
+            if shift > 63:
+                return items
+        if tag == 0:
+            break
+        fn = tag >> 3
+        wt = tag & 0x07
+        if wt == 0:
+            val = 0
+            shift = 0
+            while idx < n:
+                b = data[idx]
+                idx += 1
+                val |= (b & 0x7F) << shift
+                if not (b & 0x80):
+                    break
+                shift += 7
+                if shift > 63:
+                    return items
+            items.append((fn, 0, val))
+        elif wt == 2:
+            length = 0
+            shift = 0
+            while idx < n:
+                b = data[idx]
+                idx += 1
+                length |= (b & 0x7F) << shift
+                if not (b & 0x80):
+                    break
+                shift += 7
+                if shift > 63:
+                    return items
+            if length < 0 or idx + length > n:
+                return items
+            items.append((fn, 2, data[idx:idx + length]))
+            idx += length
+        elif wt == 1:
+            if idx + 8 > n:
+                return items
+            items.append((fn, 1, data[idx:idx + 8]))
+            idx += 8
+        elif wt == 5:
+            if idx + 4 > n:
+                return items
+            items.append((fn, 5, data[idx:idx + 4]))
+            idx += 4
+        else:
+            break
+    return items
+
+def _format_pkg_title(pkg: str) -> str:
+    if not pkg:
+        return ""
+    if pkg in _KNOWN_GAME_NAMES:
+        return _KNOWN_GAME_NAMES[pkg]
+    parts = [p for p in pkg.split(".") if p and p.lower() not in ("com", "net", "org", "gp", "android", "games", "game", "app", "mobile")]
+    if not parts:
+        return pkg
+    raw = parts[-1].replace("_", " ").replace("-", " ").strip()
+    return raw.title()
+
+def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
+    """
+    Parses active (non-expired) Play Store Quest Boxes and promotional campaigns directly
+    from Google Play's FDFE userSettings protobuf response (Field 21).
+    """
+    if not proto_bytes:
+        return []
+
+    field21_blocks = []
+    def _walk(buf: bytes, depth: int = 0):
+        if depth > 6 or not buf:
+            return
+        for fn, wt, val in _decode_pb(buf):
+            if fn == 21 and wt == 2 and b"campaign_" in val:
+                field21_blocks.append(val)
+            elif wt == 2 and len(val) > 4:
+                _walk(val, depth + 1)
+
+    _walk(proto_bytes)
+    now_ts = int(time.time())
+    results = []
+    seen_promos = set()
+
+    for block in field21_blocks:
+        promo_id = ""
+        exp_ts = 0
+        state = 0
+        pkg = ""
+        tasks = []
+        campaign_id = ""
+
+        for fn, wt, val in _decode_pb(block):
+            if fn == 1 and wt == 2:
+                promo_id = val.decode("ascii", errors="ignore")
+            elif fn == 3 and wt == 2:
+                for tfn, twt, tval in _decode_pb(val):
+                    if tfn == 1 and twt == 0:
+                        exp_ts = int(tval)
+            elif fn == 4 and wt == 0:
+                state = int(val)
+            elif fn == 5 and wt == 2:
+                tname = ""
+                tstat = 0
+                for dfn, dwt, dval in _decode_pb(val):
+                    if dfn == 1 and dwt == 2:
+                        tname = dval.decode("ascii", errors="ignore")
+                    elif dfn == 2 and dwt == 0:
+                        tstat = int(dval)
+                if tname:
+                    tasks.append((tname, tstat))
+                    if not campaign_id:
+                        m = re.match(r"campaign_([0-9]+)_task_", tname)
+                        if m:
+                            campaign_id = m.group(1)
+            elif fn == 8 and wt == 2:
+                for dfn, dwt, dval in _decode_pb(val):
+                    if dfn == 1 and dwt == 2:
+                        pkg = dval.decode("ascii", errors="ignore")
+
+        if not tasks:
+            continue
+        # Skip expired quests strictly
+        if exp_ts > 0 and exp_ts < now_ts:
+            continue
+
+        dedup_key = promo_id or campaign_id or str(tasks[0][0])
+        if dedup_key in seen_promos:
+            continue
+        seen_promos.add(dedup_key)
+
+        total_tasks = len(tasks)
+        completed_count = sum(1 for _, st in tasks if st == 1)
+
+        deadline_str = ""
+        if exp_ts > now_ts:
+            diff_sec = exp_ts - now_ts
+            days_left = diff_sec // 86400
+            hours_left = (diff_sec % 86400) // 3600
+            if days_left >= 1:
+                deadline_str = f"Ends in {days_left}d"
+            elif hours_left >= 1:
+                deadline_str = f"Ends in {hours_left}h"
+            else:
+                deadline_str = "Ends soon"
+
+        if not pkg:
+            q_type = "Chest"
+            q_title = f"Play Points Quest Chest ({total_tasks} Steps)"
+        else:
+            q_type = "Game Quest"
+            game_name = _format_pkg_title(pkg)
+            q_title = f"{game_name} Quest Box"
+
+        if completed_count >= total_tasks:
+            q_status = "Completed"
+            prog_text = f"{completed_count}/{total_tasks} steps done"
+        elif completed_count > 0 or state == 2:
+            q_status = "In Progress"
+            prog_text = f"{completed_count}/{total_tasks} steps completed"
+        else:
+            q_status = "Available"
+            prog_text = f"{total_tasks} steps • Ready to start"
+
+        results.append({
+            "promo_id": promo_id,
+            "campaign_id": campaign_id,
+            "package": pkg,
+            "title": q_title,
+            "type": q_type,
+            "reward_points": 0,
+            "total_steps": total_tasks,
+            "completed_steps": completed_count,
+            "status": q_status,
+            "deadline": deadline_str,
+            "progress_text": prog_text
+        })
+
+    # Prioritize Chest quests first, then Game Quests
+    results.sort(key=lambda x: (0 if x["type"] == "Chest" else 1, -x["total_steps"]))
+    return results
+
+def check_fdfe_quest_boxes(email: str, master_token: str, gsf_android_id: str = "3f568b209865ebc4") -> list:
+    """
+    Queries Google Play Store FDFE userSettings API using authentic Android check-in identity
+    to detect active Quest Chests and promotional campaigns.
+    """
+    if not email or not master_token:
+        return []
+    try:
+        oauth_res = gpsoauth.perform_oauth(
+            email.strip(), master_token.strip(), gsf_android_id,
+            service="oauth2:https://www.googleapis.com/auth/googleplay",
+            app="com.android.vending",
+            client_sig="38918a453d07199354f8b19af05ec6562ced5788"
+        )
+        auth_token = oauth_res.get("Auth")
+        if not auth_token:
+            return []
+
+        headers = {
+            "Authorization": f"Bearer {auth_token}",
+            "User-Agent": "Android-Finsky/40.0.14-29%20%5B0%5D%20%5BPR%5D%20612984536 (api=3,versionCode=84001400,sdk=28,device=gale,hardware=qcom,product=gale,platformVersionRelease=9,model=Redmi%20Note%208,buildId=PKQ1.190616.001,isWideScreen=0,supportedAbis=arm64-v8a;armeabi-v7a;armeabi)",
+            "X-DFE-Device-Id": gsf_android_id,
+            "Accept-Language": "en-US",
+        }
+        r = requests.get("https://play-fe.googleapis.com/fdfe/userSettings", headers=headers, timeout=8)
+        if r.status_code == 200:
+            return parse_campaigns_from_protobuf(r.content)
+    except Exception:
+        pass
+    return []
 
 def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e14d2451000000") -> dict:
     """
@@ -188,15 +440,17 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
             earn_res = s.get("https://play.google.com/store/points/earn", timeout=7)
             if earn_res.status_code == 200:
                 _extract_quests_from_html(earn_res.text)
-                if not quests and ("Start this quest" in earn_res.text or "more steps to earn your reward" in earn_res.text):
-                    quests.append({
-                        "title": "Play Points Quest Box",
-                        "reward_points": 50,
-                        "status": "Available",
-                        "deadline": ""
-                    })
         except Exception:
             pass
+
+        # 7. Check FDFE Android Play Store Protocol for real Quest Chests
+        if not quests:
+            try:
+                fdfe_quests = check_fdfe_quest_boxes(email, master_token)
+                if fdfe_quests:
+                    quests = fdfe_quests
+            except Exception:
+                pass
 
         quest_boxes = len(quests)
         quest_title = quests[0]["title"] if quests else ""
