@@ -3,6 +3,14 @@ import gpsoauth
 import re
 import time
 import datetime
+from concurrent.futures import ThreadPoolExecutor
+
+_FDFE_UA = (
+    "Android-Finsky/53.6.15-24%20%5B0%5D%20%5BPR%5D%20996698724 "
+    "(api=3,versionCode=85361500,sdk=31,device=gale,hardware=qcom,product=gale,"
+    "platformVersionRelease=12,model=Redmi%20Note%2012,buildId=SKQ1.211006.001,"
+    "isWideScreen=0,supportedAbis=arm64-v8a;armeabi-v7a;armeabi)"
+)
 
 _KNOWN_GAME_NAMES = {
     "com.ea.gp.fifamobile": "EA SPORTS FC Mobile",
@@ -223,10 +231,104 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
     results.sort(key=lambda x: (0 if x["type"] == "Chest" else 1, -x["total_steps"]))
     return results
 
+def parse_quest_details_protobuf(proto_bytes: bytes) -> dict:
+    """
+    Parses Google Play's quest/getQuestDetailsPageStream protobuf to extract:
+    - Exact reward_points (e.g., 450, 800, 50)
+    - Exact quest headline (e.g., "Keep going to earn 450 Play Points")
+    - Exact step-by-step tasks (title, subtitle, completed, completed_date, task_id)
+    """
+    details = {
+        "headline": "",
+        "reward_points": 0,
+        "steps": []
+    }
+    if not proto_bytes:
+        return details
+
+    def _get_inner_str(buf: bytes, target_fn: int = 2) -> str:
+        for fn, wt, val in _decode_pb(buf):
+            if fn == target_fn and wt == 2:
+                try:
+                    return val.decode("utf-8", errors="ignore").strip()
+                except Exception:
+                    return ""
+        return ""
+
+    def _walk(buf: bytes, depth: int = 0):
+        if depth > 9 or not buf:
+            return
+        for fn, wt, val in _decode_pb(buf):
+            if wt != 2 or len(val) < 2:
+                continue
+            # Header block [79]: contains [11][2] = "+450"
+            if fn == 79:
+                for hfn, hwt, hval in _decode_pb(val):
+                    if hfn == 11 and hwt == 2:
+                        pts_txt = _get_inner_str(hval, 2)
+                        m = re.search(r'(\d[\d,]*)', pts_txt)
+                        if m:
+                            details["reward_points"] = int(m.group(1).replace(",", ""))
+            # Title block [73]: contains [2] = "Keep going to earn 450 Play Points"
+            elif fn == 73:
+                hl = _get_inner_str(val, 2)
+                if hl and len(hl) >= 6:
+                    details["headline"] = hl
+                    if details["reward_points"] == 0:
+                        m = re.search(r'(\d[\d,]*)\s+Play Points', hl, re.IGNORECASE)
+                        if m:
+                            details["reward_points"] = int(m.group(1).replace(",", ""))
+            # Tasks list block [80]: repeated [1] task items
+            elif fn == 80:
+                for tfn, twt, tval in _decode_pb(val):
+                    if tfn == 1 and twt == 2:
+                        status_txt = ""
+                        subtitle = ""
+                        title = ""
+                        completed_date = ""
+                        task_id = ""
+                        for ifn, iwt, ival in _decode_pb(tval):
+                            if ifn == 1 and iwt == 2:
+                                status_txt = _get_inner_str(ival, 5)
+                            elif ifn == 3 and iwt == 2:
+                                subtitle = _get_inner_str(ival, 2)
+                            elif ifn == 5 and iwt == 2:
+                                try:
+                                    completed_date = ival.decode("utf-8", errors="ignore").strip()
+                                except Exception:
+                                    pass
+                            elif ifn == 8 and iwt == 2:
+                                title = _get_inner_str(ival, 2)
+                            elif ifn == 13 and iwt == 2:
+                                try:
+                                    task_id = ival.decode("ascii", errors="ignore").strip()
+                                except Exception:
+                                    pass
+                        if title:
+                            st_low = status_txt.lower()
+                            is_done = ("completed" in st_low and "incomplete" not in st_low) or bool(completed_date)
+                            details["steps"].append({
+                                "task_id": task_id,
+                                "title": title,
+                                "subtitle": subtitle,
+                                "completed": is_done,
+                                "completed_date": completed_date
+                            })
+            else:
+                _walk(val, depth + 1)
+
+    _walk(proto_bytes)
+    # Sort steps: incomplete (to-do) first or task_id order? Put incomplete first so user sees what to complete immediately, or natural task_id order!
+    def _task_sort_key(st):
+        m = re.search(r'_task_(\d+)$', st.get("task_id", ""))
+        return (0 if not st.get("completed") else 1, int(m.group(1)) if m else 99)
+    details["steps"].sort(key=_task_sort_key)
+    return details
+
 def check_fdfe_quest_boxes(email: str, master_token: str, gsf_android_id: str = "3f568b209865ebc4") -> list:
     """
-    Queries Google Play Store FDFE userSettings API using authentic Android check-in identity
-    to detect active Quest Chests and promotional campaigns.
+    Queries Google Play Store FDFE userSettings + quest/getQuestDetailsPageStream APIs
+    to detect every active Quest Box, exact Play Points reward, and exact step-by-step tasks.
     """
     if not email or not master_token:
         return []
@@ -243,13 +345,62 @@ def check_fdfe_quest_boxes(email: str, master_token: str, gsf_android_id: str = 
 
         headers = {
             "Authorization": f"Bearer {auth_token}",
-            "User-Agent": "Android-Finsky/40.0.14-29%20%5B0%5D%20%5BPR%5D%20612984536 (api=3,versionCode=84001400,sdk=28,device=gale,hardware=qcom,product=gale,platformVersionRelease=9,model=Redmi%20Note%208,buildId=PKQ1.190616.001,isWideScreen=0,supportedAbis=arm64-v8a;armeabi-v7a;armeabi)",
+            "User-Agent": _FDFE_UA,
             "X-DFE-Device-Id": gsf_android_id,
             "Accept-Language": "en-US",
         }
-        r = requests.get("https://play-fe.googleapis.com/fdfe/userSettings", headers=headers, timeout=8)
-        if r.status_code == 200:
-            return parse_campaigns_from_protobuf(r.content)
+        r = requests.get("https://play-fe.googleapis.com/fdfe/userSettings", headers=headers, timeout=6)
+        if r.status_code != 200:
+            return []
+
+        quests = parse_campaigns_from_protobuf(r.content)
+        if not quests:
+            return []
+
+        # Enrich up to 5 active quests in parallel with exact Play Points reward + exact step descriptions!
+        def _enrich_one(q):
+            pid = q.get("promo_id", "")
+            if not pid:
+                return q
+            try:
+                dr = requests.get(
+                    f"https://play-fe.googleapis.com/fdfe/quest/getQuestDetailsPageStream?id={pid}",
+                    headers=headers,
+                    timeout=5
+                )
+                if dr.status_code == 200:
+                    det = parse_quest_details_protobuf(dr.content)
+                    if det.get("reward_points", 0) > 0:
+                        q["reward_points"] = det["reward_points"]
+                    if det.get("headline"):
+                        # Keep game name prefix if it's a Game Quest and headline doesn't mention it
+                        hl = det["headline"]
+                        if q.get("type") == "Game Quest" and q.get("package"):
+                            gname = _format_pkg_title(q["package"])
+                            if gname.lower() not in hl.lower():
+                                q["title"] = f"{gname} • {hl}"
+                            else:
+                                q["title"] = hl
+                        else:
+                            q["title"] = hl
+                    if det.get("steps"):
+                        q["steps"] = det["steps"]
+                        q["total_steps"] = len(det["steps"])
+                        done_cnt = sum(1 for st in det["steps"] if st.get("completed"))
+                        q["completed_steps"] = done_cnt
+                        if done_cnt >= len(det["steps"]):
+                            q["progress_text"] = f"{done_cnt}/{len(det['steps'])} steps done"
+                        elif done_cnt > 0:
+                            q["progress_text"] = f"{done_cnt}/{len(det['steps'])} steps completed"
+                        else:
+                            q["progress_text"] = f"{len(det['steps'])} steps • Ready to start"
+            except Exception:
+                pass
+            return q
+
+        with ThreadPoolExecutor(max_workers=min(5, len(quests))) as ex:
+            quests = list(ex.map(_enrich_one, quests[:5]))
+        return quests
     except Exception:
         pass
     return []
@@ -276,6 +427,9 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
 
     if not master_token or not email:
         return result
+
+    fdfe_executor = ThreadPoolExecutor(max_workers=1)
+    fdfe_future = fdfe_executor.submit(check_fdfe_quest_boxes, email, master_token)
 
     try:
         oauth_res = gpsoauth.perform_oauth(
@@ -306,7 +460,7 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
             "Accept-Language": "en-US,en;q=0.9"
         })
 
-        resp = s.get(merge_url, allow_redirects=True, timeout=15)
+        resp = s.get(merge_url, allow_redirects=True, timeout=12)
         if resp.status_code != 200:
             return result
 
@@ -407,48 +561,17 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
             result["claimed"] = not has_claim_btn
             result["status_text"] = "Claim Available 🎁" if has_claim_btn else "Weekly Perk Claimed"
 
-        # 6. Detect Real Google Play Quest Chests / Boxes (Both Perks & Earn tabs!)
+        # 6. Collect parallel FDFE Android Play Store Quest Chests & Step-by-Step Tasks!
         quests = []
-        seen_q = set()
-
-        def _extract_quests_from_html(page_html):
-            if not page_html:
-                return
-            patterns = [
-                (r'Complete a new quest to earn\s+(\d[\d,]*)\s+Play Points', "New Quest"),
-                (r'Keep going to earn\s+(\d[\d,]*)\s+Play Points', "In Progress"),
-                (r'Earn\s+(\d[\d,]*)\s+Play Points(?:\s+quest|\s+chest|\s+when|\s+by)', "Quest Box"),
-            ]
-            for pat, qstatus in patterns:
-                for m in re.finditer(pat, page_html, re.IGNORECASE):
-                    pts_num = int(m.group(1).replace(",", ""))
-                    ctx_slice = page_html[m.start():min(len(page_html), m.end() + 600)]
-                    dl_m = re.search(r'(Ends in\s+\d+\s*[dh]|Start by\s+\d{1,2}/\d{1,2}/\d{2,4})', ctx_slice, re.IGNORECASE)
-                    deadline = dl_m.group(1).strip() if dl_m else ""
-                    key = (pts_num, qstatus)
-                    if key not in seen_q:
-                        seen_q.add(key)
-                        quests.append({
-                            "title": f"Earn {pts_num} Play Points",
-                            "reward_points": pts_num,
-                            "status": qstatus,
-                            "deadline": deadline
-                        })
-
         try:
-            _extract_quests_from_html(html)
-            earn_res = s.get("https://play.google.com/store/points/earn", timeout=7)
-            if earn_res.status_code == 200:
-                _extract_quests_from_html(earn_res.text)
+            fdfe_quests = fdfe_future.result(timeout=10)
+            if fdfe_quests:
+                quests = fdfe_quests
         except Exception:
             pass
-
-        # 7. Check FDFE Android Play Store Protocol for real Quest Chests
-        if not quests:
+        finally:
             try:
-                fdfe_quests = check_fdfe_quest_boxes(email, master_token)
-                if fdfe_quests:
-                    quests = fdfe_quests
+                fdfe_executor.shutdown(wait=False)
             except Exception:
                 pass
 
@@ -462,6 +585,10 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
         return result
 
     except Exception as e:
+        try:
+            fdfe_executor.shutdown(wait=False)
+        except Exception:
+            pass
         print(f"[-] fetch_play_points_info error for {email}: {e}")
         return result
 
