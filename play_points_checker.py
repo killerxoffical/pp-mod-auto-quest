@@ -405,6 +405,74 @@ def check_fdfe_quest_boxes(email: str, master_token: str, gsf_android_id: str = 
         pass
     return []
 
+def _encode_len_delim(field_num: int, payload: bytes) -> bytes:
+    tag = (field_num << 3) | 2
+    out = bytearray()
+    for val in (tag, len(payload)):
+        while True:
+            b = val & 0x7F
+            val >>= 7
+            if val:
+                out.append(b | 0x80)
+            else:
+                out.append(b)
+                break
+    out.extend(payload)
+    return bytes(out)
+
+def perform_fdfe_quest_action(email: str, master_token: str, promo_id: str, action: str = "start", gsf_android_id: str = "3f568b209865ebc4") -> dict:
+    """
+    Executes a live Google Play FDFE quest action directly on Google's servers:
+    - action='start': POST /fdfe/quest/activateQuest (starts an unstarted Quest Box)
+    - action='claim': POST /fdfe/quest/claimQuestReward (claims Play Points reward for a completed Quest Box)
+    """
+    if not email or not master_token or not promo_id:
+        return {"ok": False, "error": "Missing email, token, or quest promo ID"}
+
+    act = str(action or "start").strip().lower()
+    endpoint = "quest/claimQuestReward" if act == "claim" else "quest/activateQuest"
+
+    try:
+        oauth_res = gpsoauth.perform_oauth(
+            email.strip(), master_token.strip(), gsf_android_id,
+            service="oauth2:https://www.googleapis.com/auth/googleplay",
+            app="com.android.vending",
+            client_sig="38918a453d07199354f8b19af05ec6562ced5788"
+        )
+        auth_token = oauth_res.get("Auth")
+        if not auth_token:
+            return {"ok": False, "token_expired": True, "error": "Google session expired. Please Re-login."}
+
+        headers = {
+            "Authorization": f"Bearer {auth_token}",
+            "User-Agent": _FDFE_UA,
+            "X-DFE-Device-Id": gsf_android_id,
+            "Accept-Language": "en-US",
+            "Content-Type": "application/x-protobuf",
+        }
+        pb_body = _encode_len_delim(1, str(promo_id).strip().encode("utf-8"))
+        resp = requests.post(f"https://play-fe.googleapis.com/fdfe/{endpoint}", headers=headers, data=pb_body, timeout=10)
+        if resp.status_code != 200:
+            return {"ok": False, "error": f"Google Play returned HTTP {resp.status_code}"}
+
+        raw = resp.content or b""
+        # Detect Google Play error message inside protobuf response (e.g. "Something went wrong")
+        if b"Something went wrong" in raw or b"Try starting your quest again" in raw or b"Try claiming your reward again" in raw or b"DF-DFERH" in raw:
+            err_msg = "Quest could not be started yet." if act == "start" else "Reward not ready to claim yet (complete all steps first)."
+            return {"ok": False, "error": err_msg}
+
+        # Parse updated quest details if returned in response
+        updated_details = parse_quest_details_protobuf(raw)
+        return {
+            "ok": True,
+            "action": act,
+            "promo_id": str(promo_id).strip(),
+            "message": "Quest started successfully!" if act == "start" else "Quest reward claimed successfully!",
+            "details": updated_details
+        }
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
 def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e14d2451000000") -> dict:
     """
     Fetches 100% accurate, live Google Play Points status, points balance, and tier level

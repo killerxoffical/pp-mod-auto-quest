@@ -1752,6 +1752,55 @@ def api_account_playpoints_session():
         "tab": tab
     })
 
+@app.route("/api/account/quest_action", methods=["POST"])
+def api_account_quest_action():
+    """
+    Starts ('start') or claims ('claim') a Google Play Points Quest Box directly via FDFE
+    for a saved 6-digit QID in PP CLOUD without requiring Gmail on the user's phone.
+    """
+    data = request.get_json() or {}
+    code = str(data.get("code", "")).strip().replace(" ", "").replace("-", "")
+    promo_id = str(data.get("promo_id", "")).strip()
+    action = str(data.get("action", "start")).strip().lower()
+    if action not in ("start", "claim"):
+        return jsonify({"ok": False, "error": "Invalid action"}), 400
+    if not code or not promo_id:
+        return jsonify({"ok": False, "error": "Missing QID code or quest promo_id"}), 400
+
+    email = ""
+    token = ""
+    if code in SYNC_CODES:
+        entry = SYNC_CODES[code]
+        email = entry.get("email", "")
+        token = entry.get("token") or entry.get("master_token", "")
+
+    if not token:
+        try:
+            cf_res = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=4)
+            if cf_res.status_code == 200:
+                acc = cf_res.json().get("account", {})
+                if acc:
+                    token = acc.get("token") or acc.get("master_token", "")
+                    email = acc.get("email", "") or email
+            elif cf_res.status_code == 403:
+                err_msg = "PP CLOUD subscription expired or suspended."
+                try:
+                    err_msg = cf_res.json().get("error") or err_msg
+                except Exception:
+                    pass
+                return jsonify({"ok": False, "cloudExpired": True, "error": err_msg}), 403
+        except Exception:
+            pass
+
+    if not token or not email:
+        return jsonify({"ok": False, "error": "Account token not found in Cloud Vault"}), 404
+
+    from play_points_checker import perform_fdfe_quest_action
+    res = perform_fdfe_quest_action(email, token, promo_id, action=action)
+    if not res.get("ok"):
+        return jsonify(res), 401 if res.get("token_expired") else 400
+    return jsonify(res)
+
 @app.route("/api/sync/delete", methods=["POST"])
 def delete_sync_account():
     """
