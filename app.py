@@ -7248,6 +7248,65 @@ def unlock_portal_service_quests():
     unlocked_now = []
     total_xp_earned = 0
     last_err = ""
+    _live_defs_state = {"fetched": False, "items": [], "lock": threading.Lock()}
+
+    def _resolve_live_quest_candidate(old_quest):
+        with _live_defs_state["lock"]:
+            if not _live_defs_state["fetched"] and game_token:
+                _live_defs_state["fetched"] = True
+                try:
+                    items = []
+                    pt = None
+                    while True:
+                        u = f"{GAMES_API_BASE}/achievements?maxResults=50" + (f"&pageToken={pt}" if pt else "")
+                        lr = requests.get(u, headers=get_headers(game_token), timeout=8)
+                        if lr.status_code != 200:
+                            break
+                        lj = lr.json()
+                        items.extend(lj.get("items", []))
+                        pt = lj.get("nextPageToken")
+                        if not pt or len(items) >= 200:
+                            break
+                    _live_defs_state["items"] = items
+                except Exception:
+                    pass
+        live_items = _live_defs_state.get("items") or []
+        if not live_items:
+            return None
+        old_id = str(old_quest.get("id") or "")
+        for it in live_items:
+            if it.get("id") == old_id:
+                return it
+        q_name = str(old_quest.get("name") or "").strip().lower()
+        if q_name and not q_name.startswith("achievement "):
+            for it in live_items:
+                if str(it.get("name") or "").strip().lower() == q_name:
+                    return it
+        # Fallback: first live unlocked-eligible achievement of same XP if available
+        q_xp = int(old_quest.get("experiencePoints") or 0)
+        for it in live_items:
+            if it.get("id") not in already_unlocked and int(it.get("experiencePoints") or 0) == q_xp:
+                return it
+        for it in live_items:
+            if it.get("id") not in already_unlocked:
+                return it
+        return None
+
+    def _try_unlock_id(target_id, steps_count):
+        try:
+            reveal_achievement(game_token, target_id)
+        except Exception:
+            pass
+        r = unlock_achievement(game_token, target_id)
+        if not (r and r.get("ok")):
+            rs = set_achievement_steps(game_token, target_id, steps_count)
+            if rs and rs.get("ok"):
+                r = rs
+            else:
+                ri = increment_achievement(game_token, target_id, steps_count)
+                if ri and ri.get("ok"):
+                    r = ri
+        return r
 
     # ULTRA-FAST CONCURRENT EXECUTION: Unlock all targets simultaneously (1-2s total!)
     def _do_unlock_single(quest):
@@ -7255,20 +7314,17 @@ def unlock_portal_service_quests():
         xp = int(quest.get("experiencePoints", 5000) or 5000)
         steps_val = int(quest.get("totalSteps") or 1)
 
-        try:
-            reveal_achievement(game_token, ach_id)
-        except Exception:
-            pass
+        res = _try_unlock_id(ach_id, steps_val)
+        err_str = str(res.get("error", "")) if (res and not res.get("ok")) else ""
 
-        res = unlock_achievement(game_token, ach_id)
-        if not (res and res.get("ok")):
-            res_steps = set_achievement_steps(game_token, ach_id, steps_val)
-            if res_steps and res_steps.get("ok"):
-                res = res_steps
-            else:
-                res_inc = increment_achievement(game_token, ach_id, steps_val)
-                if res_inc and res_inc.get("ok"):
-                    res = res_inc
+        # Self-heal if Google rotated achievement IDs (ApplicationRequestNotAllowed / 404)
+        if (not res or not res.get("ok")) and ("ApplicationRequestNotAllowed" in err_str or "Attempt to access application" in err_str or "404" in err_str):
+            remapped = _resolve_live_quest_candidate(quest)
+            if remapped and remapped.get("id") and remapped.get("id") != ach_id:
+                ach_id = remapped["id"]
+                xp = int(remapped.get("experiencePoints", xp) or xp)
+                steps_val = int(remapped.get("totalSteps") or steps_val or 1)
+                res = _try_unlock_id(ach_id, steps_val)
 
         ok = bool(res and res.get("ok"))
         err = str(res.get("error", "")) if (res and not ok) else ""
