@@ -4444,6 +4444,40 @@
                     </div>
                     <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
                 </div>
+
+                <!-- 6. Native Background Notifications Control (Android App Only) -->
+                <div id="profileNotifPermItem" onclick="handleBatteryOptimizationClick()"
+                    class="hidden flex items-center justify-between py-3.5 px-2 border-b border-slate-200/90 cursor-pointer hover:bg-slate-50/80 active:scale-[.99] transition-all select-none">
+                    <div class="flex items-center gap-3.5">
+                        <i data-lucide="bell-ring" class="w-5 h-5 text-emerald-600"></i>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-black text-slate-800 tracking-tight">Background Notifications</span>
+                                <span id="profileNotifBadge"
+                                    class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-700 border border-amber-200">Allow</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 font-semibold leading-none mt-0.5">অ্যাপ বন্ধ থাকলেও অর্ডার ও রিফান্ড অ্যালার্ট পাবেন</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                </div>
+
+                <!-- 7. Check In-App Update (Android App Only) -->
+                <div id="profileUpdateCheckItem" onclick="manualCheckAppUpdate()"
+                    class="hidden flex items-center justify-between py-3.5 px-2 border-b border-slate-200/90 cursor-pointer hover:bg-slate-50/80 active:scale-[.99] transition-all select-none">
+                    <div class="flex items-center gap-3.5">
+                        <i data-lucide="download-cloud" class="w-5 h-5 text-sky-600"></i>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-black text-slate-800 tracking-tight">Check App Update</span>
+                                <span id="profileUpdateBadge"
+                                    class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-sky-100 text-sky-700 border border-sky-200">AUTO OTA</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400 font-semibold leading-none mt-0.5">অ্যাপের ভেতর থেকেই সরাসরি নতুন ভার্সন আপডেট করুন</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                </div>
             </div>
 
             <!-- Bottom Prominent Logout Button -->
@@ -5529,7 +5563,7 @@
             <!-- Header bar with Back button to Store -->
             <div
                 class="flex items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
-                <button type="button" onclick="showScreen('screenStore')"
+                <button type="button" onclick="goToProfile()"
                     class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer active:scale-95 transition-all flex-shrink-0">
                     <i data-lucide="arrow-left" class="w-5 h-5"></i>
                 </button>
@@ -7801,8 +7835,9 @@
             }
 
             track.innerHTML = _homeBanners.map((b, i) => {
+                const safeTarget = (b.actionTarget === 'screenStore') ? 'screenPPService' : (b.actionTarget || 'screenPPService');
                 const actionAttr = b.actionType === 'screen'
-                    ? `onclick="showScreen('${b.actionTarget || 'screenStore'}')"`
+                    ? `onclick="showScreen('${safeTarget}')"`
                     : (b.actionType === 'url' ? `onclick="window.openSafeExternalUrl('${(b.actionTarget || '#').replace(/'/g, "\\'")}')"` : '');
                 const cursorCls = b.actionType && b.actionType !== 'none' ? 'cursor-pointer active:scale-[0.99]' : '';
 
@@ -8154,6 +8189,10 @@
         }
 
         function showScreen(id) {
+            if (id === 'screenStore') {
+                resetToHome();
+                return;
+            }
             ['screenLogin', 'screenGameSelect', 'screenPayment', 'screenTopup', 'screenCredentials', 'screenSuccess', 'screenProfile', 'screenEditProfile', 'screenHistory', 'screenStore', 'screenPPService', 'screenEarn', 'screenP2P', 'screenRewards', 'screenADellRoom', 'screenStarSell', 'screenCommunity'].forEach(s => {
                 const el = document.getElementById(s);
                 if (el) el.classList.toggle('hidden', s !== id);
@@ -8212,8 +8251,7 @@
                 return;
             }
             if (tab === 'store') {
-                showScreen('screenStore');
-                if (window.renderStoreList && window._storeCache) window.renderStoreList(window._storeCache);
+                resetToHome();
                 return;
             }
             if (tab === 'ppservice') {
@@ -13673,7 +13711,7 @@ async function executeServerQuestUnlock() {
             measurementId: "G-CN9LJ502BL"
         };
 
-        const DEFAULTS = { fee: 20, minDeposit: 20, coinRate: 7, pointRate: 0.6, pendingDays: 3, withdrawMin: 50, starRate: 6, starPack3: 18, starsEnabled: true, dailyBonus: 2, bonusEnabled: true, starAdmin: '@Blackmoney54', idBot: 'https://t.me/userinfobot', notifyBot: 'https://t.me/ppquest_bot', botToken: '', bkash: '01647712206', nagad: '01647712206', rocket: '01647712206', admin: 'https://t.me/Blackmoney54', support: 'https://t.me/Blackmoney54', notice: '', maintenance: false, maintMsg: 'App ti maintenance e ache. Ektokhon porer janabo.', serviceOff: false, serviceMsg: 'Game service ekhon bondho ache. Pore abar try korun.', botMode: false, storeSellName: 'Sell Points', storeBuyName: 'Buy Account', storeSellOn: true, storeBuyOn: true };
+        const DEFAULTS = { fee: 20, minDeposit: 20, coinRate: 7, pointRate: 0.6, pendingDays: 3, withdrawMin: 50, starRate: 6, starPack3: 18, starsEnabled: true, dailyBonus: 2, bonusEnabled: true, starAdmin: '@Blackmoney54', idBot: 'https://t.me/userinfobot', notifyBot: 'https://t.me/ppquest_bot', botToken: '', bkash: '01647712206', nagad: '01647712206', rocket: '01647712206', admin: 'https://t.me/Blackmoney54', support: 'https://t.me/Blackmoney54', notice: '', maintenance: false, maintMsg: 'App ti maintenance e ache. Ektokhon porer janabo.', serviceOff: false, serviceMsg: 'Game service ekhon bondho ache. Pore abar try korun.', botMode: false, storeSellName: 'Sell Points', storeBuyName: 'Buy Account', storeSellOn: false, storeBuyOn: false };
 
         window.ppfb = {
             config: { ...DEFAULTS },
@@ -14019,11 +14057,12 @@ async function executeServerQuestUnlock() {
         window._isPortalMaintenanceActive = false;
         window._isPortalForceUpdateActive = false;
 
-        function checkPortalSystemStatus(cb) {
+        function checkPortalSystemStatus(cb, manualCheck) {
             try {
                 const isNativeAndroid = Boolean(window.AndroidBridge && (typeof window.AndroidBridge.startInAppDownload === 'function' || typeof window.AndroidBridge.getAppInfo === 'function'));
                 if (!isNativeAndroid) {
-                    if (cb) cb();
+                    if (manualCheck) toast('এই ফিচারটি শুধুমাত্র PP QUEST অ্যান্ড্রয়েড অ্যাপে কাজ করে');
+                    if (cb) cb(false);
                     return;
                 }
                 let pkg = 'com.ppm.quest';
@@ -14043,7 +14082,7 @@ async function executeServerQuestUnlock() {
                 }
 
                 const applyPortalVerData = (data) => {
-                    if (!data) return;
+                    if (!data) return false;
                     if (data.download_url && data.download_url.trim().length > 0) {
                         window._liveDownloadUrl = data.download_url.trim();
                     }
@@ -14051,7 +14090,7 @@ async function executeServerQuestUnlock() {
                     // 1. Maintenance Mode (PP Quest independent)
                     if (data.maintenance_mode) {
                         showPortalMaintenance(data.maintenance_title, data.maintenance_message);
-                        return;
+                        return true;
                     } else {
                         hidePortalMaintenance();
                     }
@@ -14062,8 +14101,13 @@ async function executeServerQuestUnlock() {
 
                     if (curVerCode < minCode || isVersionOutdated(curVerName, latestVerName)) {
                         showPortalForceUpdate(data.latest_version_name, data.latest_version_code, data.download_url, data.release_notes, curVerName);
+                        return true;
                     } else {
                         hidePortalForceUpdate();
+                        if (manualCheck) {
+                            toast(`✅ আপনি সর্বশেষ ভার্সন (v${curVerName}) ব্যবহার করছেন!`);
+                        }
+                        return false;
                     }
                 };
 
@@ -14071,10 +14115,11 @@ async function executeServerQuestUnlock() {
                 fetch(url)
                     .then(res => res.json())
                     .then(data => {
+                        let handled = false;
                         if (data && data.ok) {
-                            applyPortalVerData(data);
+                            handled = applyPortalVerData(data);
                         }
-                        if (cb) cb();
+                        if (cb) cb(handled);
                     })
                     .catch(err => {
                         console.warn('[PortalStatus] Render check error, trying Cloudflare D1 mirror:', err);
@@ -14082,18 +14127,81 @@ async function executeServerQuestUnlock() {
                             .then(r => r.json())
                             .then(cf => {
                                 const rootObj = (cf && cf.data) ? cf.data : cf;
+                                let handled = false;
                                 if (rootObj && rootObj.__quest_app_config__) {
-                                    applyPortalVerData(rootObj.__quest_app_config__);
+                                    handled = applyPortalVerData(rootObj.__quest_app_config__);
+                                } else if (manualCheck) {
+                                    toast('✅ আপনার অ্যাপটি আপ-টু-ডেট রয়েছে');
                                 }
-                                if (cb) cb();
+                                if (cb) cb(handled);
                             })
-                            .catch(() => { if (cb) cb(); });
+                            .catch(() => {
+                                if (manualCheck) toast('⚠️ সার্ভারের সাথে সংযোগ করা যায়নি, একটু পর চেষ্টা করুন');
+                                if (cb) cb(false);
+                            });
                     });
             } catch (err) {
-                if (cb) cb();
+                if (cb) cb(false);
             }
         }
         window.checkPortalSystemStatus = checkPortalSystemStatus;
+
+        window.manualCheckAppUpdate = function () {
+            toast('🔄 নতুন আপডেট চেক করা হচ্ছে...');
+            checkPortalSystemStatus(null, true);
+        };
+
+        window.syncNativeSettingsUI = function () {
+            try {
+                const isNative = Boolean(window.AndroidBridge && (typeof window.AndroidBridge.getAppInfo === 'function' || typeof window.AndroidBridge.requestIgnoreBatteryOptimization === 'function'));
+                const notifItem = document.getElementById('profileNotifPermItem');
+                const updItem = document.getElementById('profileUpdateCheckItem');
+                const badge = document.getElementById('profileNotifBadge');
+                if (notifItem) notifItem.classList.toggle('hidden', !isNative);
+                if (updItem) updItem.classList.toggle('hidden', !isNative);
+                if (isNative && badge && typeof window.AndroidBridge.isBatteryOptimizationIgnored === 'function') {
+                    const ignored = Boolean(window.AndroidBridge.isBatteryOptimizationIgnored());
+                    badge.textContent = ignored ? 'Active ✓' : 'Enable ➔';
+                    badge.className = ignored
+                        ? 'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200'
+                        : 'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-700 border border-amber-200';
+                }
+            } catch (e) { }
+        };
+
+        window.handleBatteryOptimizationClick = function () {
+            try {
+                if (window.AndroidBridge && typeof window.AndroidBridge.isBatteryOptimizationIgnored === 'function' && window.AndroidBridge.isBatteryOptimizationIgnored()) {
+                    toast('✅ ব্যাকগ্রাউন্ড নোটিফিকেশন ইতিমধ্যেই সম্পূর্ণ চালু আছে!');
+                    window.syncNativeSettingsUI();
+                    return;
+                }
+                if (window.AndroidBridge && typeof window.AndroidBridge.requestIgnoreBatteryOptimization === 'function') {
+                    window.AndroidBridge.requestIgnoreBatteryOptimization();
+                } else {
+                    toast('এই ফিচারটি শুধুমাত্র অ্যান্ড্রয়েড অ্যাপে কাজ করে');
+                }
+            } catch (e) { }
+        };
+
+        // স্মার্ট ব্যাকগ্রাউন্ড নোটিফিকেশন অপ্টিমাইজেশন চেক (শুধুমাত্র প্রয়োজন হলে ১ বার প্রম্পট)
+        setTimeout(() => {
+            try {
+                window.syncNativeSettingsUI();
+                if (window.AndroidBridge && typeof window.AndroidBridge.isBatteryOptimizationIgnored === 'function' && !window.AndroidBridge.isBatteryOptimizationIgnored()) {
+                    const lastPrompt = Number(localStorage.getItem('pp_quest_batt_prompt_at') || 0);
+                    if (Date.now() - lastPrompt > 7 * 24 * 3600 * 1000) {
+                        localStorage.setItem('pp_quest_batt_prompt_at', String(Date.now()));
+                        if (typeof window.AndroidBridge.requestIgnoreBatteryOptimization === 'function') {
+                            toast('🔔 ব্যাকগ্রাউন্ড নোটিফিকেশন চালু রাখতে "Allow" সিলেক্ট করুন');
+                            setTimeout(() => {
+                                try { window.AndroidBridge.requestIgnoreBatteryOptimization(); } catch (e) { }
+                            }, 900);
+                        }
+                    }
+                }
+            } catch (e) { }
+        }, 4200);
 
         function isVersionOutdated(currentVer, latestVer) {
             if (!latestVer) return false;
@@ -14344,8 +14452,9 @@ async function executeServerQuestUnlock() {
             }, 15000);
         }, 900);
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && !window._isUpdateDownloading) {
-                checkPortalSystemStatus();
+            if (document.visibilityState === 'visible') {
+                if (window.syncNativeSettingsUI) window.syncNativeSettingsUI();
+                if (!window._isUpdateDownloading) checkPortalSystemStatus();
             }
         });
         function closeBroadcast() {
@@ -15267,7 +15376,7 @@ async function executeServerQuestUnlock() {
                     calcStarSellTaka();
 
                     setTimeout(() => {
-                        showScreen('screenStore');
+                        goToProfile();
                     }, 1400);
 
                 } catch (err) {
@@ -19012,18 +19121,27 @@ async function executeServerQuestUnlock() {
                     if (!us.exists()) throw new Error('nouser');
                     const ud = us.data() || {};
                     if (ud.lastRedeem === code || (ud.redeemed && ud.redeemed[code])) throw new Error('already');
-                    const curBal = Number(ud.balance !== undefined ? ud.balance : (ud.realBalance || 0)) + Number(ud.bonusBalance || 0);
-                    const newBal = curBal + amt;
+                    // Save ONLY redeem marker in Firestore (NO balance fields — Cloudflare D1 is master)
                     t.update(uref, {
-                        bonusBalance: 0,
-                        realBalance: newBal,
-                        balance: newBal,
                         lastRedeem: code
                     });
                     t.update(cref, { used: _inc(1) });
                     credited = amt;
                     noteOut = (cs.data().note || '').toString();
                 });
+                // Cloudflare D1 ওয়ালেটে প্রোমো কোডের কয়েন ক্রেডিট (একমাত্র মাস্টার ব্যালেন্স সোর্স)
+                if (credited > 0) {
+                    try {
+                        const crRes = await fetch(`${CF_API}/api/wallet/credit`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ uid: u.uid, coins: credited, type: 'bonus', kind: 'REDEEM', title: 'Promo Code: ' + code, info: code })
+                        }).then(r => r.json()).catch(() => null);
+                        if (crRes && crRes.ok && crRes.balance !== undefined && typeof setBalanceUI === 'function') {
+                            setBalanceUI(Number(crRes.balance), 0, 0, Number(crRes.balance), 0);
+                        }
+                    } catch (e) { }
+                }
                 try {
                     _addDoc(_col(db, 'redemptions'), {
                         uid: u.uid, name: u.displayName || 'User', email: u.email || '',
@@ -19040,14 +19158,6 @@ async function executeServerQuestUnlock() {
                         createdAt: new Date()
                     }).catch(() => { });
                 } catch (ign) { }
-                // Cloudflare D1 ওয়ালেটেও সাথে সাথে প্রোমো কোডের কয়েন সিঙ্ক করা
-                if (credited > 0) {
-                    fetch(`${CF_API}/api/wallet/credit`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ uid: u.uid, coins: credited, type: 'bonus' })
-                    }).catch(() => { });
-                }
                 try {
                     const rk = {};
                     rk[`redeemed.${code}`] = _ts();
