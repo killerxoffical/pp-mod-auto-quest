@@ -2546,10 +2546,9 @@
                         <div class="form-field">
                             <label>Target App / Device</label>
                             <select id="notifTargetSelect" class="form-input-element">
-                                <option value="pp_cloud">☁️ Only PP Cloud App (VIP Users — Edge Push)</option>
-                                <option value="pp_quest">⚡ Only PP Quest App (Users — Edge Push)</option>
-                                <option value="all">📢 Both PP Cloud + PP Quest + PP Server (All Apps)</option>
-                                <option value="pp_server">🖥️ PP Server App Only</option>
+                                <option value="pp_cloud">☁️ Only PP Cloud App (VIP Users)</option>
+                                <option value="pp_quest">⚡ Only PP Quest App (Users)</option>
+                                <option value="all">📢 Both Apps (PP Cloud + PP Quest)</option>
                             </select>
                         </div>
                         <div class="form-field">
@@ -5990,10 +5989,9 @@
 
         function _getPushTargetBaseOptionsHtml() {
             return (
-                `<option value="pp_cloud">☁️ Only PP Cloud App (VIP Users — Edge Push)</option>` +
-                `<option value="pp_quest">⚡ Only PP Quest App (Users — Edge Push)</option>` +
-                `<option value="all">📢 Both PP Cloud + PP Quest + PP Server (All Apps)</option>` +
-                `<option value="pp_server">🖥️ PP Server App Only</option>`
+                `<option value="pp_cloud">☁️ Only PP Cloud App (VIP Users)</option>` +
+                `<option value="pp_quest">⚡ Only PP Quest App (Users)</option>` +
+                `<option value="all">📢 Both Apps (PP Cloud + PP Quest)</option>`
             );
         }
 
