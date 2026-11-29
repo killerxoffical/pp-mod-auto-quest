@@ -489,6 +489,52 @@ def save_known_token(email, token):
 app = Flask(__name__, static_folder="static", template_folder="templates")
 CORS(app)
 
+_CACHE_PRUNE_LOCK = threading.Lock()
+
+def _prune_cache_dict(cache_dict, max_entries=250, ttl_sec=3600):
+    """Bound in-memory caches so Render 512MB RAM never OOMs during active unlock/wallet ops."""
+    if not isinstance(cache_dict, dict) or len(cache_dict) <= max_entries:
+        return
+    now_ts = time.time()
+    with _CACHE_PRUNE_LOCK:
+        try:
+            for k in list(cache_dict.keys()):
+                v = cache_dict.get(k)
+                if isinstance(v, dict):
+                    ts_val = v.get("ts")
+                    if ts_val is None:
+                        ts_val = v.get("timestamp", 0)
+                    if ts_val and (now_ts - float(ts_val)) > ttl_sec:
+                        cache_dict.pop(k, None)
+            if len(cache_dict) > max_entries:
+                overflow = len(cache_dict) - max_entries
+                for k in list(cache_dict.keys())[:overflow]:
+                    cache_dict.pop(k, None)
+        except Exception:
+            pass
+
+@app.after_request
+def apply_safety_cache_headers(response):
+    """Ensure Quest Unlock, Wallet/Balance, and Auth endpoints are NEVER cached anywhere."""
+    try:
+        p = (request.path or "").lower()
+        if (
+            p.startswith("/api/unlock")
+            or p.startswith("/api/portal/unlock")
+            or p.startswith("/api/account/quest_action")
+            or p.startswith("/api/wallet")
+            or p.startswith("/api/cloud/session")
+            or p.startswith("/api/sync")
+        ):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
+        elif p.startswith("/static/images/"):
+            response.headers.setdefault("Cache-Control", "public, max-age=604800")
+    except Exception:
+        pass
+    return response
+
 # In-memory session store (backed by client localStorage tokens)
 SESSIONS = {}
 
@@ -1868,6 +1914,7 @@ def api_cloud_quest_alerts():
                         email = str(g_acc.get("email") or "").strip().lower()
                     if token and email:
                         CLOUD_TOKEN_MEM_CACHE[code] = {"email": email, "token": token, "ts": now_ts}
+                        _prune_cache_dict(CLOUD_TOKEN_MEM_CACHE, max_entries=500, ttl_sec=7200)
             except Exception:
                 pass
         if not token or not email:
@@ -1959,6 +2006,7 @@ def api_cloud_quest_alerts():
         "alerts": alerts,
     }
     CLOUD_QUEST_ALERTS_CACHE[uid] = {"ts": now_ts, "codes": checked_codes, "payload": payload}
+    _prune_cache_dict(CLOUD_QUEST_ALERTS_CACHE, max_entries=300, ttl_sec=900)
     return jsonify(payload)
 
 @app.route("/api/account/quest_action", methods=["POST"])
@@ -2978,6 +3026,7 @@ def portal_connect_account():
                     save_sync_codes(SYNC_CODES)
             except Exception as e:
                 print(f"[-] Error updating sync codes cache: {e}")
+        _prune_cache_dict(PORTAL_PROFILE_CACHE, max_entries=250, ttl_sec=300)
     else:
         # User has no Google Play Games profile yet: NEVER cache "has_profile: False"
         # so when they create a profile and connect again, it checks live!
@@ -3924,9 +3973,22 @@ def update_app_maintenance():
         "config": cfg
     })
 
+GITHUB_STATIC_APK_SET = {
+    "PP_Cloud.apk",
+    "PPM_Cloud.apk",
+    "PP_Quest.apk",
+    "PP_Gateway.apk",
+    "PP_Server.apk",
+    "PlayQuest_Token_Finder.apk",
+}
+
 @app.route("/download/<path:filename>")
 def download_static_file(filename):
-    """Serve APK files and assets for direct admin download"""
+    """Serve APK files via zero-bandwidth GitHub raw CDN when available, with local fallback."""
+    force_local = str(request.args.get("local", "")).strip() in ("1", "true", "yes")
+    clean_name = os.path.basename(filename or "")
+    if not force_local and clean_name in GITHUB_STATIC_APK_SET and "/" not in (filename or "").strip("/"):
+        return redirect(f"https://raw.githubusercontent.com/killerxoffical/pp-mod-auto-quest/main/static/{clean_name}", code=302)
     static_dir = os.path.join(DATA_DIR, "static")
     safe_path = os.path.join(static_dir, filename)
     if os.path.exists(safe_path) and os.path.isfile(safe_path):
@@ -5909,6 +5971,7 @@ def get_user_progress_summary():
 
     total_unlocked = sum(summary.values())
     USER_PROGRESS_CACHE[email] = {"timestamp": now, "summary": summary, "total_unlocked": total_unlocked}
+    _prune_cache_dict(USER_PROGRESS_CACHE, max_entries=200, ttl_sec=600)
 
     return jsonify({"ok": True, "progress": summary, "total_unlocked": total_unlocked})
 
@@ -5951,7 +6014,7 @@ def run_background_pinger():
     target_url = "https://pp-mod-auto-quest.onrender.com/api/ping"
     while True:
         try:
-            time.sleep(480)
+            time.sleep(600)
             requests.get(target_url, timeout=10)
         except Exception:
             pass
@@ -6732,6 +6795,7 @@ def check_portal_progress():
         "timestamp": int(now)
     }
     PORTAL_PROGRESS_CACHE[cache_key] = {"ts": now, "data": res_data}
+    _prune_cache_dict(PORTAL_PROGRESS_CACHE, max_entries=300, ttl_sec=600)
     return jsonify(res_data), 200
 
 def sanitize_gpgs_error(raw_err: str, game_title: str = "Game") -> str:
@@ -6859,6 +6923,7 @@ def portal_warmup_account():
             "client_sig": client_sig,
             "android_id": android_id
         }
+        _prune_cache_dict(WARMED_GAME_TOKENS, max_entries=300, ttl_sec=1800)
 
     # Pre-reveal achievements in background thread so Google Play Games servers are primed
     if game_token:
