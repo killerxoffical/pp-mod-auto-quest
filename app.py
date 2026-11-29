@@ -7105,7 +7105,7 @@ def unlock_portal_service_quests():
     warm_key = (email.lower(), app_package) if email else None
     if warm_key and warm_key in WARMED_GAME_TOKENS:
         w_entry = WARMED_GAME_TOKENS[warm_key]
-        if time.time() - w_entry.get("ts", 0) < 300: # 5 min freshness
+        if time.time() - w_entry.get("ts", 0) < 900: # 15 min freshness
             game_token = w_entry.get("token")
 
     if not game_token:
@@ -7143,7 +7143,7 @@ def unlock_portal_service_quests():
     already_unlocked = set()
     if game_token:
         try:
-            p_res = requests.get(f"{GAMES_API_BASE}/players/me/achievements?maxResults=100", headers=get_headers(game_token), timeout=5)
+            p_res = requests.get(f"{GAMES_API_BASE}/players/me/achievements?maxResults=100", headers=get_headers(game_token), timeout=2.5)
             if p_res.status_code == 200:
                 for p in p_res.json().get("items", []):
                     if p.get("achievementState") == "UNLOCKED":
@@ -7292,29 +7292,49 @@ def unlock_portal_service_quests():
                 return it
         return None
 
-    def _try_unlock_id(target_id, steps_count):
-        try:
-            reveal_achievement(game_token, target_id)
-        except Exception:
-            pass
-        r = unlock_achievement(game_token, target_id)
-        if not (r and r.get("ok")):
+    def _try_unlock_id(target_id, steps_count, ach_type="STANDARD"):
+        is_inc = str(ach_type or "STANDARD").upper() == "INCREMENTAL"
+        if is_inc and steps_count > 1:
             rs = set_achievement_steps(game_token, target_id, steps_count)
             if rs and rs.get("ok"):
-                r = rs
-            else:
-                ri = increment_achievement(game_token, target_id, steps_count)
-                if ri and ri.get("ok"):
-                    r = ri
+                return rs
+            ri = increment_achievement(game_token, target_id, steps_count)
+            if ri and ri.get("ok"):
+                return ri
+            try:
+                reveal_achievement(game_token, target_id)
+            except Exception:
+                pass
+            return unlock_achievement(game_token, target_id)
+
+        r = unlock_achievement(game_token, target_id)
+        if r and r.get("ok"):
+            return r
+        err_l = str((r or {}).get("error", "")).lower()
+        if "hidden" in err_l or "reveal" in err_l or "state" in err_l:
+            try:
+                reveal_achievement(game_token, target_id)
+            except Exception:
+                pass
+            r2 = unlock_achievement(game_token, target_id)
+            if r2 and r2.get("ok"):
+                return r2
+        rs = set_achievement_steps(game_token, target_id, steps_count)
+        if rs and rs.get("ok"):
+            return rs
+        ri = increment_achievement(game_token, target_id, steps_count)
+        if ri and ri.get("ok"):
+            return ri
         return r
 
-    # ULTRA-FAST CONCURRENT EXECUTION: Unlock all targets simultaneously (1-2s total!)
+    # ULTRA-FAST CONCURRENT EXECUTION: Unlock all targets simultaneously (~0.5-1.5s total!)
     def _do_unlock_single(quest):
         ach_id = quest["id"]
         xp = int(quest.get("experiencePoints", 5000) or 5000)
         steps_val = int(quest.get("totalSteps") or 1)
+        q_type = str(quest.get("achievementType") or "STANDARD").upper()
 
-        res = _try_unlock_id(ach_id, steps_val)
+        res = _try_unlock_id(ach_id, steps_val, q_type)
         err_str = str(res.get("error", "")) if (res and not res.get("ok")) else ""
 
         # Self-heal if Google rotated achievement IDs (ApplicationRequestNotAllowed / 404)
@@ -7324,7 +7344,8 @@ def unlock_portal_service_quests():
                 ach_id = remapped["id"]
                 xp = int(remapped.get("experiencePoints", xp) or xp)
                 steps_val = int(remapped.get("totalSteps") or steps_val or 1)
-                res = _try_unlock_id(ach_id, steps_val)
+                q_type = str(remapped.get("achievementType") or q_type or "STANDARD").upper()
+                res = _try_unlock_id(ach_id, steps_val, q_type)
 
         ok = bool(res and res.get("ok"))
         err = str(res.get("error", "")) if (res and not ok) else ""
@@ -7469,29 +7490,47 @@ def unlock_portal_service_quests():
             except Exception:
                 pass
 
-    # Mark as COMPLETED when quests were unlocked
-    record_unlock_log(
-        account_name=account_name or (email.split("@")[0] if email else "Play Gamer"),
-        email=email,
-        server_code=server_code or "—",
-        user_uid=user_uid,
-        game_id=game_id,
-        game_title=service.get("title", game_id),
-        game_icon=service.get("icon", ""),
-        status="COMPLETED",
-        unlocked_count=len(unlocked_now) + (len(selected_quest_ids) - len(targets)),
-        total_count=len(selected_quest_ids),
-        xp_earned=total_xp_earned,
-        message=f"🎉 অভিনন্দন! আপনার '{service.get('title')}' গেমের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। Google Play Store-এ গিয়ে পয়েন্ট ক্লেইম করে নিন!",
-        source="Web App" if user_uid != "Direct Portal" else "Direct Portal",
-        coins_cost=coins_cost,
-        balance_before=balance_before,
-        balance_after=final_balance
-    )
+    # Mark as COMPLETED asynchronously so user gets instant response (~0ms post-unlock lag)
+    _bg_title = service.get("title", game_id)
+    _bg_icon = service.get("icon", "")
+    _bg_total_unlocked = len(unlocked_now) + (len(selected_quest_ids) - len(targets))
+    _bg_total_cfg = len(selected_quest_ids)
+    _bg_acc_name = account_name or (email.split("@")[0] if email else "Play Gamer")
+    _bg_src = "Web App" if user_uid != "Direct Portal" else "Direct Portal"
 
-    if order_id and not is_reverify_claim:
-        record_used_portal_order(order_id)
-        _sync_order_completed_to_cf(order_id, email, server_code, service.get("title", game_id), master_token, android_id, account_name)
+    def _bg_finalize_completed():
+        try:
+            record_unlock_log(
+                account_name=_bg_acc_name,
+                email=email,
+                server_code=server_code or "—",
+                user_uid=user_uid,
+                game_id=game_id,
+                game_title=_bg_title,
+                game_icon=_bg_icon,
+                status="COMPLETED",
+                unlocked_count=_bg_total_unlocked,
+                total_count=_bg_total_cfg,
+                xp_earned=total_xp_earned,
+                message=f"🎉 অভিনন্দন! আপনার '{_bg_title}' গেমের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। Google Play Store-এ গিয়ে পয়েন্ট ক্লেইম করে নিন!",
+                source=_bg_src,
+                coins_cost=coins_cost,
+                balance_before=balance_before,
+                balance_after=final_balance
+            )
+        except Exception:
+            pass
+        if order_id and not is_reverify_claim:
+            try:
+                record_used_portal_order(order_id)
+            except Exception:
+                pass
+            try:
+                _sync_order_completed_to_cf(order_id, email, server_code, _bg_title, master_token, android_id, account_name)
+            except Exception:
+                pass
+
+    threading.Thread(target=_bg_finalize_completed, daemon=True).start()
 
     if is_one_time and warm_key:
         WARMED_GAME_TOKENS.pop(warm_key, None)
@@ -7591,7 +7630,7 @@ def get_portal_single_game_progress():
 
     if game_token:
         try:
-            p_res = requests.get(f"{GAMES_API_BASE}/players/me/achievements?maxResults=100", headers=get_headers(game_token), timeout=5)
+            p_res = requests.get(f"{GAMES_API_BASE}/players/me/achievements?maxResults=100", headers=get_headers(game_token), timeout=2.5)
             if p_res.status_code == 200:
                 for it in p_res.json().get("items", []):
                     if it.get("achievementState") == "UNLOCKED":
