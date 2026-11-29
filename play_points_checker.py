@@ -123,7 +123,7 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
         if depth > 6 or not buf:
             return
         for fn, wt, val in _decode_pb(buf):
-            if fn == 21 and wt == 2 and (b"campaign_" in val or b"quest" in val.lower() or len(val) >= 18):
+            if fn == 21 and wt == 2 and b"campaign_" in val:
                 field21_blocks.append(val)
             elif wt == 2 and len(val) > 4:
                 _walk(val, depth + 1)
@@ -485,26 +485,41 @@ def perform_fdfe_quest_action(email: str, master_token: str, promo_id: str, acti
 
 def parse_web_earn_quests_html(earn_html: str) -> list:
     """
-    Fallback & supplemental parser for https://play.google.com/store/points/earn HTML
-    to detect active Quest Boxes / Play & Earn quests even when FDFE userSettings
-    omits or changes protobuf fields for unstarted quests.
+    Strict parser for https://play.google.com/store/points/earn HTML to detect ONLY genuine
+    Play Points Quest Boxes / Earn offers (never matching minified JS object keys like 'request:[]').
     """
     if not earn_html:
         return []
     found = []
     seen = set()
 
-    # 1. Look for explicit campaign IDs or Play Points Quest headlines in AF_initDataCallback / JSON strings
-    for m in re.finditer(r'(?:"|\x27)([^"\x27]{4,90}?(?:quest|earn\s+\d+\s*(?:play\s*)?points|play\s*&(?:amp;)?\s*earn|complete\s+\d+[^"\x27]{0,50}|bonus\s+points)[^"\x27]{0,60})(?:"|\x27)', earn_html, re.IGNORECASE):
+    # Extract quoted strings inside AF_initDataCallback / JSON arrays only (strict human-text guard)
+    quest_pat = re.compile(
+        r'"([^"\\]{10,110})"',
+        re.UNICODE,
+    )
+    offer_pat = re.compile(
+        r'(?:\bearn\s+\d[\d,]*\s+(?:bonus\s+)?(?:play\s+)?points?\b'
+        r'|\bcomplete\s+\d+\s+(?:in-app\s+)?(?:purchase|purchases|step|steps|level|levels)\b'
+        r'|\binstall\s+and\s+(?:open|play)\b'
+        r'|\b(?:play\s+points|weekly|game)\s+quest\b)',
+        re.IGNORECASE,
+    )
+    bad_chars_pat = re.compile(r'[{}\[\];=<>\n\r]|https?://|\brequest\b|,ext|\b[0-9]+\.[0-9]+E[0-9]+\b', re.IGNORECASE)
+
+    for m in quest_pat.finditer(earn_html):
         raw_txt = re.sub(r'\s+', ' ', m.group(1)).strip()
+        if len(raw_txt) < 12 or len(raw_txt) > 95:
+            continue
+        if bad_chars_pat.search(raw_txt) or ':' in raw_txt:
+            continue
+        if not offer_pat.search(raw_txt):
+            continue
         low = raw_txt.lower()
-        # Filter out generic CSS/JS/navigation noise
-        if any(bad in low for bad in ("http", "function", "window.", "var ", "class=", "aria-", "href=", "points/", "how to earn", "learn more", "terms")):
+        if any(noise in low for noise in ("how to earn", "learn more", "terms apply", "see terms", "privacy", "google play points is")):
             continue
-        if len(raw_txt) < 8 or len(raw_txt) > 100:
-            continue
-        # Extract reward points if present
-        pts_m = re.search(r'(\d[\d,]*)\s*(?:play\s*)?(?:points|pts)\b', raw_txt, re.IGNORECASE)
+
+        pts_m = re.search(r'(\d[\d,]*)\s*(?:bonus\s*)?(?:play\s*)?(?:points|pts)\b', raw_txt, re.IGNORECASE)
         pts = int(pts_m.group(1).replace(",", "")) if pts_m else 0
         key = re.sub(r'[^a-z0-9]+', '', low)[:40]
         if key and key not in seen:
@@ -523,11 +538,27 @@ def parse_web_earn_quests_html(earn_html: str) -> list:
                 "expires_at": 0,
                 "days_left": 0,
                 "hours_left": 0,
-                "progress_text": "Active in Google Play Earn"
+                "progress_text": "Open Google Play Earn to view steps"
             })
         if len(found) >= 5:
             break
     return found
+
+
+def _extract_earn_campaign_ids(earn_html: str) -> list:
+    """Finds explicit FDFE campaign/promo IDs embedded inside /store/points/earn HTML."""
+    if not earn_html:
+        return []
+    ids = []
+    seen = set()
+    for m in re.finditer(r'campaign_([0-9]{10,24})(?:_task_)?', earn_html):
+        cid = m.group(1)
+        if cid not in seen:
+            seen.add(cid)
+            ids.append(cid)
+            if len(ids) >= 5:
+                break
+    return ids
 
 
 def fetch_earn_quests_web(email: str, master_token: str, android_id: str = "46e14d2451000000") -> list:
@@ -754,9 +785,58 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
             try:
                 earn_resp = s.get("https://play.google.com/store/points/earn", allow_redirects=True, timeout=8)
                 if earn_resp.status_code == 200 and "ServiceLogin" not in earn_resp.url:
-                    web_quests = parse_web_earn_quests_html(earn_resp.text)
-                    if web_quests:
-                        quests = web_quests
+                    cids = _extract_earn_campaign_ids(earn_resp.text)
+                    if cids:
+                        try:
+                            qo = gpsoauth.perform_oauth(
+                                email.strip(), master_token.strip(), resolved_aid,
+                                service="oauth2:https://www.googleapis.com/auth/googleplay",
+                                app="com.android.vending",
+                                client_sig="38918a453d07199354f8b19af05ec6562ced5788"
+                            )
+                            qauth = qo.get("Auth")
+                            if qauth:
+                                qh = {
+                                    "Authorization": f"Bearer {qauth}",
+                                    "User-Agent": _FDFE_UA,
+                                    "X-DFE-Device-Id": resolved_aid,
+                                    "Accept-Language": "en-US",
+                                }
+                                for cid in cids:
+                                    dr = requests.get(
+                                        f"https://play-fe.googleapis.com/fdfe/quest/getQuestDetailsPageStream?id={cid}",
+                                        headers=qh,
+                                        timeout=5
+                                    )
+                                    if dr.status_code == 200:
+                                        det = parse_quest_details_protobuf(dr.content)
+                                        steps = det.get("steps") or []
+                                        if det.get("headline") or steps:
+                                            done_c = sum(1 for st in steps if st.get("completed"))
+                                            tot_c = len(steps)
+                                            quests.append({
+                                                "promo_id": cid,
+                                                "campaign_id": cid,
+                                                "package": "",
+                                                "title": det.get("headline") or "Play Points Quest Box",
+                                                "type": "Chest",
+                                                "reward_points": det.get("reward_points", 0),
+                                                "total_steps": tot_c,
+                                                "completed_steps": done_c,
+                                                "status": "Completed" if (tot_c > 0 and done_c >= tot_c) else ("In Progress" if done_c > 0 else "Available"),
+                                                "deadline": "",
+                                                "expires_at": 0,
+                                                "days_left": 0,
+                                                "hours_left": 0,
+                                                "steps": steps,
+                                                "progress_text": f"{done_c}/{tot_c} steps done" if tot_c > 0 else "Ready to start"
+                                            })
+                        except Exception:
+                            pass
+                    if not quests:
+                        web_quests = parse_web_earn_quests_html(earn_resp.text)
+                        if web_quests:
+                            quests = web_quests
             except Exception:
                 pass
 
