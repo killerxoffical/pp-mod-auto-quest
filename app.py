@@ -1661,14 +1661,19 @@ def get_account_live_data():
     if not token and code:
         try:
             cf_url = f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}"
-            cf_res = requests.get(cf_url, timeout=3)
+            cf_res = requests.get(cf_url, timeout=4)
             if cf_res.status_code == 200:
                 acc = cf_res.json().get("account", {})
                 if acc:
                     token = acc.get("token") or acc.get("master_token", "")
                     if not email:
                         email = acc.get("email", "").lower()
-                    country = acc.get("country", "US")
+                    if not android_id:
+                        android_id = str(acc.get("android_id") or "").strip()
+                    country = acc.get("country", "US") or country
+                    # Keep in-memory SYNC_CODES cache warm with matching android_id
+                    if code in SYNC_CODES:
+                        SYNC_CODES[code]["android_id"] = android_id or SYNC_CODES[code].get("android_id", "")
             elif cf_res.status_code == 403:
                 err_msg = "PP CLOUD subscription expired or suspended."
                 try:
@@ -1892,35 +1897,43 @@ def api_cloud_quest_alerts():
             return []
         checked_codes.add(code)
         token = ""
+        android_id = ""
         if code in SYNC_CODES:
             token = SYNC_CODES[code].get("token") or SYNC_CODES[code].get("master_token", "")
+            android_id = str(SYNC_CODES[code].get("android_id") or "").strip()
             if not email:
                 email = str(SYNC_CODES[code].get("email") or "").strip().lower()
         if not token and email:
             token = known_tokens_map.get(email, "")
-        if not token:
+        if not token or not android_id:
             tc = CLOUD_TOKEN_MEM_CACHE.get(code)
             if tc and (now_ts - tc.get("ts", 0)) < 7200:
-                token = tc.get("token", "")
+                if not token:
+                    token = tc.get("token", "")
+                if not android_id:
+                    android_id = tc.get("android_id", "")
                 if not email:
                     email = tc.get("email", "")
-        if not token:
+        if not token or not android_id:
             try:
                 g_res = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=4)
                 if g_res.status_code == 200:
                     g_acc = g_res.json().get("account") or {}
-                    token = g_acc.get("token") or g_acc.get("master_token", "")
+                    if not token:
+                        token = g_acc.get("token") or g_acc.get("master_token", "")
+                    if not android_id:
+                        android_id = str(g_acc.get("android_id") or "").strip()
                     if not email:
                         email = str(g_acc.get("email") or "").strip().lower()
                     if token and email:
-                        CLOUD_TOKEN_MEM_CACHE[code] = {"email": email, "token": token, "ts": now_ts}
+                        CLOUD_TOKEN_MEM_CACHE[code] = {"email": email, "token": token, "android_id": android_id, "ts": now_ts}
                         _prune_cache_dict(CLOUD_TOKEN_MEM_CACHE, max_entries=500, ttl_sec=7200)
             except Exception:
                 pass
         if not token or not email:
             return []
 
-        qs = check_fdfe_quest_boxes(email, token)
+        qs = check_fdfe_quest_boxes(email, token, gsf_android_id=android_id or generate_android_id(email))
         out = []
         for q in (qs or []):
             total_st = int(q.get("total_steps") or 0)
@@ -2026,19 +2039,25 @@ def api_account_quest_action():
 
     email = ""
     token = ""
+    android_id = ""
     if code in SYNC_CODES:
         entry = SYNC_CODES[code]
         email = entry.get("email", "")
         token = entry.get("token") or entry.get("master_token", "")
+        android_id = str(entry.get("android_id") or "").strip()
 
-    if not token:
+    if not token or not android_id:
         try:
             cf_res = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=4)
             if cf_res.status_code == 200:
                 acc = cf_res.json().get("account", {})
                 if acc:
-                    token = acc.get("token") or acc.get("master_token", "")
-                    email = acc.get("email", "") or email
+                    if not token:
+                        token = acc.get("token") or acc.get("master_token", "")
+                    if not email:
+                        email = acc.get("email", "") or email
+                    if not android_id:
+                        android_id = str(acc.get("android_id") or "").strip()
             elif cf_res.status_code == 403:
                 err_msg = "PP CLOUD subscription expired or suspended."
                 try:
@@ -2053,7 +2072,7 @@ def api_account_quest_action():
         return jsonify({"ok": False, "error": "Account token not found in Cloud Vault"}), 404
 
     from play_points_checker import perform_fdfe_quest_action
-    res = perform_fdfe_quest_action(email, token, promo_id, action=action)
+    res = perform_fdfe_quest_action(email, token, promo_id, action=action, gsf_android_id=android_id or generate_android_id(email))
     _invalidate_quest_alerts_cache(code=code)
     if not res.get("ok"):
         return jsonify(res), 401 if res.get("token_expired") else 400
@@ -2193,19 +2212,19 @@ def verify_sync_token():
             if not email:
                 email = entry.get("email", "").lower()
 
-    # Also lookup from Cloudflare D1 persistent vault if token not in local memory
-    if code and (not token or not email):
+    # Lookup fast from D1 single-account endpoint so stored android_id matches
+    if code and (not token or not email or android_id == "46e14d2451d85c3f"):
         try:
-            cf_url = "https://ppmod-api.tredarskvt.workers.dev/api/sync/accounts?all=true"
-            cf_res = requests.get(cf_url, timeout=3)
+            cf_res = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=3)
             if cf_res.status_code == 200:
-                for a in cf_res.json().get("accounts", []):
-                    if str(a.get("code", "")).strip() == code:
-                        if not token:
-                            token = a.get("token", "")
-                        if not email:
-                            email = a.get("email", "").strip().lower()
-                        break
+                acc = cf_res.json().get("account", {})
+                if acc:
+                    if not token:
+                        token = acc.get("token") or acc.get("master_token", "")
+                    if not email:
+                        email = str(acc.get("email") or "").strip().lower()
+                    if acc.get("android_id"):
+                        android_id = str(acc.get("android_id")).strip()
         except Exception:
             pass
 

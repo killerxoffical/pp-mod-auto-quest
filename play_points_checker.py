@@ -446,7 +446,11 @@ def perform_fdfe_quest_action(email: str, master_token: str, promo_id: str, acti
         )
         auth_token = oauth_res.get("Auth")
         if not auth_token:
-            return {"ok": False, "token_expired": True, "error": "Google session expired. Please Re-login."}
+            chk_err = str(oauth_res.get("Error") or "")
+            hard_invalid = any(k in chk_err for k in ("BadAuthentication", "INVALID_GRANT", "NeedsBrowser", "AccountDeleted", "AccountDisabled"))
+            if hard_invalid or not master_token.startswith(("aas_et/", "oauth2rt_1/")):
+                return {"ok": False, "token_expired": True, "error": "Google session expired. Please Re-login."}
+            return {"ok": False, "error": chk_err or "Temporary Google connection issue — please retry."}
 
         headers = {
             "Authorization": f"Bearer {auth_token}",
@@ -501,30 +505,33 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
     if not master_token or not email:
         return result
 
+    resolved_aid = (android_id or "46e14d2451000000").strip()
     fdfe_executor = ThreadPoolExecutor(max_workers=1)
-    fdfe_future = fdfe_executor.submit(check_fdfe_quest_boxes, email, master_token)
+    fdfe_future = fdfe_executor.submit(check_fdfe_quest_boxes, email, master_token, resolved_aid)
 
     try:
         oauth_res = gpsoauth.perform_oauth(
-            email.strip(), master_token.strip(), android_id,
+            email.strip(), master_token.strip(), resolved_aid,
             service="weblogin:continue=https://play.google.com/store/points/perks",
             app="com.google.android.gms",
             client_sig="38918a453d07199354f8b19af05ec6562ced5788"
         )
         merge_url = oauth_res.get("Auth")
         if not merge_url or not merge_url.startswith("https://"):
-            # Verify whether the master token itself is expired/revoked on Google's servers
             err_str = str(oauth_res.get("Error") or "")
             chk_games = gpsoauth.perform_oauth(
-                email.strip(), master_token.strip(), android_id,
+                email.strip(), master_token.strip(), resolved_aid,
                 service="oauth2:https://www.googleapis.com/auth/games",
                 app="com.google.android.play.games",
                 client_sig="38918a453d07199354f8b19af05ec6562ced5788"
             )
             if "Auth" not in chk_games:
-                result["token_expired"] = True
-                result["play_points_status"] = "token_expired"
-                result["status_text"] = f"Session Expired ({chk_games.get('Error') or err_str or 'BadAuthentication'}) — Please Re-login"
+                chk_err = str(chk_games.get("Error") or err_str or "")
+                hard_invalid = any(k in chk_err for k in ("BadAuthentication", "INVALID_GRANT", "NeedsBrowser", "AccountDeleted", "AccountDisabled"))
+                if hard_invalid or not master_token.startswith(("aas_et/", "oauth2rt_1/")):
+                    result["token_expired"] = True
+                    result["play_points_status"] = "token_expired"
+                    result["status_text"] = f"Session Expired ({chk_err or 'BadAuthentication'}) — Please Re-login"
             return result
 
         s = requests.Session()
@@ -533,8 +540,27 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
             "Accept-Language": "en-US,en;q=0.9"
         })
 
-        resp = s.get(merge_url, allow_redirects=True, timeout=12)
-        if resp.status_code != 200:
+        resp = None
+        for _attempt in range(2):
+            try:
+                resp = s.get(merge_url, allow_redirects=True, timeout=10)
+                if resp.status_code == 200:
+                    break
+            except Exception:
+                resp = None
+        if not resp or resp.status_code != 200:
+            # Even if web HTML failed transiently, still collect parallel FDFE quest boxes if available
+            try:
+                fdfe_quests = fdfe_future.result(timeout=7)
+                if fdfe_quests:
+                    result["has_play_points"] = True
+                    result["play_points_status"] = "active"
+                    result["tier"] = "Play Points"
+                    result["quests"] = fdfe_quests
+                    result["quest_boxes"] = len(fdfe_quests)
+                    result["quest_title"] = fdfe_quests[0].get("title", "")
+            except Exception:
+                pass
             return result
 
         html = resp.text
