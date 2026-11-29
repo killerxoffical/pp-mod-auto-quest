@@ -3737,16 +3737,16 @@ QUEST_VERSION_CONFIG_FILE = os.path.join(DATA_DIR, "quest_app_config.json")
 
 def load_quest_version_config():
     default_cfg = {
-        "latest_version_code": 51,
-        "latest_version_name": "5.1",
-        "min_required_version_code": 51,
+        "latest_version_code": 52,
+        "latest_version_name": "5.2",
+        "min_required_version_code": 52,
         "download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk",
-        "release_notes": "PP QUEST v5.1 Official Release - Smooth Slide-to-Confirm Unlock, Real-time D1 Balance Sync, and Direct In-App OTA Updater.",
+        "release_notes": "PP QUEST v5.2 Official Release - Real-Time 1s FCM Notifications, Single-UID Targeting, Strict 1-Time Delivery, and Faster OTA Updates.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_title": "PP QUEST Maintenance",
         "maintenance_message": "PP QUEST অ্যাপটি বর্তমানে আপগ্রেড ও মেইনটেনেন্সের অধীনে আছে। কিছুক্ষণ পর আবার চেষ্টা করুন।",
-        "updated_at": int(time.time())
+        "updated_at": 0
     }
     # 1. Try local file first
     if os.path.exists(QUEST_VERSION_CONFIG_FILE):
@@ -3765,6 +3765,11 @@ def load_quest_version_config():
             default_cfg.update(cf_q)
     except Exception:
         pass
+    if int(default_cfg.get("latest_version_code", 0) or 0) < 52:
+        default_cfg["latest_version_code"] = 52
+        default_cfg["min_required_version_code"] = 52
+        default_cfg["latest_version_name"] = "5.2"
+        default_cfg["is_force_update"] = True
     if not default_cfg.get("download_url"):
         default_cfg["download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk"
     return default_cfg
@@ -3786,36 +3791,50 @@ def save_quest_version_config(cfg):
 
 def load_version_config():
     default_cfg = {
-        "latest_version_code": 45,
-        "latest_version_name": "4.5",
-        "min_required_version_code": 45,
-        "download_url": "https://pp-mod-auto-quest.onrender.com/download/PPM_Cloud.apk",
-        "release_notes": "PPM CLOUD 4.5 Official Release - Permanent G-Token Cloud Sync, 5-Card Staggered Shimmer Loader, Zero Point Bloat.",
+        "latest_version_code": 11,
+        "latest_version_name": "1.1",
+        "min_required_version_code": 11,
+        "download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk",
+        "release_notes": "PP CLOUD v1.1 VIP Official Release - Real-Time 1s FCM Notifications, Cloud Vault Sync & In-App OTA Updater.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_title": "Scheduled Server Maintenance",
         "maintenance_message": "Our servers are currently undergoing scheduled maintenance to upgrade security and database performance. Please try again later.",
-        "updated_at": int(time.time())
+        "updated_at": 0
     }
     if os.path.exists(VERSION_CONFIG_FILE):
         try:
-            with open(VERSION_CONFIG_FILE, "r") as f:
+            with open(VERSION_CONFIG_FILE, "r", encoding="utf-8") as f:
                 saved = json.load(f)
-                default_cfg.update(saved)
-                if not default_cfg.get("download_url"):
-                    default_cfg["download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PPM_Cloud.apk"
-                default_cfg["is_force_update"] = True
-                return default_cfg
+                if isinstance(saved, dict):
+                    default_cfg.update(saved)
         except Exception:
-            return default_cfg
+            pass
+    try:
+        ps = load_portal_services(force_refresh=False)
+        cf_c = ps.get("__cloud_app_config__") if isinstance(ps, dict) else None
+        if isinstance(cf_c, dict) and int(cf_c.get("updated_at", 0) or 0) > int(default_cfg.get("updated_at", 0) or 0):
+            default_cfg.update(cf_c)
+    except Exception:
+        pass
+    if not default_cfg.get("download_url") or "PPM_Cloud.apk" in str(default_cfg.get("download_url", "")):
+        default_cfg["download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk"
+    default_cfg["is_force_update"] = True
     return default_cfg
 
 def save_version_config(cfg):
     try:
-        with open(VERSION_CONFIG_FILE, "w") as f:
-            json.dump(cfg, f, indent=2)
+        with open(VERSION_CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
     except Exception as e:
         print(f"[-] Error saving version config: {e}")
+    try:
+        ps = load_portal_services(force_refresh=False)
+        if isinstance(ps, dict):
+            ps["__cloud_app_config__"] = dict(cfg)
+            save_portal_services(ps)
+    except Exception as e:
+        print(f"[-] Error syncing cloud config to D1: {e}")
 
 @app.route("/api/app/version", methods=["GET"])
 def get_app_version():
@@ -3828,9 +3847,9 @@ def get_app_version():
         resp = jsonify({
             "ok": True,
             "app": "pp_quest",
-            "latest_version_code": qcfg.get("latest_version_code", 51),
-            "latest_version_name": qcfg.get("latest_version_name", "5.1"),
-            "min_required_version_code": qcfg.get("min_required_version_code", 51),
+            "latest_version_code": qcfg.get("latest_version_code", 52),
+            "latest_version_name": qcfg.get("latest_version_name", "5.2"),
+            "min_required_version_code": qcfg.get("min_required_version_code", 52),
             "download_url": qcfg.get("download_url") or "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk",
             "release_notes": qcfg.get("release_notes", "PP QUEST Official Release"),
             "is_force_update": bool(qcfg.get("is_force_update", True)),
@@ -3843,17 +3862,17 @@ def get_app_version():
         return resp
 
     cfg = load_version_config()
-    dl_url = cfg.get("download_url") or "https://pp-mod-auto-quest.onrender.com/download/PPM_Cloud.apk"
+    dl_url = cfg.get("download_url") or "https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk"
 
     resp = jsonify({
         "ok": True,
-        "app": "ppm_cloud",
-        "latest_version_code": cfg.get("latest_version_code", 51),
-        "latest_version_name": cfg.get("latest_version_name", "5.1"),
-        "min_required_version_code": cfg.get("min_required_version_code", 51),
+        "app": "pp_cloud",
+        "latest_version_code": cfg.get("latest_version_code", 11),
+        "latest_version_name": cfg.get("latest_version_name", "1.1"),
+        "min_required_version_code": cfg.get("min_required_version_code", 11),
         "download_url": dl_url,
         "quest_download_url": load_quest_version_config().get("download_url") or "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk",
-        "release_notes": cfg.get("release_notes", "V5.1 Update: In-app direct downloader, performance and stability improvements."),
+        "release_notes": cfg.get("release_notes", "PP CLOUD v1.1 Update: Real-time FCM & in-app OTA updater."),
         "is_force_update": True,
         "maintenance_mode": bool(cfg.get("maintenance_mode", False)),
         "maintenance_title": cfg.get("maintenance_title", "Scheduled Server Maintenance"),
@@ -3870,9 +3889,9 @@ def get_quest_app_version():
     resp = jsonify({
         "ok": True,
         "app": "pp_quest",
-        "latest_version_code": qcfg.get("latest_version_code", 51),
-        "latest_version_name": qcfg.get("latest_version_name", "5.1"),
-        "min_required_version_code": qcfg.get("min_required_version_code", 51),
+        "latest_version_code": qcfg.get("latest_version_code", 52),
+        "latest_version_name": qcfg.get("latest_version_name", "5.2"),
+        "min_required_version_code": qcfg.get("min_required_version_code", 52),
         "download_url": qcfg.get("download_url") or "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk",
         "release_notes": qcfg.get("release_notes", "PP QUEST Official Release"),
         "is_force_update": bool(qcfg.get("is_force_update", True)),
@@ -3966,7 +3985,7 @@ def update_app_version():
     if "download_url" in data and str(data["download_url"]).strip():
         cfg["download_url"] = str(data["download_url"]).strip()
     elif not cfg.get("download_url"):
-        cfg["download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PPM_Cloud.apk"
+        cfg["download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk"
 
     if "quest_download_url" in data and str(data["quest_download_url"]).strip():
         cfg["quest_download_url"] = str(data["quest_download_url"]).strip()
@@ -4227,21 +4246,55 @@ _FCM_REGISTRY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "f
 
 
 def _load_fcm_registry() -> dict:
+    merged = {}
+    # 1. Load D1-persisted FCM registry mirror first (survives Render restarts/redeploys)
+    try:
+        ps = load_portal_services(force_refresh=False)
+        cf_fcm = ps.get("__fcm_registry_v1__") if isinstance(ps, dict) else None
+        if isinstance(cf_fcm, dict):
+            merged.update(cf_fcm)
+    except Exception:
+        pass
+    # 2. Overlay local file (most recent in-memory writes)
     try:
         if os.path.exists(_FCM_REGISTRY_FILE):
             with open(_FCM_REGISTRY_FILE, "r", encoding="utf-8") as f:
                 d = json.load(f)
                 if isinstance(d, dict):
-                    return d
+                    for k, v in d.items():
+                        prev = merged.get(k)
+                        if not isinstance(prev, dict) or (isinstance(v, dict) and v.get("updated_at", 0) >= prev.get("updated_at", 0)):
+                            merged[k] = v
     except Exception:
         pass
-    return {}
+    return merged
 
 
 def _save_fcm_registry(reg: dict):
     try:
         with open(_FCM_REGISTRY_FILE, "w", encoding="utf-8") as f:
             json.dump(reg, f)
+    except Exception:
+        pass
+    # Persist newest 300 entries to Cloudflare D1 asynchronously/cleanly
+    try:
+        items = sorted(
+            [(k, v) for k, v in reg.items() if isinstance(v, dict) and v.get("fcm_token")],
+            key=lambda kv: kv[1].get("updated_at", 0),
+            reverse=True,
+        )[:300]
+        d1_payload = dict(items)
+
+        def _sync_d1_fcm():
+            try:
+                ps = load_portal_services(force_refresh=False)
+                if isinstance(ps, dict):
+                    ps["__fcm_registry_v1__"] = d1_payload
+                    save_portal_services(ps)
+            except Exception:
+                pass
+
+        threading.Thread(target=_sync_d1_fcm, daemon=True).start()
     except Exception:
         pass
 
@@ -4567,8 +4620,29 @@ def admin_send_push_notification():
         else:
             fcm_error = "No FCM token registered for this user/device yet"
 
-    # 2. Mirror app-wide broadcasts to Cloudflare D1 Edge Push (fallback + in-app sync; skip when targeting specific UID)
-    if (not target_uid) and target in ("pp_quest", "pp_cloud", "all", "both"):
+    # 2. Mirror to Cloudflare D1 Edge Push (broadcast OR targeted per-UID dual delivery)
+    if target_uid:
+        uid_list = [u.strip() for u in target_uid.replace(";", ",").split(",") if u.strip()]
+        app_scope = target if target in ("pp_cloud", "pp_quest") else "all"
+        for single_u in uid_list[:10]:
+            edge_tgt = f"{app_scope}:{single_u}" if app_scope in ("pp_cloud", "pp_quest") else single_u
+            try:
+                cf_push_resp = requests.post(
+                    f"{CF_WORKER_API}/api/push/send",
+                    json={
+                        "id": notif_id,
+                        "target": edge_tgt,
+                        "title": title,
+                        "message": message,
+                        "imageUrl": image_url
+                    },
+                    timeout=8
+                )
+                if cf_push_resp.status_code == 200 and (cf_push_resp.json() or {}).get("ok"):
+                    edge_delivered = True
+            except Exception as ex:
+                edge_error = str(ex)
+    elif target in ("pp_quest", "pp_cloud", "all", "both"):
         edge_target = "all" if target in ("all", "both") else target
         try:
             cf_push_resp = requests.post(
