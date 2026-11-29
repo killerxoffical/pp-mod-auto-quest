@@ -4395,6 +4395,8 @@ def register_fcm_device():
     data = request.get_json() or {}
     fcm_token = str(data.get("fcm_token") or data.get("token") or "").strip()
     app_name = str(data.get("app") or "pp_quest").strip().lower()
+    if app_name not in ("pp_cloud", "pp_quest"):
+        app_name = "pp_cloud" if "cloud" in app_name else "pp_quest"
     uid = str(data.get("uid") or "").strip()
     device_id = str(data.get("device_id") or data.get("deviceId") or "").strip()
     if not fcm_token:
@@ -4409,27 +4411,97 @@ def register_fcm_device():
         "updated_at": int(time.time()),
     }
     if device_id:
+        reg[f"dev:{app_name}:{device_id}"] = entry
         reg[f"dev:{device_id}"] = entry
     if uid:
         reg[f"uid:{app_name}:{uid}"] = entry
-    if len(reg) > 2000:
+    if len(reg) > 2500:
         # Keep newest entries
-        sorted_items = sorted(reg.items(), key=lambda kv: kv[1].get("updated_at", 0), reverse=True)[:1500]
+        sorted_items = sorted(reg.items(), key=lambda kv: kv[1].get("updated_at", 0), reverse=True)[:1800]
         reg = dict(sorted_items)
     _save_fcm_registry(reg)
     return jsonify({"ok": True})
+
+
+@app.route("/api/admin/fcm/registered", methods=["GET"])
+def admin_list_fcm_registered():
+    """Lists registered FCM devices/UIDs so the Server Portal can display token readiness per app."""
+    reg = _load_fcm_registry()
+    devices = load_registered_devices()
+    by_uid_app = {}
+    for _k, rec in reg.items():
+        if not isinstance(rec, dict) or not rec.get("fcm_token"):
+            continue
+        app_n = str(rec.get("app") or "").strip().lower()
+        uid = str(rec.get("uid") or "").strip()
+        dev_id = str(rec.get("device_id") or "").strip()
+        if not uid and dev_id and dev_id in devices:
+            uid = str(devices[dev_id].get("ppmod_uid") or "").strip()
+        if not uid:
+            continue
+        key = f"{uid.lower()}::{app_n}"
+        prev = by_uid_app.get(key)
+        if not prev or rec.get("updated_at", 0) >= prev.get("updated_at", 0):
+            dev_info = devices.get(dev_id, {}) if dev_id else {}
+            by_uid_app[key] = {
+                "uid": uid,
+                "app": app_n or "pp_quest",
+                "name": str(dev_info.get("ppmod_name") or "").strip(),
+                "email": str(dev_info.get("ppmod_email") or "").strip(),
+                "device_id": dev_id,
+                "updated_at": rec.get("updated_at", 0),
+            }
+    items = sorted(by_uid_app.values(), key=lambda x: x.get("updated_at", 0), reverse=True)
+    return jsonify({"ok": True, "count": len(items), "devices": items[:200]})
+
+
+def _collect_fcm_targets_for_uids(uids: list, target_app: str) -> list:
+    """Finds all deduplicated (fcm_token, app_name) targets matching the requested UID(s) and app."""
+    wanted_uids = {u.strip().lower() for u in uids if u and u.strip()}
+    if not wanted_uids:
+        return []
+    allowed_apps = {"pp_cloud", "pp_quest"} if target_app in ("all", "both", "") else {target_app}
+    reg = _load_fcm_registry()
+    devices = load_registered_devices()
+
+    matched_dev_ids = set()
+    for dev_id, dev_data in devices.items():
+        if not isinstance(dev_data, dict):
+            continue
+        d_uid = str(dev_data.get("ppmod_uid") or "").strip().lower()
+        if d_uid and d_uid in wanted_uids:
+            matched_dev_ids.add(dev_id)
+
+    seen_tokens = {}
+    for _k, rec in reg.items():
+        if not isinstance(rec, dict):
+            continue
+        tok = str(rec.get("fcm_token") or "").strip()
+        app_n = str(rec.get("app") or "pp_quest").strip().lower()
+        if not tok or app_n not in allowed_apps:
+            continue
+        r_uid = str(rec.get("uid") or "").strip().lower()
+        r_dev = str(rec.get("device_id") or "").strip()
+        if (r_uid and r_uid in wanted_uids) or (r_dev and r_dev in matched_dev_ids):
+            seen_tokens[tok] = app_n
+    return list(seen_tokens.items())
 
 
 @app.route("/api/admin/notifications/send", methods=["POST"])
 def admin_send_push_notification():
     """
     Admin sends a push notification from the Server Portal.
-    Dispatches 1-second real-time Firebase FCM v1 (topic/token) AND mirrors to Cloudflare Edge Push.
+    Supports broadcast by app (`pp_cloud`, `pp_quest`, `all`) OR targeting specific User UID(s) / device_id.
+    Dispatches 1-second real-time Firebase FCM v1 (topic/token) AND mirrors broadcasts to Cloudflare Edge Push.
     """
     data = request.get_json() or {}
     title = data.get("title", "").strip()
     message = data.get("message", "").strip()
-    target = data.get("target", "pp_cloud").strip() or "pp_cloud"
+    target = (data.get("target") or "pp_cloud").strip() or "pp_cloud"
+    target_uid = str(data.get("target_uid") or data.get("uid") or "").strip()
+    if target.startswith("uid:") and not target_uid:
+        target_uid = target[4:].strip()
+        target = "all"
     image_url = (data.get("image_url") or data.get("imageUrl") or "").strip()
 
     if not title or not message:
@@ -4440,25 +4512,63 @@ def admin_send_push_notification():
     edge_error = ""
     fcm_delivered = False
     fcm_error = ""
+    fcm_sent_count = 0
+    queued_label = target
 
     # 1. Real-Time 1-Second Firebase Cloud Messaging (FCM v1) Delivery (even when app is closed!)
-    if target == "pp_cloud":
+    if target_uid:
+        uid_list = [u.strip() for u in target_uid.replace(";", ",").split(",") if u.strip()]
+        app_scope = target if target in ("pp_cloud", "pp_quest") else "all"
+        queued_label = f"UID {', '.join(uid_list)} ({app_scope})"
+        token_targets = _collect_fcm_targets_for_uids(uid_list, app_scope)
+        if not token_targets:
+            fcm_error = f"No FCM token registered for UID {', '.join(uid_list)} ({app_scope}) yet — user must open the updated app once"
+        else:
+            errors = []
+            for tok, app_n in token_targets:
+                ok_send, err_send = _send_fcm_v1(title, message, image_url=image_url, token=tok, notif_id=notif_id, app_target=app_n)
+                if ok_send:
+                    fcm_sent_count += 1
+                elif err_send:
+                    errors.append(err_send)
+            fcm_delivered = fcm_sent_count > 0
+            if not fcm_delivered:
+                fcm_error = "; ".join(errors[:2]) or "FCM send failed"
+    elif target == "pp_cloud":
         fcm_delivered, fcm_error = _send_fcm_v1(title, message, image_url=image_url, topic="pp_cloud", notif_id=notif_id, app_target="pp_cloud")
     elif target == "pp_quest":
         fcm_delivered, fcm_error = _send_fcm_v1(title, message, image_url=image_url, topic="pp_quest", notif_id=notif_id, app_target="pp_quest")
     elif target in ("all", "both"):
         fcm_delivered, fcm_error = _send_fcm_v1(title, message, image_url=image_url, topic="all_apps", notif_id=notif_id, app_target="all")
     else:
-        # Individual device_id or uid lookup in FCM token registry
+        # Individual device_id or direct UID string passed in `target`
         reg = _load_fcm_registry()
-        rec = reg.get(f"dev:{target}") or reg.get(f"uid:pp_cloud:{target}") or reg.get(f"uid:pp_quest:{target}")
-        if rec and rec.get("fcm_token"):
-            fcm_delivered, fcm_error = _send_fcm_v1(title, message, image_url=image_url, token=rec["fcm_token"], notif_id=notif_id, app_target=rec.get("app", "all"))
+        candidates = []
+        for k in (f"dev:pp_cloud:{target}", f"dev:pp_quest:{target}", f"dev:{target}", f"uid:pp_cloud:{target}", f"uid:pp_quest:{target}"):
+            rec = reg.get(k)
+            if isinstance(rec, dict) and rec.get("fcm_token"):
+                candidates.append((rec["fcm_token"], rec.get("app", "all")))
+        if not candidates:
+            candidates = _collect_fcm_targets_for_uids([target], "all")
+        seen = {}
+        for tok, app_n in candidates:
+            seen[tok] = app_n
+        if seen:
+            errors = []
+            for tok, app_n in seen.items():
+                ok_send, err_send = _send_fcm_v1(title, message, image_url=image_url, token=tok, notif_id=notif_id, app_target=app_n)
+                if ok_send:
+                    fcm_sent_count += 1
+                elif err_send:
+                    errors.append(err_send)
+            fcm_delivered = fcm_sent_count > 0
+            if not fcm_delivered:
+                fcm_error = "; ".join(errors[:2])
         else:
-            fcm_error = "No FCM token registered for this device yet"
+            fcm_error = "No FCM token registered for this user/device yet"
 
-    # 2. Mirror to Cloudflare D1 Edge Push (fallback + in-app sync)
-    if target in ("pp_quest", "pp_cloud", "all", "both"):
+    # 2. Mirror app-wide broadcasts to Cloudflare D1 Edge Push (fallback + in-app sync; skip when targeting specific UID)
+    if (not target_uid) and target in ("pp_quest", "pp_cloud", "all", "both"):
         edge_target = "all" if target in ("all", "both") else target
         try:
             cf_push_resp = requests.post(
@@ -4480,7 +4590,7 @@ def admin_send_push_notification():
             edge_error = str(ex)
 
     # 3. Legacy Render notification store fallback (individual devices only)
-    if target not in ("pp_quest", "pp_cloud"):
+    if (not target_uid) and target not in ("pp_quest", "pp_cloud"):
         render_target = "all" if target in ("all", "both", "pp_server") else target
         all_notifs = load_push_notifications()
         new_notif = {
@@ -4499,12 +4609,14 @@ def admin_send_push_notification():
         "ok": True,
         "status": "success",
         "notification_id": notif_id,
-        "queued_for": target,
+        "queued_for": queued_label,
+        "target_uid": target_uid,
+        "fcm_sent_count": fcm_sent_count,
         "fcm_delivered": fcm_delivered,
         "fcm_error": fcm_error,
         "edge_delivered": edge_delivered,
         "edge_error": edge_error,
-        "message": f"Push sent to {target} (FCM v1: {'OK' if fcm_delivered else fcm_error} | Edge: {'OK' if edge_delivered else 'Err'})."
+        "message": f"Push sent to {queued_label} (FCM v1: {'OK' if fcm_delivered else fcm_error} | Edge: {'OK' if edge_delivered else 'N/A'})."
     })
 
 @app.route("/api/admin/user/<device_id>", methods=["GET"])

@@ -2535,26 +2535,109 @@
                             <div>
                                 <h3 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:0;">PP CLOUD &amp; PP QUEST Push Notification Console</h3>
                                 <p style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
-                                    Send push notifications separately to <strong>Only PP Cloud App</strong>, <strong>Only PP Quest App</strong>, or <strong>All Apps</strong> with custom title &amp; banner images.
+                                    লোগো দেখে আলাদা অ্যাপ সিলেক্ট করুন এবং সব ইউজার বা নির্দিষ্ট <strong>User UID</strong>-তে ১ সেকেন্ডে রিয়েল-টাইম FCM পুশ পাঠান।
                                 </p>
                             </div>
                         </div>
-                        <span class="badge-status active">🟢 App-Separated Edge Push Active</span>
+                        <span class="badge-status active">⚡ 1s Real-Time FCM v1 Active</span>
                     </div>
 
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
-                        <div class="form-field">
-                            <label>Target App / Device</label>
-                            <select id="notifTargetSelect" class="form-input-element">
-                                <option value="pp_cloud">☁️ Only PP Cloud App (VIP Users)</option>
-                                <option value="pp_quest">⚡ Only PP Quest App (Users)</option>
-                                <option value="all">📢 Both Apps (PP Cloud + PP Quest)</option>
+                    <!-- App Target Visual Cards with Logos -->
+                    <div class="form-field" style="margin-bottom:18px;">
+                        <label style="margin-bottom:10px; display:block;">1. Select Target App (লোগো দেখে অ্যাপ সিলেক্ট করুন)</label>
+                        <input type="hidden" id="notifTargetAppInput" value="pp_cloud">
+                        <div id="pushAppCardGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px;">
+                            <button type="button" id="pushAppCard_pp_cloud" onclick="selectPushAppTarget('pp_cloud')"
+                                style="display:flex; align-items:center; gap:12px; padding:13px 15px; border-radius:var(--radius-md); border:2px solid #0ea5e9; background:linear-gradient(135deg, rgba(14,165,233,0.16), rgba(56,189,248,0.06)); cursor:pointer; text-align:left; transition:all 0.2s; position:relative;">
+                                <img src="/static/images/pp_cloud_logo.png" alt="PP Cloud Logo"
+                                    style="width:46px; height:46px; border-radius:12px; object-fit:cover; border:1px solid rgba(56,189,248,0.45); box-shadow:0 4px 12px rgba(14,165,233,0.25); flex-shrink:0;">
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-size:14px; font-weight:800; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
+                                        <span>PP CLOUD</span>
+                                        <span id="pushAppCheck_pp_cloud" style="font-size:10px; background:#0ea5e9; color:#fff; padding:1px 7px; border-radius:999px; font-weight:700;">SELECTED</span>
+                                    </div>
+                                    <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Only PP Cloud App (VIP)</div>
+                                    <div style="font-size:10px; color:var(--text-muted); font-family:'JetBrains Mono'; margin-top:1px;">com.ppq.cloud.vip</div>
+                                </div>
+                            </button>
+
+                            <button type="button" id="pushAppCard_pp_quest" onclick="selectPushAppTarget('pp_quest')"
+                                style="display:flex; align-items:center; gap:12px; padding:13px 15px; border-radius:var(--radius-md); border:1.5px solid var(--border-color); background:var(--bg-card-subtle); cursor:pointer; text-align:left; transition:all 0.2s; position:relative;">
+                                <img src="/static/images/pp_quest_logo.png" alt="PP Quest Logo"
+                                    style="width:46px; height:46px; border-radius:12px; object-fit:cover; border:1px solid rgba(168,85,247,0.4); box-shadow:0 4px 12px rgba(139,92,246,0.2); flex-shrink:0;">
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-size:14px; font-weight:800; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
+                                        <span>PP QUEST</span>
+                                        <span id="pushAppCheck_pp_quest" style="display:none; font-size:10px; background:#8b5cf6; color:#fff; padding:1px 7px; border-radius:999px; font-weight:700;">SELECTED</span>
+                                    </div>
+                                    <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Only PP Quest App (Users)</div>
+                                    <div style="font-size:10px; color:var(--text-muted); font-family:'JetBrains Mono'; margin-top:1px;">com.pp.quest</div>
+                                </div>
+                            </button>
+
+                            <button type="button" id="pushAppCard_all" onclick="selectPushAppTarget('all')"
+                                style="display:flex; align-items:center; gap:12px; padding:13px 15px; border-radius:var(--radius-md); border:1.5px solid var(--border-color); background:var(--bg-card-subtle); cursor:pointer; text-align:left; transition:all 0.2s; position:relative;">
+                                <div style="position:relative; width:54px; height:46px; flex-shrink:0;">
+                                    <img src="/static/images/pp_cloud_logo.png" alt="Cloud"
+                                        style="width:32px; height:32px; border-radius:9px; object-fit:cover; border:1.5px solid rgba(56,189,248,0.6); position:absolute; left:0; top:0; box-shadow:0 2px 8px rgba(0,0,0,0.3);">
+                                    <img src="/static/images/pp_quest_logo.png" alt="Quest"
+                                        style="width:32px; height:32px; border-radius:9px; object-fit:cover; border:1.5px solid rgba(168,85,247,0.6); position:absolute; right:0; bottom:0; box-shadow:0 2px 8px rgba(0,0,0,0.35);">
+                                </div>
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-size:14px; font-weight:800; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
+                                        <span>BOTH APPS</span>
+                                        <span id="pushAppCheck_all" style="display:none; font-size:10px; background:#10b981; color:#fff; padding:1px 7px; border-radius:999px; font-weight:700;">SELECTED</span>
+                                    </div>
+                                    <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">PP Cloud + PP Quest</div>
+                                    <div style="font-size:10px; color:var(--text-muted); margin-top:1px;">Send to both apps together</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- UID Specific Targeting + Quick User Dropdown -->
+                    <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:14px; margin-bottom:14px; padding:14px; border-radius:var(--radius-md); background:var(--bg-card-subtle); border:1px solid var(--border-color);">
+                        <div class="form-field" style="margin:0;">
+                            <label>2. Target User UID (Optional — খালি রাখলে সিলেক্ট করা অ্যাপের সবাই পাবে)</label>
+                            <div style="display:flex; gap:8px;">
+                                <input id="notifUidInput" type="text" class="form-input-element"
+                                    placeholder="e.g. User UID লিখুন (একাধিক হলে কমা দিন)"
+                                    oninput="debouncedPushUidLookup()">
+                                <button type="button" class="btn-inspect-action" style="white-space:nowrap; padding:0 14px; font-size:12px;"
+                                    onclick="lookupPushUidInfo()">
+                                    🔍 Check UID
+                                </button>
+                                <button type="button" class="btn-inspect-action" style="white-space:nowrap; padding:0 10px; font-size:12px; color:#94a3b8;"
+                                    onclick="clearPushUidTarget()" title="Clear UID (Broadcast to All)">
+                                    ✕
+                                </button>
+                            </div>
+                            <div id="notifUidPreview" style="margin-top:8px; font-size:11.5px; color:var(--text-muted); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                🌐 Mode: <strong style="color:var(--accent-cyan);">All Users Broadcast</strong> (UID খালি)
+                            </div>
+                        </div>
+                        <div class="form-field" style="margin:0;">
+                            <label>অথবা রেজিস্টার্ড ইউজার / ডিভাইস সিলেক্ট করুন</label>
+                            <select id="notifTargetSelect" class="form-input-element" onchange="onQuickPushUserPick(this)">
+                                <option value="">-- Broadcast to Selected App (All Users) --</option>
                             </select>
+                            <div id="fcmRegisteredSummary" style="margin-top:8px; font-size:11px; color:var(--text-muted);">
+                                Loading FCM registered devices...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1.2fr; gap:16px; margin-bottom:14px;">
+                        <div class="form-field">
+                            <label>Notification Title *</label>
+                            <input id="notifTitleInput" type="text" class="form-input-element"
+                                placeholder="e.g. নতুন গেম কোয়েস্ট লাইভ হয়েছে!" value="PP CLOUD">
                         </div>
                         <div class="form-field">
-                            <label>Notification Title</label>
-                            <input id="notifTitleInput" type="text" class="form-input-element"
-                                placeholder="e.g. নতুন গেম কোয়েস্ট লাইভ হয়েছে!" value="PP QUEST">
+                            <label>Image Banner URL (Optional)</label>
+                            <input id="notifImageUrlInput" type="url" class="form-input-element"
+                                placeholder="https://... (Full-width BigPicture notification image)"
+                                oninput="updateNotifImagePreview(this.value)">
                         </div>
                     </div>
 
@@ -2565,23 +2648,16 @@
                             placeholder="Enter message for user's notification shade..."></textarea>
                     </div>
 
-                    <div class="form-field" style="margin-bottom:16px;">
-                        <label>Image Banner URL (Optional)</label>
-                        <input id="notifImageUrlInput" type="url" class="form-input-element"
-                            placeholder="https://... (Full-width BigPicture notification image)"
-                            oninput="updateNotifImagePreview(this.value)">
-                        <div id="notifImagePreviewBox"
-                            style="display:none; margin-top:10px; max-width:320px; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border-color);">
-                            <img id="notifPreviewImg" style="width:100%; height:auto; display:block;"
-                                src="/static/images/default_app.png" alt="Banner Preview">
-                        </div>
+                    <div id="notifImagePreviewBox"
+                        style="display:none; margin-bottom:14px; max-width:320px; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border-color);">
+                        <img id="notifPreviewImg" style="width:100%; height:auto; display:block;"
+                            src="/static/images/default_app.png" alt="Banner Preview">
                     </div>
 
                     <div
                         style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <span style="font-size:11.5px; color:var(--text-muted);">
-                            💡 Notification is delivered directly to the Android notification drawer. 1-Time delivery
-                            prevents repeats.
+                            💡 অ্যাপ বন্ধ থাকলেও ~১ সেকেন্ডে ইউজারের নোটিফিকেশন বারে চলে যাবে (FCM HTTP v1)।
                         </span>
                         <div style="display:flex; gap:10px;">
                             <button class="btn-inspect-action" style="padding:10px 18px; font-size:12.5px;"
@@ -2591,7 +2667,7 @@
                             <button class="btn-sync-protocol"
                                 style="padding:10px 24px; font-size:13px; font-weight:800;"
                                 onclick="sendPushNotificationFromPanel()">
-                                <span>🚀 Send Push Broadcast</span>
+                                <span>🚀 Send Push Notification</span>
                             </button>
                         </div>
                     </div>
@@ -5889,7 +5965,7 @@
                 <button class="btn-ban-toggle ${u.is_banned ? 'unban' : ''}" style="padding:7px 14px; font-size:12px;" onclick="toggleUserBan('${u.email}'); setTimeout(() => openUserFullPanel(${index}), 500);">
                     ${u.is_banned ? 'Unban User' : 'Ban User'}
                 </button>
-                <button class="btn-sync-protocol" style="padding:7px 16px; font-size:12px; font-weight:700;" onclick="targetUserInPushConsole('${u.device_id || ''}')">
+                <button class="btn-sync-protocol" style="padding:7px 16px; font-size:12px; font-weight:700;" onclick="targetUserInPushConsole('${u.device_id || ''}', '${escapeHtml(u.uid || '')}')">
                     <span>📲 Send Push Alert</span>
                 </button>
                 <button class="btn-inspect-action" style="padding:7px 14px; font-size:12px; color:#06b6d4; border-color:rgba(6,182,212,0.4); background:rgba(6,182,212,0.1); font-weight:800;" onclick="adminResetDeviceSession('${escapeHtml(u.device_id || '')}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.uid || '')}')" title="Reset device lock for lost/broken phones">
@@ -5963,8 +6039,49 @@
             }
         }
 
-        function targetUserInPushConsole(deviceId) {
+        let _fcmRegisteredCache = [];
+        let _pushUidTimer = null;
+
+        function selectPushAppTarget(appKey) {
+            const hidden = document.getElementById("notifTargetAppInput");
+            if (hidden) hidden.value = appKey;
+
+            const colors = {
+                pp_cloud: { border: "#0ea5e9", bg: "linear-gradient(135deg, rgba(14,165,233,0.16), rgba(56,189,248,0.06))" },
+                pp_quest: { border: "#8b5cf6", bg: "linear-gradient(135deg, rgba(139,92,246,0.16), rgba(168,85,247,0.06))" },
+                all:      { border: "#10b981", bg: "linear-gradient(135deg, rgba(16,185,129,0.16), rgba(52,211,153,0.06))" }
+            };
+
+            ["pp_cloud", "pp_quest", "all"].forEach(k => {
+                const card = document.getElementById("pushAppCard_" + k);
+                const badge = document.getElementById("pushAppCheck_" + k);
+                const active = (k === appKey);
+                if (card) {
+                    card.style.border = active ? `2px solid ${colors[k].border}` : "1.5px solid var(--border-color)";
+                    card.style.background = active ? colors[k].bg : "var(--bg-card-subtle)";
+                }
+                if (badge) {
+                    badge.style.display = active ? "inline-block" : "none";
+                }
+            });
+
+            const titleInput = document.getElementById("notifTitleInput");
+            if (titleInput) {
+                const cur = titleInput.value.trim();
+                if (!cur || cur === "PP CLOUD" || cur === "PP QUEST" || cur === "PP MOD") {
+                    titleInput.value = appKey === "pp_cloud" ? "PP CLOUD" : (appKey === "pp_quest" ? "PP QUEST" : "PP MOD");
+                }
+            }
+        }
+
+        function targetUserInPushConsole(deviceId, uid) {
             switchAdminTab('notifications');
+            const uidInput = document.getElementById("notifUidInput");
+            if (uidInput && uid) {
+                uidInput.value = uid;
+                lookupPushUidInfo();
+                return;
+            }
             const select = document.getElementById("notifTargetSelect");
             if (select && deviceId) {
                 select.value = deviceId;
@@ -5972,7 +6089,87 @@
         }
 
         function targetDeviceInPushConsole(deviceId) {
-            targetUserInPushConsole(deviceId);
+            targetUserInPushConsole(deviceId, "");
+        }
+
+        function clearPushUidTarget() {
+            const uidInput = document.getElementById("notifUidInput");
+            const select = document.getElementById("notifTargetSelect");
+            if (uidInput) uidInput.value = "";
+            if (select) select.value = "";
+            const box = document.getElementById("notifUidPreview");
+            if (box) {
+                box.innerHTML = `🌐 Mode: <strong style="color:var(--accent-cyan);">All Users Broadcast</strong> (UID খালি)`;
+            }
+        }
+
+        function onQuickPushUserPick(sel) {
+            const val = (sel && sel.value) ? sel.value.trim() : "";
+            const uidInput = document.getElementById("notifUidInput");
+            if (!val) {
+                clearPushUidTarget();
+                return;
+            }
+            if (val.startsWith("uid:")) {
+                const parts = val.split(":");
+                const u = parts[1] || "";
+                const appN = parts[2] || "";
+                if (uidInput) uidInput.value = u;
+                if (appN === "pp_cloud" || appN === "pp_quest") selectPushAppTarget(appN);
+                lookupPushUidInfo();
+            } else {
+                if (uidInput) uidInput.value = val;
+                lookupPushUidInfo();
+            }
+        }
+
+        function debouncedPushUidLookup() {
+            if (_pushUidTimer) clearTimeout(_pushUidTimer);
+            _pushUidTimer = setTimeout(() => {
+                const v = (document.getElementById("notifUidInput")?.value || "").trim();
+                if (!v) clearPushUidTarget();
+                else if (v.length >= 4 && !v.includes(",")) lookupPushUidInfo();
+            }, 450);
+        }
+
+        async function lookupPushUidInfo() {
+            const raw = (document.getElementById("notifUidInput")?.value || "").trim();
+            const box = document.getElementById("notifUidPreview");
+            if (!box) return;
+            if (!raw) {
+                clearPushUidTarget();
+                return;
+            }
+            const uidList = raw.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+            const firstUid = uidList[0] || "";
+            if (uidList.length > 1) {
+                const readyCount = uidList.filter(u => _fcmRegisteredCache.some(d => (d.uid || "").toLowerCase() === u.toLowerCase())).length;
+                box.innerHTML = `🎯 Multi-UID Target: <strong>${uidList.length} UID(s)</strong> • <span style="color:#10b981;">FCM Registered: ${readyCount}/${uidList.length}</span>`;
+                return;
+            }
+
+            const fcmMatches = _fcmRegisteredCache.filter(d => (d.uid || "").toLowerCase() === firstUid.toLowerCase());
+            const hasCloud = fcmMatches.some(d => d.app === "pp_cloud");
+            const hasQuest = fcmMatches.some(d => d.app === "pp_quest");
+            let userLabel = "";
+
+            try {
+                const r = await fetch(`${API_BASE}/api/admin/users/lookup?uid=${encodeURIComponent(firstUid)}`);
+                const d = await r.json();
+                if (d && d.ok && d.found && d.user) {
+                    userLabel = `👤 <strong>${escapeHtml(d.user.name || d.user.email || firstUid)}</strong>`;
+                    if (d.user.email) userLabel += ` <span style="opacity:0.75;">(${escapeHtml(d.user.email)})</span>`;
+                }
+            } catch (e) { }
+
+            const fcmBadges = [];
+            if (hasCloud) fcmBadges.push(`<span style="color:#38bdf8; font-weight:700;">☁️ PP Cloud Ready</span>`);
+            if (hasQuest) fcmBadges.push(`<span style="color:#a78bfa; font-weight:700;">⚡ PP Quest Ready</span>`);
+            const fcmStatus = fcmBadges.length > 0
+                ? fcmBadges.join(" • ")
+                : `<span style="color:#f59e0b;">⏳ কোনো FCM টোকেন রেজিস্টার নেই (নতুন অ্যাপ একবার ওপেন করতে হবে)</span>`;
+
+            box.innerHTML = `${userLabel || `🎯 UID: <code>${escapeHtml(firstUid)}</code>`} • ${fcmStatus}`;
         }
 
         function updateNotifImagePreview(url) {
@@ -5987,31 +6184,49 @@
             }
         }
 
-        function _getPushTargetBaseOptionsHtml() {
-            return (
-                `<option value="pp_cloud">☁️ Only PP Cloud App (VIP Users)</option>` +
-                `<option value="pp_quest">⚡ Only PP Quest App (Users)</option>` +
-                `<option value="all">📢 Both Apps (PP Cloud + PP Quest)</option>`
-            );
-        }
-
         async function loadNotificationAudience() {
             try {
-                const res = await fetch(`${API_BASE}/api/admin/users`);
-                const data = await res.json();
+                const [fcmRes, usersRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/admin/fcm/registered`).catch(() => null),
+                    fetch(`${API_BASE}/api/admin/users`).catch(() => null)
+                ]);
+                const fcmData = fcmRes ? await fcmRes.json().catch(() => ({})) : {};
+                const usersData = usersRes ? await usersRes.json().catch(() => ({})) : {};
+
+                _fcmRegisteredCache = (fcmData && fcmData.ok && Array.isArray(fcmData.devices)) ? fcmData.devices : [];
+                const summaryEl = document.getElementById("fcmRegisteredSummary");
+                if (summaryEl) {
+                    const cloudCnt = _fcmRegisteredCache.filter(d => d.app === "pp_cloud").length;
+                    const questCnt = _fcmRegisteredCache.filter(d => d.app === "pp_quest").length;
+                    summaryEl.innerHTML = `⚡ 1s FCM Token Ready: <strong style="color:#38bdf8;">Cloud (${cloudCnt})</strong> • <strong style="color:#a78bfa;">Quest (${questCnt})</strong>`;
+                }
+
                 const targetSelect = document.getElementById("notifTargetSelect");
-                if (targetSelect && data.ok && Array.isArray(data.users)) {
-                    targetSelect.innerHTML = _getPushTargetBaseOptionsHtml();
-                    const seen = new Set();
-                    data.users.forEach(u => {
-                        if (u.device_id && !seen.has(u.device_id)) {
-                            seen.add(u.device_id);
-                            const opt = document.createElement("option");
-                            opt.value = u.device_id;
-                            opt.textContent = `📱 ${u.display_name} (${u.model || u.device_id.substring(0, 10)})`;
-                            targetSelect.appendChild(opt);
-                        }
+                if (targetSelect) {
+                    targetSelect.innerHTML = `<option value="">-- Broadcast to Selected App (All Users) --</option>`;
+                    const addedKeys = new Set();
+
+                    _fcmRegisteredCache.forEach(d => {
+                        const key = `${d.uid}::${d.app}`;
+                        if (!d.uid || addedKeys.has(key)) return;
+                        addedKeys.add(key);
+                        const opt = document.createElement("option");
+                        opt.value = `uid:${d.uid}:${d.app}`;
+                        const appTag = d.app === "pp_cloud" ? "☁️ Cloud" : "⚡ Quest";
+                        opt.textContent = `${appTag} | UID: ${d.uid}${d.name ? ' - ' + d.name : ''} ✅`;
+                        targetSelect.appendChild(opt);
                     });
+
+                    if (usersData && usersData.ok && Array.isArray(usersData.users)) {
+                        usersData.users.forEach(u => {
+                            const valId = u.uid || u.device_id;
+                            if (!valId) return;
+                            const opt = document.createElement("option");
+                            opt.value = u.uid ? `uid:${u.uid}:` : u.device_id;
+                            opt.textContent = `👤 ${u.display_name || 'User'} | UID: ${u.uid || u.device_id.substring(0, 10)}`;
+                            targetSelect.appendChild(opt);
+                        });
+                    }
                 }
             } catch (e) { }
         }
@@ -6019,8 +6234,9 @@
         async function sendPushNotificationTest() {
             const titleInput = document.getElementById("notifTitleInput");
             const msgInput = document.getElementById("notifMessageInput");
-            if (titleInput) titleInput.value = "⚡ PPM Server Test Alert";
-            if (msgInput) msgInput.value = "Test push broadcast from PPM Server admin console. Everything is operational!";
+            const appKey = document.getElementById("notifTargetAppInput")?.value || "pp_cloud";
+            if (titleInput && !titleInput.value.trim()) titleInput.value = appKey === "pp_cloud" ? "PP CLOUD Test Alert" : "PP QUEST Test Alert";
+            if (msgInput) msgInput.value = "Test real-time 1s FCM push notification. Everything is operational!";
             await sendPushNotificationFromPanel();
         }
 
@@ -6173,7 +6389,8 @@
         }
 
         async function sendPushNotificationFromPanel() {
-            const target = document.getElementById("notifTargetSelect")?.value || "all";
+            const targetApp = document.getElementById("notifTargetAppInput")?.value || "pp_cloud";
+            const targetUid = (document.getElementById("notifUidInput")?.value || "").trim();
             const title = (document.getElementById("notifTitleInput")?.value || "").trim();
             const message = (document.getElementById("notifMessageInput")?.value || "").trim();
             const imageUrl = (document.getElementById("notifImageUrlInput")?.value || "").trim();
@@ -6184,12 +6401,13 @@
             }
 
             try {
-                showToast("Dispatching push notification...", "info");
+                showToast("Dispatching 1s FCM push notification...", "info");
                 const res = await fetch(`${API_BASE}/api/admin/notifications/send`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        target: target,
+                        target: targetApp,
+                        target_uid: targetUid,
                         title: title,
                         message: message,
                         image_url: imageUrl
@@ -6197,11 +6415,11 @@
                 });
                 const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
                 if (res.ok && (data.ok || data.status === "success")) {
-                    const fcmTag = data.fcm_delivered ? " • FCM 1s: OK" : (data.fcm_error ? ` • FCM: ${data.fcm_error}` : "");
+                    const fcmTag = data.fcm_delivered ? ` • FCM 1s: OK${data.fcm_sent_count ? ' (' + data.fcm_sent_count + ')' : ''}` : (data.fcm_error ? ` • FCM: ${data.fcm_error}` : "");
                     const edgeTag = data.edge_delivered ? " • Edge: OK" : "";
-                    showToast(`✅ Push sent to ${data.queued_for || 'devices'}${fcmTag}${edgeTag}`, data.fcm_delivered ? "success" : "info");
+                    showToast(`✅ Push sent to ${data.queued_for || targetApp}${fcmTag}${edgeTag}`, data.fcm_delivered ? "success" : "warning");
                     const msgInput = document.getElementById("notifMessageInput");
-                    if (msgInput) msgInput.value = "";
+                    if (msgInput && data.fcm_delivered) msgInput.value = "";
                 } else {
                     showToast("Failed: " + (data.error || `HTTP ${res.status}` || "Server rejected request"), "error");
                 }
