@@ -6197,8 +6197,9 @@
                 });
                 const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
                 if (res.ok && (data.ok || data.status === "success")) {
-                    const edgeTag = data.edge_delivered ? " • PP QUEST Edge: OK" : "";
-                    showToast(`✅ Push notification sent to ${data.queued_for || 'devices'}${edgeTag}!`, "success");
+                    const fcmTag = data.fcm_delivered ? " • FCM 1s: OK" : (data.fcm_error ? ` • FCM: ${data.fcm_error}` : "");
+                    const edgeTag = data.edge_delivered ? " • Edge: OK" : "";
+                    showToast(`✅ Push sent to ${data.queued_for || 'devices'}${fcmTag}${edgeTag}`, data.fcm_delivered ? "success" : "info");
                     const msgInput = document.getElementById("notifMessageInput");
                     if (msgInput) msgInput.value = "";
                 } else {

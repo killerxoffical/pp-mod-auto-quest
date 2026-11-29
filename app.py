@@ -4218,17 +4218,218 @@ def ack_device_notification():
 
     return jsonify({"ok": True, "status": "Acknowledged"})
 
+
+# ==============================================================================
+# FIREBASE CLOUD MESSAGING (FCM HTTP v1) REAL-TIME 1-SECOND PUSH ENGINE
+# ==============================================================================
+_FCM_TOKEN_CACHE = {"token": "", "exp": 0}
+_FCM_REGISTRY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fcm_tokens.json")
+
+
+def _load_fcm_registry() -> dict:
+    try:
+        if os.path.exists(_FCM_REGISTRY_FILE):
+            with open(_FCM_REGISTRY_FILE, "r", encoding="utf-8") as f:
+                d = json.load(f)
+                if isinstance(d, dict):
+                    return d
+    except Exception:
+        pass
+    return {}
+
+
+def _save_fcm_registry(reg: dict):
+    try:
+        with open(_FCM_REGISTRY_FILE, "w", encoding="utf-8") as f:
+            json.dump(reg, f)
+    except Exception:
+        pass
+
+
+def _load_firebase_sa() -> dict:
+    """Loads Firebase Service Account JSON from Render env var or local secret file."""
+    for env_key in (
+        "FIREBASE_SERVICE_ACCOUNT_JSON",
+        "FIREBASE_SERVICE_ACCOUNT",
+        "FIREBASE_KEY_JSON",
+        "GOOGLE_SERVICE_ACCOUNT_JSON",
+    ):
+        raw = (os.environ.get(env_key) or "").strip()
+        if raw.startswith("{"):
+            try:
+                sa = json.loads(raw)
+                if sa.get("private_key") and sa.get("client_email"):
+                    return sa
+            except Exception:
+                pass
+    for fp in (
+        "/etc/secrets/firebase-service-account.json",
+        "/etc/secrets/FIREBASE_SERVICE_ACCOUNT_JSON",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "firebase-service-account.json"),
+    ):
+        if os.path.exists(fp):
+            try:
+                with open(fp, "r", encoding="utf-8") as f:
+                    sa = json.load(f)
+                    if sa.get("private_key") and sa.get("client_email"):
+                        return sa
+            except Exception:
+                pass
+    return {}
+
+
+def _get_fcm_access_token(sa: dict) -> str:
+    """Mints an OAuth2 Bearer token for Firebase Messaging HTTP v1 using pure cryptography RS256."""
+    now = int(time.time())
+    if _FCM_TOKEN_CACHE["token"] and now < (_FCM_TOKEN_CACHE["exp"] - 180):
+        return _FCM_TOKEN_CACHE["token"]
+    try:
+        import base64 as _b64
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import padding
+
+        def _b64url(b: bytes) -> str:
+            return _b64.urlsafe_b64encode(b).rstrip(b"=").decode("ascii")
+
+        header_b64 = _b64url(json.dumps({"alg": "RS256", "typ": "JWT"}, separators=(",", ":")).encode("utf-8"))
+        claim_b64 = _b64url(json.dumps({
+            "iss": sa["client_email"],
+            "scope": "https://www.googleapis.com/auth/firebase.messaging",
+            "aud": sa.get("token_uri") or "https://oauth2.googleapis.com/token",
+            "iat": now,
+            "exp": now + 3600,
+        }, separators=(",", ":")).encode("utf-8"))
+        signing_input = f"{header_b64}.{claim_b64}".encode("ascii")
+
+        pem_str = str(sa["private_key"]).replace("\\n", "\n").encode("utf-8")
+        priv_key = serialization.load_pem_private_key(pem_str, password=None)
+        sig = priv_key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
+        jwt_assertion = f"{header_b64}.{claim_b64}.{_b64url(sig)}"
+
+        tok_resp = requests.post(
+            sa.get("token_uri") or "https://oauth2.googleapis.com/token",
+            data={
+                "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                "assertion": jwt_assertion,
+            },
+            timeout=10,
+        )
+        if tok_resp.status_code == 200:
+            tok_data = tok_resp.json()
+            acc_tok = tok_data.get("access_token", "")
+            if acc_tok:
+                _FCM_TOKEN_CACHE["token"] = acc_tok
+                _FCM_TOKEN_CACHE["exp"] = now + int(tok_data.get("expires_in", 3500))
+                return acc_tok
+    except Exception as ex:
+        print(f"[-] FCM token mint error: {ex}")
+    return ""
+
+
+def _send_fcm_v1(title: str, message: str, image_url: str = "", topic: str = "", token: str = "", notif_id: str = "", app_target: str = "all") -> tuple:
+    """Dispatches a high-priority FCM HTTP v1 push message (delivers in ~1s even if Android app is closed)."""
+    sa = _load_firebase_sa()
+    if not sa:
+        return False, "FIREBASE_SERVICE_ACCOUNT_JSON not configured"
+    access_token = _get_fcm_access_token(sa)
+    if not access_token:
+        return False, "Failed to mint Google FCM OAuth token"
+
+    project_id = sa.get("project_id") or "ppmod1"
+    channel_id = "pp_cloud_alerts_v1" if app_target == "pp_cloud" else "pp_quest_alerts_v2"
+    android_notif = {
+        "channel_id": channel_id,
+        "sound": "default",
+    }
+    if image_url and image_url.startswith("http"):
+        android_notif["image"] = image_url
+
+    msg_obj = {
+        "notification": {
+            "title": title,
+            "body": message,
+        },
+        "data": {
+            "id": notif_id or f"FCM-{int(time.time())}",
+            "title": title,
+            "message": message,
+            "imageUrl": image_url or "",
+            "target": app_target,
+            "createdAt": str(int(time.time() * 1000)),
+        },
+        "android": {
+            "priority": "HIGH",
+            "ttl": "86400s",
+            "notification": android_notif,
+        },
+    }
+    if image_url and image_url.startswith("http"):
+        msg_obj["notification"]["image"] = image_url
+    if topic:
+        msg_obj["topic"] = topic
+    elif token:
+        msg_obj["token"] = token
+    else:
+        return False, "No topic or token specified"
+
+    try:
+        r = requests.post(
+            f"https://fcm.googleapis.com/v1/projects/{project_id}/messages:send",
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json; charset=UTF-8",
+            },
+            json={"message": msg_obj},
+            timeout=10,
+        )
+        if r.status_code == 200:
+            return True, ""
+        return False, f"FCM HTTP {r.status_code}: {r.text[:160]}"
+    except Exception as ex:
+        return False, str(ex)
+
+
+@app.route("/api/fcm/register", methods=["POST"])
+def register_fcm_device():
+    """Registers an Android device's FCM token mapped to its uid / device_id / app."""
+    data = request.get_json() or {}
+    fcm_token = str(data.get("fcm_token") or data.get("token") or "").strip()
+    app_name = str(data.get("app") or "pp_quest").strip().lower()
+    uid = str(data.get("uid") or "").strip()
+    device_id = str(data.get("device_id") or data.get("deviceId") or "").strip()
+    if not fcm_token:
+        return jsonify({"ok": False, "error": "Missing fcm_token"}), 400
+
+    reg = _load_fcm_registry()
+    entry = {
+        "fcm_token": fcm_token,
+        "app": app_name,
+        "uid": uid,
+        "device_id": device_id,
+        "updated_at": int(time.time()),
+    }
+    if device_id:
+        reg[f"dev:{device_id}"] = entry
+    if uid:
+        reg[f"uid:{app_name}:{uid}"] = entry
+    if len(reg) > 2000:
+        # Keep newest entries
+        sorted_items = sorted(reg.items(), key=lambda kv: kv[1].get("updated_at", 0), reverse=True)[:1500]
+        reg = dict(sorted_items)
+    _save_fcm_registry(reg)
+    return jsonify({"ok": True})
+
+
 @app.route("/api/admin/notifications/send", methods=["POST"])
 def admin_send_push_notification():
     """
-    Admin sends a push notification from the web console.
-    Can target 'pp_quest' (Cloudflare D1 Edge -> PP QUEST Android App),
-    'all' (Both PP QUEST + PP Server), 'pp_server', or a specific device_id.
+    Admin sends a push notification from the Server Portal.
+    Dispatches 1-second real-time Firebase FCM v1 (topic/token) AND mirrors to Cloudflare Edge Push.
     """
     data = request.get_json() or {}
     title = data.get("title", "").strip()
     message = data.get("message", "").strip()
-    target = data.get("target", "pp_quest").strip() or "pp_quest"
+    target = data.get("target", "pp_cloud").strip() or "pp_cloud"
     image_url = (data.get("image_url") or data.get("imageUrl") or "").strip()
 
     if not title or not message:
@@ -4237,8 +4438,26 @@ def admin_send_push_notification():
     notif_id = f"notif_{int(time.time())}_{random.randint(100, 999)}"
     edge_delivered = False
     edge_error = ""
+    fcm_delivered = False
+    fcm_error = ""
 
-    # 1. Forward to Cloudflare D1 Edge Push for PP QUEST / PP CLOUD Android Apps (app-separated or both)
+    # 1. Real-Time 1-Second Firebase Cloud Messaging (FCM v1) Delivery (even when app is closed!)
+    if target == "pp_cloud":
+        fcm_delivered, fcm_error = _send_fcm_v1(title, message, image_url=image_url, topic="pp_cloud", notif_id=notif_id, app_target="pp_cloud")
+    elif target == "pp_quest":
+        fcm_delivered, fcm_error = _send_fcm_v1(title, message, image_url=image_url, topic="pp_quest", notif_id=notif_id, app_target="pp_quest")
+    elif target in ("all", "both"):
+        fcm_delivered, fcm_error = _send_fcm_v1(title, message, image_url=image_url, topic="all_apps", notif_id=notif_id, app_target="all")
+    else:
+        # Individual device_id or uid lookup in FCM token registry
+        reg = _load_fcm_registry()
+        rec = reg.get(f"dev:{target}") or reg.get(f"uid:pp_cloud:{target}") or reg.get(f"uid:pp_quest:{target}")
+        if rec and rec.get("fcm_token"):
+            fcm_delivered, fcm_error = _send_fcm_v1(title, message, image_url=image_url, token=rec["fcm_token"], notif_id=notif_id, app_target=rec.get("app", "all"))
+        else:
+            fcm_error = "No FCM token registered for this device yet"
+
+    # 2. Mirror to Cloudflare D1 Edge Push (fallback + in-app sync)
     if target in ("pp_quest", "pp_cloud", "all", "both"):
         edge_target = "all" if target in ("all", "both") else target
         try:
@@ -4260,7 +4479,7 @@ def admin_send_push_notification():
         except Exception as ex:
             edge_error = str(ex)
 
-    # 2. Queue in Render notification store (PP Server / individual device targeting / fallback)
+    # 3. Legacy Render notification store fallback (individual devices only)
     if target not in ("pp_quest", "pp_cloud"):
         render_target = "all" if target in ("all", "both", "pp_server") else target
         all_notifs = load_push_notifications()
@@ -4281,9 +4500,11 @@ def admin_send_push_notification():
         "status": "success",
         "notification_id": notif_id,
         "queued_for": target,
+        "fcm_delivered": fcm_delivered,
+        "fcm_error": fcm_error,
         "edge_delivered": edge_delivered,
         "edge_error": edge_error,
-        "message": f"Push notification sent to {target} (Edge Push: {'OK' if edge_delivered else 'Skipped/Err'})."
+        "message": f"Push sent to {target} (FCM v1: {'OK' if fcm_delivered else fcm_error} | Edge: {'OK' if edge_delivered else 'Err'})."
     })
 
 @app.route("/api/admin/user/<device_id>", methods=["GET"])
