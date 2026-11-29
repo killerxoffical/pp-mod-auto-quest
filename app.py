@@ -1754,6 +1754,7 @@ def api_account_playpoints_session():
     })
 
 CLOUD_QUEST_ALERTS_CACHE = {}
+CLOUD_TOKEN_MEM_CACHE = {}
 
 def _invalidate_quest_alerts_cache(uid=None, code=None):
     try:
@@ -1852,6 +1853,12 @@ def api_cloud_quest_alerts():
         if not token and email:
             token = known_tokens_map.get(email, "")
         if not token:
+            tc = CLOUD_TOKEN_MEM_CACHE.get(code)
+            if tc and (now_ts - tc.get("ts", 0)) < 7200:
+                token = tc.get("token", "")
+                if not email:
+                    email = tc.get("email", "")
+        if not token:
             try:
                 g_res = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=4)
                 if g_res.status_code == 200:
@@ -1859,6 +1866,8 @@ def api_cloud_quest_alerts():
                     token = g_acc.get("token") or g_acc.get("master_token", "")
                     if not email:
                         email = str(g_acc.get("email") or "").strip().lower()
+                    if token and email:
+                        CLOUD_TOKEN_MEM_CACHE[code] = {"email": email, "token": token, "ts": now_ts}
             except Exception:
                 pass
         if not token or not email:
