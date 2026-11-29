@@ -76,6 +76,20 @@ public class GatewayHttp {
                     syncedOk = true;
                     isAutoApproved = true;
                     serverMsg = "Auto Approved & Credited in D1!";
+                    try {
+                        JSONObject alertObj = new JSONObject();
+                        alertObj.put("id", resp.optString("depId", "DEP-" + record.getTrxId()));
+                        alertObj.put("trxId", record.getTrxId());
+                        alertObj.put("method", resp.optString("method", record.getMethod()));
+                        alertObj.put("amount", resp.optInt("amount", (int) Math.round(record.getAmount())));
+                        alertObj.put("coinsAdded", resp.optDouble("coinsAdded", 0.0));
+                        alertObj.put("balanceBefore", resp.optDouble("balanceBefore", 0.0));
+                        alertObj.put("balanceAfter", resp.optDouble("balanceAfter", resp.optDouble("balance", 0.0)));
+                        alertObj.put("userName", resp.optString("userName", "User"));
+                        alertObj.put("userEmail", resp.optString("userEmail", ""));
+                        alertObj.put("createdAt", System.currentTimeMillis());
+                        AlertSoundHelper.handleIncomingAlert(storage.getAppContext(), storage, alertObj);
+                    } catch (Throwable ignored) {}
                 } else if (resp.optBoolean("locked", false)) {
                     resultingStatus = "LOCKED";
                     syncedOk = true;
@@ -155,6 +169,50 @@ public class GatewayHttp {
         } finally {
             if (conn != null) {
                 conn.disconnect();
+            }
+        }
+    }
+
+    public static void pollApprovedAlertsSync(GatewayStorage storage) {
+        if (storage == null) return;
+        HttpURLConnection conn = null;
+        try {
+            long since = storage.getLastAlertTs();
+            String secret = storage.getSecretKey();
+            String urlStr = storage.getCloudflareUrl() + "/api/gateway/approved-alerts?since=" + since;
+            URL u = new URL(urlStr);
+            conn = (HttpURLConnection) u.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("x-gateway-secret", secret);
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+
+            if (conn.getResponseCode() == 200) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line);
+                }
+                br.close();
+
+                JSONObject root = new JSONObject(sb.toString());
+                org.json.JSONArray arr = root.optJSONArray("alerts");
+                if (arr != null && arr.length() > 0) {
+                    // Trigger oldest -> newest so notifications & latest card reflect newest approval
+                    for (int i = arr.length() - 1; i >= 0; i--) {
+                        JSONObject item = arr.optJSONObject(i);
+                        if (item != null) {
+                            AlertSoundHelper.handleIncomingAlert(storage.getAppContext(), storage, item);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (conn != null) {
+                try { conn.disconnect(); } catch (Throwable ignored) {}
             }
         }
     }

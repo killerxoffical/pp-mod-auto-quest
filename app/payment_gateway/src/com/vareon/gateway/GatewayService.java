@@ -39,6 +39,7 @@ public class GatewayService extends Service {
     private ContentObserver smsObserver;
     private WatchdogTask watchdogTask;
     private volatile boolean isSyncRunning = false;
+    private volatile long lastAlertPollMs = 0L;
 
     @Override
     public void onCreate() {
@@ -108,6 +109,12 @@ public class GatewayService extends Service {
             for (SmsRecord rec : pending) {
                 if (storage.isTrxSynced(rec.getTrxId())) continue;
                 GatewayHttp.forwardSmsSync(storage, rec, cb);
+            }
+
+            long nowMs = System.currentTimeMillis();
+            if ((nowMs - lastAlertPollMs) >= 8000L) {
+                lastAlertPollMs = nowMs;
+                GatewayHttp.pollApprovedAlertsSync(storage);
             }
 
             updateNotification();
@@ -194,7 +201,7 @@ public class GatewayService extends Service {
         }
 
         return builder
-            .setContentTitle("PP Auto Payment Gateway v2.0")
+            .setContentTitle("PP Auto Payment Gateway v3.0")
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentIntent(pendingIntent)
