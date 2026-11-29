@@ -4238,14 +4238,15 @@ def admin_send_push_notification():
     edge_delivered = False
     edge_error = ""
 
-    # 1. Forward to Cloudflare D1 Edge Push for PP QUEST Android App (instant + background delivery)
-    if target in ("pp_quest", "all", "both"):
+    # 1. Forward to Cloudflare D1 Edge Push for PP QUEST / PP CLOUD Android Apps (app-separated or both)
+    if target in ("pp_quest", "pp_cloud", "all", "both"):
+        edge_target = "all" if target in ("all", "both") else target
         try:
             cf_push_resp = requests.post(
                 f"{CF_WORKER_API}/api/push/send",
                 json={
                     "id": notif_id,
-                    "target": "all",
+                    "target": edge_target,
                     "title": title,
                     "message": message,
                     "imageUrl": image_url
@@ -4260,7 +4261,7 @@ def admin_send_push_notification():
             edge_error = str(ex)
 
     # 2. Queue in Render notification store (PP Server / individual device targeting / fallback)
-    if target != "pp_quest":
+    if target not in ("pp_quest", "pp_cloud"):
         render_target = "all" if target in ("all", "both", "pp_server") else target
         all_notifs = load_push_notifications()
         new_notif = {
@@ -4282,7 +4283,7 @@ def admin_send_push_notification():
         "queued_for": target,
         "edge_delivered": edge_delivered,
         "edge_error": edge_error,
-        "message": f"Push notification sent to {target} (PP QUEST Edge: {'OK' if edge_delivered else 'Skipped/Err'})."
+        "message": f"Push notification sent to {target} (Edge Push: {'OK' if edge_delivered else 'Skipped/Err'})."
     })
 
 @app.route("/api/admin/user/<device_id>", methods=["GET"])

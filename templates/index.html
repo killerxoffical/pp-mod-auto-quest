@@ -2533,21 +2533,22 @@
                                 📲
                             </div>
                             <div>
-                                <h3 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:0;">PP QUEST &amp; Server Push Notification Console</h3>
+                                <h3 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:0;">PP CLOUD &amp; PP QUEST Push Notification Console</h3>
                                 <p style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
-                                    Send instant push notifications directly to <strong>PP QUEST Android App</strong> (Cloudflare Edge + Background) or <strong>PP Server</strong> devices with custom title &amp; banner images.
+                                    Send push notifications separately to <strong>Only PP Cloud App</strong>, <strong>Only PP Quest App</strong>, or <strong>All Apps</strong> with custom title &amp; banner images.
                                 </p>
                             </div>
                         </div>
-                        <span class="badge-status active">🟢 PP QUEST Edge Push Active</span>
+                        <span class="badge-status active">🟢 App-Separated Edge Push Active</span>
                     </div>
 
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
                         <div class="form-field">
                             <label>Target App / Device</label>
                             <select id="notifTargetSelect" class="form-input-element">
-                                <option value="pp_quest">⚡ PP QUEST App (All Users — Fast Edge Push)</option>
-                                <option value="all">📢 Both PP QUEST + PP Server (All Devices)</option>
+                                <option value="pp_cloud">☁️ Only PP Cloud App (VIP Users — Edge Push)</option>
+                                <option value="pp_quest">⚡ Only PP Quest App (Users — Edge Push)</option>
+                                <option value="all">📢 Both PP Cloud + PP Quest + PP Server (All Apps)</option>
                                 <option value="pp_server">🖥️ PP Server App Only</option>
                             </select>
                         </div>
@@ -5097,10 +5098,7 @@
                     // Populate Push Notification Target Dropdown
                     const targetSelect = document.getElementById("notifTargetSelect");
                     if (targetSelect) {
-                        targetSelect.innerHTML =
-                            `<option value="pp_quest">⚡ PP QUEST App (All Users — Fast Edge Push)</option>` +
-                            `<option value="all">📢 Both PP QUEST + PP Server (All Devices)</option>` +
-                            `<option value="pp_server">🖥️ PP Server App Only</option>`;
+                        targetSelect.innerHTML = _getPushTargetBaseOptionsHtml();
                         const seen = new Set();
                         data.users.forEach(u => {
                             if (u.device_id && !seen.has(u.device_id)) {
@@ -5990,13 +5988,22 @@
             }
         }
 
+        function _getPushTargetBaseOptionsHtml() {
+            return (
+                `<option value="pp_cloud">☁️ Only PP Cloud App (VIP Users — Edge Push)</option>` +
+                `<option value="pp_quest">⚡ Only PP Quest App (Users — Edge Push)</option>` +
+                `<option value="all">📢 Both PP Cloud + PP Quest + PP Server (All Apps)</option>` +
+                `<option value="pp_server">🖥️ PP Server App Only</option>`
+            );
+        }
+
         async function loadNotificationAudience() {
             try {
                 const res = await fetch(`${API_BASE}/api/admin/users`);
                 const data = await res.json();
                 const targetSelect = document.getElementById("notifTargetSelect");
                 if (targetSelect && data.ok && Array.isArray(data.users)) {
-                    targetSelect.innerHTML = `<option value="all">📢 All Registered Mobile Devices</option>`;
+                    targetSelect.innerHTML = _getPushTargetBaseOptionsHtml();
                     const seen = new Set();
                     data.users.forEach(u => {
                         if (u.device_id && !seen.has(u.device_id)) {
