@@ -1679,6 +1679,7 @@ def get_account_live_data():
         except Exception:
             pass
     threading.Thread(target=_cf_update_live, daemon=True).start()
+    _invalidate_quest_alerts_cache(code=code)
 
     return jsonify({
         "ok": True,
@@ -1752,6 +1753,205 @@ def api_account_playpoints_session():
         "tab": tab
     })
 
+CLOUD_QUEST_ALERTS_CACHE = {}
+
+def _invalidate_quest_alerts_cache(uid=None, code=None):
+    try:
+        if uid and uid in CLOUD_QUEST_ALERTS_CACHE:
+            CLOUD_QUEST_ALERTS_CACHE.pop(uid, None)
+        if code:
+            c_clean = str(code).strip()
+            for k in list(CLOUD_QUEST_ALERTS_CACHE.keys()):
+                cached = CLOUD_QUEST_ALERTS_CACHE.get(k) or {}
+                if c_clean in (cached.get("codes") or set()):
+                    CLOUD_QUEST_ALERTS_CACHE.pop(k, None)
+        if not uid and not code:
+            CLOUD_QUEST_ALERTS_CACHE.clear()
+    except Exception:
+        pass
+
+def _mask_alert_email(email: str) -> str:
+    if not email or "@" not in email:
+        return email or "Account"
+    local, dom = email.split("@", 1)
+    if len(local) <= 2:
+        return f"{local}@{dom}"
+    if len(local) <= 4:
+        return f"{local[0]}***{local[-1]}@{dom}"
+    return f"{local[:2]}****{local[-2:]}@{dom}"
+
+def _format_deadline_bn(q: dict) -> str:
+    days_left = int(q.get("days_left") or 0)
+    hours_left = int(q.get("hours_left") or 0)
+    if days_left >= 1:
+        return f"{days_left} দিন বাকি"
+    if hours_left >= 1:
+        return f"{hours_left} ঘণ্টা বাকি"
+    dl = str(q.get("deadline") or "").strip()
+    return "সময় শেষের দিকে" if dl else ""
+
+@app.route("/api/cloud/quest_alerts", methods=["GET"])
+def api_cloud_quest_alerts():
+    """
+    Checks all saved Google accounts under a PP CLOUD VIP user (uid) concurrently via FDFE
+    and returns active uncompleted Quest Boxes so the app sends an immediate arrival alert
+    and repeats a 1-hour reminder notification until completed.
+    """
+    uid = str(request.args.get("uid", "")).strip()
+    device_id = str(request.args.get("deviceId", "") or request.args.get("device_id", "")).strip()
+    force = str(request.args.get("force", "")).strip() in ("1", "true", "yes")
+    if not uid:
+        return jsonify({"ok": False, "error": "Missing uid"}), 400
+
+    now_ts = time.time()
+    if not force:
+        cached = CLOUD_QUEST_ALERTS_CACHE.get(uid)
+        if cached and (now_ts - cached.get("ts", 0)) < 600:
+            return jsonify(cached["payload"])
+
+    try:
+        sess_url = f"https://ppmod-api.tredarskvt.workers.dev/api/cloud/session?uid={requests.utils.quote(uid)}"
+        if device_id:
+            sess_url += f"&deviceId={requests.utils.quote(device_id)}"
+        s_res = requests.get(sess_url, timeout=6)
+        if s_res.status_code in (403, 404, 409):
+            payload = {"ok": True, "active": False, "count": 0, "alerts": [], "new_key": "", "signature": ""}
+            CLOUD_QUEST_ALERTS_CACHE[uid] = {"ts": now_ts, "codes": set(), "payload": payload}
+            return jsonify(payload)
+        s_data = s_res.json() if s_res.status_code == 200 else {}
+        if not s_data.get("ok") or not (s_data.get("state") or {}).get("active"):
+            payload = {"ok": True, "active": False, "count": 0, "alerts": [], "new_key": "", "signature": ""}
+            CLOUD_QUEST_ALERTS_CACHE[uid] = {"ts": now_ts, "codes": set(), "payload": payload}
+            return jsonify(payload)
+        accounts = s_data.get("accounts") or []
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+    if not accounts:
+        payload = {"ok": True, "active": True, "count": 0, "alerts": [], "new_key": "", "signature": ""}
+        CLOUD_QUEST_ALERTS_CACHE[uid] = {"ts": now_ts, "codes": set(), "payload": payload}
+        return jsonify(payload)
+
+    from concurrent.futures import ThreadPoolExecutor
+    from play_points_checker import check_fdfe_quest_boxes
+
+    checked_codes = set()
+    known_tokens_map = load_known_tokens()
+
+    def _scan_one_account(acc):
+        code = str(acc.get("code") or "").strip()
+        email = str(acc.get("email") or "").strip().lower()
+        if not code:
+            return []
+        checked_codes.add(code)
+        token = ""
+        if code in SYNC_CODES:
+            token = SYNC_CODES[code].get("token") or SYNC_CODES[code].get("master_token", "")
+            if not email:
+                email = str(SYNC_CODES[code].get("email") or "").strip().lower()
+        if not token and email:
+            token = known_tokens_map.get(email, "")
+        if not token:
+            try:
+                g_res = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=4)
+                if g_res.status_code == 200:
+                    g_acc = g_res.json().get("account") or {}
+                    token = g_acc.get("token") or g_acc.get("master_token", "")
+                    if not email:
+                        email = str(g_acc.get("email") or "").strip().lower()
+            except Exception:
+                pass
+        if not token or not email:
+            return []
+
+        qs = check_fdfe_quest_boxes(email, token)
+        out = []
+        for q in (qs or []):
+            total_st = int(q.get("total_steps") or 0)
+            done_st = int(q.get("completed_steps") or 0)
+            # Notify only if quest is NOT yet fully completed
+            if total_st > 0 and done_st >= total_st:
+                continue
+            if str(q.get("status") or "").lower() == "completed":
+                continue
+            out.append({
+                "code": code,
+                "email": email,
+                "masked_email": _mask_alert_email(email),
+                "promo_id": str(q.get("promo_id") or q.get("campaign_id") or ""),
+                "title": str(q.get("title") or "Play Points Quest Box"),
+                "type": str(q.get("type") or "Chest"),
+                "reward_points": int(q.get("reward_points") or 0),
+                "completed_steps": done_st,
+                "total_steps": total_st,
+                "deadline": str(q.get("deadline") or ""),
+                "deadline_bn": _format_deadline_bn(q),
+                "days_left": int(q.get("days_left") or 0),
+                "hours_left": int(q.get("hours_left") or 0),
+                "expires_at": int(q.get("expires_at") or 0),
+            })
+        return out
+
+    alerts = []
+    scan_list = accounts[:40]
+    with ThreadPoolExecutor(max_workers=min(8, max(1, len(scan_list)))) as ex:
+        for res_list in ex.map(_scan_one_account, scan_list):
+            if res_list:
+                alerts.extend(res_list)
+
+    # Prioritize Chest quests and shortest remaining deadlines
+    alerts.sort(key=lambda a: (0 if a["type"] == "Chest" else 1, a["expires_at"] or 9999999999, -a["reward_points"]))
+
+    new_key = "|".join(f"{a['code']}:{a['promo_id']}" for a in alerts)
+    signature = "|".join(f"{a['code']}:{a['promo_id']}:{a['completed_steps']}/{a['total_steps']}" for a in alerts)
+
+    new_title = ""
+    new_body = ""
+    reminder_title = ""
+    reminder_body = ""
+
+    if alerts:
+        first = alerts[0]
+        pts_txt = f" (+{first['reward_points']} pts)" if first["reward_points"] > 0 else ""
+        dl_txt = f" • {first['deadline_bn']}" if first["deadline_bn"] else ""
+        step_txt = f"{first['completed_steps']}/{first['total_steps']} স্টেপ"
+
+        if len(alerts) == 1:
+            new_title = f"🎁 নতুন Quest এসেছে! ({first['masked_email']})"
+            new_body = f"{first['title']}{pts_txt} • {step_txt}{dl_txt}। এখনই পূরণ করুন!"
+            rem_dl_head = f" ({first['deadline_bn']})" if first["deadline_bn"] else ""
+            reminder_title = f"⏰ Quest পূরণ করুন!{rem_dl_head}"
+            reminder_body = f"{first['masked_email']}: {first['title']}{pts_txt} • {step_txt}{dl_txt} — এখনো পূরণ করা বাকি!"
+        else:
+            unique_emails = len(set(a["email"] for a in alerts))
+            new_title = f"🎁 {len(alerts)}টি নতুন Quest Box এসেছে! ({unique_emails} অ্যাকাউন্ট)"
+            reminder_title = f"⏰ {len(alerts)}টি Quest বাকি আছে! দ্রুত পূরণ করুন"
+            lines = []
+            for a in alerts[:4]:
+                ap = f" (+{a['reward_points']} pts)" if a["reward_points"] > 0 else ""
+                ad = f" • {a['deadline_bn']}" if a["deadline_bn"] else ""
+                lines.append(f"• {a['masked_email']}: {a['title']}{ap}{ad}")
+            if len(alerts) > 4:
+                lines.append(f"+ আরও {len(alerts) - 4}টি Quest বাকি...")
+            body_joined = "\n".join(lines)
+            new_body = body_joined + "\nসময় শেষ হওয়ার আগেই পূরণ করুন!"
+            reminder_body = body_joined + "\nপূরণ না হওয়া পর্যন্ত প্রতি ১ ঘণ্টা পর রিমাইন্ডার পাবেন।"
+
+    payload = {
+        "ok": True,
+        "active": True,
+        "count": len(alerts),
+        "new_key": new_key,
+        "signature": signature,
+        "new_title": new_title,
+        "new_body": new_body,
+        "reminder_title": reminder_title,
+        "reminder_body": reminder_body,
+        "alerts": alerts,
+    }
+    CLOUD_QUEST_ALERTS_CACHE[uid] = {"ts": now_ts, "codes": checked_codes, "payload": payload}
+    return jsonify(payload)
+
 @app.route("/api/account/quest_action", methods=["POST"])
 def api_account_quest_action():
     """
@@ -1797,6 +1997,7 @@ def api_account_quest_action():
 
     from play_points_checker import perform_fdfe_quest_action
     res = perform_fdfe_quest_action(email, token, promo_id, action=action)
+    _invalidate_quest_alerts_cache(code=code)
     if not res.get("ok"):
         return jsonify(res), 401 if res.get("token_expired") else 400
     return jsonify(res)

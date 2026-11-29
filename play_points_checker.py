@@ -184,6 +184,8 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
         completed_count = sum(1 for _, st in tasks if st == 1)
 
         deadline_str = ""
+        days_left = 0
+        hours_left = 0
         if exp_ts > now_ts:
             diff_sec = exp_ts - now_ts
             days_left = diff_sec // 86400
@@ -224,6 +226,9 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             "completed_steps": completed_count,
             "status": q_status,
             "deadline": deadline_str,
+            "expires_at": exp_ts,
+            "days_left": days_left,
+            "hours_left": hours_left,
             "progress_text": prog_text
         })
 
