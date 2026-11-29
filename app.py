@@ -650,7 +650,7 @@ def google_callback():
     )
 
     if token_resp.status_code != 200:
-        return f"<h3>টোকেন এক্সচেঞ্জ ব্যর্থ: {token_resp.text}</h3><p><a href='/'>হোমপেজে ফিরে যান</a></p>", 400
+        return "<h3>গুগল অ্যাকাউন্ট ভেরিফিকেশন ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।</h3><p><a href='/'>হোমপেজে ফিরে যান</a></p>", 400
 
     tok_data = token_resp.json()
     access_token = tok_data.get("access_token")
@@ -2637,7 +2637,7 @@ def claim_sync_code():
 
 def do_token_login(email: str, token_str: str, android_id: str = None):
     if not token_str:
-        return jsonify({"ok": False, "error": "Authentication token is required."}), 400
+        return jsonify({"ok": False, "error": "অ্যাকাউন্ট ভেরিফিকেশন তথ্য পাওয়া যায়নি। দয়া করে আবার কানেক্ট করুন।"}), 400
 
     if email and email.lower() in load_banned_users():
         return jsonify({"ok": False, "error": "This account has been suspended by administrator."}), 403
@@ -2670,9 +2670,9 @@ def do_token_login(email: str, token_str: str, android_id: str = None):
                 if "BadAuthentication" in err:
                     return jsonify({
                         "ok": False, 
-                        "error": "This sync code has expired (Google requires webview authorization within 5 minutes). Please reopen the app on the phone to generate a fresh 6-digit code, or connect using Master Token directly."
+                        "error": "আপনার কানেকশন কোডটির মেয়াদ শেষ হয়ে গেছে। দয়া করে অ্যাপ থেকে নতুন কোড নিয়ে আবার কানেক্ট করুন।"
                     }), 401
-                return jsonify({"ok": False, "error": f"Google token exchange failed: {err}"}), 401
+                return jsonify({"ok": False, "error": "গুগল অ্যাকাউন্ট ভেরিফাই করা যায়নি। দয়া করে আবার কানেক্ট করুন।"}), 401
         else:
             master_token = ex_res["master_token"]
             if ex_res.get("email") and "@" in ex_res.get("email"):
@@ -2684,7 +2684,7 @@ def do_token_login(email: str, token_str: str, android_id: str = None):
     # Google Play Games token
     tok_res = get_games_oauth_token(email, master_token, android_id)
     if not tok_res.get("ok"):
-        return jsonify({"ok": False, "error": f"Play Games token acquisition failed: {tok_res.get('error')}"}), 401
+        return jsonify({"ok": False, "error": "Google Play Games প্রোফাইলে সংযোগ করা যায়নি। অনুগ্রহ করে পুনরায় কানেক্ট করুন।"}), 401
 
     access_token = tok_res["access_token"]
     profile_res = get_player_profile(access_token)
@@ -2930,7 +2930,7 @@ def portal_connect_account():
         android_id = "46e14d2451d85c3f"
 
     if not token_str:
-        return jsonify({"ok": False, "error": "Invalid or expired 6-digit QID / Order ID. Please enter a valid QID, Order ID, or Master Token."}), 400
+        return jsonify({"ok": False, "error": "সঠিক 6-digit QID অথবা Order ID দিন এবং আবার চেষ্টা করুন।"}), 400
 
     # Check if master token or oauth_token
     if token_str.startswith("aas_et/") or token_str.startswith("oauth2rt_1/"):
@@ -2954,9 +2954,9 @@ def portal_connect_account():
                 if "BadAuthentication" in err:
                     return jsonify({
                         "ok": False,
-                        "error": "This Google temporary session has expired on Google servers. Please refresh the sync code in PPM Server app or paste Master Token."
+                        "error": "এই গুগল সেশনের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে PP QUEST অ্যাপ থেকে আবার গুগল অ্যাকাউন্ট কানেক্ট করুন।"
                     }), 401
-                return jsonify({"ok": False, "error": f"Google token exchange failed: {err}"}), 401
+                return jsonify({"ok": False, "error": "গুগল অ্যাকাউন্টটি যাচাই করা যায়নি। অনুগ্রহ করে পুনরায় কানেক্ট করুন।"}), 401
         else:
             master_token = ex_res["master_token"]
             if ex_res.get("email") and "@" in ex_res.get("email"):
@@ -2979,9 +2979,9 @@ def portal_connect_account():
         if "BadAuthentication" in err_msg:
             return jsonify({
                 "ok": False,
-                "error": "This Google Play account session has expired on Google's servers. Please open the PPM Server app to refresh your sync code or paste Master Token."
+                "error": "গুগল প্লে অ্যাকাউন্ট সেশনের মেয়াদ শেষ হয়ে গেছে। দয়া করে PP QUEST অ্যাপ থেকে আবার কানেক্ট করুন।"
             }), 401
-        return jsonify({"ok": False, "error": f"Google Play Games authentication failed: {err_msg}"}), 401
+        return jsonify({"ok": False, "error": "Google Play Games প্রোফাইল লোড করা যায়নি। অনুগ্রহ করে অ্যাকাউন্টটি পুনরায় কানেক্ট করুন।"}), 401
 
     access_token = tok_res["access_token"]
     profile_res = get_player_profile(access_token)
@@ -5417,13 +5417,13 @@ def unlock_single_achievement():
     if not is_real_gpgs:
         return jsonify({
             "ok": False,
-            "error": f"Invalid non-GPGS achievement ID '{ach_id}'. Only official Google Play Games achievements can be unlocked."
+            "error": "এই অ্যাচিভমেন্টটি আনলক করার উপযোগী নয়। দয়া করে অন্য গেম বা কোয়েস্ট চেষ্টা করুন।"
         }), 400
 
     if not game_token:
         return jsonify({
             "ok": False,
-            "error": f"Google Play Games authentication failed for {game['title']} ({game.get('package', '')}). Please re-verify account pairing."
+            "error": f"{game['title']} গেমটির জন্য গুগল অ্যাকাউন্ট যাচাই করা যায়নি। অনুগ্রহ করে অ্যাকাউন্ট পুনরায় কানেক্ট করুন।"
         }), 401
 
     try:
@@ -5438,15 +5438,10 @@ def unlock_single_achievement():
             res = unlock_achievement(game_token, ach_id)
 
         if not res or not res.get("ok"):
-            raw_err = res.get("error", "Google Play Games rejected unlock.") if res else "No response from Google."
-            try:
-                err_json = json.loads(raw_err)
-                clean_err = err_json.get("error", {}).get("message", raw_err)
-            except Exception:
-                clean_err = raw_err
-            return jsonify({"ok": False, "error": f"Google Play Games error: {clean_err}"}), 400
+            raw_err = res.get("error", "") if res else ""
+            return jsonify({"ok": False, "error": sanitize_gpgs_error(raw_err, game.get("title", "Game"))}), 400
     except Exception as e:
-        return jsonify({"ok": False, "error": f"GPGS unlock error: {e}"}), 400
+        return jsonify({"ok": False, "error": sanitize_gpgs_error(str(e), game.get("title", "Game"))}), 400
 
     # Invalidate cached progress so frontend updates immediately from Google live servers!
     if email:
@@ -5543,11 +5538,11 @@ def unlock_game():
             game_token = tok_res.get("access_token")
             is_fallback = tok_res.get("is_fallback", False)
         else:
-            return jsonify({"ok": False, "error": f"Game authentication failed: {tok_res.get('error')}"}), 401
+            return jsonify({"ok": False, "error": "গেমটি চালু করার সময় অ্যাকাউন্ট যাচাই করা যায়নি। দয়া করে অ্যাকাউন্ট পুনরায় কানেক্ট করে চেষ্টা করুন।"}), 401
     elif access_token:
         game_token = access_token
     else:
-        return jsonify({"ok": False, "error": "Authentication token missing. Please pair your account first."}), 401
+        return jsonify({"ok": False, "error": "অ্যাকাউন্ট সংযোগ পাওয়া যায়নি। দয়া করে প্রথমে আপনার অ্যাকাউন্ট কানেক্ট করুন।"}), 401
 
 
     # Fetch game achievement definitions with pagination support
@@ -5676,7 +5671,7 @@ def unlock_game():
     if newly_count == 0 and last_gpgs_err:
         return jsonify({
             "ok": False,
-            "error": f"Google Play Games unlock failed for {game['title']}: {last_gpgs_err}"
+            "error": sanitize_gpgs_error(last_gpgs_err, game.get("title", "Game"))
         }), 400
 
     # Fetch fresh updated profile
@@ -6801,12 +6796,21 @@ def check_portal_progress():
 def sanitize_gpgs_error(raw_err: str, game_title: str = "Game") -> str:
     """
     Parses Google Play Games API error messages and returns clean, human-readable explanations
-    instead of raw nested JSON syntax.
+    without exposing any internal jargon (token, GPGS, FDFE, raw exceptions, URLs, etc.).
     """
+    friendly_fallback = (
+        f"'{game_title}' গেমটির কোয়েস্ট এই মুহূর্তে সম্পন্ন করা যায়নি। "
+        f"দয়া করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা অন্য গেম সিলেক্ট করুন।"
+    )
     if not raw_err:
-        return f"Unable to complete quest service for '{game_title}'. Please try again."
+        return friendly_fallback
 
     err_str = str(raw_err).strip()
+    sensitive_markers = [
+        "aas_et", "oauth2", "ya29.", "token", "master_token", "access_token",
+        "gpgs", "fdfe", "ppm server", "badauthentication", "http://", "https://",
+        "traceback", "exception", "file \"", "nonetype", "keyerror", "401", "403", "404", "500"
+    ]
 
     # Try parsing Google JSON error format
     try:
@@ -6823,40 +6827,39 @@ def sanitize_gpgs_error(raw_err: str, game_title: str = "Game") -> str:
 
             if reason == "UnauthorizedThirdPartyApiAccess" or "not authorized to call third party API" in msg:
                 return (
-                    f"এই Google একাউন্টটিতে Google Play Games-এর Third-Party এক্সেস পারমিশন রেস্ট্রিক্টেড আছে। "
-                    f"প্লে স্টোরে একাউন্টটি সচল করুন বা PP QUEST অ্যাপ থেকে অন্য একাউন্ট সিলেক্ট করুন।"
+                    "এই গুগল অ্যাকাউন্টে Play Games পারমিশন সীমাবদ্ধ রয়েছে। "
+                    "অনুগ্রহ করে অন্য গুগল অ্যাকাউন্ট দিয়ে চেষ্টা করুন।"
                 )
             if reason == "ApplicationRequestNotAllowed" or "Attempt to access application" in msg:
                 return (
-                    f"Google Play Games এই গেমটির রিমোট রিকোয়েস্ট এক্সেপ্ট করেনি। "
-                    f"দয়া করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা অন্য গেম ট্রাই করুন।"
+                    f"গুগল প্লে সার্ভিস থেকে '{game_title}' গেমটির রিকোয়েস্ট গ্রহণ করা হয়নি। "
+                    "অনুগ্রহ করে অন্য গেম চেষ্টা করুন।"
                 )
-            if msg:
+            if msg and not any(sm in msg.lower() for sm in sensitive_markers) and len(msg) <= 90:
                 return f"{game_title}: {msg}"
+            return friendly_fallback
     except Exception:
         pass
 
     if "UnauthorizedThirdPartyApiAccess" in err_str or "not authorized to call third party API" in err_str:
         return (
-            f"এই Google একাউন্টটিতে Google Play Games-এর Third-Party এক্সেস পারমিশন রেস্ট্রিক্টেড আছে। "
-            f"প্লে স্টোরে একাউন্টটি সচল করুন বা PP QUEST অ্যাপ থেকে অন্য একাউন্ট সিলেক্ট করুন।"
+            "এই গুগল অ্যাকাউন্টে Play Games পারমিশন সীমাবদ্ধ রয়েছে। "
+            "অনুগ্রহ করে অন্য গুগল অ্যাকাউন্ট দিয়ে চেষ্টা করুন।"
         )
     if "ApplicationRequestNotAllowed" in err_str or "Attempt to access application" in err_str:
         return (
-            f"Google Play Games এই গেমটির রিমোট রিকোয়েস্ট এক্সেপ্ট করেনি। "
-            f"দয়া করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা অন্য গেম ট্রাই করুন।"
+            f"গুগল প্লে সার্ভিস থেকে '{game_title}' গেমটির রিকোয়েস্ট গ্রহণ করা হয়নি। "
+            "অনুগ্রহ করে অন্য গেম চেষ্টা করুন।"
         )
     if "BadAuthentication" in err_str:
-        return "গুগল সেশনের মেয়াদ শেষ হয়েছে। দয়া করে PP QUEST অ্যাপ থেকে পুনরায় Google লগইন করুন।"
+        return "গুগল অ্যাকাউন্ট সেশনের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে অ্যাকাউন্টটি পুনরায় কানেক্ট করুন।"
 
-    # কড়া প্রাইভেসি ও সিকিউরিটি শিল্ড: টোকেন, সার্ভার URL, ইন্টারনাল ফাইল পাথ বা ব্যাকএন্ড তথ্য ইউজারকে দেখানো সম্পূর্ণ নিষিদ্ধ
-    sensitive_markers = ["aas_et", "oauth2rt", "ya29.", "token", "http://", "https://", "Traceback", "Exception", "File \"", "NoneType", "KeyError", "401", "403", "500"]
     for sm in sensitive_markers:
-        if sm.lower() in err_str.lower():
-            return "গুগল প্লে গেমসে কোয়েস্ট আনলক করতে সমস্যা হয়েছে। দয়া করে পুনরায় লগইন করুন অথবা অন্য গেম ট্রাই করুন।"
+        if sm in err_str.lower():
+            return friendly_fallback
 
-    if "{" in err_str or "}" in err_str or len(err_str) > 100:
-        return "গুগল প্লে গেমসে কোয়েস্ট আনলক করতে সমস্যা হয়েছে। দয়া করে পুনরায় লগইন করুন অথবা অন্য গেম ট্রাই করুন।"
+    if "{" in err_str or "}" in err_str or len(err_str) > 90:
+        return friendly_fallback
 
     return err_str
 
@@ -7027,7 +7030,7 @@ def unlock_portal_service_quests():
         email, master_token, access_token, android_id = resolve_credentials_from_input(data)
 
     if not (master_token or access_token):
-        return jsonify({"ok": False, "error": "No valid authentication token or 6-digit sync code found. Please connect your account first."}), 401
+        return jsonify({"ok": False, "error": "আপনার অ্যাকাউন্ট সেশন পাওয়া যায়নি। দয়া করে আগে অ্যাকাউন্টটি কানেক্ট করুন।"}), 401
 
     if not android_id:
         android_id = "46e14d2451d85c3f"
@@ -7115,7 +7118,7 @@ def unlock_portal_service_quests():
                 client_sig=client_sig
             )
             if not tok_res.get("ok"):
-                return jsonify({"ok": False, "error": f"Game GPGS authentication failed: {tok_res.get('error')}"}), 401
+                return jsonify({"ok": False, "error": sanitize_gpgs_error(tok_res.get("error", ""), game.get("title", "Game"))}), 401
 
             # Prevent fallback Play Games package token from causing 401 UnauthorizedThirdPartyApiAccess
             if tok_res.get("is_fallback") and app_package != PLAY_GAMES_PACKAGE:
