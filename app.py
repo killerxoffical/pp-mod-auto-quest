@@ -1858,7 +1858,7 @@ def api_cloud_quest_alerts():
     now_ts = time.time()
     if not force:
         cached = CLOUD_QUEST_ALERTS_CACHE.get(uid)
-        if cached and (now_ts - cached.get("ts", 0)) < 600:
+        if cached and (now_ts - cached.get("ts", 0)) < 3600:
             return jsonify(cached["payload"])
 
     try:
@@ -2037,7 +2037,7 @@ def api_cloud_quest_alerts():
         "alerts": alerts,
     }
     CLOUD_QUEST_ALERTS_CACHE[uid] = {"ts": now_ts, "codes": checked_codes, "payload": payload}
-    _prune_cache_dict(CLOUD_QUEST_ALERTS_CACHE, max_entries=300, ttl_sec=900)
+    _prune_cache_dict(CLOUD_QUEST_ALERTS_CACHE, max_entries=300, ttl_sec=3600)
     return jsonify(payload)
 
 @app.route("/api/account/quest_action", methods=["POST"])
