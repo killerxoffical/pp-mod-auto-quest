@@ -123,7 +123,7 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
         if depth > 6 or not buf:
             return
         for fn, wt, val in _decode_pb(buf):
-            if fn == 21 and wt == 2 and b"campaign_" in val:
+            if fn == 21 and wt == 2 and (b"campaign_" in val or b"quest" in val.lower() or len(val) >= 18):
                 field21_blocks.append(val)
             elif wt == 2 and len(val) > 4:
                 _walk(val, depth + 1)
@@ -169,7 +169,7 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
                     if dfn == 1 and dwt == 2:
                         pkg = dval.decode("ascii", errors="ignore")
 
-        if not tasks:
+        if not tasks and not (promo_id and (promo_id.isdigit() or "campaign" in promo_id.lower() or "quest" in promo_id.lower())):
             continue
         # Skip expired quests strictly
         if exp_ts > 0 and exp_ts < now_ts:
@@ -180,6 +180,7 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             continue
         seen_promos.add(dedup_key)
 
+        # Even if userSettings only gave promo_id (without inline tasks), create a valid Quest entry so getQuestDetailsPageStream enriches it
         total_tasks = len(tasks)
         completed_count = sum(1 for _, st in tasks if st == 1)
 
@@ -199,21 +200,21 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
 
         if not pkg:
             q_type = "Chest"
-            q_title = f"Play Points Quest Chest ({total_tasks} Steps)"
+            q_title = f"Play Points Quest Chest ({total_tasks} Steps)" if total_tasks > 0 else "Play Points Quest Box"
         else:
             q_type = "Game Quest"
             game_name = _format_pkg_title(pkg)
             q_title = f"{game_name} Quest Box"
 
-        if completed_count >= total_tasks:
+        if total_tasks > 0 and completed_count >= total_tasks:
             q_status = "Completed"
             prog_text = f"{completed_count}/{total_tasks} steps done"
         elif completed_count > 0 or state == 2:
             q_status = "In Progress"
-            prog_text = f"{completed_count}/{total_tasks} steps completed"
+            prog_text = f"{completed_count}/{total_tasks} steps completed" if total_tasks > 0 else "In Progress"
         else:
             q_status = "Available"
-            prog_text = f"{total_tasks} steps • Ready to start"
+            prog_text = f"{total_tasks} steps • Ready to start" if total_tasks > 0 else "Tap to start & earn Play Points"
 
         results.append({
             "promo_id": promo_id,
@@ -482,6 +483,80 @@ def perform_fdfe_quest_action(email: str, master_token: str, promo_id: str, acti
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
+def parse_web_earn_quests_html(earn_html: str) -> list:
+    """
+    Fallback & supplemental parser for https://play.google.com/store/points/earn HTML
+    to detect active Quest Boxes / Play & Earn quests even when FDFE userSettings
+    omits or changes protobuf fields for unstarted quests.
+    """
+    if not earn_html:
+        return []
+    found = []
+    seen = set()
+
+    # 1. Look for explicit campaign IDs or Play Points Quest headlines in AF_initDataCallback / JSON strings
+    for m in re.finditer(r'(?:"|\x27)([^"\x27]{4,90}?(?:quest|earn\s+\d+\s*(?:play\s*)?points|play\s*&(?:amp;)?\s*earn|complete\s+\d+[^"\x27]{0,50}|bonus\s+points)[^"\x27]{0,60})(?:"|\x27)', earn_html, re.IGNORECASE):
+        raw_txt = re.sub(r'\s+', ' ', m.group(1)).strip()
+        low = raw_txt.lower()
+        # Filter out generic CSS/JS/navigation noise
+        if any(bad in low for bad in ("http", "function", "window.", "var ", "class=", "aria-", "href=", "points/", "how to earn", "learn more", "terms")):
+            continue
+        if len(raw_txt) < 8 or len(raw_txt) > 100:
+            continue
+        # Extract reward points if present
+        pts_m = re.search(r'(\d[\d,]*)\s*(?:play\s*)?(?:points|pts)\b', raw_txt, re.IGNORECASE)
+        pts = int(pts_m.group(1).replace(",", "")) if pts_m else 0
+        key = re.sub(r'[^a-z0-9]+', '', low)[:40]
+        if key and key not in seen:
+            seen.add(key)
+            found.append({
+                "promo_id": "",
+                "campaign_id": "",
+                "package": "",
+                "title": raw_txt,
+                "type": "Chest",
+                "reward_points": pts,
+                "total_steps": 1,
+                "completed_steps": 0,
+                "status": "Available",
+                "deadline": "",
+                "expires_at": 0,
+                "days_left": 0,
+                "hours_left": 0,
+                "progress_text": "Active in Google Play Earn"
+            })
+        if len(found) >= 5:
+            break
+    return found
+
+
+def fetch_earn_quests_web(email: str, master_token: str, android_id: str = "46e14d2451000000") -> list:
+    """Fetches active Quest Boxes directly from https://play.google.com/store/points/earn."""
+    if not email or not master_token:
+        return []
+    try:
+        oauth_res = gpsoauth.perform_oauth(
+            email.strip(), master_token.strip(), (android_id or "46e14d2451000000").strip(),
+            service="weblogin:continue=https://play.google.com/store/points/earn",
+            app="com.google.android.gms",
+            client_sig="38918a453d07199354f8b19af05ec6562ced5788"
+        )
+        merge_url = oauth_res.get("Auth")
+        if not merge_url or not merge_url.startswith("https://"):
+            return []
+        s = requests.Session()
+        s.headers.update({
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept-Language": "en-US,en;q=0.9"
+        })
+        r = s.get(merge_url, allow_redirects=True, timeout=10)
+        if r.status_code == 200 and "ServiceLogin" not in r.url:
+            return parse_web_earn_quests_html(r.text)
+    except Exception:
+        pass
+    return []
+
+
 def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e14d2451000000") -> dict:
     """
     Fetches 100% accurate, live Google Play Points status, points balance, and tier level
@@ -671,6 +746,17 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
         finally:
             try:
                 fdfe_executor.shutdown(wait=False)
+            except Exception:
+                pass
+
+        # 7. Supplemental Google Play Web /store/points/earn check (catches unstarted/new boxes if FDFE omitted them)
+        if not quests:
+            try:
+                earn_resp = s.get("https://play.google.com/store/points/earn", allow_redirects=True, timeout=8)
+                if earn_resp.status_code == 200 and "ServiceLogin" not in earn_resp.url:
+                    web_quests = parse_web_earn_quests_html(earn_resp.text)
+                    if web_quests:
+                        quests = web_quests
             except Exception:
                 pass
 

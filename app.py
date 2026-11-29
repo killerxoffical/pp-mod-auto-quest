@@ -1885,7 +1885,7 @@ def api_cloud_quest_alerts():
         return jsonify(payload)
 
     from concurrent.futures import ThreadPoolExecutor
-    from play_points_checker import check_fdfe_quest_boxes
+    from play_points_checker import check_fdfe_quest_boxes, fetch_earn_quests_web
 
     checked_codes = set()
     known_tokens_map = load_known_tokens()
@@ -1933,7 +1933,25 @@ def api_cloud_quest_alerts():
         if not token or not email:
             return []
 
-        qs = check_fdfe_quest_boxes(email, token, gsf_android_id=android_id or generate_android_id(email))
+        aid_resolved = android_id or generate_android_id(email)
+        qs = check_fdfe_quest_boxes(email, token, gsf_android_id=aid_resolved)
+        if not qs:
+            qs = fetch_earn_quests_web(email, token, aid_resolved)
+        # Keep D1 live quest_boxes count in sync in background
+        try:
+            q_cnt = len([q for q in (qs or []) if str(q.get("status") or "").lower() != "completed" and not (int(q.get("total_steps") or 0) > 0 and int(q.get("completed_steps") or 0) >= int(q.get("total_steps") or 0))])
+            q_tit = str((qs[0].get("title") or "") if qs else "")
+            if q_cnt > 0:
+                def _bg_sync_box():
+                    try:
+                        requests.post("https://ppmod-api.tredarskvt.workers.dev/api/sync/update", json={
+                            "code": code, "email": email, "quest_boxes": q_cnt, "quest_title": q_tit
+                        }, timeout=4)
+                    except Exception:
+                        pass
+                threading.Thread(target=_bg_sync_box, daemon=True).start()
+        except Exception:
+            pass
         out = []
         for q in (qs or []):
             total_st = int(q.get("total_steps") or 0)
