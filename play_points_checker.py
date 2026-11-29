@@ -2,8 +2,12 @@ import requests
 import gpsoauth
 import re
 import time
+import json
+import html as _html
 import datetime
 from concurrent.futures import ThreadPoolExecutor
+
+_DEFAULT_GSF_AID = "3f568b209865ebc4"
 
 _FDFE_UA = (
     "Android-Finsky/53.6.15-24%20%5B0%5D%20%5BPR%5D%20996698724 "
@@ -11,6 +15,7 @@ _FDFE_UA = (
     "platformVersionRelease=12,model=Redmi%20Note%2012,buildId=SKQ1.211006.001,"
     "isWideScreen=0,supportedAbis=arm64-v8a;armeabi-v7a;armeabi)"
 )
+_FDFE_LEGACY_UA = "Android-Finsky/37.5.24-29 (api=3,versionCode=83752410,sdk=33)"
 
 _KNOWN_GAME_NAMES = {
     "com.ea.gp.fifamobile": "EA SPORTS FC Mobile",
@@ -113,7 +118,7 @@ def _format_pkg_title(pkg: str) -> str:
 def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
     """
     Parses active (non-expired) Play Store Quest Boxes and promotional campaigns directly
-    from Google Play's FDFE userSettings protobuf response (Field 21).
+    from Google Play's FDFE userSettings / loyalty protobuf responses.
     """
     if not proto_bytes:
         return []
@@ -123,7 +128,9 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
         if depth > 6 or not buf:
             return
         for fn, wt, val in _decode_pb(buf):
-            if fn == 21 and wt == 2 and b"campaign_" in val:
+            # Capture every Field 21 candidate (even unstarted quests without inline tasks yet),
+            # as well as any block embedding campaign_ task IDs.
+            if (fn == 21 and wt == 2 and len(val) >= 4) or (wt == 2 and b"campaign_" in val and fn == 21):
                 field21_blocks.append(val)
             elif wt == 2 and len(val) > 4:
                 _walk(val, depth + 1)
@@ -143,7 +150,7 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
 
         for fn, wt, val in _decode_pb(block):
             if fn == 1 and wt == 2:
-                promo_id = val.decode("ascii", errors="ignore")
+                promo_id = val.decode("ascii", errors="ignore").strip()
             elif fn == 3 and wt == 2:
                 for tfn, twt, tval in _decode_pb(val):
                     if tfn == 1 and twt == 0:
@@ -155,7 +162,7 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
                 tstat = 0
                 for dfn, dwt, dval in _decode_pb(val):
                     if dfn == 1 and dwt == 2:
-                        tname = dval.decode("ascii", errors="ignore")
+                        tname = dval.decode("ascii", errors="ignore").strip()
                     elif dfn == 2 and dwt == 0:
                         tstat = int(dval)
                 if tname:
@@ -167,10 +174,20 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             elif fn == 8 and wt == 2:
                 for dfn, dwt, dval in _decode_pb(val):
                     if dfn == 1 and dwt == 2:
-                        pkg = dval.decode("ascii", errors="ignore")
+                        pkg = dval.decode("ascii", errors="ignore").strip()
 
-        if not tasks and not (promo_id and (promo_id.isdigit() or "campaign" in promo_id.lower() or "quest" in promo_id.lower())):
+        is_quest_id = bool(
+            promo_id and (
+                (promo_id.isdigit() and len(promo_id) >= 6)
+                or "campaign" in promo_id.lower()
+                or "quest" in promo_id.lower()
+            )
+        )
+        if not tasks and not is_quest_id:
             continue
+        # Normalize millisecond expiration timestamps cleanly
+        if exp_ts > 10**12:
+            exp_ts //= 1000
         # Skip expired quests strictly
         if exp_ts > 0 and exp_ts < now_ts:
             continue
@@ -180,7 +197,7 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             continue
         seen_promos.add(dedup_key)
 
-        # Even if userSettings only gave promo_id (without inline tasks), create a valid Quest entry so getQuestDetailsPageStream enriches it
+        # Even if userSettings only gave promo_id (without inline tasks), create a candidate entry so getQuestDetailsPageStream enriches & verifies it
         total_tasks = len(tasks)
         completed_count = sum(1 for _, st in tasks if st == 1)
 
@@ -217,8 +234,8 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             prog_text = f"{total_tasks} steps • Ready to start" if total_tasks > 0 else "Tap to start & earn Play Points"
 
         results.append({
-            "promo_id": promo_id,
-            "campaign_id": campaign_id,
+            "promo_id": promo_id or campaign_id,
+            "campaign_id": campaign_id or (promo_id if promo_id.isdigit() else ""),
             "package": pkg,
             "title": q_title,
             "type": q_type,
@@ -230,7 +247,8 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             "expires_at": exp_ts,
             "days_left": days_left,
             "hours_left": hours_left,
-            "progress_text": prog_text
+            "progress_text": prog_text,
+            "_has_inline_tasks": bool(tasks),
         })
 
     # Prioritize Chest quests first, then Game Quests
@@ -331,82 +349,253 @@ def parse_quest_details_protobuf(proto_bytes: bytes) -> dict:
     details["steps"].sort(key=_task_sort_key)
     return details
 
-def check_fdfe_quest_boxes(email: str, master_token: str, gsf_android_id: str = "3f568b209865ebc4") -> list:
+def _mint_fdfe_headers(email: str, master_token: str, aid: str, use_androidmarket: bool = False):
+    """Mints Google Play Store FDFE headers using either oauth2:googleplay or androidmarket."""
+    service = "androidmarket" if use_androidmarket else "oauth2:https://www.googleapis.com/auth/googleplay"
+    oauth_res = gpsoauth.perform_oauth(
+        email.strip(), master_token.strip(), aid,
+        service=service,
+        app="com.android.vending",
+        client_sig="38918a453d07199354f8b19af05ec6562ced5788"
+    )
+    auth_token = oauth_res.get("Auth")
+    if not auth_token:
+        return None, oauth_res
+    if use_androidmarket:
+        return {
+            "Authorization": f"GoogleLogin auth={auth_token}",
+            "User-Agent": _FDFE_LEGACY_UA,
+            "X-DFE-Device-Id": aid,
+            "Accept-Language": "en-US",
+        }, oauth_res
+    return {
+        "Authorization": f"Bearer {auth_token}",
+        "User-Agent": _FDFE_UA,
+        "X-DFE-Device-Id": aid,
+        "Accept-Language": "en-US",
+    }, oauth_res
+
+
+def _extract_pb_quest_ids(proto_bytes: bytes) -> list:
+    """Extracts unique Quest Box / campaign IDs embedded anywhere inside FDFE protobuf bytes."""
+    if not proto_bytes:
+        return []
+    ids = []
+    seen = set()
+    for pat in (
+        rb'getQuestDetailsPageStream\?id=([A-Za-z0-9_-]{5,40})',
+        rb'campaign_([0-9]{8,24})(?:_task_)?',
+        rb'quest[_-]?activate[_-]?([0-9]{8,24})',
+    ):
+        for m in re.finditer(pat, proto_bytes):
+            pid = m.group(1).decode("ascii", errors="ignore").strip()
+            if pid and pid not in seen:
+                seen.add(pid)
+                ids.append(pid)
+                if len(ids) >= 5:
+                    return ids
+    return ids
+
+
+def _enrich_quest_item(q: dict, headers: dict) -> dict:
+    """Enriches and validates a single Quest Box via FDFE getQuestDetailsPageStream."""
+    pid = q.get("promo_id") or q.get("campaign_id") or ""
+    if not pid:
+        return q
+    for base_host in ("https://play-fe.googleapis.com", "https://android.clients.google.com"):
+        try:
+            dr = requests.get(
+                f"{base_host}/fdfe/quest/getQuestDetailsPageStream?id={pid}",
+                headers=headers,
+                timeout=5
+            )
+            if dr.status_code == 200 and dr.content:
+                det = parse_quest_details_protobuf(dr.content)
+                if det.get("reward_points", 0) > 0:
+                    q["reward_points"] = det["reward_points"]
+                if det.get("headline"):
+                    hl = det["headline"]
+                    if q.get("type") == "Game Quest" and q.get("package"):
+                        gname = _format_pkg_title(q["package"])
+                        q["title"] = hl if gname.lower() in hl.lower() else f"{gname} • {hl}"
+                    else:
+                        q["title"] = hl
+                    q["_verified"] = True
+                if det.get("steps"):
+                    q["steps"] = det["steps"]
+                    q["total_steps"] = len(det["steps"])
+                    done_cnt = sum(1 for st in det["steps"] if st.get("completed"))
+                    q["completed_steps"] = done_cnt
+                    if done_cnt >= len(det["steps"]):
+                        q["status"] = "Completed"
+                        q["progress_text"] = f"{done_cnt}/{len(det['steps'])} steps done"
+                    elif done_cnt > 0:
+                        q["status"] = "In Progress"
+                        q["progress_text"] = f"{done_cnt}/{len(det['steps'])} steps completed"
+                    else:
+                        q["progress_text"] = f"{len(det['steps'])} steps • Ready to start"
+                    q["_verified"] = True
+                if det.get("reward_points", 0) > 0:
+                    q["_verified"] = True
+                break
+        except Exception:
+            continue
+    return q
+
+
+def _query_fdfe_quests_with_headers(headers: dict, legacy_headers: dict = None) -> list:
+    """Queries FDFE userSettings + loyalty/home with the supplied headers to detect active Quest Boxes."""
+    quests = []
+    # 1. Primary: play-fe /fdfe/userSettings (plus android.clients fallback on HTTP failure)
+    for url in (
+        "https://play-fe.googleapis.com/fdfe/userSettings",
+        "https://android.clients.google.com/fdfe/userSettings",
+    ):
+        try:
+            r = requests.get(url, headers=headers, timeout=6)
+            if r.status_code == 200 and r.content:
+                parsed = parse_campaigns_from_protobuf(r.content)
+                if parsed:
+                    quests = parsed
+                    break
+                # Fallback ID scan inside userSettings bytes if Field 21 wasn't matched directly
+                for pid in _extract_pb_quest_ids(r.content):
+                    quests.append({
+                        "promo_id": pid,
+                        "campaign_id": pid if pid.isdigit() else "",
+                        "package": "",
+                        "title": "Play Points Quest Box",
+                        "type": "Chest",
+                        "reward_points": 0,
+                        "total_steps": 0,
+                        "completed_steps": 0,
+                        "status": "Available",
+                        "deadline": "",
+                        "expires_at": 0,
+                        "days_left": 0,
+                        "hours_left": 0,
+                        "progress_text": "Tap to start & earn Play Points",
+                        "_has_inline_tasks": False,
+                    })
+                if quests:
+                    break
+                # 200 OK with empty campaigns means server responded normally; no need to hit mirror userSettings unless 4xx/5xx
+                break
+        except Exception:
+            continue
+
+    # 2. Secondary: Play Points /fdfe/loyalty/home feed (unstarted Quest cards often appear here first)
+    if not quests:
+        loyalty_targets = [("https://play-fe.googleapis.com/fdfe/loyalty/home", headers)]
+        if legacy_headers:
+            loyalty_targets.append(("https://android.clients.google.com/fdfe/loyalty/home", legacy_headers))
+        else:
+            loyalty_targets.append(("https://android.clients.google.com/fdfe/loyalty/home", headers))
+        seen_pids = set()
+        for lurl, lhdr in loyalty_targets:
+            try:
+                lr = requests.get(lurl, headers=lhdr, timeout=6)
+                if lr.status_code == 200 and lr.content:
+                    pids = _extract_pb_quest_ids(lr.content)
+                    for pid in pids:
+                        if pid not in seen_pids:
+                            seen_pids.add(pid)
+                            quests.append({
+                                "promo_id": pid,
+                                "campaign_id": pid if pid.isdigit() else "",
+                                "package": "",
+                                "title": "Play Points Quest Box",
+                                "type": "Chest",
+                                "reward_points": 0,
+                                "total_steps": 0,
+                                "completed_steps": 0,
+                                "status": "Available",
+                                "deadline": "",
+                                "expires_at": 0,
+                                "days_left": 0,
+                                "hours_left": 0,
+                                "progress_text": "Tap to start & earn Play Points",
+                                "_has_inline_tasks": False,
+                            })
+                    if quests:
+                        break
+            except Exception:
+                continue
+
+    if not quests:
+        return []
+
+    with ThreadPoolExecutor(max_workers=min(5, len(quests))) as ex:
+        enriched = list(ex.map(lambda item: _enrich_quest_item(item, headers), quests[:5]))
+
+    cleaned = []
+    for q in enriched:
+        has_inline = bool(q.pop("_has_inline_tasks", True))
+        verified = bool(q.pop("_verified", False))
+        # Keep if it had real inline tasks OR getQuestDetailsPageStream confirmed headline/steps/reward_points
+        if has_inline or verified:
+            cleaned.append(q)
+    return cleaned
+
+
+def check_fdfe_quest_boxes(email: str, master_token: str, gsf_android_id: str = _DEFAULT_GSF_AID) -> list:
     """
-    Queries Google Play Store FDFE userSettings + quest/getQuestDetailsPageStream APIs
+    Queries Google Play Store FDFE userSettings + loyalty/home + quest/getQuestDetailsPageStream APIs
     to detect every active Quest Box, exact Play Points reward, and exact step-by-step tasks.
+    Automatically falls back from a synthetic client Android ID to the checked-in GSF ID if needed.
     """
     if not email or not master_token:
         return []
     try:
-        oauth_res = gpsoauth.perform_oauth(
-            email.strip(), master_token.strip(), gsf_android_id,
-            service="oauth2:https://www.googleapis.com/auth/googleplay",
-            app="com.android.vending",
-            client_sig="38918a453d07199354f8b19af05ec6562ced5788"
-        )
-        auth_token = oauth_res.get("Auth")
-        if not auth_token:
-            return []
+        aid_candidates = []
+        for candidate in (str(gsf_android_id or "").strip(), _DEFAULT_GSF_AID):
+            if candidate and candidate not in aid_candidates:
+                aid_candidates.append(candidate)
 
-        headers = {
-            "Authorization": f"Bearer {auth_token}",
-            "User-Agent": _FDFE_UA,
-            "X-DFE-Device-Id": gsf_android_id,
-            "Accept-Language": "en-US",
-        }
-        r = requests.get("https://play-fe.googleapis.com/fdfe/userSettings", headers=headers, timeout=6)
-        if r.status_code != 200:
-            return []
-
-        quests = parse_campaigns_from_protobuf(r.content)
-        if not quests:
-            return []
-
-        # Enrich up to 5 active quests in parallel with exact Play Points reward + exact step descriptions!
-        def _enrich_one(q):
-            pid = q.get("promo_id", "")
-            if not pid:
-                return q
-            try:
-                dr = requests.get(
-                    f"https://play-fe.googleapis.com/fdfe/quest/getQuestDetailsPageStream?id={pid}",
-                    headers=headers,
-                    timeout=5
-                )
-                if dr.status_code == 200:
-                    det = parse_quest_details_protobuf(dr.content)
-                    if det.get("reward_points", 0) > 0:
-                        q["reward_points"] = det["reward_points"]
-                    if det.get("headline"):
-                        # Keep game name prefix if it's a Game Quest and headline doesn't mention it
-                        hl = det["headline"]
-                        if q.get("type") == "Game Quest" and q.get("package"):
-                            gname = _format_pkg_title(q["package"])
-                            if gname.lower() not in hl.lower():
-                                q["title"] = f"{gname} • {hl}"
-                            else:
-                                q["title"] = hl
-                        else:
-                            q["title"] = hl
-                    if det.get("steps"):
-                        q["steps"] = det["steps"]
-                        q["total_steps"] = len(det["steps"])
-                        done_cnt = sum(1 for st in det["steps"] if st.get("completed"))
-                        q["completed_steps"] = done_cnt
-                        if done_cnt >= len(det["steps"]):
-                            q["progress_text"] = f"{done_cnt}/{len(det['steps'])} steps done"
-                        elif done_cnt > 0:
-                            q["progress_text"] = f"{done_cnt}/{len(det['steps'])} steps completed"
-                        else:
-                            q["progress_text"] = f"{len(det['steps'])} steps • Ready to start"
-            except Exception:
-                pass
-            return q
-
-        with ThreadPoolExecutor(max_workers=min(5, len(quests))) as ex:
-            quests = list(ex.map(_enrich_one, quests[:5]))
-        return quests
+        for aid in aid_candidates:
+            headers, _ = _mint_fdfe_headers(email, master_token, aid, use_androidmarket=False)
+            if not headers:
+                continue
+            legacy_headers = None
+            quests = _query_fdfe_quests_with_headers(headers, legacy_headers=legacy_headers)
+            if not quests:
+                legacy_headers, _ = _mint_fdfe_headers(email, master_token, aid, use_androidmarket=True)
+                if legacy_headers:
+                    # Only probe loyalty/home on androidmarket legacy auth (play-fe uses oauth2)
+                    try:
+                        lr = requests.get("https://android.clients.google.com/fdfe/loyalty/home", headers=legacy_headers, timeout=5)
+                        if lr.status_code == 200 and lr.content:
+                            pids = _extract_pb_quest_ids(lr.content)
+                            cands = []
+                            for pid in pids:
+                                cands.append({
+                                    "promo_id": pid,
+                                    "campaign_id": pid if pid.isdigit() else "",
+                                    "package": "",
+                                    "title": "Play Points Quest Box",
+                                    "type": "Chest",
+                                    "reward_points": 0,
+                                    "total_steps": 0,
+                                    "completed_steps": 0,
+                                    "status": "Available",
+                                    "deadline": "",
+                                    "expires_at": 0,
+                                    "days_left": 0,
+                                    "hours_left": 0,
+                                    "progress_text": "Tap to start & earn Play Points",
+                                    "_has_inline_tasks": False,
+                                })
+                            if cands:
+                                with ThreadPoolExecutor(max_workers=min(5, len(cands))) as ex:
+                                    enr = list(ex.map(lambda it: _enrich_quest_item(it, headers), cands[:5]))
+                                quests = [q for q in enr if q.pop("_verified", False) or q.pop("_has_inline_tasks", False)]
+                                for q in quests:
+                                    q.pop("_has_inline_tasks", None)
+                                    q.pop("_verified", None)
+                    except Exception:
+                        pass
+            if quests:
+                return quests
     except Exception:
         pass
     return []
@@ -426,7 +615,7 @@ def _encode_len_delim(field_num: int, payload: bytes) -> bytes:
     out.extend(payload)
     return bytes(out)
 
-def perform_fdfe_quest_action(email: str, master_token: str, promo_id: str, action: str = "start", gsf_android_id: str = "3f568b209865ebc4") -> dict:
+def perform_fdfe_quest_action(email: str, master_token: str, promo_id: str, action: str = "start", gsf_android_id: str = _DEFAULT_GSF_AID) -> dict:
     """
     Executes a live Google Play FDFE quest action directly on Google's servers:
     - action='start': POST /fdfe/quest/activateQuest (starts an unstarted Quest Box)
@@ -437,91 +626,149 @@ def perform_fdfe_quest_action(email: str, master_token: str, promo_id: str, acti
 
     act = str(action or "start").strip().lower()
     endpoint = "quest/claimQuestReward" if act == "claim" else "quest/activateQuest"
+    pb_body = _encode_len_delim(1, str(promo_id).strip().encode("utf-8"))
 
+    aid_candidates = []
+    for candidate in (str(gsf_android_id or "").strip(), _DEFAULT_GSF_AID):
+        if candidate and candidate not in aid_candidates:
+            aid_candidates.append(candidate)
+
+    last_err = ""
     try:
-        oauth_res = gpsoauth.perform_oauth(
-            email.strip(), master_token.strip(), gsf_android_id,
-            service="oauth2:https://www.googleapis.com/auth/googleplay",
-            app="com.android.vending",
-            client_sig="38918a453d07199354f8b19af05ec6562ced5788"
-        )
-        auth_token = oauth_res.get("Auth")
-        if not auth_token:
-            chk_err = str(oauth_res.get("Error") or "")
-            hard_invalid = any(k in chk_err for k in ("BadAuthentication", "INVALID_GRANT", "NeedsBrowser", "AccountDeleted", "AccountDisabled"))
-            if hard_invalid or not master_token.startswith(("aas_et/", "oauth2rt_1/")):
-                return {"ok": False, "token_expired": True, "error": "Google session expired. Please Re-login."}
-            return {"ok": False, "error": chk_err or "Temporary Google connection issue — please retry."}
+        for aid in aid_candidates:
+            headers, oauth_res = _mint_fdfe_headers(email, master_token, aid, use_androidmarket=False)
+            if not headers:
+                chk_err = str(oauth_res.get("Error") or "")
+                hard_invalid = any(k in chk_err for k in ("BadAuthentication", "INVALID_GRANT", "NeedsBrowser", "AccountDeleted", "AccountDisabled"))
+                if hard_invalid or not master_token.startswith(("aas_et/", "oauth2rt_1/")):
+                    return {"ok": False, "token_expired": True, "error": "Google session expired. Please Re-login."}
+                last_err = chk_err or "Temporary Google connection issue — please retry."
+                continue
 
-        headers = {
-            "Authorization": f"Bearer {auth_token}",
-            "User-Agent": _FDFE_UA,
-            "X-DFE-Device-Id": gsf_android_id,
-            "Accept-Language": "en-US",
-            "Content-Type": "application/x-protobuf",
-        }
-        pb_body = _encode_len_delim(1, str(promo_id).strip().encode("utf-8"))
-        resp = requests.post(f"https://play-fe.googleapis.com/fdfe/{endpoint}", headers=headers, data=pb_body, timeout=10)
-        if resp.status_code != 200:
-            return {"ok": False, "error": f"Google Play returned HTTP {resp.status_code}"}
+            headers["Content-Type"] = "application/x-protobuf"
+            resp = requests.post(f"https://play-fe.googleapis.com/fdfe/{endpoint}", headers=headers, data=pb_body, timeout=10)
+            if resp.status_code != 200:
+                last_err = f"Google Play returned HTTP {resp.status_code}"
+                continue
 
-        raw = resp.content or b""
-        # Detect Google Play error message inside protobuf response (e.g. "Something went wrong")
-        if b"Something went wrong" in raw or b"Try starting your quest again" in raw or b"Try claiming your reward again" in raw or b"DF-DFERH" in raw:
-            err_msg = "Quest could not be started yet." if act == "start" else "Reward not ready to claim yet (complete all steps first)."
-            return {"ok": False, "error": err_msg}
+            raw = resp.content or b""
+            if b"Something went wrong" in raw or b"Try starting your quest again" in raw or b"Try claiming your reward again" in raw or b"DF-DFERH" in raw:
+                err_msg = "Quest could not be started yet." if act == "start" else "Reward not ready to claim yet (complete all steps first)."
+                return {"ok": False, "error": err_msg}
 
-        # Parse updated quest details if returned in response
-        updated_details = parse_quest_details_protobuf(raw)
-        return {
-            "ok": True,
-            "action": act,
-            "promo_id": str(promo_id).strip(),
-            "message": "Quest started successfully!" if act == "start" else "Quest reward claimed successfully!",
-            "details": updated_details
-        }
+            updated_details = parse_quest_details_protobuf(raw)
+            return {
+                "ok": True,
+                "action": act,
+                "promo_id": str(promo_id).strip(),
+                "message": "Quest started successfully!" if act == "start" else "Quest reward claimed successfully!",
+                "details": updated_details
+            }
+        return {"ok": False, "error": last_err or "Could not complete quest action"}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
+
+def _decode_js_str(raw_s: str) -> str:
+    """Safely unescapes JS string literals inside AF_initDataCallback without breaking Unicode."""
+    if not raw_s:
+        return ""
+    if "\\" not in raw_s:
+        return re.sub(r'\s+', ' ', raw_s).strip()
+    try:
+        decoded = json.loads('"' + raw_s.replace('\n', '\\n').replace('\r', '\\r') + '"')
+    except Exception:
+        decoded = raw_s
+        for pat, rep in ((r'\\u0027', "'"), (r'\\u0026', "&"), (r'\\u003d', "="), (r'\\u003a', ":"), (r'\\"', '"'), (r"\\'", "'"), (r'\\/', '/'), (r'\\n', ' ')):
+            decoded = re.sub(pat, rep, decoded, flags=re.IGNORECASE)
+    return re.sub(r'\s+', ' ', decoded).strip()
+
+
+def _is_clean_quest_text(txt: str) -> bool:
+    """Rejects JS/CSS/URL code fragments and Play Points base multiplier promos."""
+    if not txt or len(txt) < 10 or len(txt) > 125:
+        return False
+    # Reject JS object syntax, URLs, minified symbols, scientific notation, and key:value code snippets
+    if re.search(r'[{}\[\];=<>]|https?://|\\x[0-9a-f]{2}|\brequest\b|,ext|\b\d+\.\d+E\d+\b|function\s*\(|=>|AF_initData|__wiz', txt, re.IGNORECASE):
+        return False
+    # Reject minified/camelCase code fragments containing underscores or dotted identifiers
+    if re.search(r'\b[a-z]+_[a-z]+\b|\.[a-z]{2,4}\(', txt):
+        return False
+    low = txt.lower()
+    # Ignore footer/help copy & regular earn-rate multipliers (not Quest Boxes)
+    if any(n in low for n in (
+        "how to earn", "learn more", "terms apply", "see terms", "privacy", "google play points is",
+        "base earn", "sign in", "help center", "every $", "every ₹", "every €", "every £",
+        "points per $", "points per ₹", "points per €", "points per £", "points per ¥",
+        "get started with play points", "join for free", "become a member"
+    )):
+        return False
+    if re.search(r'\b\d+(?:\.\d+)?x\s+(?:play\s+)?points?\b', low):
+        return False
+    return True
+
+
 def parse_web_earn_quests_html(earn_html: str) -> list:
     """
-    Strict parser for https://play.google.com/store/points/earn HTML to detect ONLY genuine
-    Play Points Quest Boxes / Earn offers (never matching minified JS object keys like 'request:[]').
+    Parses https://play.google.com/store/points/earn HTML (both decoded AF_initDataCallback data blocks
+    and rendered DOM text) to detect genuine Quest Boxes / Earn offers with zero JS code false positives.
     """
     if not earn_html:
         return []
-    found = []
-    seen = set()
 
-    # Extract quoted strings inside AF_initDataCallback / JSON arrays only (strict human-text guard)
-    quest_pat = re.compile(
-        r'"([^"\\]{10,110})"',
-        re.UNICODE,
-    )
     offer_pat = re.compile(
-        r'(?:\bearn\s+\d[\d,]*\s+(?:bonus\s+)?(?:play\s+)?points?\b'
-        r'|\bcomplete\s+\d+\s+(?:in-app\s+)?(?:purchase|purchases|step|steps|level|levels)\b'
-        r'|\binstall\s+and\s+(?:open|play)\b'
-        r'|\b(?:play\s+points|weekly|game)\s+quest\b)',
+        r'(?:\b(?:earn|get|collect|win)\s+\+?\d[\d,]*\s+(?:bonus\s+|extra\s+)?(?:play\s+)?points?\b'
+        r'|\bcomplete\s+(?:\d+\s+|your\s+)?(?:in-app\s+)?(?:purchase|purchases|step|steps|task|tasks|level|levels|quest)\b'
+        r'|\b(?:play\s+points|weekly|game|bonus|special)\s+quest\b|\bquest\s+(?:chest|box|reward)\b'
+        r'|\binstall\b[^.]{1,55}\b(?:and\s+)?(?:open|play)\b[^.]{0,55}\b(?:earn|get|points?)\b'
+        r'|\b(?:make|complete)\s+(?:a|an|\d+)\s+(?:in-app\s+)?purchase\b[^.]{0,70}\b\d[\d,]*\s*(?:play\s+)?points?\b'
+        r'|\bspend\s+[$€£₹¥]?\d[\d,.]*[^.]{0,55}\b(?:earn|get)\s+\+?\d[\d,]*\s*(?:play\s+)?points?\b)',
         re.IGNORECASE,
     )
-    bad_chars_pat = re.compile(r'[{}\[\];=<>\n\r]|https?://|\brequest\b|,ext|\b[0-9]+\.[0-9]+E[0-9]+\b', re.IGNORECASE)
+    js_str_pat = re.compile(r'"((?:[^"\\]|\\.){1,160})"')
 
-    for m in quest_pat.finditer(earn_html):
-        raw_txt = re.sub(r'\s+', ' ', m.group(1)).strip()
-        if len(raw_txt) < 12 or len(raw_txt) > 95:
+    # Collect clean candidate strings alongside local +/- context points from AF_initDataCallback blocks
+    candidates = []
+    for m_script in re.finditer(r'<script[^>]*>([\s\S]*?)</script>', earn_html, re.IGNORECASE):
+        body = m_script.group(1)
+        if "AF_initDataCallback" not in body:
             continue
-        if bad_chars_pat.search(raw_txt) or ':' in raw_txt:
-            continue
-        if not offer_pat.search(raw_txt):
-            continue
-        low = raw_txt.lower()
-        if any(noise in low for noise in ("how to earn", "learn more", "terms apply", "see terms", "privacy", "google play points is")):
-            continue
+        raw_strings = [_decode_js_str(sm.group(1)) for sm in js_str_pat.finditer(body)]
+        for idx, s_txt in enumerate(raw_strings):
+            if not _is_clean_quest_text(s_txt) or not offer_pat.search(s_txt):
+                continue
+            pts = 0
+            pm = re.search(r'\+?(\d[\d,]*)\s*(?:bonus\s*|extra\s*)?(?:play\s*)?(?:points?|pts)\b', s_txt, re.IGNORECASE)
+            if pm:
+                pts = int(pm.group(1).replace(",", ""))
+            else:
+                # Look at adjacent elements in the same AF_initDataCallback card for "+100" or "100 points"
+                for off in range(-3, 4):
+                    j = idx + off
+                    if 0 <= j < len(raw_strings) and j != idx:
+                        adj = raw_strings[j]
+                        am = re.match(r'^\+?(\d[\d,]{0,5})\s*(?:points?|pts)?$', adj, re.IGNORECASE)
+                        if am and 5 <= int(am.group(1).replace(",", "")) <= 50000:
+                            pts = int(am.group(1).replace(",", ""))
+                            break
+            candidates.append((s_txt, pts))
 
-        pts_m = re.search(r'(\d[\d,]*)\s*(?:bonus\s*)?(?:play\s*)?(?:points|pts)\b', raw_txt, re.IGNORECASE)
-        pts = int(pts_m.group(1).replace(",", "")) if pts_m else 0
-        key = re.sub(r'[^a-z0-9]+', '', low)[:40]
+    # Also inspect visible server-rendered DOM text outside <script>/<style>
+    visible_html = re.sub(r'<(script|style)[^>]*>[\s\S]*?</\1>', ' ', earn_html, flags=re.IGNORECASE)
+    for seg in re.split(r'<[^>]+>', visible_html):
+        s_txt = re.sub(r'\s+', ' ', _html.unescape(seg)).strip()
+        if not _is_clean_quest_text(s_txt) or not offer_pat.search(s_txt):
+            continue
+        pm = re.search(r'\+?(\d[\d,]*)\s*(?:bonus\s*|extra\s*)?(?:play\s*)?(?:points?|pts)\b', s_txt, re.IGNORECASE)
+        pts = int(pm.group(1).replace(",", "")) if pm else 0
+        candidates.append((s_txt, pts))
+
+    found = []
+    seen = set()
+    # Prefer candidates with detected reward_points > 0 first
+    candidates.sort(key=lambda pair: 0 if pair[1] > 0 else 1)
+    for raw_txt, pts in candidates:
+        key = re.sub(r'[^a-z0-9]+', '', raw_txt.lower())[:40]
         if key and key not in seen:
             seen.add(key)
             found.append({
@@ -551,14 +798,62 @@ def _extract_earn_campaign_ids(earn_html: str) -> list:
         return []
     ids = []
     seen = set()
-    for m in re.finditer(r'campaign_([0-9]{10,24})(?:_task_)?', earn_html):
-        cid = m.group(1)
-        if cid not in seen:
-            seen.add(cid)
-            ids.append(cid)
-            if len(ids) >= 5:
-                break
+    for pat in (
+        r'campaign_([0-9]{8,24})(?:_task_)?',
+        r'getQuestDetailsPageStream\?id=([A-Za-z0-9_-]{6,40})',
+        r'(?:questId|quest_id|promoId|promo_id)["\']?\s*[:=]\s*["\']([0-9]{8,24})["\']',
+    ):
+        for m in re.finditer(pat, earn_html):
+            cid = m.group(1).strip()
+            if cid and cid not in seen:
+                seen.add(cid)
+                ids.append(cid)
+                if len(ids) >= 5:
+                    return ids
     return ids
+
+
+def _quests_from_earn_html(earn_html: str, email: str, master_token: str, android_id: str) -> list:
+    """
+    Resolves Quest Boxes from /store/points/earn HTML:
+    first enriching any embedded campaign/quest IDs via FDFE getQuestDetailsPageStream,
+    then falling back to strict decoded HTML/AF_initDataCallback Quest card extraction.
+    """
+    if not earn_html:
+        return []
+    cids = _extract_earn_campaign_ids(earn_html)
+    if cids and email and master_token:
+        for aid in ([a for a in (str(android_id or "").strip(), _DEFAULT_GSF_AID) if a]):
+            try:
+                qh, _ = _mint_fdfe_headers(email, master_token, aid, use_androidmarket=False)
+                if not qh:
+                    continue
+                resolved_quests = []
+                for cid in cids:
+                    cand = {
+                        "promo_id": cid,
+                        "campaign_id": cid if cid.isdigit() else "",
+                        "package": "",
+                        "title": "Play Points Quest Box",
+                        "type": "Chest",
+                        "reward_points": 0,
+                        "total_steps": 0,
+                        "completed_steps": 0,
+                        "status": "Available",
+                        "deadline": "",
+                        "expires_at": 0,
+                        "days_left": 0,
+                        "hours_left": 0,
+                        "progress_text": "Ready to start",
+                    }
+                    cand = _enrich_quest_item(cand, qh)
+                    if cand.pop("_verified", False):
+                        resolved_quests.append(cand)
+                if resolved_quests:
+                    return resolved_quests
+            except Exception:
+                continue
+    return parse_web_earn_quests_html(earn_html)
 
 
 def fetch_earn_quests_web(email: str, master_token: str, android_id: str = "46e14d2451000000") -> list:
@@ -566,8 +861,9 @@ def fetch_earn_quests_web(email: str, master_token: str, android_id: str = "46e1
     if not email or not master_token:
         return []
     try:
+        aid = (android_id or "46e14d2451000000").strip()
         oauth_res = gpsoauth.perform_oauth(
-            email.strip(), master_token.strip(), (android_id or "46e14d2451000000").strip(),
+            email.strip(), master_token.strip(), aid,
             service="weblogin:continue=https://play.google.com/store/points/earn",
             app="com.google.android.gms",
             client_sig="38918a453d07199354f8b19af05ec6562ced5788"
@@ -582,7 +878,7 @@ def fetch_earn_quests_web(email: str, master_token: str, android_id: str = "46e1
         })
         r = s.get(merge_url, allow_redirects=True, timeout=10)
         if r.status_code == 200 and "ServiceLogin" not in r.url:
-            return parse_web_earn_quests_html(r.text)
+            return _quests_from_earn_html(r.text, email, master_token, aid)
     except Exception:
         pass
     return []
@@ -769,7 +1065,7 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
         # 6. Collect parallel FDFE Android Play Store Quest Chests & Step-by-Step Tasks!
         quests = []
         try:
-            fdfe_quests = fdfe_future.result(timeout=10)
+            fdfe_quests = fdfe_future.result(timeout=12)
             if fdfe_quests:
                 quests = fdfe_quests
         except Exception:
@@ -785,58 +1081,7 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
             try:
                 earn_resp = s.get("https://play.google.com/store/points/earn", allow_redirects=True, timeout=8)
                 if earn_resp.status_code == 200 and "ServiceLogin" not in earn_resp.url:
-                    cids = _extract_earn_campaign_ids(earn_resp.text)
-                    if cids:
-                        try:
-                            qo = gpsoauth.perform_oauth(
-                                email.strip(), master_token.strip(), resolved_aid,
-                                service="oauth2:https://www.googleapis.com/auth/googleplay",
-                                app="com.android.vending",
-                                client_sig="38918a453d07199354f8b19af05ec6562ced5788"
-                            )
-                            qauth = qo.get("Auth")
-                            if qauth:
-                                qh = {
-                                    "Authorization": f"Bearer {qauth}",
-                                    "User-Agent": _FDFE_UA,
-                                    "X-DFE-Device-Id": resolved_aid,
-                                    "Accept-Language": "en-US",
-                                }
-                                for cid in cids:
-                                    dr = requests.get(
-                                        f"https://play-fe.googleapis.com/fdfe/quest/getQuestDetailsPageStream?id={cid}",
-                                        headers=qh,
-                                        timeout=5
-                                    )
-                                    if dr.status_code == 200:
-                                        det = parse_quest_details_protobuf(dr.content)
-                                        steps = det.get("steps") or []
-                                        if det.get("headline") or steps:
-                                            done_c = sum(1 for st in steps if st.get("completed"))
-                                            tot_c = len(steps)
-                                            quests.append({
-                                                "promo_id": cid,
-                                                "campaign_id": cid,
-                                                "package": "",
-                                                "title": det.get("headline") or "Play Points Quest Box",
-                                                "type": "Chest",
-                                                "reward_points": det.get("reward_points", 0),
-                                                "total_steps": tot_c,
-                                                "completed_steps": done_c,
-                                                "status": "Completed" if (tot_c > 0 and done_c >= tot_c) else ("In Progress" if done_c > 0 else "Available"),
-                                                "deadline": "",
-                                                "expires_at": 0,
-                                                "days_left": 0,
-                                                "hours_left": 0,
-                                                "steps": steps,
-                                                "progress_text": f"{done_c}/{tot_c} steps done" if tot_c > 0 else "Ready to start"
-                                            })
-                        except Exception:
-                            pass
-                    if not quests:
-                        web_quests = parse_web_earn_quests_html(earn_resp.text)
-                        if web_quests:
-                            quests = web_quests
+                    quests = _quests_from_earn_html(earn_resp.text, email, master_token, resolved_aid)
             except Exception:
                 pass
 
