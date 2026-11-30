@@ -2809,6 +2809,12 @@ async function autoEnrollPlayPoints() {
       await checkLivePoints(code, email, country, true);
     } else {
       showToast(data.error || "Could not auto-enroll Play Points", "err");
+      if (data.details) {
+        pointsCache[code] = data.details;
+        renderPlayPointsModalBody(data.details);
+      } else {
+        await checkLivePoints(code, email, country, true);
+      }
     }
   } catch (e) {
     showToast("Enrollment error: " + e.message, "err");

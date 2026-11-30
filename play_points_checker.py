@@ -994,6 +994,20 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
             result["has_perk"] = False
             result["claimed"] = True
             result["status_text"] = "Not Enrolled (Tap 1-Click Join)"
+
+            # Even if perks is not enrolled yet, still attach parallel FDFE quest boxes if available
+            try:
+                fdfe_quests = fdfe_future.result(timeout=5)
+                if fdfe_quests:
+                    for q in fdfe_quests:
+                        if not q.get("badge"):
+                            q["is_hidden"] = True
+                            q["badge"] = "🔥 Hidden Discovered"
+                    result["quests"] = fdfe_quests
+                    result["quest_boxes"] = len(fdfe_quests)
+                    result["quest_title"] = fdfe_quests[0].get("title", "")
+            except Exception:
+                pass
             return result
 
         # 2. Detect Points Balance first
@@ -1199,12 +1213,21 @@ def enroll_play_points(email: str, master_token: str, gsf_android_id: str = _DEF
                         resp = requests.post(f"{base_url}/fdfe/{endpoint_name}", headers=headers, data=payload, timeout=8)
                         if resp.status_code == 200:
                             verified = fetch_play_points_info(email, master_token, aid)
+                            if verified.get("has_play_points"):
+                                return {
+                                    "ok": True,
+                                    "enrolled": True,
+                                    "tier": verified.get("tier", "Bronze"),
+                                    "points": verified.get("points", 0),
+                                    "message": "Play Points successfully activated! Bronze Tier unlocked.",
+                                    "details": verified
+                                }
+                            # acceptTos passed on FDFE, but account requires card/payment method on file before points activate
                             return {
-                                "ok": True,
-                                "enrolled": True,
-                                "tier": verified.get("tier", "Bronze"),
-                                "points": verified.get("points", 0),
-                                "message": "Play Points successfully activated! Bronze Tier unlocked.",
+                                "ok": False,
+                                "enrolled": False,
+                                "requires_card": True,
+                                "error": "Google accepted Play Points Terms, but this UK/US account requires a payment method (Card or £1/$1 Gift Card balance) to finalize enrollment.",
                                 "details": verified
                             }
                         elif resp.status_code in (400, 403):
