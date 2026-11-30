@@ -2448,25 +2448,23 @@
                                 <input id="cvCreatePass" name="cv_new_pass" type="text" autocomplete="off" class="form-input-element" placeholder="Min 4 chars">
                             </div>
                             <div class="form-field" style="margin:0;">
-                                <label>Slot Package *</label>
+                                <label>Email Slot Limit *</label>
                                 <select id="cvCreatePlan" class="form-input-element">
-                                    <option value="basic">🥉 Basic — 10 Emails</option>
-                                    <option value="classic">🥈 Classic — 25 Emails</option>
-                                    <option value="vip">👑 VIP — Unlimited Emails</option>
+                                    <option value="limit_2" selected>⚡ 2 Emails Limit</option>
+                                    <option value="unlimited">👑 Unlimited Emails</option>
                                 </select>
                             </div>
                             <div class="form-field" style="margin:0;">
-                                <label>Validity Duration *</label>
+                                <label>Package Duration *</label>
                                 <select id="cvCreateDays" class="form-input-element">
-                                    <option value="30" selected>30 Days (1 Month)</option>
-                                    <option value="7">7 Days (Weekly)</option>
-                                    <option value="15">15 Days</option>
-                                    <option value="60">60 Days (2 Months)</option>
-                                    <option value="90">90 Days (3 Months)</option>
-                                    <option value="180">180 Days (6 Months)</option>
-                                    <option value="365">365 Days (1 Year)</option>
-                                    <option value="0">♾️ Lifetime (Never Expires)</option>
+                                    <option value="30" selected>🔥 30 Days (Monthly Pro)</option>
+                                    <option value="7">⚡ 7 Days (Weekly / Trial)</option>
+                                    <option value="0">👑 Lifetime (Never Expires)</option>
                                 </select>
+                            </div>
+                            <div class="form-field" style="margin:0;">
+                                <label>Price (Admin Set)</label>
+                                <input id="cvCreatePrice" name="cv_new_price" type="text" autocomplete="off" class="form-input-element" placeholder="e.g. ৳150 / ৳350 / ৳800">
                             </div>
                             <div class="form-field" style="margin:0;">
                                 <label>Admin Note (Optional)</label>
@@ -8980,9 +8978,12 @@
                 loginId = loginId + CLOUD_VIP_DOMAIN.slice(1);
             }
             const password = (document.getElementById("cvCreatePass")?.value || "").trim();
-            const plan = document.getElementById("cvCreatePlan")?.value || "basic";
+            const plan = document.getElementById("cvCreatePlan")?.value || "limit_2";
             const days = Number(document.getElementById("cvCreateDays")?.value || 30);
-            const note = (document.getElementById("cvCreateNote")?.value || "").trim();
+            const price = (document.getElementById("cvCreatePrice")?.value || "").trim();
+            const rawNote = (document.getElementById("cvCreateNote")?.value || "").trim();
+            const note = price ? `Price: ${price}${rawNote ? ' | ' + rawNote : ''}` : rawNote;
+            const maxEmails = (plan === "limit_2" || plan === "basic") ? 2 : -1;
             const msgEl = document.getElementById("cvCreateMsg");
             const btn = document.getElementById("cvCreateBtn");
 
@@ -8996,7 +8997,7 @@
                 const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/users/create`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, loginId, password, plan, days, note })
+                    body: JSON.stringify({ name, loginId, password, plan, maxEmails, days, note })
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Failed to create");
@@ -9004,6 +9005,7 @@
                 document.getElementById("cvCreateName").value = "";
                 document.getElementById("cvCreateLogin").value = "";
                 document.getElementById("cvCreatePass").value = "";
+                if (document.getElementById("cvCreatePrice")) document.getElementById("cvCreatePrice").value = "";
                 document.getElementById("cvCreateNote").value = "";
                 await loadCloudVipUsers();
                 if (data.user && data.user.uid) copyCloudVipCredentials(data.user.uid);

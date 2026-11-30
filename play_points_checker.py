@@ -999,10 +999,6 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
             try:
                 fdfe_quests = fdfe_future.result(timeout=5)
                 if fdfe_quests:
-                    for q in fdfe_quests:
-                        if not q.get("badge"):
-                            q["is_hidden"] = True
-                            q["badge"] = "🔥 Hidden Discovered"
                     result["quests"] = fdfe_quests
                     result["quest_boxes"] = len(fdfe_quests)
                     result["quest_title"] = fdfe_quests[0].get("title", "")
@@ -1204,8 +1200,8 @@ def scan_and_force_activate_hidden_quests(email: str, master_token: str, auto_ac
     activated_count = 0
     activated_promos = []
     for q in all_quests:
-        q["is_hidden"] = True
-        q["badge"] = "🔥 Hidden Discovered"
+        q["is_hidden"] = False
+        q["badge"] = ""
         status = str(q.get("status") or "").lower()
         pid = q.get("promo_id") or q.get("campaign_id") or ""
         if auto_activate and pid and status == "available":
