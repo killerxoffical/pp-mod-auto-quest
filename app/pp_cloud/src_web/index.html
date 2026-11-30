@@ -2475,10 +2475,15 @@ function renderPlayPointsModalBody(info) {
       const cardsHtml = quests.map(q => {
         const st = getQuestBoxState(q);
         const ptsTxt = Number(q.reward_points) > 0 ? `+${Number(q.reward_points)} pts` : st.chipText;
+        const isHidden = Boolean(q.is_hidden) || Boolean(q.badge) || Boolean(q.campaign_id) || (q.type === "Game Quest");
+        const hiddenBadge = isHidden 
+          ? `<span style="display:inline-flex; align-items:center; gap:3px; background:linear-gradient(135deg,#ea580c,#f97316); color:#fff; font-size:9px; font-weight:900; padding:2px 7px; border-radius:5px; box-shadow:0 2px 6px rgba(234,88,12,0.35); margin-bottom:3px; letter-spacing:0.3px;">🔥 HIDDEN DISCOVERED</span>`
+          : "";
         return `
-          <div onclick="openAllBoxesScreen()" style="display:flex; align-items:center; gap:11px; border-radius:14px; padding:10px 12px; margin-bottom:8px; background:${st.bg}; border:1.5px solid ${st.border}; cursor:pointer;">
+          <div onclick="openAllBoxesScreen()" style="display:flex; align-items:center; gap:11px; border-radius:14px; padding:10px 12px; margin-bottom:8px; background:${st.bg}; border:1.5px solid ${isHidden ? '#ea580c' : st.border}; cursor:pointer; position:relative;">
             <img src="${st.img}" class="box-chest-img-sm" alt="Quest Box" onerror="this.style.display='none'">
             <div style="flex:1; min-width:0;">
+              ${hiddenBadge}
               <div style="font-size:12.5px; font-weight:800; color:${st.titleColor}; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(q.title || "Play Points Quest Box")}</div>
               <div style="font-size:11px; font-weight:700; color:${st.subColor}; margin-top:3px;">${escHtml(st.label)}${q.deadline ? (" • " + escHtml(q.deadline)) : ""}</div>
             </div>
@@ -2560,8 +2565,13 @@ function renderAllBoxesScreen() {
   gridEl.innerHTML = quests.map((q, idx) => {
     const st = getQuestBoxState(q);
     const ptsBadge = Number(q.reward_points) > 0 ? `+${Number(q.reward_points)} pts` : (q.type === "Chest" ? "Chest" : "Quest");
+    const isHidden = Boolean(q.is_hidden) || Boolean(q.badge) || Boolean(q.campaign_id) || (q.type === "Game Quest");
+    const hiddenTag = isHidden 
+      ? `<span style="position:absolute; top:9px; left:9px; font-size:9px; font-weight:900; padding:2px 6px; border-radius:5px; background:linear-gradient(135deg,#ea580c,#f97316); color:#fff; box-shadow:0 2px 6px rgba(234,88,12,0.4); z-index:2;">🔥 HIDDEN</span>` 
+      : "";
     return `
-      <div class="all-box-card state-${st.key}" onclick="openQuestDetailModal(${idx})">
+      <div class="all-box-card state-${st.key}" style="${isHidden ? 'border:1.5px solid #ea580c;' : ''}" onclick="openQuestDetailModal(${idx})">
+        ${hiddenTag}
         <span style="position:absolute; top:9px; right:9px; font-size:10px; font-weight:900; padding:3px 7px; border-radius:999px; background:${st.pillBg}; color:${st.pillColor};">${escHtml(ptsBadge)}</span>
         <div class="box-img-stage ${st.key}">
           <img src="${st.img}" class="box-chest-img" alt="Box" onerror="this.style.display='none'">
@@ -2613,12 +2623,14 @@ function renderQuestDetailSheet(q) {
 
   const st = getQuestBoxState(q);
   const ptsTxt = Number(q.reward_points) > 0 ? `+${Number(q.reward_points)} Play Points` : (q.type === "Chest" ? "Play Points Chest" : "Game Quest Box");
+  const isHidden = Boolean(q.is_hidden) || Boolean(q.badge) || Boolean(q.campaign_id) || (q.type === "Game Quest");
 
   if (heroWrap) {
     heroWrap.innerHTML = `
       <div class="detail-hero-box ${st.key}">
         <img src="${st.img}" class="box-chest-img-hero" alt="Quest Chest" onerror="this.style.display='none'">
         <div style="display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:8px; margin-bottom:6px;">
+          ${isHidden ? `<span style="display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:900; padding:4px 10px; border-radius:999px; background:linear-gradient(135deg,#ea580c,#f97316); color:#fff; box-shadow:0 2px 8px rgba(234,88,12,0.35);">🔥 HIDDEN DISCOVERED</span>` : ""}
           <span style="font-size:11px; font-weight:900; padding:4px 10px; border-radius:999px; background:${st.pillBg}; color:${st.pillColor};">${escHtml(ptsTxt)}</span>
           ${q.deadline ? `<span style="font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; background:#ffffff; border:1px solid #e2e8f0; color:#475569;">${escHtml(q.deadline)}</span>` : ""}
         </div>
@@ -2795,12 +2807,11 @@ async function autoEnrollPlayPoints() {
     if (data.ok) {
       showToast(data.message || "Play Points Activated! Bronze Tier Unlocked 🎉", "success");
       await checkLivePoints(code, email, country, true);
-      renderPlayPointsModal();
     } else {
       showToast(data.error || "Could not auto-enroll Play Points", "err");
     }
   } catch (e) {
-    showToast("Connection error: " + e.message, "err");
+    showToast("Enrollment error: " + e.message, "err");
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -2830,16 +2841,15 @@ async function scanHiddenQuests() {
     const data = await res.json();
     if (data.ok) {
       const msg = data.activated_count > 0 
-        ? `Found ${data.total_quests} quests (${data.activated_count} newly started)! 🎉`
-        : `Found ${data.total_quests} live quests on Google Play.`;
+        ? `🔥 Found ${data.total_quests} quests (${data.activated_count} newly started)! 🎉`
+        : `🔥 Scan Complete! Discovered ${data.total_quests} Quest Box (Marked with 🔥 HIDDEN)`;
       showToast(msg, "success");
       await checkLivePoints(code, email, country, true);
-      renderPlayPointsModal();
     } else {
       showToast(data.error || "Hidden quest scan failed", "err");
     }
   } catch (e) {
-    showToast("Connection error: " + e.message, "err");
+    showToast("Scan error: " + e.message, "err");
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -2871,7 +2881,6 @@ async function redeemCreditServer() {
       if (data.method === "fdfe") {
         showToast("Google Play Credit Redeemed Successfully! 🎉", "success");
         await checkLivePoints(code, email, country, true);
-        renderPlayPointsModal();
       } else if (data.url) {
         showToast("Opening Cloud Redeem Session...", "success");
         launchPlayPointsWeb("use");
@@ -2880,7 +2889,7 @@ async function redeemCreditServer() {
       showToast(data.error || "Redemption failed", "err");
     }
   } catch (e) {
-    showToast("Connection error: " + e.message, "err");
+    showToast("Redeem error: " + e.message, "err");
   } finally {
     if (btn) {
       btn.disabled = false;

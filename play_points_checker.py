@@ -974,6 +974,28 @@ def fetch_play_points_info(email: str, master_token: str, android_id: str = "46e
             result["status_text"] = "Login Required"
             return result
 
+        # 1b. Check if redirected to points enrollment landing page (DEFINITIVELY NOT ENROLLED)
+        if "/store/points/enroll" in resp.url or "join for free" in lower_html or "join play points" in lower_html:
+            not_joined_phrases = [
+                "play points isn't available in your country",
+                "not available in your region",
+                "আপনার দেশে প্লে পয়েন্ট উপলব্ধ নেই"
+            ]
+            if any(p in lower_html for p in not_joined_phrases):
+                result["has_play_points"] = False
+                result["play_points_status"] = "unsupported_region"
+                result["status_text"] = "Region Not Supported"
+                return result
+
+            result["has_play_points"] = False
+            result["play_points_status"] = "not_enrolled"
+            result["tier"] = "None"
+            result["points"] = 0
+            result["has_perk"] = False
+            result["claimed"] = True
+            result["status_text"] = "Not Enrolled (Tap 1-Click Join)"
+            return result
+
         # 2. Detect Points Balance first
         points = 0
         aria_pts = re.findall(r'aria-label=["\'](\d[\d,]*)\s*(?:points|pts|PP|পয়েন্ট)["\']', html, re.IGNORECASE)
@@ -1147,7 +1169,7 @@ def generate_play_points_web_url(email: str, master_token: str, android_id: str 
 def enroll_play_points(email: str, master_token: str, gsf_android_id: str = _DEFAULT_GSF_AID) -> dict:
     """
     Enrolls an account into Google Play Points program (Bronze Tier) using Google's
-    internal FDFE /fdfe/loyalty/optIn endpoint with automatic web fallback.
+    internal FDFE /fdfe/loyalty/acceptTos endpoint with automatic web fallback.
     Skips UI card prompts where possible.
     """
     if not email or not master_token:
@@ -1159,7 +1181,7 @@ def enroll_play_points(email: str, master_token: str, gsf_android_id: str = _DEF
             aid_candidates.append(candidate)
 
     last_err = ""
-    # 1. Primary: Direct FDFE loyalty/optIn RPC
+    # 1. Primary: Direct FDFE loyalty/acceptTos RPC
     for aid in aid_candidates:
         headers, oauth_res = _mint_fdfe_headers(email, master_token, aid, use_androidmarket=False)
         if not headers:
@@ -1170,30 +1192,31 @@ def enroll_play_points(email: str, master_token: str, gsf_android_id: str = _DEF
             continue
 
         headers["Content-Type"] = "application/x-protobuf"
-        for payload in (b"\x08\x01\x10\x01", b"\x08\x01", b""):
-            for base_url in ("https://play-fe.googleapis.com", "https://android.clients.google.com"):
-                try:
-                    resp = requests.post(f"{base_url}/fdfe/loyalty/optIn", headers=headers, data=payload, timeout=8)
-                    if resp.status_code == 200:
-                        verified = fetch_play_points_info(email, master_token, aid)
-                        return {
-                            "ok": True,
-                            "enrolled": True,
-                            "tier": verified.get("tier", "Bronze"),
-                            "points": verified.get("points", 0),
-                            "message": "Play Points successfully activated! Bronze Tier unlocked.",
-                            "details": verified
-                        }
-                    elif resp.status_code in (400, 403):
-                        txt_low = resp.text.lower()
-                        if "payment" in txt_low or "billing" in txt_low:
-                            last_err = "Google requires a payment profile or redeem code for this country. Please add £1/$1 balance."
-                        elif "country" in txt_low or "region" in txt_low or "unsupported" in txt_low:
-                            last_err = "Play Points is not yet supported in this account's country."
-                        else:
-                            last_err = f"Google Play returned HTTP {resp.status_code}"
-                except Exception as e:
-                    last_err = str(e)
+        for endpoint_name in ("loyalty/acceptTos", "loyalty/optIn"):
+            for payload in (b"\x08\x01\x10\x01", b"\x08\x01", b""):
+                for base_url in ("https://play-fe.googleapis.com", "https://android.clients.google.com"):
+                    try:
+                        resp = requests.post(f"{base_url}/fdfe/{endpoint_name}", headers=headers, data=payload, timeout=8)
+                        if resp.status_code == 200:
+                            verified = fetch_play_points_info(email, master_token, aid)
+                            return {
+                                "ok": True,
+                                "enrolled": True,
+                                "tier": verified.get("tier", "Bronze"),
+                                "points": verified.get("points", 0),
+                                "message": "Play Points successfully activated! Bronze Tier unlocked.",
+                                "details": verified
+                            }
+                        elif resp.status_code in (400, 403):
+                            txt_low = resp.text.lower()
+                            if "payment" in txt_low or "billing" in txt_low:
+                                last_err = "Google requires a payment profile or redeem code for this country. Please add £1/$1 balance."
+                            elif "country" in txt_low or "region" in txt_low or "unsupported" in txt_low:
+                                last_err = "Play Points is not yet supported in this account's country."
+                            else:
+                                last_err = f"Google Play returned HTTP {resp.status_code}"
+                    except Exception as e:
+                        last_err = str(e)
 
     # 2. Secondary: Authenticated Web Session Enrollment Fallback
     try:
@@ -1236,6 +1259,7 @@ def scan_and_force_activate_hidden_quests(email: str, master_token: str, auto_ac
     """
     Scans Google Play FDFE endpoints (userSettings, loyalty/home, store/points/earn)
     for hidden/unstarted promotional Quest Boxes and optionally activates them.
+    Every discovered quest is marked with is_hidden=True and flame badge.
     """
     if not email or not master_token:
         return {"ok": False, "error": "Missing email or master token"}
@@ -1251,17 +1275,18 @@ def scan_and_force_activate_hidden_quests(email: str, master_token: str, auto_ac
 
     activated_count = 0
     activated_promos = []
-    if auto_activate and all_quests:
-        for q in all_quests:
-            status = str(q.get("status") or "").lower()
-            pid = q.get("promo_id") or q.get("campaign_id") or ""
-            if pid and status == "available":
-                act_res = perform_fdfe_quest_action(email, master_token, pid, action="start", gsf_android_id=gsf_android_id)
-                if act_res.get("ok"):
-                    q["status"] = "In Progress"
-                    q["progress_text"] = "Quest started! In Progress"
-                    activated_count += 1
-                    activated_promos.append(pid)
+    for q in all_quests:
+        q["is_hidden"] = True
+        q["badge"] = "🔥 Hidden Discovered"
+        status = str(q.get("status") or "").lower()
+        pid = q.get("promo_id") or q.get("campaign_id") or ""
+        if auto_activate and pid and status == "available":
+            act_res = perform_fdfe_quest_action(email, master_token, pid, action="start", gsf_android_id=gsf_android_id)
+            if act_res.get("ok"):
+                q["status"] = "In Progress"
+                q["progress_text"] = "Quest started! In Progress"
+                activated_count += 1
+                activated_promos.append(pid)
 
     return {
         "ok": True,
