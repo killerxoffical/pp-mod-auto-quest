@@ -1217,11 +1217,6 @@
 
     <div id="ppQuestBoxesList" style="margin-bottom:14px;"></div>
 
-    <button type="button" id="btnAutoEnrollPP" class="btn-submit-ppm hidden" style="margin-top:0; margin-bottom:8px; background:linear-gradient(135deg,#f59e0b,#d97706); box-shadow:0 6px 16px rgba(217,119,6,0.28);" onclick="autoEnrollPlayPoints()">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      <span>⚡ 1-Click Join Play Points (No Card)</span>
-    </button>
-
     <button type="button" id="btnOpenPerksClaim" class="btn-submit-ppm" style="margin-top:0; margin-bottom:9px; background:linear-gradient(135deg,#059669,#10b981); box-shadow:0 6px 16px rgba(16,185,129,0.28);" onclick="launchPlayPointsWeb('perks')">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
       <span>Claim Friday Weekly Perk</span>
@@ -1230,11 +1225,6 @@
     <button type="button" id="btnScanHiddenQuests" class="btn-secondary-flat" style="margin-bottom:8px; background:#f0fdf4; border-color:#bbf7d0; color:#15803d;" onclick="scanHiddenQuests()">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
       <span>🔍 Scan &amp; Start Hidden Quests</span>
-    </button>
-
-    <button type="button" id="btnRedeemCreditServer" class="btn-secondary-flat hidden" style="margin-bottom:8px; background:#fef3c7; border-color:#fde68a; color:#b45309;" onclick="redeemCreditServer()">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-      <span>💳 Server Redeem $1 Credit (Bypass Geo-Lock)</span>
     </button>
 
     <button type="button" id="btnOpenEarnBoxes" class="btn-secondary-flat" style="margin-bottom:8px; background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8;" onclick="launchPlayPointsWeb('earn')">
@@ -2403,9 +2393,7 @@ function renderPlayPointsModalBody(info) {
 
   const btnPerks = document.getElementById("btnOpenPerksClaim");
   const btnBoxes = document.getElementById("btnOpenEarnBoxes");
-  const btnAutoEnroll = document.getElementById("btnAutoEnrollPP");
   const btnScanQuests = document.getElementById("btnScanHiddenQuests");
-  const btnRedeemServer = document.getElementById("btnRedeemCreditServer");
 
   if (info.token_expired) {
     if (statusEl) {
@@ -2414,9 +2402,7 @@ function renderPlayPointsModalBody(info) {
     }
     if (btnPerks) btnPerks.classList.add("hidden");
     if (btnBoxes) btnBoxes.classList.add("hidden");
-    if (btnAutoEnroll) btnAutoEnroll.classList.add("hidden");
     if (btnScanQuests) btnScanQuests.classList.add("hidden");
-    if (btnRedeemServer) btnRedeemServer.classList.add("hidden");
     if (listEl) {
       listEl.innerHTML = `
         <div style="padding:14px; border-radius:14px; background:#fef2f2; border:1.5px solid #fca5a5; text-align:center;">
@@ -2439,16 +2425,6 @@ function renderPlayPointsModalBody(info) {
   }
   if (btnBoxes) btnBoxes.classList.remove("hidden");
   if (btnScanQuests) btnScanQuests.classList.remove("hidden");
-
-  if (btnAutoEnroll) {
-    if (!info.has_play_points) btnAutoEnroll.classList.remove("hidden");
-    else btnAutoEnroll.classList.add("hidden");
-  }
-
-  if (btnRedeemServer) {
-    if (Number(info.points || 0) >= 100) btnRedeemServer.classList.remove("hidden");
-    else btnRedeemServer.classList.add("hidden");
-  }
 
   if (statusEl) {
     if (info.has_perk) {
@@ -2786,47 +2762,6 @@ async function triggerQuestBoxAction(promoId, action, btnEl) {
   }
 }
 
-async function autoEnrollPlayPoints() {
-  if (!activePpModalTarget) return;
-  const { code, email, country } = activePpModalTarget;
-  const btn = document.getElementById("btnAutoEnrollPP");
-  const origHtml = btn ? btn.innerHTML : "";
-  if (btn) {
-    btn.disabled = true;
-    btn.style.opacity = "0.7";
-    btn.innerHTML = `<span>Activating via Google FDFE...</span>`;
-  }
-  showToast("Enrolling account into Google Play Points...", "");
-  try {
-    const res = await fetch(`${RENDER_API}/api/account/playpoints_enroll`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code })
-    });
-    const data = await res.json();
-    if (data.ok) {
-      showToast(data.message || "Play Points Activated! Bronze Tier Unlocked 🎉", "success");
-      await checkLivePoints(code, email, country, true);
-    } else {
-      showToast(data.error || "Could not auto-enroll Play Points", "err");
-      if (data.details) {
-        pointsCache[code] = data.details;
-        renderPlayPointsModalBody(data.details);
-      } else {
-        await checkLivePoints(code, email, country, true);
-      }
-    }
-  } catch (e) {
-    showToast("Enrollment error: " + e.message, "err");
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.style.opacity = "1";
-      btn.innerHTML = origHtml;
-    }
-  }
-}
-
 async function scanHiddenQuests() {
   if (!activePpModalTarget) return;
   const { code, email, country } = activePpModalTarget;
@@ -2856,46 +2791,6 @@ async function scanHiddenQuests() {
     }
   } catch (e) {
     showToast("Scan error: " + e.message, "err");
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.style.opacity = "1";
-      btn.innerHTML = origHtml;
-    }
-  }
-}
-
-async function redeemCreditServer() {
-  if (!activePpModalTarget) return;
-  const { code, email, country } = activePpModalTarget;
-  const btn = document.getElementById("btnRedeemCreditServer");
-  const origHtml = btn ? btn.innerHTML : "";
-  if (btn) {
-    btn.disabled = true;
-    btn.style.opacity = "0.7";
-    btn.innerHTML = `<span>Starting Cloud Redeem...</span>`;
-  }
-  showToast("Opening Server-Side Redeem (Bypassing SIM/GPS Geoblock)...", "");
-  try {
-    const res = await fetch(`${RENDER_API}/api/account/playpoints_redeem`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, amount: "1" })
-    });
-    const data = await res.json();
-    if (data.ok) {
-      if (data.method === "fdfe") {
-        showToast("Google Play Credit Redeemed Successfully! 🎉", "success");
-        await checkLivePoints(code, email, country, true);
-      } else if (data.url) {
-        showToast("Opening Cloud Redeem Session...", "success");
-        launchPlayPointsWeb("use");
-      }
-    } else {
-      showToast(data.error || "Redemption failed", "err");
-    }
-  } catch (e) {
-    showToast("Redeem error: " + e.message, "err");
   } finally {
     if (btn) {
       btn.disabled = false;

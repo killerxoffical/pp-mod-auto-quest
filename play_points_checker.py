@@ -1180,102 +1180,7 @@ def generate_play_points_web_url(email: str, master_token: str, android_id: str 
         return {"ok": False, "error": str(e)}
 
 
-def enroll_play_points(email: str, master_token: str, gsf_android_id: str = _DEFAULT_GSF_AID) -> dict:
-    """
-    Enrolls an account into Google Play Points program (Bronze Tier) using Google's
-    internal FDFE /fdfe/loyalty/acceptTos endpoint with automatic web fallback.
-    Skips UI card prompts where possible.
-    """
-    if not email or not master_token:
-        return {"ok": False, "error": "Missing email or master token"}
 
-    aid_candidates = []
-    for candidate in (str(gsf_android_id or "").strip(), _DEFAULT_GSF_AID):
-        if candidate and candidate not in aid_candidates:
-            aid_candidates.append(candidate)
-
-    last_err = ""
-    # 1. Primary: Direct FDFE loyalty/acceptTos RPC
-    for aid in aid_candidates:
-        headers, oauth_res = _mint_fdfe_headers(email, master_token, aid, use_androidmarket=False)
-        if not headers:
-            chk_err = str(oauth_res.get("Error") or "")
-            if any(k in chk_err for k in ("BadAuthentication", "INVALID_GRANT", "NeedsBrowser", "AccountDeleted", "AccountDisabled")):
-                return {"ok": False, "token_expired": True, "error": "Google session expired. Please Re-login."}
-            last_err = chk_err or "Authentication error"
-            continue
-
-        headers["Content-Type"] = "application/x-protobuf"
-        for endpoint_name in ("loyalty/acceptTos", "loyalty/optIn"):
-            for payload in (b"\x08\x01\x10\x01", b"\x08\x01", b""):
-                for base_url in ("https://play-fe.googleapis.com", "https://android.clients.google.com"):
-                    try:
-                        resp = requests.post(f"{base_url}/fdfe/{endpoint_name}", headers=headers, data=payload, timeout=8)
-                        if resp.status_code == 200:
-                            verified = fetch_play_points_info(email, master_token, aid)
-                            if verified.get("has_play_points"):
-                                return {
-                                    "ok": True,
-                                    "enrolled": True,
-                                    "tier": verified.get("tier", "Bronze"),
-                                    "points": verified.get("points", 0),
-                                    "message": "Play Points successfully activated! Bronze Tier unlocked.",
-                                    "details": verified
-                                }
-                            # acceptTos passed on FDFE, but account requires card/payment method on file before points activate
-                            return {
-                                "ok": False,
-                                "enrolled": False,
-                                "requires_card": True,
-                                "error": "Google accepted Play Points Terms, but this UK/US account requires a payment method (Card or £1/$1 Gift Card balance) to finalize enrollment.",
-                                "details": verified
-                            }
-                        elif resp.status_code in (400, 403):
-                            txt_low = resp.text.lower()
-                            if "payment" in txt_low or "billing" in txt_low:
-                                last_err = "Google requires a payment profile or redeem code for this country. Please add £1/$1 balance."
-                            elif "country" in txt_low or "region" in txt_low or "unsupported" in txt_low:
-                                last_err = "Play Points is not yet supported in this account's country."
-                            else:
-                                last_err = f"Google Play returned HTTP {resp.status_code}"
-                    except Exception as e:
-                        last_err = str(e)
-
-    # 2. Secondary: Authenticated Web Session Enrollment Fallback
-    try:
-        aid = aid_candidates[0] if aid_candidates else _DEFAULT_GSF_AID
-        oauth_res = gpsoauth.perform_oauth(
-            email.strip(), master_token.strip(), aid,
-            service="weblogin:continue=https://play.google.com/store/points/enroll",
-            app="com.google.android.gms",
-            client_sig="38918a453d07199354f8b19af05ec6562ced5788"
-        )
-        merge_url = oauth_res.get("Auth")
-        if merge_url and merge_url.startswith("https://"):
-            s = requests.Session()
-            s.headers.update({
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                "Accept-Language": "en-US,en;q=0.9"
-            })
-            r = s.get(merge_url, allow_redirects=True, timeout=10)
-            if r.status_code == 200:
-                verified = fetch_play_points_info(email, master_token, aid)
-                if verified.get("has_play_points"):
-                    return {
-                        "ok": True,
-                        "enrolled": True,
-                        "tier": verified.get("tier", "Bronze"),
-                        "points": verified.get("points", 0),
-                        "message": "Play Points successfully activated via Web Session!",
-                        "details": verified
-                    }
-    except Exception:
-        pass
-
-    return {
-        "ok": False,
-        "error": last_err or "Could not activate Play Points. Account may require a £1/$1 Google Play gift card or valid payment profile."
-    }
 
 
 def scan_and_force_activate_hidden_quests(email: str, master_token: str, auto_activate: bool = True, gsf_android_id: str = _DEFAULT_GSF_AID) -> dict:
@@ -1321,55 +1226,7 @@ def scan_and_force_activate_hidden_quests(email: str, master_token: str, auto_ac
     }
 
 
-def redeem_play_credit_server_side(email: str, master_token: str, amount_or_reward_id: str = "1", gsf_android_id: str = _DEFAULT_GSF_AID) -> dict:
-    """
-    Redeems Play Points for Google Play Credit ($1, £1, etc.) or coupons from the server
-    to bypass mobile carrier (SIM) and GPS country-of-residence mismatch errors.
-    Provides direct authenticated web session link with specific instructions if 2FA/TOS is needed.
-    """
-    if not email or not master_token:
-        return {"ok": False, "error": "Missing email or master token"}
 
-    aid = str(gsf_android_id or "").strip() or _DEFAULT_GSF_AID
-
-    # 1. Attempt FDFE loyalty/redeemReward
-    headers, oauth_res = _mint_fdfe_headers(email, master_token, aid, use_androidmarket=False)
-    if headers:
-        headers["Content-Type"] = "application/x-protobuf"
-        reward_key = str(amount_or_reward_id or "1").strip()
-        pb_body = _encode_len_delim(1, reward_key.encode("utf-8")) + b"\x10\x01"
-        for base_url in ("https://play-fe.googleapis.com", "https://android.clients.google.com"):
-            try:
-                r = requests.post(f"{base_url}/fdfe/loyalty/redeemReward", headers=headers, data=pb_body, timeout=10)
-                if r.status_code == 200:
-                    return {
-                        "ok": True,
-                        "method": "fdfe",
-                        "message": "Play Credit successfully redeemed! Points deducted and Google Play balance updated."
-                    }
-            except Exception:
-                pass
-
-    # 2. Generate Authenticated Web Redeem Session for /store/points/use
-    web_sess = generate_play_points_web_url(email, master_token, aid, tab="use")
-    if web_sess.get("ok"):
-        return {
-            "ok": True,
-            "method": "web_session",
-            "url": web_sess["url"],
-            "target": web_sess["target"],
-            "message": "Direct Server-Side Redeem Session created! Open link to complete redemption without SIM/GPS location block.",
-            "instructions": [
-                "Open the provided session URL directly in your browser or PP Cloud Web Tab.",
-                "Google's server session bypasses your phone's Bangladeshi SIM and GPS checks.",
-                "Select $1 or £1 Google Play Credit and tap Use Points to instantly add balance."
-            ]
-        }
-
-    return {
-        "ok": False,
-        "error": web_sess.get("error") or "Could not redeem Play Credit. Please verify your token."
-    }
 
 if __name__ == "__main__":
     t1 = "aas_et/AKppINaKiXtxZcbp8PQBxdY4Hy3MLobU5ONHlNbtjZAJJSKVWetfEmDfTYvm3u01dXFoRj4RKHrD1YKEGAnMxFOvYq0nwRQikpfxOrZRQUjj7OKJky2Dl_NFChbQfAS-cJkKaUAgyAJeyUa6tfcwLYRFWCAulQWziZUMXQIqwpjOBbfxlF0XxBtn_wUvu94tEc4mfImRp6KtX6zdtNss3UELimi0_a7dyCD1ge-n4bUs"
