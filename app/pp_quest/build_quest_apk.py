@@ -57,7 +57,8 @@ KEYSTORE_PATH = os.path.join(QUEST_DIR, "release.keystore")
 KEY_ALIAS = "ppserver"
 KEY_PASS = "ppserver123"
 
-PACKAGE_NAME = "com.ppm.quest"
+PACKAGE_NAME = "com.pp.quest"
+FCM_JARS_DIR = os.path.join(APP_DIR, "fcm_sdk", "jars")
 WORKER_BASE_URL = "https://ppmod-api.tredarskvt.workers.dev"
 PPMOD_PORTAL_URL = "https://ppmod.netlify.app"
 RENDER_BASE_URL = "https://pp-mod-auto-quest.onrender.com"
@@ -580,15 +581,29 @@ def build_hardened_pp_quest():
         AAPT2, "link",
         "--manifest", MANIFEST_PATH,
         "--custom-package", "com.vareon.playquest",
+        "--extra-packages", "com.google.android.gms.common:com.google.firebase.messaging:androidx.core",
         "-I", ANDROID_JAR,
         "--java", gen_r_dir,
         "-o", linked_apk,
         res_zip,
     ])
+    res_cfg_path = os.path.join(OUT_BUILD_DIR, "resources.cfg")
+    with open(res_cfg_path, "w", encoding="utf-8") as rcf:
+        rcf.write(
+            "string/google_app_id#no_collapse\n"
+            "string/gcm_defaultSenderId#no_collapse\n"
+            "string/google_api_key#no_collapse\n"
+            "string/project_id#no_collapse\n"
+            "string/default_web_client_id#no_collapse\n"
+            "string/fcm_fallback_notification_channel_label#no_collapse\n"
+            "string/common_google_play_services_unknown_issue#no_collapse\n"
+            "integer/google_play_services_version#no_collapse\n"
+        )
     run_cmd([
         AAPT2, "optimize",
         "--shorten-resource-paths",
         "--collapse-resource-names",
+        "--resources-config-path", res_cfg_path,
         "-o", optimized_apk,
         linked_apk,
     ])
@@ -627,9 +642,13 @@ def build_hardened_pp_quest():
     src_obf_dir = os.path.join(OUT_BUILD_DIR, "src_obf")
     shutil.copytree(SRC_JAVA_DIR, src_obf_dir)
 
-    gen_r_file = os.path.join(gen_r_dir, "com", "vareon", "playquest", "R.java")
-    dst_r_file = os.path.join(src_obf_dir, "com", "vareon", "playquest", "R.java")
-    shutil.copy2(gen_r_file, dst_r_file)
+    for gr_root, _, gr_files in os.walk(gen_r_dir):
+        for gr_fn in gr_files:
+            if gr_fn == "R.java":
+                rel = os.path.relpath(gr_root, gen_r_dir)
+                dst_dir = os.path.join(src_obf_dir, rel)
+                os.makedirs(dst_dir, exist_ok=True)
+                shutil.copy2(os.path.join(gr_root, gr_fn), os.path.join(dst_dir, gr_fn))
 
     sg_obf_path = os.path.join(src_obf_dir, "com", "vareon", "playquest", "SecurityGuard.java")
     mask_byte = inject_security_guard_constants(
@@ -662,12 +681,19 @@ def build_hardened_pp_quest():
     # Step 5: Compile Pure Java 8 Bytecode (-g:none) + Full R8 Obfuscation
     # ------------------------------------------------------------------
     print(">>> Compiling pure Java 8 bytecode (-g:none)...")
+    fcm_jars = sorted([
+        os.path.join(FCM_JARS_DIR, fn)
+        for fn in os.listdir(FCM_JARS_DIR)
+        if fn.endswith(".jar")
+    ]) if os.path.isdir(FCM_JARS_DIR) else []
+    javac_cp = os.pathsep.join([ANDROID_JAR] + fcm_jars)
+
     classes_dir = os.path.join(OUT_BUILD_DIR, "classes")
     os.makedirs(classes_dir, exist_ok=True)
     run_cmd([
         JAVAC_BIN, "-g:none", "-source", "8", "-target", "8",
         "-encoding", "UTF-8", "-Xlint:-options",
-        "-cp", ANDROID_JAR, "-d", classes_dir,
+        "-cp", javac_cp, "-d", classes_dir,
     ] + java_files)
 
     class_count = verify_java8_bytecode(classes_dir)
@@ -680,7 +706,7 @@ def build_hardened_pp_quest():
 -overloadaggressively
 -repackageclasses 'p'
 -renamesourcefileattribute 'SourceFile'
--keepattributes *Annotation*
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
 -keep public class com.vareon.playquest.MainActivity {
     public <init>();
@@ -691,16 +717,76 @@ def build_hardened_pp_quest():
 -keep public class com.vareon.playquest.PushPollJobService {
     public <init>();
 }
+-keep public class com.vareon.playquest.BootPushReceiver {
+    public <init>();
+}
+-keep public class com.vareon.playquest.FcmMessagingService {
+    public <init>();
+}
+-keep public class com.google.firebase.provider.FirebaseInitProvider {
+    public <init>();
+}
+-keep public class com.google.firebase.iid.FirebaseInstanceIdReceiver {
+    public <init>();
+}
+-keep public class com.google.firebase.messaging.FirebaseMessagingService {
+    public <init>();
+}
+-keep public class com.google.firebase.components.ComponentDiscoveryService {
+    public <init>();
+}
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+}
+-keep public class com.google.android.datatransport.runtime.backends.TransportBackendDiscovery {
+    public <init>();
+}
+-keep public class com.google.android.datatransport.cct.CctBackendFactory {
+    <init>();
+}
+-keep public class com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService {
+    public <init>();
+}
+-keep public class com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver {
+    public <init>();
+}
+-keepclassmembers public class com.google.android.gms.common.internal.safeparcel.SafeParcelable {
+    public static final *** NULL;
+}
+-keepnames class * implements com.google.android.gms.common.internal.ReflectedParcelable
+-keepclassmembers class * implements android.os.Parcelable {
+    public static final *** CREATOR;
+}
+-keep @androidx.annotation.Keep class * { *; }
+-keep @com.google.android.gms.common.util.DynamiteApi public class * {
+    public <fields>;
+    public <methods>;
+}
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
 -keepclassmembers class com.vareon.playquest.R$* {
     public static <fields>;
 }
+-keepclassmembers class com.google.android.gms.common.R$* {
+    public static <fields>;
+}
+-keepclassmembers class com.google.firebase.messaging.R$* {
+    public static <fields>;
+}
 -dontwarn android.**
 -dontwarn java.**
 -dontwarn javax.**
 -dontwarn org.json.**
+-dontwarn sun.misc.Unsafe
+-dontwarn libcore.io.Memory
+-dontwarn org.checkerframework.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn org.jspecify.**
+-dontwarn com.google.auto.value.**
+-dontwarn kotlin.**
+-dontwarn kotlinx.**
+-dontwarn org.jetbrains.**
 """
     with open(pg_rules_path, "w", encoding="utf-8") as f:
         f.write(pg_rules.strip() + "\n")
@@ -720,7 +806,7 @@ def build_hardened_pp_quest():
         "--lib", ANDROID_JAR,
         "--pg-conf", pg_rules_path,
         "--output", dex_out_dir,
-    ] + class_files)
+    ] + class_files + fcm_jars)
 
     dex_file = os.path.join(dex_out_dir, "classes.dex")
     if not os.path.exists(dex_file):

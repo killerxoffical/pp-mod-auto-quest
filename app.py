@@ -522,6 +522,8 @@ def apply_safety_cache_headers(response):
             p.startswith("/api/unlock")
             or p.startswith("/api/portal/unlock")
             or p.startswith("/api/account/quest_action")
+            or p.startswith("/api/account/playpoints_")
+            or p.startswith("/api/account/hidden_quests")
             or p.startswith("/api/wallet")
             or p.startswith("/api/cloud/session")
             or p.startswith("/api/sync")
@@ -2091,6 +2093,163 @@ def api_account_quest_action():
 
     from play_points_checker import perform_fdfe_quest_action
     res = perform_fdfe_quest_action(email, token, promo_id, action=action, gsf_android_id=android_id or generate_android_id(email))
+    _invalidate_quest_alerts_cache(code=code)
+    if not res.get("ok"):
+        return jsonify(res), 401 if res.get("token_expired") else 400
+    return jsonify(res)
+
+@app.route("/api/account/playpoints_enroll", methods=["POST"])
+def api_account_playpoints_enroll():
+    """
+    1-Click Play Points Auto-Enroll via Google's internal FDFE loyalty/optIn RPC.
+    Activates Bronze Tier and bypasses mobile UI card prompts where eligible.
+    """
+    data = request.get_json() or {}
+    code = str(data.get("code", "")).strip().replace(" ", "").replace("-", "")
+    email = str(data.get("email", "")).strip().lower()
+    token = str(data.get("token") or data.get("master_token", "")).strip()
+    android_id = str(data.get("android_id", "")).strip()
+
+    if code and (not token or not email):
+        if code in SYNC_CODES:
+            entry = SYNC_CODES[code]
+            email = entry.get("email", "") or email
+            token = entry.get("token") or entry.get("master_token", "") or token
+            android_id = str(entry.get("android_id") or "").strip() or android_id
+
+        if not token or not android_id:
+            try:
+                cf_res = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=4)
+                if cf_res.status_code == 200:
+                    acc = cf_res.json().get("account", {})
+                    if acc:
+                        if not token:
+                            token = acc.get("token") or acc.get("master_token", "")
+                        if not email:
+                            email = acc.get("email", "") or email
+                        if not android_id:
+                            android_id = str(acc.get("android_id") or "").strip()
+                elif cf_res.status_code == 403:
+                    err_msg = "PP CLOUD subscription expired or suspended."
+                    try:
+                        err_msg = cf_res.json().get("error") or err_msg
+                    except Exception:
+                        pass
+                    return jsonify({"ok": False, "cloudExpired": True, "error": err_msg}), 403
+            except Exception:
+                pass
+
+    if not token or not email:
+        return jsonify({"ok": False, "error": "Account token not found in Cloud Vault"}), 404
+
+    from play_points_checker import enroll_play_points
+    res = enroll_play_points(email, token, gsf_android_id=android_id or generate_android_id(email))
+    _invalidate_quest_alerts_cache(code=code)
+    if not res.get("ok"):
+        return jsonify(res), 401 if res.get("token_expired") else 400
+    return jsonify(res)
+
+
+@app.route("/api/account/hidden_quests_scan", methods=["POST"])
+def api_account_hidden_quests_scan():
+    """
+    Scans Google Play FDFE database for hidden / unlisted promotional Quest Boxes
+    and automatically starts them so users can earn points immediately.
+    """
+    data = request.get_json() or {}
+    code = str(data.get("code", "")).strip().replace(" ", "").replace("-", "")
+    email = str(data.get("email", "")).strip().lower()
+    token = str(data.get("token") or data.get("master_token", "")).strip()
+    android_id = str(data.get("android_id", "")).strip()
+    auto_activate = bool(data.get("auto_activate", True))
+
+    if code and (not token or not email):
+        if code in SYNC_CODES:
+            entry = SYNC_CODES[code]
+            email = entry.get("email", "") or email
+            token = entry.get("token") or entry.get("master_token", "") or token
+            android_id = str(entry.get("android_id") or "").strip() or android_id
+
+        if not token or not android_id:
+            try:
+                cf_res = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=4)
+                if cf_res.status_code == 200:
+                    acc = cf_res.json().get("account", {})
+                    if acc:
+                        if not token:
+                            token = acc.get("token") or acc.get("master_token", "")
+                        if not email:
+                            email = acc.get("email", "") or email
+                        if not android_id:
+                            android_id = str(acc.get("android_id") or "").strip()
+                elif cf_res.status_code == 403:
+                    err_msg = "PP CLOUD subscription expired or suspended."
+                    try:
+                        err_msg = cf_res.json().get("error") or err_msg
+                    except Exception:
+                        pass
+                    return jsonify({"ok": False, "cloudExpired": True, "error": err_msg}), 403
+            except Exception:
+                pass
+
+    if not token or not email:
+        return jsonify({"ok": False, "error": "Account token not found in Cloud Vault"}), 404
+
+    from play_points_checker import scan_and_force_activate_hidden_quests
+    res = scan_and_force_activate_hidden_quests(email, token, auto_activate=auto_activate, gsf_android_id=android_id or generate_android_id(email))
+    _invalidate_quest_alerts_cache(code=code)
+    if not res.get("ok"):
+        return jsonify(res), 401 if res.get("token_expired") else 400
+    return jsonify(res)
+
+
+@app.route("/api/account/playpoints_redeem", methods=["POST"])
+def api_account_playpoints_redeem():
+    """
+    Redeems Play Points for $1 Google Play Credit or coupons from the cloud server
+    to bypass mobile carrier (SIM) and GPS 'country matches residence' blocks.
+    """
+    data = request.get_json() or {}
+    code = str(data.get("code", "")).strip().replace(" ", "").replace("-", "")
+    email = str(data.get("email", "")).strip().lower()
+    token = str(data.get("token") or data.get("master_token", "")).strip()
+    android_id = str(data.get("android_id", "")).strip()
+    amount = str(data.get("amount", "1")).strip()
+
+    if code and (not token or not email):
+        if code in SYNC_CODES:
+            entry = SYNC_CODES[code]
+            email = entry.get("email", "") or email
+            token = entry.get("token") or entry.get("master_token", "") or token
+            android_id = str(entry.get("android_id") or "").strip() or android_id
+
+        if not token or not android_id:
+            try:
+                cf_res = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=4)
+                if cf_res.status_code == 200:
+                    acc = cf_res.json().get("account", {})
+                    if acc:
+                        if not token:
+                            token = acc.get("token") or acc.get("master_token", "")
+                        if not email:
+                            email = acc.get("email", "") or email
+                        if not android_id:
+                            android_id = str(acc.get("android_id") or "").strip()
+                elif cf_res.status_code == 403:
+                    err_msg = "PP CLOUD subscription expired or suspended."
+                    try:
+                        err_msg = cf_res.json().get("error") or err_msg
+                    except Exception:
+                        pass
+                    return jsonify({"ok": False, "cloudExpired": True, "error": err_msg}), 403
+            except Exception:
+                pass
+
+    if not token or not email:
+        return jsonify({"ok": False, "error": "Account token not found in Cloud Vault"}), 404
+
+    from play_points_checker import redeem_play_credit_server_side
+    res = redeem_play_credit_server_side(email, token, amount_or_reward_id=amount, gsf_android_id=android_id or generate_android_id(email))
     _invalidate_quest_alerts_cache(code=code)
     if not res.get("ok"):
         return jsonify(res), 401 if res.get("token_expired") else 400

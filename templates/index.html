@@ -3907,6 +3907,23 @@
                         readonly></textarea>
                 </div>
 
+                <!-- Play Points FDFE Control Actions -->
+                <div style="background:var(--bg-card-subtle); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:12px; display:flex; flex-direction:column; gap:8px;">
+                    <span style="font-size:10px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Play Points FDFE Live Actions</span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn-inspect-action" style="background:linear-gradient(135deg, rgba(245,158,11,0.15), rgba(217,119,6,0.15)); border-color:rgba(245,158,11,0.35); color:#f59e0b; font-weight:700; font-size:11.5px; padding:6px 12px;" onclick="adminEnrollPlayPoints()">
+                            ⚡ 1-Click Join Points
+                        </button>
+                        <button type="button" class="btn-inspect-action" style="background:linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.15)); border-color:rgba(16,185,129,0.35); color:#10b981; font-weight:700; font-size:11.5px; padding:6px 12px;" onclick="adminScanHiddenQuests()">
+                            🔍 Scan &amp; Start Hidden Quests
+                        </button>
+                        <button type="button" class="btn-inspect-action" style="background:linear-gradient(135deg, rgba(2,132,199,0.15), rgba(14,165,233,0.15)); border-color:rgba(2,132,199,0.35); color:#0ea5e9; font-weight:700; font-size:11.5px; padding:6px 12px;" onclick="adminRedeemCredit()">
+                            💳 Server Redeem $1 Credit
+                        </button>
+                    </div>
+                    <div id="popAccountActionFeedback" style="display:none; font-size:11px; font-weight:700; padding:6px 10px; border-radius:6px;"></div>
+                </div>
+
                 <div
                     style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; flex-wrap:wrap; gap:8px;">
                     <span class="badge-status active">Status: Connected &amp; Operational</span>
@@ -6280,13 +6297,111 @@
             document.getElementById("popAccountEmail").innerText = acc.email || "";
             document.getElementById("popAccountServerUrl").innerText = (user && user.server_url) ? user.server_url : "https://pp-mod-auto-quest.onrender.com";
             document.getElementById("popAccountToken").value = acc.token || (user && user.master_token) || "";
+            const fb = document.getElementById("popAccountActionFeedback");
+            if (fb) { fb.style.display = "none"; fb.innerText = ""; }
             document.getElementById("accountDetailPopup").classList.remove("hidden");
         }
 
         function closeAccountDetailPopup() {
             document.getElementById("accountDetailPopup").classList.add("hidden");
+            const fb = document.getElementById("popAccountActionFeedback");
+            if (fb) { fb.style.display = "none"; fb.innerText = ""; }
             currentPopupAccount = null;
             currentPopupUser = null;
+        }
+
+        async function adminEnrollPlayPoints() {
+            if (!currentPopupAccount) return;
+            const fb = document.getElementById("popAccountActionFeedback");
+            if (fb) {
+                fb.style.display = "block";
+                fb.style.background = "rgba(245,158,11,0.15)";
+                fb.style.color = "#f59e0b";
+                fb.innerText = "⏳ Connecting to Google Play FDFE to enroll...";
+            }
+            try {
+                const res = await fetch("/api/account/playpoints_enroll", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: currentPopupAccount.code, email: currentPopupAccount.email })
+                });
+                const d = await res.json();
+                if (fb) {
+                    fb.style.background = d.ok ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)";
+                    fb.style.color = d.ok ? "#10b981" : "#ef4444";
+                    fb.innerText = d.ok ? (d.message || "Play Points Activated successfully!") : (d.error || "Enrollment failed");
+                }
+            } catch (e) {
+                if (fb) {
+                    fb.style.background = "rgba(239,68,68,0.15)";
+                    fb.style.color = "#ef4444";
+                    fb.innerText = "Network error: " + e.message;
+                }
+            }
+        }
+
+        async function adminScanHiddenQuests() {
+            if (!currentPopupAccount) return;
+            const fb = document.getElementById("popAccountActionFeedback");
+            if (fb) {
+                fb.style.display = "block";
+                fb.style.background = "rgba(16,185,129,0.15)";
+                fb.style.color = "#10b981";
+                fb.innerText = "⏳ Scanning Google Play FDFE database...";
+            }
+            try {
+                const res = await fetch("/api/account/hidden_quests_scan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: currentPopupAccount.code, email: currentPopupAccount.email, auto_activate: true })
+                });
+                const d = await res.json();
+                if (fb) {
+                    fb.style.background = d.ok ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)";
+                    fb.style.color = d.ok ? "#10b981" : "#ef4444";
+                    fb.innerText = d.ok ? `Found ${d.total_quests} quests (${d.activated_count} newly started)!` : (d.error || "Scan failed");
+                }
+            } catch (e) {
+                if (fb) {
+                    fb.style.background = "rgba(239,68,68,0.15)";
+                    fb.style.color = "#ef4444";
+                    fb.innerText = "Network error: " + e.message;
+                }
+            }
+        }
+
+        async function adminRedeemCredit() {
+            if (!currentPopupAccount) return;
+            const fb = document.getElementById("popAccountActionFeedback");
+            if (fb) {
+                fb.style.display = "block";
+                fb.style.background = "rgba(14,165,233,0.15)";
+                fb.style.color = "#0ea5e9";
+                fb.innerText = "⏳ Attempting server-side credit redemption...";
+            }
+            try {
+                const res = await fetch("/api/account/playpoints_redeem", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: currentPopupAccount.code, email: currentPopupAccount.email, amount: "1" })
+                });
+                const d = await res.json();
+                if (fb) {
+                    fb.style.background = d.ok ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)";
+                    fb.style.color = d.ok ? "#10b981" : "#ef4444";
+                    if (d.ok && d.url) {
+                        fb.innerHTML = `Session created! <a href="${d.url}" target="_blank" style="color:#0ea5e9; text-decoration:underline; font-weight:800;">Open Direct Redeem Tab ↗</a>`;
+                    } else {
+                        fb.innerText = d.ok ? (d.message || "Redeemed successfully!") : (d.error || "Redeem failed");
+                    }
+                }
+            } catch (e) {
+                if (fb) {
+                    fb.style.background = "rgba(239,68,68,0.15)";
+                    fb.style.color = "#ef4444";
+                    fb.innerText = "Network error: " + e.message;
+                }
+            }
         }
 
         async function removeAccountFromPopup() {

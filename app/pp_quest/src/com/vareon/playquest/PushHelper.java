@@ -115,7 +115,7 @@ public class PushHelper {
                     ed.putLong(KEY_LAST_TS, createdAt);
                 }
             }
-            ed.apply();
+            ed.commit();
         } catch (Throwable ignored) {
         }
     }
@@ -130,21 +130,23 @@ public class PushHelper {
         }).start();
     }
 
-    public static void pollEdgeNotificationsSync(Context ctx) {
+    public static synchronized void pollEdgeNotificationsSync(Context ctx) {
         if (ctx == null) return;
         try {
             SharedPreferences sp = ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            long now = System.currentTimeMillis();
             long lastTs = sp.getLong(KEY_LAST_TS, 0L);
             if (lastTs <= 0L) {
-                lastTs = System.currentTimeMillis() - (60L * 60L * 1000L);
-                sp.edit().putLong(KEY_LAST_TS, lastTs).apply();
+                // On fresh install only look back 2 minutes so stale old quest-complete alerts never replay
+                lastTs = now - (2L * 60L * 1000L);
+                sp.edit().putLong(KEY_LAST_TS, lastTs).commit();
             }
 
             String apiBase = SecurityGuard.getCloudWorkerApi();
             if (TextUtils.isEmpty(apiBase)) return;
 
             String savedUid = getLoggedInUid(ctx);
-            String fullUrl = apiBase + "/api/push/latest?since=" + lastTs + "&limit=5";
+            String fullUrl = apiBase + "/api/push/latest?since=" + lastTs + "&limit=5&app=pp_quest";
             if (!TextUtils.isEmpty(savedUid)) {
                 try {
                     fullUrl += "&uid=" + java.net.URLEncoder.encode(savedUid, "UTF-8");
@@ -168,6 +170,8 @@ public class PushHelper {
                 br.close();
 
                 JSONObject root = new JSONObject(sb.toString());
+                long serverTime = root.optLong("serverTime", 0L);
+                long maxTs = lastTs;
                 JSONArray arr = root.optJSONArray("notifications");
                 if (arr != null && arr.length() > 0) {
                     // Dispatch oldest -> newest
@@ -178,14 +182,24 @@ public class PushHelper {
                         String title = item.optString("title", "PP QUEST");
                         String msg = item.optString("message", "");
                         String img = item.optString("imageUrl", "");
-                        long ts = item.optLong("createdAt", System.currentTimeMillis());
+                        long ts = item.optLong("createdAt", now);
+                        if (ts > maxTs) maxTs = ts;
                         if (TextUtils.isEmpty(msg)) continue;
+                        // Skip very stale personal alerts (> 2 hours old) so old completed-quest notices never replay
+                        if (!TextUtils.isEmpty(id) && id.startsWith("UPUSH-") && (now - ts) > (2L * 60L * 60L * 1000L)) {
+                            markSeen(ctx, id, ts);
+                            continue;
+                        }
                         if (!TextUtils.isEmpty(id) && isAlreadySeen(ctx, id)) {
                             markSeen(ctx, id, ts);
                             continue;
                         }
                         showRichNotificationSync(ctx, title, msg, img, id, ts);
                     }
+                }
+                if (serverTime > maxTs) maxTs = serverTime;
+                if (maxTs > lastTs) {
+                    sp.edit().putLong(KEY_LAST_TS, maxTs).commit();
                 }
             }
             conn.disconnect();
@@ -204,8 +218,8 @@ public class PushHelper {
         }).start();
     }
 
-    private static void showRichNotificationSync(Context ctx, String title, String message,
-                                                 String imageUrl, String notifId, long createdAt) {
+    private static synchronized void showRichNotificationSync(Context ctx, String title, String message,
+                                                              String imageUrl, String notifId, long createdAt) {
         try {
             if (ctx == null) return;
             if (!TextUtils.isEmpty(notifId) && isAlreadySeen(ctx, notifId)) {

@@ -40,7 +40,7 @@ public class ApkDownloadTask {
         if (apk == null || !apk.exists()) {
             File outDir = activity.getExternalFilesDir(null);
             if (outDir == null) outDir = activity.getCacheDir();
-            String apkName = "com.ppm.quest".equals(activity.getPackageName()) ? "PP_Quest_update.apk" : "PPM_Cloud_v5.1.apk";
+            String apkName = "com.pp.quest".equals(activity.getPackageName()) ? "PP_Quest_update.apk" : "PPM_Cloud_v5.1.apk";
             File defApk = new File(outDir, apkName);
             if (defApk.exists() && defApk.length() > 500000) {
                 apk = defApk;
@@ -101,7 +101,7 @@ public class ApkDownloadTask {
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(30000);
                     conn.setRequestProperty("Accept-Encoding", "identity");
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") PP_Quest/5.1");
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") PP_Quest/5.2");
                     conn.connect();
 
                     status = conn.getResponseCode();
@@ -125,7 +125,7 @@ public class ApkDownloadTask {
 
                 File outDir = activity.getExternalFilesDir(null);
                 if (outDir == null) outDir = activity.getCacheDir();
-                String apkFileName = "com.ppm.quest".equals(activity.getPackageName()) ? "PP_Quest_update.apk" : "PPM_Cloud_v5.1.apk";
+                String apkFileName = "com.pp.quest".equals(activity.getPackageName()) ? "PP_Quest_update.apk" : "PPM_Cloud_v5.1.apk";
                 File apkFile = new File(outDir, apkFileName);
                 if (apkFile.exists()) {
                     apkFile.delete();

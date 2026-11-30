@@ -32,7 +32,7 @@ import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * 8-Layer Fortress SecurityGuard for PP QUEST (com.ppm.quest).
+ * 8-Layer Fortress SecurityGuard for PP QUEST (com.pp.quest).
  * 1. Multi-Asset AES-256-CBC + HMAC-SHA256 Encrypted Vault (assets/v.dat) — ZERO HTML/JS/PNG/SVG/JSON in assets/
  * 2. Build-Time Full Java String Literal Encryption (1100+ strings encrypted)
  * 3. R8 Aggressive Code Shrinking & Class/Method Obfuscation (p.A, p.B, ...)

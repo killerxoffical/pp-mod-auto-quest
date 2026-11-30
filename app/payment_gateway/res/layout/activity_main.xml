@@ -2,9 +2,9 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#070c14">
+    android:background="#F1F5F9">
 
-    <!-- Top Navigation Bar -->
+    <!-- Top Light Navigation Bar -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
@@ -17,8 +17,8 @@
 
         <ImageView
             android:id="@+id/imgNavLogo"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:src="@drawable/ic_launcher"
             android:contentDescription="Logo" />
 
@@ -33,7 +33,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="PP AUTO GATEWAY"
-                android:textColor="#ffffff"
+                android:textColor="#0F172A"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -41,15 +41,15 @@
                 android:id="@+id/txtStatusHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Live SMS Payment Bridge"
-                android:textColor="#10b981"
+                android:text="Live SMS &amp; Deposit Bridge • v3.0"
+                android:textColor="#059669"
                 android:textSize="11sp" />
         </LinearLayout>
 
         <ImageButton
             android:id="@+id/btnRefresh"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:src="@drawable/ic_refresh"
             android:background="@drawable/btn_icon_dark"
             android:contentDescription="Refresh"
@@ -69,14 +69,14 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Hero Status Card -->
+            <!-- Hero Status Card (Light Emerald Pro) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="@drawable/bg_card_emerald"
                 android:padding="16dp"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="14dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -96,12 +96,11 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
-                        android:text="GATEWAY ACTIVE"
-                        android:textColor="#10b981"
+                        android:text="GATEWAY v3.0 ACTIVE"
+                        android:textColor="#059669"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
-                    <!-- Service Toggle Button -->
                     <Button
                         android:id="@+id/btnToggleService"
                         android:layout_width="wrap_content"
@@ -111,45 +110,47 @@
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:background="@drawable/badge_pill_green"
-                        android:paddingHorizontal="12dp" />
+                        android:paddingHorizontal="14dp" />
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:text="24/7 Automated bKash, Nagad &amp; Rocket deposit verification on Cloudflare D1."
-                    android:textColor="#cbd5e1"
+                    android:textColor="#475569"
                     android:textSize="12sp" />
 
-                <!-- Statistics Bar -->
+                <!-- Statistics Cards Row -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginTop="14dp"
-                    android:paddingTop="12dp"
-                    android:background="#15000000">
+                    android:layout_marginTop="14dp">
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_stat_light"
+                        android:padding="10dp"
+                        android:layout_marginEnd="6dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Forwarded"
-                            android:textColor="#64748b"
-                            android:textSize="11sp" />
+                            android:textColor="#64748B"
+                            android:textSize="10.5sp" />
 
                         <TextView
                             android:id="@+id/txtStatForwarded"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
                             android:text="0"
-                            android:textColor="#ffffff"
+                            android:textColor="#0F172A"
                             android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -158,21 +159,25 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_stat_light"
+                        android:padding="10dp"
+                        android:layout_marginEnd="6dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Auto Approved"
-                            android:textColor="#64748b"
-                            android:textSize="11sp" />
+                            android:text="Approved"
+                            android:textColor="#64748B"
+                            android:textSize="10.5sp" />
 
                         <TextView
                             android:id="@+id/txtStatApproved"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
                             android:text="0"
-                            android:textColor="#10b981"
+                            android:textColor="#059669"
                             android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -181,25 +186,84 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1.2"
-                        android:orientation="vertical">
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_stat_light"
+                        android:padding="10dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Total Amount"
-                            android:textColor="#64748b"
-                            android:textSize="11sp" />
+                            android:text="Total Taka"
+                            android:textColor="#64748B"
+                            android:textSize="10.5sp" />
 
                         <TextView
                             android:id="@+id/txtStatAmount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
                             android:text="৳ 0"
-                            android:textColor="#38bdf8"
+                            android:textColor="#2563EB"
                             android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
+            </LinearLayout>
+
+            <!-- Latest Approved Deposit Showcase Card -->
+            <LinearLayout
+                android:id="@+id/cardLastApproved"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_approved"
+                android:padding="14dp"
+                android:layout_marginBottom="14dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/txtLastApprTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="✅ ৳0 Approved (+0 Coins)"
+                        android:textColor="#065F46"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/txtLastApprTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Just now"
+                        android:textColor="#047857"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/txtLastApprUser"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="User: --"
+                    android:textColor="#0F172A"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/txtLastApprBalances"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="Before: 0 Coins ➔ After: 0 Coins"
+                    android:textColor="#047857"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- Quick Action Tools Row -->
@@ -207,7 +271,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="14dp">
 
                 <Button
                     android:id="@+id/btnTestSms"
@@ -221,7 +285,7 @@
                     android:background="@drawable/btn_primary_blue"
                     android:drawableStart="@drawable/ic_test"
                     android:drawablePadding="6dp"
-                    android:paddingHorizontal="10dp"
+                    android:paddingHorizontal="12dp"
                     android:layout_marginEnd="8dp" />
 
                 <Button
@@ -236,17 +300,136 @@
                     android:background="@drawable/btn_primary_emerald"
                     android:drawableStart="@drawable/ic_sms"
                     android:drawablePadding="6dp"
-                    android:paddingHorizontal="10dp" />
+                    android:paddingHorizontal="12dp" />
             </LinearLayout>
 
-            <!-- Server Settings Box (Collapsible/Editable) -->
+            <!-- Deposit Alert Sound Settings Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="@drawable/bg_card_sms"
                 android:padding="14dp"
-                android:layout_marginBottom="18dp">
+                android:layout_marginBottom="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_bell"
+                        android:contentDescription="Sound" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:text="Deposit Alert Sound"
+                        android:textColor="#0F172A"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnToggleAlertSound"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:text="Sound ON"
+                        android:textColor="#ffffff"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/badge_pill_green"
+                        android:paddingHorizontal="12dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/txtAlertSoundCurrent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Active Tone: Cash Register Chime (Default)"
+                    android:textColor="#475569"
+                    android:textSize="11.5sp" />
+
+                <!-- 4-Button Sound Tone Selector Row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="10dp">
+
+                    <Button
+                        android:id="@+id/btnSoundCash"
+                        android:layout_width="0dp"
+                        android:layout_height="34dp"
+                        android:layout_weight="1"
+                        android:text="Cash Ding"
+                        android:textColor="#0F172A"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/btn_chip_active"
+                        android:layout_marginEnd="5dp" />
+
+                    <Button
+                        android:id="@+id/btnSoundBell"
+                        android:layout_width="0dp"
+                        android:layout_height="34dp"
+                        android:layout_weight="1"
+                        android:text="Bell Tone"
+                        android:textColor="#334155"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/btn_chip_light"
+                        android:layout_marginEnd="5dp" />
+
+                    <Button
+                        android:id="@+id/btnSoundSystem"
+                        android:layout_width="0dp"
+                        android:layout_height="34dp"
+                        android:layout_weight="1"
+                        android:text="Phone Tone"
+                        android:textColor="#334155"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/btn_chip_light"
+                        android:layout_marginEnd="5dp" />
+
+                    <Button
+                        android:id="@+id/btnSoundPick"
+                        android:layout_width="0dp"
+                        android:layout_height="34dp"
+                        android:layout_weight="1"
+                        android:text="Pick Audio"
+                        android:textColor="#4F46E5"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/btn_chip_light" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnTestAlertSound"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="10dp"
+                    android:text="▶ Test Sound &amp; Preview Notification"
+                    android:textColor="#4F46E5"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/btn_chip_active" />
+            </LinearLayout>
+
+            <!-- Server Settings Box (Light Inputs) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_sms"
+                android:padding="14dp"
+                android:layout_marginBottom="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -265,8 +448,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:text="Gateway Configuration"
-                        android:textColor="#ffffff"
-                        android:textSize="13sp"
+                        android:textColor="#0F172A"
+                        android:textSize="13.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -275,12 +458,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="42dp"
                     android:hint="Primary Server URL"
-                    android:textColor="#ffffff"
-                    android:textColorHint="#64748b"
+                    android:textColor="#0F172A"
+                    android:textColorHint="#94A3B8"
                     android:textSize="12sp"
                     android:singleLine="true"
-                    android:background="#0b111c"
-                    android:paddingHorizontal="10dp"
+                    android:background="@drawable/bg_input_light"
+                    android:paddingHorizontal="12dp"
                     android:layout_marginTop="10dp" />
 
                 <EditText
@@ -288,12 +471,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="42dp"
                     android:hint="Gateway Secret Key"
-                    android:textColor="#ffffff"
-                    android:textColorHint="#64748b"
+                    android:textColor="#0F172A"
+                    android:textColorHint="#94A3B8"
                     android:textSize="12sp"
                     android:singleLine="true"
-                    android:background="#0b111c"
-                    android:paddingHorizontal="10dp"
+                    android:background="@drawable/bg_input_light"
+                    android:paddingHorizontal="12dp"
                     android:layout_marginTop="8dp" />
 
                 <Button
@@ -323,16 +506,17 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="LIVE TRANSACTIONS"
-                    android:textColor="#64748b"
-                    android:textSize="12sp"
+                    android:textColor="#64748B"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Real-Time Feed"
-                    android:textColor="#10b981"
-                    android:textSize="11sp" />
+                    android:textColor="#059669"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- Empty State Card -->
@@ -347,18 +531,18 @@
                 android:visibility="gone">
 
                 <ImageView
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:src="@drawable/ic_sms"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/ic_bell"
                     android:contentDescription="Empty"
-                    android:alpha="0.4" />
+                    android:alpha="0.45" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
                     android:text="No Payment SMS Detected Yet"
-                    android:textColor="#cbd5e1"
+                    android:textColor="#0F172A"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -366,8 +550,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="When a customer pays via bKash, Nagad or Rocket, the payment will be automatically parsed, verified and approved here."
-                    android:textColor="#64748b"
+                    android:text="When a customer pays via bKash, Nagad or Rocket, it will be verified, approved and alerted with sound here."
+                    android:textColor="#64748B"
                     android:textSize="12sp"
                     android:gravity="center" />
             </LinearLayout>

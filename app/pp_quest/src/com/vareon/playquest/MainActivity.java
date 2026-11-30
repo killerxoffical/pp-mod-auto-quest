@@ -46,8 +46,8 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
 
     private static final String TAG = "MainActivity";
     public static final String SETUP_URL = "https://accounts.google.com/EmbeddedSetup";
-    public static final int APP_VERSION_CODE = 51;
-    public static final String APP_VERSION_NAME = "v5.1";
+    public static final int APP_VERSION_CODE = 52;
+    public static final String APP_VERSION_NAME = "v5.2";
     public static final int REQUEST_CODE_PICK_ACCOUNT = 1002;
     public volatile boolean isSystemBlocked = false;
 
@@ -144,12 +144,13 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
                 CloudSyncClient.checkDeviceLock(deviceId, new DeviceLockCallbackImpl(this));
 
                 // Auto-sync user accounts from cloud on app startup if logged in
-                if (!"com.ppm.quest".equals(getPackageName()) && accountStorage != null && accountStorage.isLoggedIn()) {
+                if (!"com.pp.quest".equals(getPackageName()) && accountStorage != null && accountStorage.isLoggedIn()) {
                     restoreAccountsFromCloud();
                 }
 
                 // Start active foreground + persistent background push notification delivery
                 PushHelper.scheduleBackgroundPushJob(this);
+                FcmRegistrar.initAsync(this);
                 startNotificationPolling();
             } catch (Throwable ignored) {
             }
@@ -498,7 +499,7 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
 
     public void startGoogleLogin(String country) {
         isGoogleSsoMode = false;
-        boolean isQuestPkg = "com.ppm.quest".equals(getPackageName());
+        boolean isQuestPkg = "com.pp.quest".equals(getPackageName());
         boolean reqOneTime = "ONE_TIME".equalsIgnoreCase(country) || (isQuestPkg && !isGoogleSsoMode);
         isOneTimeQuestMode = reqOneTime;
         pendingAccountCountry = (country != null && !country.isEmpty()) ? country : "GLOBAL";
@@ -747,7 +748,7 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
         }
 
         // PP Quest One-Time Mode: Exchange token directly with Google — NEVER save to Cloud or local AccountStorage!
-        if (isOneTimeQuestMode || "com.ppm.quest".equals(getPackageName())) {
+        if (isOneTimeQuestMode || "com.pp.quest".equals(getPackageName())) {
             if (txtLoginStatus != null) {
                 txtLoginStatus.setVisibility(View.VISIBLE);
                 txtLoginStatus.setText("Extracting one-time quest token (not saved to cloud)...");
@@ -829,7 +830,7 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
         item.setHasPerk(CloudSyncClient.lastDetectedHasPerk);
         item.setPlayPointsStatus(hasPP ? "active" : "not_enrolled");
 
-        boolean isQuestPackage = "com.ppm.quest".equals(getPackageName());
+        boolean isQuestPackage = "com.pp.quest".equals(getPackageName());
         if (!isQuestPackage && !isGoogleSsoMode) {
             if (accountStorage != null) {
                 accountStorage.saveAccount(item);
@@ -876,7 +877,7 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
         JSONObject obj = new JSONObject();
         try {
             boolean isDev = isDeveloperMode();
-            boolean isQuest = "com.ppm.quest".equals(getPackageName());
+            boolean isQuest = "com.pp.quest".equals(getPackageName());
             obj.put("packageName", getPackageName());
             obj.put("appName", isQuest ? "PP QUEST" : (isDev ? "PlayQuest Token Finder" : "PPM CLOUD v5.1"));
             obj.put("isDeveloperMode", isDev);
@@ -1519,7 +1520,7 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
 
         @JavascriptInterface
         public String getAccounts() {
-            if ("com.ppm.quest".equals(activity.getPackageName())) {
+            if ("com.pp.quest".equals(activity.getPackageName())) {
                 return "[]";
             }
             return activity.getAccountsJson();
@@ -1657,6 +1658,7 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
         public void setLoggedInUid(final String uid) {
             try {
                 PushHelper.setLoggedInUid(activity, uid);
+                FcmRegistrar.onUidUpdated(activity);
                 if (uid != null && !uid.trim().isEmpty()) {
                     PushHelper.pollEdgeNotificationsAsync(activity);
                 }
@@ -1702,6 +1704,41 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
         @JavascriptInterface
         public void installDownloadedApk() {
             ApkDownloadTask.installApk(activity);
+        }
+
+        @JavascriptInterface
+        public boolean isBatteryOptimizationIgnored() {
+            try {
+                if (Build.VERSION.SDK_INT < 23) return true;
+                android.os.PowerManager pm = (android.os.PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+                return pm != null && pm.isIgnoringBatteryOptimizations(activity.getPackageName());
+            } catch (Throwable t) {
+                return true;
+            }
+        }
+
+        @JavascriptInterface
+        public void requestIgnoreBatteryOptimization() {
+            try {
+                if (Build.VERSION.SDK_INT < 23) return;
+                activity.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            Intent intent = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                            intent.setData(android.net.Uri.parse("package:" + activity.getPackageName()));
+                            activity.startActivity(intent);
+                        } catch (Throwable inner) {
+                            try {
+                                Intent fallback = new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                                activity.startActivity(fallback);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                });
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -1853,6 +1890,11 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
                 final int coins, final String token) {
             if (act.accountStorage != null) {
                 act.accountStorage.saveUserSession(uid, userEmail, name, avatar, coins, token);
+            }
+            try {
+                PushHelper.setLoggedInUid(act, uid);
+                FcmRegistrar.onUidUpdated(act);
+            } catch (Throwable ignored) {
             }
             try {
                 CloudSyncClient.registerDevice(act, act.accountStorage);
@@ -2101,6 +2143,11 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
             if (act.accountStorage != null) {
                 act.accountStorage.saveUserSession(uid, userEmail, name, avatar, coins,
                         act.accountStorage.getUserAuthToken());
+            }
+            try {
+                PushHelper.setLoggedInUid(act, uid);
+                FcmRegistrar.onUidUpdated(act);
+            } catch (Throwable ignored) {
             }
             act.notifyWebProfileUpdated(uid, userEmail, name, avatar, coins);
         }
@@ -2723,7 +2770,7 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
     }
 
     public static class SafeMainWebClient extends android.webkit.WebViewClient {
-        private static final long REVALIDATE_INTERVAL_MS = 5L * 60L * 1000L; // 5 min Stale-While-Revalidate
+        private static final long REVALIDATE_INTERVAL_MS = 24L * 60L * 60L * 1000L; // 24h persistent game cover cache
         private static final long MAX_CACHE_BYTES = 120L * 1024L * 1024L;    // 120 MB auto-trim cap
         private static final java.util.concurrent.ExecutorService REVAL_POOL =
                 java.util.concurrent.Executors.newFixedThreadPool(2);
@@ -2986,8 +3033,8 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
 
                 java.util.Map<String, String> headers = new java.util.HashMap<String, String>();
                 headers.put("Access-Control-Allow-Origin", "*");
-                // Short WebView memory cache so updated disk images reflect cleanly after background SWR refresh!
-                headers.put("Cache-Control", "public, max-age=60");
+                // Persistent 24h WebView memory cache so game cover images never reload across tabs or restarts!
+                headers.put("Cache-Control", "public, max-age=86400");
 
                 // 1. Instant Persistent Disk Cache HIT (<1ms, zero network wait!) + Smart Background Revalidate
                 if (dataFile.exists() && dataFile.length() > 0) {

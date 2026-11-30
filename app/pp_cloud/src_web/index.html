@@ -1,0 +1,3349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>PP CLOUD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-base: #f8fafc;
+    --bg-card: #ffffff;
+    --border-color: #e2e8f0;
+    --border-subtle: #f1f5f9;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --text-faint: #94a3b8;
+    --primary: #7c3aed;
+    --primary-end: #6366f1;
+    --primary-light: #f5f3ff;
+    --blue: #2563eb;
+    --blue-light: #eff6ff;
+    --blue-border: #bfdbfe;
+    --success: #10b981;
+    --success-light: #ecfdf5;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --shadow-subtle: 0 1px 3px rgba(15, 23, 42, 0.05);
+    --shadow-card: 0 4px 16px -2px rgba(15, 23, 42, 0.07), 0 1px 4px rgba(15, 23, 42, 0.04);
+    --shadow-btn: 0 6px 18px -2px rgba(124, 58, 237, 0.35);
+    --shadow-modal: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease;
+  }
+  .hidden { display: none !important; }
+  button { font-family: inherit; cursor: pointer; border: none; outline: none; }
+  input { font-family: inherit; outline: none; }
+
+  /* ==================== 7-DAY RED WARNING INTERFACE THEME ==================== */
+  body.theme-warning-red {
+    background: #fef2f2;
+  }
+  body.theme-warning-red .app-shell {
+    background: #fef2f2;
+  }
+  body.theme-warning-red .topbar {
+    background: linear-gradient(180deg, #fff5f5 0%, #ffffff 100%);
+    border-bottom: 1.5px solid #fca5a5;
+    box-shadow: 0 4px 16px rgba(220, 38, 38, 0.1);
+  }
+  body.theme-warning-red .topbar-logo-img {
+    border-color: #dc2626;
+    box-shadow: 0 0 14px rgba(220, 38, 38, 0.35);
+  }
+  body.theme-warning-red .status-dot-live {
+    background: #dc2626;
+    box-shadow: 0 0 8px #ef4444;
+    animation: warnPulseDot 1.1s infinite ease-in-out;
+  }
+  body.theme-warning-red .vip-strip-card {
+    background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #dc2626 100%) !important;
+    box-shadow: 0 8px 22px rgba(220, 38, 38, 0.34) !important;
+    border: 1px solid rgba(254, 202, 202, 0.35);
+  }
+  body.theme-warning-red .vip-exp-chip {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(254, 202, 202, 0.6);
+    color: #ffffff;
+    animation: warnPulseChip 1.6s infinite ease-in-out;
+  }
+  body.theme-warning-red .card-connected-acc {
+    border-color: #fca5a5;
+    box-shadow: 0 3px 12px rgba(220, 38, 38, 0.07);
+  }
+  body.theme-warning-red .box-sync-code {
+    background: #fff5f5;
+    border-color: #fecaca;
+  }
+  body.theme-warning-red .btn-blue-copy {
+    background: #dc2626;
+    box-shadow: 0 4px 10px rgba(220, 38, 38, 0.25);
+  }
+  body.theme-warning-red .fab-add-account {
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    box-shadow: 0 10px 24px rgba(220, 38, 38, 0.38);
+  }
+  body.theme-warning-red .sec-count-blue {
+    color: #dc2626;
+  }
+  @keyframes warnPulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.65; }
+  }
+  @keyframes warnPulseChip {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(254, 202, 202, 0.45); }
+    50% { box-shadow: 0 0 0 6px rgba(254, 202, 202, 0); }
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(90px);
+    background: #0f172a; color: #ffffff; padding: 11px 18px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; z-index: 9999; max-width: 90vw;
+    display: inline-flex; align-items: center; gap: 8px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+    transition: transform 0.24s cubic-bezier(.2,.8,.2,1);
+    pointer-events: none;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast.ok { background: #059669; }
+  #toast.err { background: #dc2626; }
+
+  /* ==================== 0. EXECUTIVE SPLASH SCREEN ==================== */
+  #viewSplash {
+    position: fixed; inset: 0; z-index: 1200; background: #ffffff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  #viewSplash.hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+  .splash-logo-ring {
+    width: 92px; height: 92px; border-radius: 50%; padding: 4px;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    box-shadow: 0 14px 34px rgba(124, 58, 237, 0.28);
+    margin-bottom: 18px; animation: splashPulse 1.8s infinite ease-in-out;
+  }
+  .splash-logo-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; border: 2px solid #ffffff; }
+  @keyframes splashPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); box-shadow: 0 18px 42px rgba(124, 58, 237, 0.36); }
+  }
+  .splash-title {
+    font-family: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 24px; font-weight: 900; color: #0f172a; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .splash-sub { font-size: 12px; font-weight: 700; color: #64748b; letter-spacing: 0.8px; text-transform: uppercase; margin: 4px 0 26px; }
+  .splash-track { width: 170px; height: 4px; background: #e2e8f0; border-radius: 999px; overflow: hidden; position: relative; }
+  .splash-bar {
+    position: absolute; height: 100%; width: 48%; border-radius: 999px;
+    background: linear-gradient(90deg, #7c3aed, #2563eb);
+    animation: splashSlide 1.15s infinite ease-in-out;
+  }
+  @keyframes splashSlide {
+    0% { left: -48%; width: 48%; }
+    50% { left: 26%; width: 65%; }
+    100% { left: 100%; width: 48%; }
+  }
+  .splash-foot { font-size: 11px; font-weight: 600; color: #94a3b8; margin-top: 14px; }
+
+  /* ==================== 1. VIP LOGIN SCREEN ==================== */
+  .login-screen {
+    height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px 20px; max-width: 440px; margin: 0 auto;
+  }
+  .login-brand-header { text-align: center; margin-bottom: 22px; }
+  .login-brand-logo {
+    width: 82px; height: 82px; border-radius: 50%; object-fit: cover;
+    margin: 0 auto 14px; display: block;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 10px 26px rgba(124, 58, 237, 0.24);
+  }
+  .login-main-title {
+    font-family: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 24px; font-weight: 900; color: var(--text-primary);
+    text-transform: uppercase; letter-spacing: 0.9px;
+  }
+  .login-badge-pill {
+    display: inline-flex; align-items: center; gap: 5px; margin-top: 6px;
+    padding: 4px 11px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+    letter-spacing: 0.6px; text-transform: uppercase;
+    background: var(--primary-light); color: var(--primary); border: 1px solid #ddd6fe;
+  }
+  .login-main-sub {
+    font-size: 12.5px; font-weight: 600; color: var(--text-muted);
+    margin-top: 8px; line-height: 1.5; max-width: 320px;
+  }
+  .login-card {
+    width: 100%; background: var(--bg-card); border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl); padding: 24px 20px; box-shadow: var(--shadow-card);
+  }
+  .err-banner {
+    background: var(--danger-light); border: 1px solid #fecaca; color: #b91c1c;
+    font-size: 12px; font-weight: 700; padding: 10px 12px; border-radius: var(--radius-sm);
+    margin-bottom: 14px; display: flex; align-items: flex-start; gap: 8px; line-height: 1.45;
+  }
+  .login-form-group { margin-bottom: 15px; }
+  .login-field-label {
+    display: block; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px;
+  }
+  .login-input-box { position: relative; display: flex; align-items: center; }
+  .input-lead-icon {
+    position: absolute; left: 13px; color: var(--text-faint);
+    display: flex; align-items: center; pointer-events: none;
+  }
+  .login-input {
+    width: 100%; height: 46px; border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm); background: #ffffff;
+    padding: 0 14px 0 40px; font-size: 14px; font-weight: 600; color: var(--text-primary);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .login-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12); }
+  .login-input-pass { padding-right: 44px; }
+  .btn-eye-toggle {
+    position: absolute; right: 10px; background: none; color: var(--text-faint);
+    display: flex; align-items: center; justify-content: center; padding: 6px;
+  }
+  .btn-submit-ppm {
+    width: 100%; height: 48px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-end));
+    color: #ffffff; border-radius: var(--radius-md); font-size: 14px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: var(--shadow-btn); margin-top: 6px; transition: transform 0.12s ease;
+  }
+  .btn-submit-ppm:active { transform: scale(0.98); }
+  .btn-submit-ppm:disabled { background: #cbd5e1; box-shadow: none; }
+
+  .tier-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px;
+  }
+  .tier-box {
+    background: var(--bg-base); border: 1px solid var(--border-color);
+    border-radius: 12px; padding: 10px 6px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  }
+  .tier-box-img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.18)); }
+  .tier-box-title { font-size: 11px; font-weight: 800; letter-spacing: 0.4px; }
+  .tier-box-sub { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+
+  .btn-contact-admin {
+    width: 100%; height: 42px; margin-top: 14px;
+    background: var(--blue-light); border: 1px solid var(--blue-border); color: #1d4ed8;
+    border-radius: var(--radius-md); font-size: 12.5px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .btn-contact-admin:active { transform: scale(0.98); }
+
+  /* ==================== 2. LOCK / EXPIRY / 7-DAY GRACE SCREEN ==================== */
+  .lock-screen {
+    height: 100%; overflow-y: auto; display: flex; align-items: center; justify-content: center;
+    padding: 24px 18px; background: linear-gradient(180deg, #fef2f2 0%, #fff1f2 100%);
+  }
+  .lock-card {
+    width: 100%; max-width: 420px; background: #ffffff;
+    border: 1.5px solid #fca5a5; border-radius: var(--radius-xl);
+    padding: 28px 22px; text-align: center; box-shadow: 0 18px 40px rgba(220, 38, 38, 0.14);
+  }
+  .lock-icon-ring {
+    width: 68px; height: 68px; border-radius: 50%; margin: 0 auto 14px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--danger-light); color: var(--danger); border: 1.5px solid #fca5a5;
+  }
+  .lock-title {
+    font-family: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 20px; font-weight: 900; color: #991b1b; margin-bottom: 8px;
+  }
+  .lock-desc { font-size: 12.5px; color: #475569; line-height: 1.55; margin-bottom: 16px; }
+  .grace-timer-box {
+    background: linear-gradient(135deg, #450a0a, #7f1d1d); color: #ffffff;
+    border: 1px solid #ef4444; border-radius: var(--radius-md);
+    padding: 14px; margin-bottom: 16px;
+  }
+  .grace-timer-lbl {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.8px; color: #fecaca;
+    text-transform: uppercase; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .grace-timer-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 24px; font-weight: 900; letter-spacing: 1px; margin-top: 6px;
+  }
+  .grace-timer-sub { font-size: 11px; color: #fca5a5; margin-top: 5px; line-height: 1.4; }
+  .btn-renew-tg {
+    width: 100%; height: 46px; border-radius: var(--radius-md);
+    background: linear-gradient(135deg, #dc2626, #b91c1c); color: #ffffff;
+    font-size: 13.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28); margin-bottom: 10px;
+  }
+  .btn-renew-tg.blue {
+    background: linear-gradient(135deg, #2563eb, #0284c7);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+  }
+  .btn-secondary-flat {
+    width: 100%; height: 42px; border-radius: var(--radius-md);
+    background: var(--bg-base); border: 1px solid var(--border-color); color: var(--text-secondary);
+    font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px;
+    margin-bottom: 8px;
+  }
+
+  /* ==================== 3. MAIN APP SHELL (ONLY EMAIL LIST SCROLLS) ==================== */
+  .app-shell {
+    display: flex; flex-direction: column; height: 100%; height: 100dvh; overflow: hidden;
+    max-width: 560px; margin: 0 auto; background: var(--bg-base); position: relative;
+  }
+
+  /* Upgraded Executive Topbar Header */
+  .topbar {
+    background: linear-gradient(180deg, #ffffff 0%, #fafbff 100%);
+    border-bottom: 1px solid var(--border-color);
+    padding: 13px 16px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-shrink: 0; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    z-index: 20;
+  }
+  .topbar-brand-row {
+    display: flex; align-items: center; gap: 11px; overflow: hidden; flex: 1; min-width: 0;
+  }
+  .topbar-logo-wrap { position: relative; flex-shrink: 0; }
+  .topbar-logo-img {
+    width: 44px; height: 44px; border-radius: 14px; object-fit: cover; display: block;
+    border: 2px solid #7c3aed; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.22);
+  }
+  .topbar-brand-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .topbar-title-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .topbar-app-name {
+    font-family: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 18.5px; font-weight: 900; letter-spacing: -0.2px; line-height: 1.15;
+    color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .topbar-app-name.name-vip {
+    background: linear-gradient(135deg, #b45309 0%, #d97706 48%, #dc2626 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .topbar-app-name.name-classic {
+    background: linear-gradient(135deg, #4338ca 0%, #7c3aed 55%, #b91c1c 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hdr-tier-badge-img {
+    width: 30px; height: 30px; object-fit: contain; flex-shrink: 0;
+    filter: drop-shadow(0 2px 6px rgba(217, 119, 6, 0.35));
+    animation: badgeFloat 3s ease-in-out infinite;
+  }
+  .hdr-tier-badge-img.classic-glow {
+    filter: drop-shadow(0 2px 6px rgba(220, 38, 38, 0.32));
+  }
+  @keyframes badgeFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-1.5px); }
+  }
+  .plan-tag-basic-text {
+    font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; flex-shrink: 0;
+  }
+  .topbar-email-row { display: flex; align-items: center; gap: 5px; overflow: hidden; }
+  .status-dot-live {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+    box-shadow: 0 0 6px var(--success); flex-shrink: 0;
+  }
+  .topbar-user-sub {
+    font-size: 11px; font-weight: 700; color: #64748b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .btn-circle-action {
+    width: 36px; height: 36px; border-radius: 12px; background: #ffffff;
+    display: flex; align-items: center; justify-content: center; transition: transform 0.12s;
+    box-shadow: var(--shadow-subtle);
+  }
+  .btn-circle-action:active { transform: scale(0.92); }
+  .btn-circle-reload { border: 1px solid #bfdbfe; color: #2563eb; }
+  .btn-circle-logout { border: 1px solid #fecaca; color: #ef4444; }
+
+  /* Compact Executive VIP Slot Strip */
+  .vip-strip-wrap { padding: 10px 14px 4px; flex-shrink: 0; }
+  .vip-strip-card {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+    color: #ffffff; border-radius: var(--radius-lg); padding: 12px 14px;
+    box-shadow: 0 6px 18px rgba(49, 46, 129, 0.2);
+  }
+  .vip-strip-card.tier-vip-card {
+    background: linear-gradient(135deg, #271506 0%, #78350f 52%, #b45309 100%);
+    box-shadow: 0 6px 20px rgba(180, 83, 9, 0.28);
+  }
+  .vip-strip-card.tier-classic-card {
+    background: linear-gradient(135deg, #1f1024 0%, #4c1d95 55%, #7f1d1d 100%);
+    box-shadow: 0 6px 20px rgba(109, 40, 217, 0.26);
+  }
+  .vip-strip-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px;
+  }
+  .vip-slot-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .vip-slot-icon {
+    width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,0.14);
+    display: flex; align-items: center; justify-content: center; color: #c7d2fe; flex-shrink: 0;
+  }
+  .vip-hero-badge-img {
+    width: 44px; height: 44px; object-fit: contain; flex-shrink: 0;
+    filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.45));
+  }
+  .vip-slot-lbl { font-size: 9.5px; font-weight: 800; color: rgba(255,255,255,0.75); letter-spacing: 0.7px; text-transform: uppercase; }
+  .vip-slot-val { font-family: "Outfit", sans-serif; font-size: 16px; font-weight: 900; color: #ffffff; margin-top: 1px; }
+  .vip-slot-val span { font-family: inherit; font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,0.76); }
+  .vip-exp-chip {
+    display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+    color: #ffffff; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+  }
+  .vip-bar-track {
+    width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.18); overflow: hidden;
+  }
+  .vip-bar-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #34d399, #fbbf24);
+    transition: width 0.3s ease;
+  }
+  .vip-bar-fill.full { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+
+  /* 7-Day Red Warning Inline Strip */
+  .warn-strip-bar {
+    margin: 8px 14px 0; padding: 9px 12px; border-radius: 12px; flex-shrink: 0;
+    background: #fee2e2; border: 1.5px solid #f87171; color: #991b1b;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .warn-strip-left { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; line-height: 1.35; }
+  .btn-warn-renew-mini {
+    background: #dc2626; color: #ffffff; padding: 6px 11px; border-radius: 8px;
+    font-size: 11px; font-weight: 800; flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(220, 38, 38, 0.25);
+  }
+
+  /* 24/7 Background Quest Alert Banner */
+  .battery-strip-bar {
+    margin: 8px 14px 0; padding: 8px 10px 8px 12px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg, #f0f9ff 0%, #ecfdf5 100%);
+    border: 1.5px solid #bae6fd; color: #0f172a;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    box-shadow: var(--shadow-subtle);
+  }
+  .battery-strip-left {
+    display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
+  }
+  .battery-strip-ico {
+    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    background: #e0f2fe; color: #0284c7;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .battery-strip-txt {
+    font-size: 11px; font-weight: 700; line-height: 1.3; color: #0c4a6e;
+  }
+  .battery-strip-txt strong { display: block; font-size: 11.5px; color: #0369a1; font-weight: 800; }
+  .battery-strip-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn-battery-allow {
+    background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+    color: #ffffff; padding: 6px 10px; border-radius: 8px;
+    font-size: 11px; font-weight: 800; white-space: nowrap;
+    box-shadow: 0 3px 8px rgba(2, 132, 199, 0.24);
+  }
+  .btn-battery-close {
+    width: 24px; height: 24px; border-radius: 7px; background: rgba(148, 163, 184, 0.16);
+    color: #64748b; font-size: 14px; font-weight: 800; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Region Picker Pill + Search Bar (Fixed, does not scroll) */
+  .controls-filter-bar {
+    padding: 10px 14px 6px; display: flex; gap: 9px; align-items: center; flex-shrink: 0;
+  }
+  .region-select-pill {
+    background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+    height: 38px; padding: 0 11px; font-size: 12.5px; font-weight: 700; color: #0284c7;
+    display: flex; align-items: center; gap: 7px; cursor: pointer;
+    white-space: nowrap; flex-shrink: 0; box-shadow: var(--shadow-subtle);
+  }
+  .region-select-pill:active { background: #f0f9ff; }
+  .search-input-wrap { position: relative; flex: 1; display: flex; align-items: center; }
+  .search-icon {
+    position: absolute; left: 11px; color: #94a3b8; pointer-events: none; display: flex; align-items: center;
+  }
+  .search-input {
+    width: 100%; height: 38px; border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+    background: #ffffff; padding: 0 12px 0 34px; font-size: 12.5px; font-weight: 600;
+    color: var(--text-primary); box-shadow: var(--shadow-subtle);
+  }
+  .search-input:focus { border-color: var(--blue); }
+
+  /* Section Heading (Fixed) */
+  .section-accounts-bar {
+    padding: 6px 14px 6px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .sec-title-dark {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #334155;
+  }
+  .sec-count-blue { font-size: 11.5px; font-weight: 800; color: #2563eb; }
+
+  /* ONLY THIS CONTAINER SCROLLS! */
+  .home-accounts-scrollable {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding: 2px 14px 16px;
+  }
+  .home-accounts-wrap { display: flex; flex-direction: column; gap: 11px; }
+
+  /* Shimmer Skeleton Loading Cards */
+  .skeleton-card {
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: var(--radius-lg);
+    padding: 15px; overflow: hidden;
+  }
+  .sk-line {
+    border-radius: 8px;
+    background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+    background-size: 200% 100%;
+    animation: skShimmer 1.15s infinite linear;
+  }
+  .sk-circle {
+    border-radius: 50%;
+    background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+    background-size: 200% 100%;
+    animation: skShimmer 1.15s infinite linear;
+  }
+  @keyframes skShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* Classic Executive PP Cloud Account Card */
+  .card-connected-acc {
+    background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: var(--radius-lg);
+    padding: 14px; box-shadow: 0 3px 12px rgba(15, 23, 42, 0.055);
+  }
+  .card-acc-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+  }
+  .card-acc-header-left {
+    display: flex; align-items: center; gap: 9px; overflow: hidden; flex: 1; min-width: 0;
+  }
+  .round-svg-flag-btn {
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    border-radius: 50%; flex-shrink: 0; width: 28px; height: 28px;
+    transition: transform 0.12s ease;
+  }
+  .round-svg-flag-btn:active { transform: scale(0.9); }
+  .round-flag-svg { border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,0.16); display: block; }
+  .card-acc-email {
+    font-size: 13.5px; font-weight: 800; color: var(--text-primary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    cursor: pointer; padding: 2px 6px; border-radius: 5px; transition: all 0.15s ease;
+  }
+  .card-acc-email.email-revealed { color: #1d4ed8; background: #dbeafe; }
+  .card-top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn-icon-mini {
+    width: 31px; height: 31px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+  }
+  .btn-icon-mini:active { transform: scale(0.92); }
+  .btn-mini-relogin { background: #eef2ff; border: 1px solid #c7d2fe; color: #4f46e5; }
+  .btn-trash-delete { background: #fef2f2; border: 1px solid #fee2e2; color: #ef4444; }
+  .btn-trash-delete:active { background: #ef4444; color: #ffffff; }
+
+  .card-acc-stats-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px; padding: 7px 10px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md);
+  }
+  .acc-stat-pill {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .pill-active { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); color: #059669; }
+  .pill-connected { background: rgba(14,165,233,0.08); border: 1px solid rgba(14,165,233,0.22); color: #0284c7; }
+  .pill-pts-check {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #2563eb; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 800;
+  }
+  .pill-pts-check:active { background: #dbeafe; }
+
+  .box-sync-code {
+    background: #f0f7ff; border: 1px solid #dbeafe; border-radius: var(--radius-md);
+    padding: 10px 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .box-sync-code-left { display: flex; flex-direction: column; cursor: pointer; }
+  .sync-code-label {
+    font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  .sync-code-hint { font-size: 9px; color: #94a3b8; font-weight: 700; margin-left: 4px; text-transform: none; }
+  .sync-code-digits {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 900; margin-top: 2px; transition: all 0.2s ease;
+  }
+  .sync-code-digits.code-masked { letter-spacing: 3px; font-size: 15px; color: #64748b; }
+  .sync-code-digits.code-revealed { letter-spacing: 4px; font-size: 21px; color: #0284c7; }
+
+  .btn-blue-copy {
+    background: #2563eb; color: #ffffff; border-radius: var(--radius-sm);
+    padding: 8px 14px; font-size: 12px; font-weight: 800;
+    display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25); transition: all 0.12s; flex-shrink: 0;
+  }
+  .btn-blue-copy:active { transform: scale(0.95); background: #1d4ed8; }
+  .btn-blue-copy.copied { background: #059669; box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25); }
+
+  /* Empty State */
+  .empty-state-box {
+    margin: 10px 0; padding: 34px 20px; text-align: center;
+    background: #ffffff; border: 1.5px dashed #cbd5e1; border-radius: var(--radius-lg);
+  }
+  .empty-icon-wrap {
+    width: 54px; height: 54px; border-radius: 16px; margin: 0 auto 12px;
+    background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;
+  }
+  .empty-title { font-size: 15px; font-weight: 800; color: var(--text-primary); margin-bottom: 5px; }
+  .empty-sub { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+
+  /* Fixed Bottom Dock: Bolder Border + Pagination (10 per page) + Add Account CTA */
+  .bottom-dock {
+    flex-shrink: 0; background: #ffffff; border-top: 2px solid #94a3b8;
+    padding: 11px 14px calc(11px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    box-shadow: 0 -8px 22px rgba(15, 23, 42, 0.11); z-index: 25;
+  }
+  body.theme-warning-red .bottom-dock {
+    border-top-color: #dc2626;
+    background: #fff5f5;
+  }
+  .card-perks-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .pill-box-ready {
+    background: #fffbeb; border: 1px solid #fcd34d; color: #b45309; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 800;
+  }
+  .pill-perk-ready {
+    background: #ecfdf5; border: 1px solid #6ee7b7; color: #047857; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 800;
+  }
+  .pp-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .pp-stat-cell {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 8px; text-align: center;
+  }
+  .pp-stat-lbl { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+  .pp-stat-num { font-family: "Outfit", sans-serif; font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 3px; }
+  .quest-box-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 12px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; margin-bottom: 8px;
+  }
+  .quest-box-title { font-size: 13px; font-weight: 800; color: #78350f; }
+  .quest-box-sub { font-size: 11px; font-weight: 700; color: #b45309; margin-top: 2px; }
+  .quest-pts-chip {
+    background: #d97706; color: #ffffff; font-size: 11px; font-weight: 900;
+    padding: 4px 9px; border-radius: 999px; flex-shrink: 0;
+  }
+  .pager-group {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-page {
+    height: 36px; padding: 0 11px; border-radius: 10px;
+    background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a;
+    font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;
+    transition: all 0.12s;
+  }
+  .btn-page:active { transform: scale(0.95); background: #e2e8f0; }
+  .btn-page:disabled { opacity: 0.4; pointer-events: none; }
+  .pager-info {
+    font-size: 11.5px; font-weight: 800; color: #475569; padding: 0 4px; white-space: nowrap;
+  }
+  .fab-add-account {
+    height: 40px; padding: 0 16px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-end));
+    color: #ffffff; font-size: 13px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.3); flex-shrink: 0;
+    transition: transform 0.14s ease;
+  }
+  .fab-add-account.full-width { flex: 1; }
+  .fab-add-account:active { transform: scale(0.96); }
+  .fab-add-account.limit-full {
+    background: linear-gradient(135deg, #d97706, #b45309);
+    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.32);
+  }
+
+  /* ==================== MODALS ==================== */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(4px); z-index: 300; display: none;
+    align-items: flex-end; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-sheet {
+    background: #ffffff; width: 100%; max-width: 480px;
+    border-radius: 22px 22px 0 0; padding: 20px 18px 26px;
+    box-shadow: var(--shadow-modal); max-height: 82vh; overflow-y: auto;
+    animation: slideUpSheet 0.2s ease;
+  }
+  @keyframes slideUpSheet { from { transform: translateY(36px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-sheet-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+  }
+  .modal-sheet-title { font-size: 16px; font-weight: 800; color: var(--text-primary); }
+  .modal-close-btn {
+    background: #f1f5f9; color: #64748b; width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .region-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .region-item-card {
+    background: #f8fafc; border: 1.5px solid var(--border-color); border-radius: var(--radius-md);
+    padding: 11px 12px; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .region-item-card.active { background: #eff6ff; border-color: #2563eb; }
+  .region-item-card:active { background: #eff6ff; border-color: #2563eb; transform: scale(0.98); }
+  .region-item-name { font-size: 12.5px; font-weight: 700; color: var(--text-primary); }
+  .region-item-code {
+    font-size: 10px; font-weight: 800; color: #2563eb;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  /* Center Dialogs (Warning Popup, Upgrade, Delete) */
+  .dialog-overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(5px); z-index: 350; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .dialog-overlay.open { display: flex; }
+  .dialog-box {
+    background: #ffffff; border-radius: 22px; padding: 22px 20px 18px;
+    width: 100%; max-width: 370px; box-shadow: var(--shadow-modal);
+    animation: popModal 0.2s cubic-bezier(.2,.9,.3,1);
+  }
+  @keyframes popModal { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .dialog-box.warn-dialog {
+    border: 2px solid #f87171; text-align: center;
+    background: linear-gradient(180deg, #fff5f5 0%, #ffffff 38%);
+  }
+  .warn-dialog-ring {
+    width: 62px; height: 62px; border-radius: 50%; margin: 0 auto 12px;
+    background: #fee2e2; border: 2px solid #fca5a5; color: #dc2626;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 6px rgba(254, 202, 202, 0.45);
+  }
+  .warn-days-pill {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px;
+    padding: 5px 14px; border-radius: 999px; background: #dc2626; color: #ffffff;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.4px;
+  }
+  .dialog-h {
+    font-family: "Outfit", sans-serif; font-size: 17px; font-weight: 900;
+    color: var(--text-primary); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .dialog-h.center { justify-content: center; color: #991b1b; font-size: 19px; }
+  .dialog-p { font-size: 12.5px; color: #475569; line-height: 1.55; margin-bottom: 16px; }
+  .pkg-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--border-color);
+    font-size: 12.5px; font-weight: 800; margin-bottom: 8px;
+  }
+  .pkg-row-left { display: flex; align-items: center; gap: 8px; }
+  .pkg-row-badge { width: 24px; height: 24px; object-fit: contain; }
+  .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  .btn-dlg-cancel {
+    padding: 9px 14px; border-radius: var(--radius-sm); background: #f1f5f9; color: #475569;
+    font-size: 12.5px; font-weight: 800;
+  }
+  .btn-dlg-danger {
+    padding: 9px 16px; border-radius: var(--radius-sm); background: #ef4444; color: #ffffff;
+    font-size: 12.5px; font-weight: 800;
+  }
+
+  /* ==================== ALL QUEST BOXES SCREEN & DETAIL SHEET ==================== */
+  .all-boxes-screen {
+    min-height: 100vh; background: #f8fafc; padding-bottom: 32px;
+  }
+  .all-boxes-topbar {
+    position: sticky; top: 0; z-index: 80;
+    background: rgba(255,255,255,0.94); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-color);
+    padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .all-boxes-back-btn {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .all-boxes-back-btn:active { transform: scale(0.94); }
+  .all-boxes-hero-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    padding: 14px 16px 6px;
+  }
+  .all-boxes-stat {
+    background: #ffffff; border: 1px solid var(--border-color); border-radius: 14px;
+    padding: 10px 8px; text-align: center; box-shadow: 0 2px 6px rgba(15,23,42,0.03);
+  }
+  .all-boxes-stat-val { font-family: "Outfit", sans-serif; font-size: 18px; font-weight: 900; color: #0f172a; }
+  .all-boxes-stat-lbl { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-top: 2px; }
+  .all-boxes-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 10px 16px 24px;
+  }
+  @media (max-width: 340px) { .all-boxes-grid { grid-template-columns: 1fr; } }
+  .all-box-card {
+    background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 18px;
+    padding: 14px 12px 12px; display: flex; flex-direction: column; align-items: center; text-align: center;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.05); cursor: pointer; transition: transform 0.14s, border-color 0.14s;
+    position: relative; overflow: hidden;
+  }
+  .all-box-card:active { transform: scale(0.97); }
+  .all-box-card.state-claim {
+    background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%); border-color: #fbbf24;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.16);
+  }
+  .all-box-card.state-open {
+    background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 55%); border-color: #c4b5fd;
+  }
+  .all-box-card.state-closed {
+    background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 55%); border-color: #6ee7b7;
+  }
+  .box-img-stage {
+    width: 82px; height: 82px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 10px; position: relative;
+  }
+  .box-img-stage.closed { background: radial-gradient(circle, rgba(16,185,129,0.22) 0%, transparent 72%); }
+  .box-img-stage.open { background: radial-gradient(circle, rgba(139,92,246,0.26) 0%, transparent 72%); }
+  .box-img-stage.claim { background: radial-gradient(circle, rgba(245,158,11,0.32) 0%, transparent 72%); }
+  .box-chest-img { width: 74px; height: 74px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(15,23,42,0.18)); }
+  .box-chest-img-sm { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 3px 6px rgba(15,23,42,0.16)); }
+  .box-chest-img-hero {
+    width: 118px; height: 118px; object-fit: contain;
+    filter: drop-shadow(0 12px 22px rgba(15,23,42,0.22));
+    animation: floatChest 2.8s ease-in-out infinite;
+  }
+  @keyframes floatChest {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  .btn-view-all-boxes {
+    width: 100%; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, #0f172a, #1e293b); color: #ffffff;
+    font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px;
+    margin-top: 8px; box-shadow: 0 5px 14px rgba(15,23,42,0.18); cursor: pointer;
+  }
+  .btn-view-all-boxes:active { transform: scale(0.98); }
+  .modal-sheet.tall-detail-sheet {
+    max-height: 90vh; padding: 12px 18px 26px; border-radius: 26px 26px 0 0;
+  }
+  .detail-drag-handle {
+    width: 44px; height: 4px; border-radius: 999px; background: #cbd5e1; margin: 0 auto 12px;
+  }
+  .detail-hero-box {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 16px 14px 14px; border-radius: 20px; margin-bottom: 14px; position: relative;
+  }
+  .detail-hero-box.closed { background: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 100%); border: 1.5px solid #a7f3d0; }
+  .detail-hero-box.open { background: linear-gradient(180deg, #f5f3ff 0%, #f8fafc 100%); border: 1.5px solid #ddd6fe; }
+  .detail-hero-box.claim { background: linear-gradient(180deg, #fef3c7 0%, #fffbeb 100%); border: 1.5px solid #fcd34d; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 0. SPLASH SCREEN ==================== -->
+<div id="viewSplash">
+  <div class="splash-logo-ring">
+    <img src="cloud_logo.png" class="splash-logo-img" alt="PP CLOUD" onerror="this.style.display='none'">
+  </div>
+  <div class="splash-title">PP CLOUD</div>
+  <div class="splash-sub">VIP Account Vault</div>
+  <div class="splash-track"><div class="splash-bar"></div></div>
+  <div class="splash-foot">Connecting encrypted cloud vault...</div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ==================== SCREEN 1: VIP LOGIN ==================== -->
+<div id="screenLogin" class="login-screen">
+  <div class="login-brand-header">
+    <img src="cloud_logo.png" class="login-brand-logo" alt="PP CLOUD" onerror="this.style.display='none'">
+    <h1 class="login-main-title">PP CLOUD</h1>
+    <div class="login-badge-pill">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>VIP ACCOUNT VAULT</span>
+    </div>
+    <p class="login-main-sub">
+      Sign in with your administrator-issued VIP credentials to manage your cloud Google Play accounts and 6-digit QIDs.
+    </p>
+  </div>
+
+  <div class="login-card">
+    <div id="loginErrBox" class="err-banner hidden">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span id="loginErrText"></span>
+    </div>
+
+    <form id="loginForm" onsubmit="handleVipLogin(event)">
+      <div class="login-form-group">
+        <label class="login-field-label">VIP Login Email</label>
+        <div class="login-input-box">
+          <span class="input-lead-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          </span>
+          <input id="inpLoginId" type="text" class="login-input" placeholder="user@ppclod.com" autocomplete="username" required />
+        </div>
+      </div>
+
+      <div class="login-form-group">
+        <label class="login-field-label">Password</label>
+        <div class="login-input-box">
+          <span class="input-lead-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <input id="inpLoginPass" type="password" class="login-input login-input-pass" placeholder="Enter your password" autocomplete="current-password" required />
+          <button type="button" class="btn-eye-toggle" onclick="togglePassVis()" aria-label="Show password">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="btnLoginSubmit" class="btn-submit-ppm">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        <span id="btnLoginLabel">Sign In to Vault</span>
+      </button>
+    </form>
+
+    <div class="tier-grid">
+      <div class="tier-box">
+        <div class="tier-box-title" style="color:#0284c7;">BASIC</div>
+        <div class="tier-box-sub">10 Emails</div>
+      </div>
+      <div class="tier-box">
+        <img src="badge_classic.png" class="tier-box-img" alt="Classic" onerror="this.style.display='none'">
+        <div class="tier-box-title" style="color:#7c3aed;">CLASSIC</div>
+        <div class="tier-box-sub">25 Emails</div>
+      </div>
+      <div class="tier-box" style="background:#fffbeb; border-color:#fde68a;">
+        <img src="badge_vip.png" class="tier-box-img" alt="VIP" onerror="this.style.display='none'">
+        <div class="tier-box-title" style="color:#d97706;">VIP</div>
+        <div class="tier-box-sub">Unlimited</div>
+      </div>
+    </div>
+
+    <button type="button" class="btn-contact-admin" onclick="openTelegramAdmin()">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <span>Get VIP Access from Admin</span>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 2: EXPIRED / 7-DAY GRACE LOCK ==================== -->
+<div id="screenLocked" class="lock-screen hidden">
+  <div class="lock-card">
+    <div id="lockIconRing" class="lock-icon-ring">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <h2 id="lockTitle" class="lock-title">Subscription Expired</h2>
+    <p id="lockDesc" class="lock-desc">
+      আপনার PP CLOUD সাবস্ক্রিপশনের মেয়াদ শেষ হয়ে গেছে। বর্তমানে অ্যাপ এবং আপনার সব 6-digit QID বন্ধ রাখা হয়েছে।
+    </p>
+
+    <div id="graceCountdownBox" class="grace-timer-box hidden">
+      <div class="grace-timer-lbl">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>AUTO DATA REMOVAL COUNTDOWN</span>
+      </div>
+      <div id="graceTimerText" class="grace-timer-val">06d 23h 59m 59s</div>
+      <div class="grace-timer-sub">৭ দিনের মধ্যে রিনিউ না করলে আপনার সব সেভ করা ডেটা অটো মুছে যাবে এবং অ্যাকাউন্ট পার্মানেন্ট অফ হয়ে যাবে।</div>
+    </div>
+
+    <button type="button" class="btn-renew-tg" onclick="openTelegramAdmin()">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <span>Renew Subscription on Telegram</span>
+    </button>
+    <button type="button" class="btn-secondary-flat" onclick="refreshVaultSession(true)">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <span>Re-check Renewal Status</span>
+    </button>
+    <button type="button" class="btn-secondary-flat" style="color:#ef4444; border-color:#fecaca; margin-bottom:0;" onclick="logoutVip()">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>Sign Out</span>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 3: MAIN CLOUD VAULT HOME ==================== -->
+<div id="screenMain" class="app-shell hidden">
+  <!-- Upgraded Executive Topbar Header -->
+  <header class="topbar">
+    <div class="topbar-brand-row">
+      <div class="topbar-logo-wrap">
+        <img src="cloud_logo.png" class="topbar-logo-img" alt="PP CLOUD" onerror="this.style.display='none'">
+      </div>
+      <div class="topbar-brand-info">
+        <div class="topbar-title-row">
+          <span id="hdrUserName" class="topbar-app-name">PP CLOUD</span>
+          <img id="hdrBadgeImg" class="hdr-tier-badge-img hidden" alt="Badge" />
+          <span id="hdrBasicTag" class="plan-tag-basic-text hidden">BASIC</span>
+        </div>
+        <div class="topbar-email-row">
+          <span class="status-dot-live"></span>
+          <span id="hdrUserLogin" class="topbar-user-sub">user@ppclod.com</span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn-circle-action btn-circle-reload" onclick="refreshVaultSession(true)" title="Refresh Cloud Vault">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      </button>
+      <button type="button" class="btn-circle-action btn-circle-logout" onclick="logoutVip()" title="Logout">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Compact VIP Slot & Expiry Card -->
+  <div class="vip-strip-wrap">
+    <div id="vipStripCard" class="vip-strip-card">
+      <div class="vip-strip-top">
+        <div class="vip-slot-info">
+          <img id="heroBadgeImg" class="vip-hero-badge-img hidden" alt="Tier Badge" />
+          <div id="heroBasicIcon" class="vip-slot-icon">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+          </div>
+          <div>
+            <div id="heroPlanTitle" class="vip-slot-lbl">VAULT EMAIL SLOTS</div>
+            <div id="heroSlotVal" class="vip-slot-val">0 <span>/ 10 Used</span></div>
+          </div>
+        </div>
+        <div id="heroExpChip" class="vip-exp-chip">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="heroExpText">30 Days Left</span>
+        </div>
+      </div>
+      <div class="vip-bar-track">
+        <div id="heroSlotBar" class="vip-bar-fill" style="width:0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7-Day Red Alert Warning Strip (Only visible when <= 7 days remaining) -->
+  <div id="warnStripBar" class="warn-strip-bar hidden">
+    <div class="warn-strip-left">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" style="flex-shrink:0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span id="warnStripText">মেয়াদ শেষ হতে আর ৭ দিন বাকি! দ্রুত রিনিউ করুন।</span>
+    </div>
+    <button type="button" class="btn-warn-renew-mini" onclick="openDialog('modalExpiryWarning')">Details</button>
+  </div>
+
+  <!-- 24/7 Background Quest Alerts Prompt (Auto-hides once battery exemption allowed) -->
+  <div id="batteryAlertBanner" class="battery-strip-bar hidden">
+    <div class="battery-strip-left">
+      <div class="battery-strip-ico">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </div>
+      <div class="battery-strip-txt">
+        <strong>24/7 Quest Alert চালু করুন</strong>
+        <span>অ্যাপ বন্ধ থাকলেও নতুন Quest এলে সাথে সাথে নোটিফিকেশন পাবেন।</span>
+      </div>
+    </div>
+    <div class="battery-strip-actions">
+      <button type="button" class="btn-battery-allow" onclick="enable247QuestAlerts()">Allow 24/7</button>
+      <button type="button" class="btn-battery-close" onclick="dismissBatteryAlertBanner()" title="Later">&times;</button>
+    </div>
+  </div>
+
+  <!-- Region Picker Pill + Search Bar -->
+  <div class="controls-filter-bar">
+    <div class="region-select-pill" onclick="openRegionPickerModal()">
+      <span id="regionPillIcon" style="display:flex;align-items:center;"></span>
+      <span id="labelCurrentRegion">All Regions</span>
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="search-input-wrap">
+      <span class="search-icon">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </span>
+      <input id="inputSearchAccounts" type="text" class="search-input" placeholder="Search email or 6-digit QID..." oninput="onSearchInput()" />
+    </div>
+  </div>
+
+  <!-- Section Heading -->
+  <div class="section-accounts-bar">
+    <span class="sec-title-dark">Connected Cloud Accounts</span>
+    <span id="labelAccountsCount" class="sec-count-blue">0 Accounts</span>
+  </div>
+
+  <!-- Scrollable Email Accounts Area ONLY -->
+  <div id="accountsScrollArea" class="home-accounts-scrollable">
+    <div id="homeAccountsList" class="home-accounts-wrap"></div>
+    <div id="homeEmptyState" class="empty-state-box hidden">
+      <div class="empty-icon-wrap">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+      </div>
+      <div id="emptyTitle" class="empty-title">No Connected Accounts</div>
+      <div id="emptySub" class="empty-sub">Tap Add Account below to connect your Google Play account and generate a permanent 6-digit QID.</div>
+    </div>
+  </div>
+
+  <!-- Fixed Bottom Dock: 10-per-page Pagination + Add Account Button -->
+  <div class="bottom-dock">
+    <div id="pagerGroup" class="pager-group hidden">
+      <button type="button" id="btnPrevPage" class="btn-page" onclick="changePage(-1)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Prev</span>
+      </button>
+      <span id="pagerInfo" class="pager-info">1 / 1</span>
+      <button type="button" id="btnNextPage" class="btn-page" onclick="changePage(1)">
+        <span>Next</span>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <button type="button" id="fabAddBtn" class="fab-add-account full-width" onclick="onAddGoogleAccountClick()">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span id="fabAddLabel">Add Account</span>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 4: ALL QUEST BOXES SCREEN ==================== -->
+<div id="screenAllBoxes" class="all-boxes-screen hidden">
+  <div class="all-boxes-topbar">
+    <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+      <button type="button" class="all-boxes-back-btn" onclick="closeAllBoxesScreen()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div style="min-width:0;">
+        <div style="font-family:'Outfit',sans-serif; font-size:16px; font-weight:900; color:#0f172a; line-height:1.15;">All Quest Boxes</div>
+        <div id="allBoxesSubEmail" style="font-size:11px; font-weight:700; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Checking boxes...</div>
+      </div>
+    </div>
+    <button type="button" class="all-boxes-back-btn" onclick="refreshAllBoxesScreen()" title="Refresh Boxes">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+  </div>
+
+  <div class="all-boxes-hero-strip">
+    <div class="all-boxes-stat">
+      <div id="abStatTotal" class="all-boxes-stat-val">0</div>
+      <div class="all-boxes-stat-lbl">Total Boxes</div>
+    </div>
+    <div class="all-boxes-stat">
+      <div id="abStatProgress" class="all-boxes-stat-val" style="color:#7c3aed;">0</div>
+      <div class="all-boxes-stat-lbl">In Progress</div>
+    </div>
+    <div class="all-boxes-stat">
+      <div id="abStatClaimable" class="all-boxes-stat-val" style="color:#d97706;">0</div>
+      <div class="all-boxes-stat-lbl">Claim Ready</div>
+    </div>
+  </div>
+
+  <div id="allBoxesGrid" class="all-boxes-grid"></div>
+</div>
+
+<!-- ==================== 7-DAY RED WARNING POPUP MODAL ==================== -->
+<div class="dialog-overlay" id="modalExpiryWarning" onclick="if(event.target===this) closeDialog('modalExpiryWarning')">
+  <div class="dialog-box warn-dialog">
+    <div class="warn-dialog-ring">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <div id="warnModalDaysPill" class="warn-days-pill">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span id="warnModalDaysText">ONLY 7 DAYS LEFT</span>
+    </div>
+    <div class="dialog-h center">সাবস্ক্রিপশন রিনিউ সতর্কতা!</div>
+    <p id="warnModalDesc" class="dialog-p">
+      আপনার PP CLOUD মেয়াদ শেষ হতে আর মাত্র ৭ দিন বাকি! সময়মতো অ্যাপ রিনিউ না করলে আপনার সমস্ত সেভ করা ইমেইল ও ডেটা রিমুভ করে দেওয়া হবে এবং আপনার অ্যাকাউন্ট পার্মানেন্ট অফ হয়ে যাবে।
+    </p>
+    <button type="button" class="btn-renew-tg" onclick="openTelegramAdmin()">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <span>এখনই রিনিউ করুন (Telegram)</span>
+    </button>
+    <button type="button" class="btn-secondary-flat" style="margin-bottom:0;" onclick="closeDialog('modalExpiryWarning')">বুঝেছি, পরে দেখব</button>
+  </div>
+</div>
+
+<!-- ==================== PLAY POINTS BOXES & WEEKLY PERKS SHEET ==================== -->
+<div class="modal-bg" id="modalPlayPoints" onclick="if(event.target===this) closePlayPointsModal()">
+  <div class="modal-sheet">
+    <div class="modal-sheet-header">
+      <div>
+        <div class="modal-sheet-title" id="ppModalTitle">Play Points &amp; Quest Boxes</div>
+        <div id="ppModalEmail" style="font-size:11.5px; color:#64748b; font-weight:700; margin-top:2px;"></div>
+      </div>
+      <button type="button" class="modal-close-btn" onclick="closePlayPointsModal()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="pp-stat-grid">
+      <div class="pp-stat-cell">
+        <div class="pp-stat-lbl">Tier</div>
+        <div id="ppStatTier" class="pp-stat-num">--</div>
+      </div>
+      <div class="pp-stat-cell">
+        <div class="pp-stat-lbl">Points</div>
+        <div id="ppStatPoints" class="pp-stat-num">0</div>
+      </div>
+      <div class="pp-stat-cell">
+        <div class="pp-stat-lbl">Quest Boxes</div>
+        <div id="ppStatBoxes" class="pp-stat-num">0</div>
+      </div>
+    </div>
+
+    <div id="ppPerkStatusBanner" style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; font-size:12px; font-weight:700; color:#334155; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+      <span id="ppPerkStatusText">Checking Weekly Perk...</span>
+      <span id="ppPerkDayTag" style="font-size:10.5px; font-weight:800; color:#0284c7;">Friday Perks</span>
+    </div>
+
+    <div id="ppQuestBoxesList" style="margin-bottom:14px;"></div>
+
+    <button type="button" id="btnAutoEnrollPP" class="btn-submit-ppm hidden" style="margin-top:0; margin-bottom:8px; background:linear-gradient(135deg,#f59e0b,#d97706); box-shadow:0 6px 16px rgba(217,119,6,0.28);" onclick="autoEnrollPlayPoints()">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>⚡ 1-Click Join Play Points (No Card)</span>
+    </button>
+
+    <button type="button" id="btnOpenPerksClaim" class="btn-submit-ppm" style="margin-top:0; margin-bottom:9px; background:linear-gradient(135deg,#059669,#10b981); box-shadow:0 6px 16px rgba(16,185,129,0.28);" onclick="launchPlayPointsWeb('perks')">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+      <span>Claim Friday Weekly Perk</span>
+    </button>
+
+    <button type="button" id="btnScanHiddenQuests" class="btn-secondary-flat" style="margin-bottom:8px; background:#f0fdf4; border-color:#bbf7d0; color:#15803d;" onclick="scanHiddenQuests()">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      <span>🔍 Scan &amp; Start Hidden Quests</span>
+    </button>
+
+    <button type="button" id="btnRedeemCreditServer" class="btn-secondary-flat hidden" style="margin-bottom:8px; background:#fef3c7; border-color:#fde68a; color:#b45309;" onclick="redeemCreditServer()">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      <span>💳 Server Redeem $1 Credit (Bypass Geo-Lock)</span>
+    </button>
+
+    <button type="button" id="btnOpenEarnBoxes" class="btn-secondary-flat" style="margin-bottom:8px; background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8;" onclick="launchPlayPointsWeb('earn')">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      <span>Open Google Play Web (Live)</span>
+    </button>
+
+    <button type="button" class="btn-secondary-flat" style="margin-bottom:0;" onclick="refreshActivePlayPointsModal()">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <span>Refresh Live Play Points Data</span>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== LARGE QUEST DETAIL & CLAIM BOTTOM SHEET ==================== -->
+<div class="modal-bg" id="modalQuestDetail" style="z-index:360;" onclick="if(event.target===this) closeQuestDetailModal()">
+  <div class="modal-sheet tall-detail-sheet">
+    <div class="detail-drag-handle"></div>
+    <div class="modal-sheet-header" style="margin-bottom:10px;">
+      <div>
+        <div class="modal-sheet-title" style="font-size:15px;">Quest Box Details</div>
+        <div id="qdEmailSub" style="font-size:11px; color:#64748b; font-weight:700; margin-top:2px;"></div>
+      </div>
+      <button type="button" class="modal-close-btn" onclick="closeQuestDetailModal()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div id="qdHeroWrap"></div>
+    <div id="qdStepsWrap" style="margin-bottom:14px;"></div>
+    <div id="qdActionWrap"></div>
+  </div>
+</div>
+
+<!-- ==================== REGION / COUNTRY PICKER MODAL ==================== -->
+<div class="modal-bg" id="modalRegionPicker" onclick="closeRegionPickerModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-sheet-header">
+      <span class="modal-sheet-title" id="regionModalTitle">Filter by Region / Country</span>
+      <button type="button" class="modal-close-btn" onclick="closeRegionPickerModal()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="region-grid" id="regionPickerGrid"></div>
+  </div>
+</div>
+
+<!-- ==================== UPGRADE PLAN DIALOG ==================== -->
+<div class="dialog-overlay" id="modalUpgrade" onclick="if(event.target===this) closeDialog('modalUpgrade')">
+  <div class="dialog-box">
+    <div class="dialog-h" style="color:#d97706;">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+      <span>Slot Limit Reached</span>
+    </div>
+    <p id="upgradeDesc" class="dialog-p">আপনার বর্তমান প্যাকেজের ইমেইল লিমিট পূর্ণ হয়ে গেছে। আরও অ্যাকাউন্ট যোগ করতে প্যাকেজ আপগ্রেড করুন অথবা পুরনো অ্যাকাউন্ট ডিলিট করুন।</p>
+    <div class="pkg-row">
+      <div class="pkg-row-left"><span>Basic Package</span></div>
+      <span style="color:#0284c7;">10 Emails</span>
+    </div>
+    <div class="pkg-row">
+      <div class="pkg-row-left">
+        <img src="badge_classic.png" class="pkg-row-badge" alt="Classic" onerror="this.style.display='none'">
+        <span>Classic Package</span>
+      </div>
+      <span style="color:#7c3aed;">25 Emails</span>
+    </div>
+    <div class="pkg-row" style="border-color:#fde68a; background:#fffbeb;">
+      <div class="pkg-row-left">
+        <img src="badge_vip.png" class="pkg-row-badge" alt="VIP" onerror="this.style.display='none'">
+        <span>VIP Package</span>
+      </div>
+      <span style="color:#d97706;">Unlimited</span>
+    </div>
+    <button type="button" class="btn-renew-tg blue" style="margin-top:12px; margin-bottom:8px;" onclick="openTelegramAdmin()">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <span>Upgrade Plan on Telegram</span>
+    </button>
+    <button type="button" class="btn-secondary-flat" style="margin-bottom:0;" onclick="closeDialog('modalUpgrade')">Close</button>
+  </div>
+</div>
+
+<!-- ==================== DELETE CONFIRM DIALOG ==================== -->
+<div class="dialog-overlay" id="modalDelete" onclick="if(event.target===this) closeDialog('modalDelete')">
+  <div class="dialog-box">
+    <div class="dialog-h" style="color:#ef4444;">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      <span>Delete Google Account?</span>
+    </div>
+    <p id="deleteConfirmText" class="dialog-p">এই অ্যাকাউন্ট ও এর 6-Digit QID স্থায়ীভাবে ডিলিট হবে এবং ১টি স্লট খালি হবে।</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn-dlg-cancel" onclick="closeDialog('modalDelete')">Cancel</button>
+      <button type="button" id="btnConfirmDel" class="btn-dlg-danger" onclick="executeDeleteAccount()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== FORCE UPDATE OVERLAY (PP CLOUD VIP) ==================== -->
+<div class="dialog-overlay" id="cloudUpdateNoticeModal" style="display:none; z-index:9999999; background:rgba(15,23,42,0.72); backdrop-filter:blur(6px);">
+  <div style="width:100%; max-width:360px; margin:auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:24px; padding:24px; text-align:center; box-shadow:0 24px 60px rgba(15,23,42,0.28); position:relative; overflow:hidden;">
+    <div style="position:absolute; left:0; right:0; top:0; height:5px; background:linear-gradient(90deg, #0284c7, #2563eb, #7c3aed);"></div>
+    <div style="display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:#e0f2fe; border:1px solid #bae6fd; color:#0369a1; font-size:10px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:14px;">
+      ⬇️ Required App Update
+    </div>
+    <div style="width:82px; height:82px; margin:0 auto 14px; border-radius:22px; background:linear-gradient(135deg,#e0f2fe,#dbeafe); border:1px solid #bae6fd; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 2px 6px rgba(14,165,233,0.12);">
+      <img src="cloud_logo.png" alt="PP CLOUD" style="width:58px; height:58px; border-radius:14px; object-fit:contain;">
+    </div>
+    <h3 style="margin:0 0 4px; font-size:19px; font-weight:800; color:#0f172a;">নতুন ভার্সন পাওয়া গেছে</h3>
+    <p style="margin:0 0 14px; font-size:12px; font-weight:600; color:#64748b;">নতুন ফিচার ও সুরক্ষার জন্য অ্যাপটি আপডেট করুন</p>
+    <div style="display:flex; align-items:center; justify-content:center; gap:10px; padding:9px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; margin-bottom:14px;">
+      <span style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">বর্তমান</span>
+      <span id="cloudCurVerLbl" style="padding:2px 8px; border-radius:7px; background:#fff; border:1px solid #cbd5e1; font-family:monospace; font-size:11px; font-weight:800; color:#475569;">v1.1</span>
+      <span style="color:#0284c7; font-weight:800;">→</span>
+      <span style="font-size:10px; font-weight:700; color:#0284c7; text-transform:uppercase;">নতুন</span>
+      <span id="cloudNewVerLbl" style="padding:2px 8px; border-radius:7px; background:#0284c7; font-family:monospace; font-size:11px; font-weight:800; color:#ffffff;">v1.2</span>
+    </div>
+    <div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; text-align:left; margin-bottom:14px;">
+      <div style="font-size:10px; font-weight:800; color:#334155; text-transform:uppercase; margin-bottom:4px;">★ এই আপডেটে নতুন যা থাকছে</div>
+      <p id="cloudUpdNotesLbl" style="margin:0; font-size:12px; font-weight:600; color:#475569; line-height:1.5;">নতুন আপডেট ও উন্নত পারফরম্যান্স।</p>
+    </div>
+    <div id="cloudUpdProgressBox" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:14px; padding:12px; text-align:left; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#1e3a8a; margin-bottom:6px;">
+        <span id="cloudUpdStatusLbl">ডাউনলোড হচ্ছে...</span>
+        <span id="cloudUpdPctLbl" style="font-family:monospace;">0%</span>
+      </div>
+      <div style="width:100%; height:9px; background:#fff; border-radius:999px; overflow:hidden; border:1px solid #bfdbfe;">
+        <div id="cloudUpdBar" style="width:0%; height:100%; background:linear-gradient(90deg,#0284c7,#2563eb); transition:width 0.2s;"></div>
+      </div>
+      <div id="cloudUpdBytesLbl" style="font-size:10px; font-family:monospace; font-weight:700; color:#64748b; text-align:right; margin-top:4px;">0 MB / ? MB</div>
+    </div>
+    <button id="cloudBtnUpdateNow" type="button" onclick="handleCloudUpdateClick()"
+      style="width:100%; padding:13px 16px; border:none; border-radius:14px; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 8px 20px rgba(37,99,235,0.3);">
+      <span id="cloudBtnUpdateTxt">আপডেট ডাউনলোড করুন (Update Now)</span>
+    </button>
+    <p style="margin:12px 0 0; font-size:10px; font-weight:700; color:#94a3b8; letter-spacing:0.1em; text-transform:uppercase;">PP CLOUD VIP • OFFICIAL RELEASE</p>
+  </div>
+</div>
+
+<!-- ==================== MAINTENANCE OVERLAY (PP CLOUD VIP) ==================== -->
+<div class="dialog-overlay" id="cloudMaintOverlay" style="display:none; z-index:9999998; background:rgba(15,23,42,0.78); backdrop-filter:blur(6px);">
+  <div style="width:100%; max-width:355px; margin:auto; background:#ffffff; border:1px solid #fecaca; border-radius:24px; padding:24px; text-align:center; box-shadow:0 24px 60px rgba(15,23,42,0.28);">
+    <div style="font-size:40px; margin-bottom:10px;">🛠️</div>
+    <h3 id="cloudMaintTitleLbl" style="margin:0 0 8px; font-size:18px; font-weight:800; color:#dc2626;">System Under Maintenance</h3>
+    <p id="cloudMaintMsgLbl" style="margin:0 0 16px; font-size:12.5px; font-weight:600; color:#475569; line-height:1.55;">সার্ভার আপগ্রেডের কাজ চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।</p>
+    <button type="button" onclick="checkCloudSystemStatus(true)"
+      style="width:100%; padding:12px; border:none; border-radius:13px; background:#0f172a; color:#fff; font-size:12.5px; font-weight:800; cursor:pointer;">
+      🔄 Check Again (পুনরায় চেক করুন)
+    </button>
+  </div>
+</div>
+
+<script>
+const CF_API = "https://ppmod-api.tredarskvt.workers.dev";
+const RENDER_API = "https://pp-mod-auto-quest.onrender.com";
+const ADMIN_TG_URL = "https://t.me/Blackmoney54";
+const STORAGE_KEY = "pp_cloud_vip_session_v1";
+const PAGE_SIZE = 10;
+
+const REGIONS = [
+  { code: "ALL", name: "All Regions" },
+  { code: "US", name: "United States" },
+  { code: "UK", name: "United Kingdom" },
+  { code: "JP", name: "Japan" },
+  { code: "KR", name: "South Korea" },
+  { code: "TW", name: "Taiwan" },
+  { code: "DE", name: "Germany" },
+  { code: "FR", name: "France" },
+  { code: "CA", name: "Canada" },
+  { code: "AU", name: "Australia" },
+  { code: "IN", name: "India" },
+  { code: "BD", name: "Bangladesh" }
+];
+
+let vipUser = null;
+let vipState = null;
+let vipAccounts = [];
+let vipUsedSlots = 0;
+let activeRegionFilter = "ALL";
+let currentPage = 1;
+let regionModalMode = "filter";
+let regionTargetCode = null;
+let pendingDeleteTarget = null;
+let graceTimerHandle = null;
+let warningPopupShown = false;
+let pointsCache = {};
+function isCorruptQuestTitle(t) {
+  const s = String(t || "");
+  return /[,{}\[\]]|request:|ext:|E[0-9]{2,}/i.test(s);
+}
+try {
+  const savedPts = localStorage.getItem("pp_cloud_pts_cache_v1");
+  if (savedPts) {
+    const parsed = JSON.parse(savedPts) || {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (!v || typeof v !== "object") continue;
+      if (isCorruptQuestTitle(v.quest_title)) {
+        v.quest_title = "";
+        v.quest_boxes = 0;
+        v.quests = [];
+        v.liveUpdatedAt = 0;
+      }
+      if (Array.isArray(v.quests)) {
+        v.quests = v.quests.filter(q => q && !isCorruptQuestTitle(q.title));
+        if (v.quests.length === 0 && Number(v.quest_boxes) > 0 && !v.quest_title) v.quest_boxes = 0;
+      }
+      pointsCache[k] = v;
+    }
+  }
+} catch (e) { pointsCache = {}; }
+function persistPointsCache() {
+  try { localStorage.setItem("pp_cloud_pts_cache_v1", JSON.stringify(pointsCache)); } catch (e) {}
+}
+function warmRenderServer() {
+  try { fetch(`${RENDER_API}/api/portal/warmup?_t=${Date.now()}`, { mode: "no-cors" }).catch(() => {}); } catch (e) {}
+}
+let emailTapTimers = {};
+let codeRevealTimers = {};
+
+function getCountrySvgBadge(code, size) {
+  const s = size || 26;
+  const c = (code || "ALL").toUpperCase();
+  const uid = "fg_" + c + "_" + Math.floor(Math.random() * 100000);
+  if (c === "UK" || c === "GB") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><path fill="#012169" d="M0 0h32v32H0z"/><path d="M0 0l32 32m0-32L0 32" stroke="#fff" stroke-width="5.5"/><path d="M0 0l32 32m0-32L0 32" stroke="#C8102E" stroke-width="3"/><path d="M16 0v32M0 16h32" stroke="#fff" stroke-width="9"/><path d="M16 0v32M0 16h32" stroke="#C8102E" stroke-width="5"/></g></svg>`;
+  }
+  if (c === "US") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#B22234"/><path d="M0 4.9h32M0 9.8h32M0 14.8h32M0 19.7h32M0 24.6h32M0 29.5h32" stroke="#fff" stroke-width="2.5"/><rect width="15" height="15" fill="#3C3B6E"/><circle cx="4" cy="4" r="1" fill="#fff"/><circle cx="11" cy="4" r="1" fill="#fff"/><circle cx="7.5" cy="7.5" r="1" fill="#fff"/><circle cx="4" cy="11" r="1" fill="#fff"/><circle cx="11" cy="11" r="1" fill="#fff"/></g></svg>`;
+  }
+  if (c === "JP") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="16" r="9" fill="#BC002D"/></g></svg>`;
+  }
+  if (c === "KR") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#fff"/><path d="M16 8a8 8 0 0 0 0 16 4 4 0 0 0 0-8 4 4 0 0 1 0-8z" fill="#CD2E3A"/><path d="M16 16a4 4 0 0 0 0 8 8 8 0 0 1 0-16 4 4 0 0 0 0 8z" fill="#0047A0"/><line x1="4" y1="9" x2="8" y2="7" stroke="#000" stroke-width="1.8"/><line x1="24" y1="23" x2="28" y2="25" stroke="#000" stroke-width="1.8"/></g></svg>`;
+  }
+  if (c === "TW") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#FE0000"/><rect width="16" height="16" fill="#000095"/><circle cx="8" cy="8" r="4" fill="#fff"/></g></svg>`;
+  }
+  if (c === "DE") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="10.7" fill="#000"/><rect y="10.7" width="32" height="10.7" fill="#DD0000"/><rect y="21.3" width="32" height="10.7" fill="#FFCE00"/></g></svg>`;
+  }
+  if (c === "FR") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="10.7" height="32" fill="#002395"/><rect x="10.7" width="10.7" height="32" fill="#fff"/><rect x="21.3" width="10.7" height="32" fill="#ED2939"/></g></svg>`;
+  }
+  if (c === "CA") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="8" height="32" fill="#FF0000"/><rect x="8" width="16" height="32" fill="#fff"/><rect x="24" width="8" height="32" fill="#FF0000"/><path d="M16 8l1.5 4 3-1-1.5 3 3 1.5-3 1.5 1 3-3.5-1.5-.5 3.5-.5-3.5-3.5 1.5 1-3-3-1.5 3-1.5-1.5-3 3 1z" fill="#FF0000"/></g></svg>`;
+  }
+  if (c === "AU") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#00008B"/><path d="M0 0l16 16m0-16L0 16" stroke="#fff" stroke-width="2.5"/><path d="M8 0v16M0 8h16" stroke="#CC0000" stroke-width="2"/><circle cx="24" cy="10" r="1.5" fill="#fff"/><circle cx="26" cy="18" r="1.5" fill="#fff"/><circle cx="20" cy="22" r="1.5" fill="#fff"/><circle cx="10" cy="24" r="2.2" fill="#fff"/></g></svg>`;
+  }
+  if (c === "IN") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="10.7" fill="#FF9933"/><rect y="10.7" width="32" height="10.7" fill="#fff"/><rect y="21.3" width="32" height="10.7" fill="#138808"/><circle cx="16" cy="16" r="3.2" fill="none" stroke="#000080" stroke-width="1.2"/></g></svg>`;
+  }
+  if (c === "BD") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#006a4e"/><circle cx="14.5" cy="16" r="7.5" fill="#f42a41"/></g></svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="#0284c7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+}
+
+function getNativeDeviceId() {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.getDeviceId === "function") {
+      const d = window.AndroidBridge.getDeviceId();
+      if (d && String(d).trim()) return String(d).trim();
+    }
+    if (window.AndroidBridge && typeof window.AndroidBridge.getAppInfo === "function") {
+      const info = JSON.parse(window.AndroidBridge.getAppInfo() || "{}");
+      if (info.deviceId) return String(info.deviceId).trim();
+    }
+  } catch (e) {}
+  let fb = localStorage.getItem("pp_cloud_web_devid");
+  if (!fb) {
+    fb = "WEB-" + Math.random().toString(36).slice(2, 12).toUpperCase();
+    localStorage.setItem("pp_cloud_web_devid", fb);
+  }
+  return fb;
+}
+
+function showToast(msg, type) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = "show " + (type || "");
+  clearTimeout(window._toastTmr);
+  window._toastTmr = setTimeout(() => { el.className = ""; }, 2500);
+}
+
+function openTelegramAdmin() {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.openExternalUrl === "function") {
+      window.AndroidBridge.openExternalUrl(ADMIN_TG_URL);
+      return;
+    }
+  } catch (e) {}
+  window.open(ADMIN_TG_URL, "_blank");
+}
+
+function togglePassVis() {
+  const el = document.getElementById("inpLoginPass");
+  if (el) el.type = (el.type === "password") ? "text" : "password";
+}
+
+function showScreen(id) {
+  ["screenLogin", "screenLocked", "screenMain", "screenAllBoxes"].forEach(s => {
+    const el = document.getElementById(s);
+    if (el) el.classList.toggle("hidden", s !== id);
+  });
+}
+
+function openDialog(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add("open");
+}
+
+function closeDialog(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove("open");
+}
+
+function syncNativeSession(u) {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.setCloudSession === "function" && u && u.uid) {
+      window.AndroidBridge.setCloudSession(u.uid, u.loginId || "", u.name || "VIP Member");
+    }
+  } catch (e) {}
+}
+
+function maskEmail(email) {
+  if (!email || !email.includes("@")) return email || "Google Account";
+  const parts = email.split("@");
+  const name = parts[0];
+  const domain = parts[1];
+  if (name.length <= 2) return name + "@" + domain;
+  if (name.length <= 4) return name.slice(0, 1) + "***" + name.slice(-1) + "@" + domain;
+  return name.slice(0, 2) + "****" + name.slice(-2) + "@" + domain;
+}
+
+function escHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+}
+
+function escJs(s) {
+  return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
+function renderSkeletonCards(count) {
+  const listEl = document.getElementById("homeAccountsList");
+  const emptyEl = document.getElementById("homeEmptyState");
+  if (!listEl) return;
+  if (emptyEl) emptyEl.classList.add("hidden");
+  const n = count || 4;
+  let html = "";
+  for (let i = 0; i < n; i++) {
+    html += `
+      <div class="skeleton-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;">
+          <div style="display:flex;align-items:center;gap:10px;flex:1;">
+            <div class="sk-circle" style="width:28px;height:28px;"></div>
+            <div class="sk-line" style="height:14px;width:58%;"></div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <div class="sk-line" style="width:30px;height:30px;"></div>
+            <div class="sk-line" style="width:30px;height:30px;"></div>
+          </div>
+        </div>
+        <div class="sk-line" style="height:32px;width:100%;margin-bottom:10px;border-radius:10px;"></div>
+        <div class="sk-line" style="height:50px;width:100%;border-radius:12px;"></div>
+      </div>`;
+  }
+  listEl.innerHTML = html;
+}
+
+async function handleVipLogin(ev) {
+  if (ev) ev.preventDefault();
+  const loginId = (document.getElementById("inpLoginId")?.value || "").trim();
+  const password = (document.getElementById("inpLoginPass")?.value || "").trim();
+  const errBox = document.getElementById("loginErrBox");
+  const errText = document.getElementById("loginErrText");
+  const btn = document.getElementById("btnLoginSubmit");
+  const btnLbl = document.getElementById("btnLoginLabel");
+  if (errBox) errBox.classList.add("hidden");
+  if (!loginId || !password) return;
+
+  if (btn) btn.disabled = true;
+  if (btnLbl) btnLbl.textContent = "Verifying Access...";
+  try {
+    const res = await fetch(`${CF_API}/api/cloud/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ loginId, password, deviceId: getNativeDeviceId() })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "Invalid credentials.");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid: data.user.uid, loginId: data.user.loginId }));
+    warningPopupShown = false;
+    currentPage = 1;
+    applySessionPayload(data, true);
+    showToast("Signed in as " + (data.user.name || "VIP Member"), "ok");
+  } catch (e) {
+    if (errText) errText.textContent = e.message || "Unable to connect to server.";
+    if (errBox) errBox.classList.remove("hidden");
+  } finally {
+    if (btn) btn.disabled = false;
+    if (btnLbl) btnLbl.textContent = "Sign In to Vault";
+  }
+}
+
+async function refreshVaultSession(showFeedback) {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (e) {}
+  if (!saved || !saved.uid) {
+    document.body.classList.remove("theme-warning-red");
+    showScreen("screenLogin");
+    return;
+  }
+  if (!document.getElementById("screenMain").classList.contains("hidden")) {
+    renderSkeletonCards(4);
+  }
+  try {
+    const devId = encodeURIComponent(getNativeDeviceId());
+    const res = await fetch(`${CF_API}/api/cloud/session?uid=${encodeURIComponent(saved.uid)}&deviceId=${devId}`, { cache: "no-store" });
+    const data = await res.json();
+    if (res.status === 404 || res.status === 409) {
+      logoutVip(true);
+      const errBox = document.getElementById("loginErrBox");
+      const errText = document.getElementById("loginErrText");
+      if (errBox && errText && data.error) {
+        errText.textContent = data.error;
+        errBox.classList.remove("hidden");
+      }
+      return;
+    }
+    if (!res.ok || !data.ok) throw new Error(data.error || "Sync failed");
+    applySessionPayload(data, false);
+    if (showFeedback) showToast("Cloud Vault synced", "ok");
+  } catch (e) {
+    if (vipUser) renderAccounts();
+    if (showFeedback) showToast("Sync failed: " + e.message, "err");
+  }
+}
+
+function seedPointsCacheFromAccounts(accounts) {
+  if (!Array.isArray(accounts)) return;
+  let changed = false;
+  for (const a of accounts) {
+    if (!a || !a.code) continue;
+    const prev = pointsCache[a.code];
+    const d1Corrupt = isCorruptQuestTitle(a.quest_title);
+    const cleanD1Title = d1Corrupt ? "" : (a.quest_title || "");
+    const cleanD1Boxes = d1Corrupt ? 0 : (Number(a.quest_boxes) || 0);
+    const hasD1Live = Boolean((a.liveUpdatedAt && Number(a.liveUpdatedAt) > 0) || (a.tier && a.tier.length > 0) || Number(a.points) > 0 || cleanD1Boxes > 0);
+    if (hasD1Live && (!prev || d1Corrupt || (Number(a.liveUpdatedAt || 0) >= Number(prev.liveUpdatedAt || 0)))) {
+      pointsCache[a.code] = {
+        points: Number(a.points) || (prev ? Number(prev.points) || 0 : 0),
+        tier: a.tier || (prev ? prev.tier : "Play") || "Play",
+        has_perk: Boolean(a.has_perk),
+        quest_boxes: cleanD1Boxes,
+        quest_title: cleanD1Title,
+        quests: (prev && Array.isArray(prev.quests)) ? prev.quests.filter(q => q && !isCorruptQuestTitle(q.title)) : [],
+        liveUpdatedAt: d1Corrupt ? 0 : (Number(a.liveUpdatedAt) || Date.now())
+      };
+      changed = true;
+    }
+  }
+  if (changed) persistPointsCache();
+}
+
+let _autoScanRunning = false;
+async function autoScanVaultAccountsLive(forceAll) {
+  if (_autoScanRunning || !Array.isArray(vipAccounts) || !vipAccounts.length) return;
+  _autoScanRunning = true;
+  try {
+    const now = Date.now();
+    const staleMs = 6 * 60 * 1000;
+    const queue = vipAccounts.filter(a => {
+      if (!a || !a.code || !a.email) return false;
+      if (forceAll) return true;
+      const c = pointsCache[a.code];
+      return !c || !c.liveUpdatedAt || (now - Number(c.liveUpdatedAt)) > staleMs;
+    }).slice(0, 12);
+    for (let i = 0; i < queue.length; i += 2) {
+      const pair = queue.slice(i, i + 2);
+      await Promise.all(pair.map(a => checkLivePoints(a.code, a.email, a.country || "US", true).catch(() => null)));
+    }
+  } finally {
+    _autoScanRunning = false;
+  }
+}
+
+async function refreshOneAccountLive(code, email, country, btnEl) {
+  if (!code || !email) return;
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.style.opacity = "0.55";
+  }
+  showToast("Refreshing live Play Points & Quest Boxes...", "");
+  try {
+    await checkLivePoints(code, email, country || "US", false);
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.style.opacity = "1";
+    }
+  }
+}
+
+function applySessionPayload(data, showSkeletonFirst) {
+  vipUser = data.user;
+  vipState = data.state || { state: "active", active: true };
+  vipAccounts = Array.isArray(data.accounts) ? data.accounts : [];
+  vipUsedSlots = typeof data.usedSlots === "number" ? data.usedSlots : vipAccounts.length;
+  seedPointsCacheFromAccounts(vipAccounts);
+  syncNativeSession(vipUser);
+
+  if (!vipState.active) {
+    document.body.classList.add("theme-warning-red");
+    renderLockedScreen();
+    showScreen("screenLocked");
+    return;
+  }
+
+  stopGraceTimer();
+  renderDashboard(showSkeletonFirst);
+  showScreen("screenMain");
+  refreshBatteryAlertBanner();
+  setTimeout(() => autoScanVaultAccountsLive(false), 600);
+}
+
+function stopGraceTimer() {
+  if (graceTimerHandle) {
+    clearInterval(graceTimerHandle);
+    graceTimerHandle = null;
+  }
+}
+
+function renderLockedScreen() {
+  stopGraceTimer();
+  const ring = document.getElementById("lockIconRing");
+  const title = document.getElementById("lockTitle");
+  const desc = document.getElementById("lockDesc");
+  const box = document.getElementById("graceCountdownBox");
+  const timerEl = document.getElementById("graceTimerText");
+
+  if (vipState.state === "suspended") {
+    ring.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`;
+    title.textContent = "Account Suspended";
+    desc.textContent = "আপনার PP CLOUD VIP অ্যাকাউন্টটি অ্যাডমিন দ্বারা সাসপেন্ড করা হয়েছে। বর্তমানে অ্যাপ ও সব 6-Digit QID বন্ধ আছে।";
+    box.classList.add("hidden");
+  } else if (vipState.state === "purged") {
+    ring.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+    title.textContent = "Expired — Data Removed";
+    desc.textContent = "রিনিউ করার ৭ দিনের সময়সীমা শেষ হয়ে যাওয়ায় আপনার সব সেভ করা ডেটা রিমুভ হয়ে গেছে এবং অ্যাকাউন্ট পার্মানেন্ট অফ হয়ে গেছে।";
+    box.classList.add("hidden");
+  } else {
+    ring.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+    title.textContent = "Subscription Expired";
+    desc.textContent = "আপনার PP CLOUD প্যাকেজের মেয়াদ শেষ হয়ে যাওয়ায় অ্যাপ ও সব 6-Digit QID বন্ধ আছে। ৭ দিনের মধ্যে রিনিউ না করলে সব ডেটা রিমুভ হয়ে যাবে এবং অ্যাকাউন্ট পার্মানেন্ট অফ হয়ে যাবে।";
+    box.classList.remove("hidden");
+    const endsAt = Number(vipState.graceEndsAt) || (Date.now() + (Number(vipState.graceRemainingMs) || 0));
+    const tick = () => {
+      const rem = Math.max(0, endsAt - Date.now());
+      if (rem <= 0) {
+        timerEl.textContent = "00d 00h 00m 00s";
+        stopGraceTimer();
+        refreshVaultSession(false);
+        return;
+      }
+      const d = Math.floor(rem / 86400000);
+      const h = Math.floor((rem % 86400000) / 3600000);
+      const m = Math.floor((rem % 3600000) / 60000);
+      const s = Math.floor((rem % 60000) / 1000);
+      const pad = n => String(n).padStart(2, "0");
+      timerEl.textContent = `${pad(d)}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+    };
+    tick();
+    graceTimerHandle = setInterval(tick, 1000);
+  }
+}
+
+function renderDashboard(showSkeletonFirst) {
+  if (!vipUser) return;
+
+  const plan = (vipUser.plan || "basic").toLowerCase();
+  const hdrName = document.getElementById("hdrUserName");
+  const hdrBadge = document.getElementById("hdrBadgeImg");
+  const hdrBasicTag = document.getElementById("hdrBasicTag");
+  const heroCard = document.getElementById("vipStripCard");
+  const heroBadge = document.getElementById("heroBadgeImg");
+  const heroBasicIcon = document.getElementById("heroBasicIcon");
+  const heroPlanTitle = document.getElementById("heroPlanTitle");
+
+  hdrName.textContent = vipUser.name || "PP CLOUD";
+  document.getElementById("hdrUserLogin").textContent = vipUser.loginId || "";
+
+  // Plan-specific Custom Badges: VIP = badge_vip.png, Classic = badge_classic.png, Basic = NO badge image!
+  if (plan === "vip") {
+    hdrName.className = "topbar-app-name name-vip";
+    hdrBadge.src = "badge_vip.png";
+    hdrBadge.className = "hdr-tier-badge-img";
+    hdrBasicTag.classList.add("hidden");
+    heroCard.className = "vip-strip-card tier-vip-card";
+    heroBadge.src = "badge_vip.png";
+    heroBadge.classList.remove("hidden");
+    heroBasicIcon.classList.add("hidden");
+    heroPlanTitle.textContent = "VIP UNLIMITED VAULT";
+  } else if (plan === "classic") {
+    hdrName.className = "topbar-app-name name-classic";
+    hdrBadge.src = "badge_classic.png";
+    hdrBadge.className = "hdr-tier-badge-img classic-glow";
+    hdrBasicTag.classList.add("hidden");
+    heroCard.className = "vip-strip-card tier-classic-card";
+    heroBadge.src = "badge_classic.png";
+    heroBadge.classList.remove("hidden");
+    heroBasicIcon.classList.add("hidden");
+    heroPlanTitle.textContent = "CLASSIC 25-SLOT VAULT";
+  } else {
+    hdrName.className = "topbar-app-name";
+    hdrBadge.classList.add("hidden");
+    hdrBasicTag.classList.remove("hidden");
+    heroCard.className = "vip-strip-card";
+    heroBadge.classList.add("hidden");
+    heroBasicIcon.classList.remove("hidden");
+    heroPlanTitle.textContent = "BASIC 10-SLOT VAULT";
+  }
+
+  // Last 7-Day Red Warning Interface & Automatic Popup
+  const isLast7Days = Boolean(vipState && vipState.active && !vipState.lifetime && Number(vipState.daysLeft) > 0 && Number(vipState.daysLeft) <= 7);
+  document.body.classList.toggle("theme-warning-red", isLast7Days);
+
+  const warnBar = document.getElementById("warnStripBar");
+  const warnStripText = document.getElementById("warnStripText");
+  const expText = document.getElementById("heroExpText");
+
+  if (vipState && vipState.lifetime) {
+    expText.textContent = "Lifetime";
+    if (warnBar) warnBar.classList.add("hidden");
+  } else if (isLast7Days) {
+    const dLeft = Number(vipState.daysLeft);
+    expText.textContent = `${dLeft} ${dLeft === 1 ? "Day" : "Days"} Left`;
+    if (warnStripText) {
+      warnStripText.textContent = `আর মাত্র ${dLeft} দিন বাকি! রিনিউ না করলে সব ডেটা রিমুভ হবে।`;
+    }
+    if (warnBar) warnBar.classList.remove("hidden");
+
+    const pillTxt = document.getElementById("warnModalDaysText");
+    const descTxt = document.getElementById("warnModalDesc");
+    if (pillTxt) pillTxt.textContent = `ONLY ${dLeft} ${dLeft === 1 ? "DAY" : "DAYS"} REMAINING`;
+    if (descTxt) {
+      descTxt.textContent = `সতর্কতা! আপনার PP CLOUD মেয়াদ শেষ হতে আর মাত্র ${dLeft} দিন বাকি আছে। অনুগ্রহ করে দ্রুত অ্যাপ রিনিউ করুন — না করলে মেয়াদ শেষ হওয়ার পর আপনার সমস্ত সেভ করা ডেটা রিমুভ করে দেওয়া হবে এবং আপনার অ্যাকাউন্ট পার্মানেন্ট অফ হয়ে যাবে।`;
+    }
+    if (!warningPopupShown) {
+      warningPopupShown = true;
+      setTimeout(() => openDialog("modalExpiryWarning"), 260);
+    }
+  } else if (vipState && vipState.daysLeft) {
+    expText.textContent = `${vipState.daysLeft} Days Left`;
+    if (warnBar) warnBar.classList.add("hidden");
+  } else {
+    expText.textContent = "Active";
+    if (warnBar) warnBar.classList.add("hidden");
+  }
+
+  const maxSlots = Number(vipUser.maxEmails);
+  const used = vipUsedSlots;
+  const slotVal = document.getElementById("heroSlotVal");
+  const barEl = document.getElementById("heroSlotBar");
+  const fabBtn = document.getElementById("fabAddBtn");
+  const fabLbl = document.getElementById("fabAddLabel");
+
+  if (maxSlots < 0) {
+    slotVal.innerHTML = `${used} <span>/ Unlimited</span>`;
+    barEl.className = "vip-bar-fill";
+    barEl.style.width = Math.min(100, Math.max(12, used * 2)) + "%";
+    fabBtn.classList.remove("limit-full");
+    fabLbl.textContent = "Add Account";
+  } else {
+    slotVal.innerHTML = `${used} <span>/ ${maxSlots} Emails</span>`;
+    const pct = Math.min(100, Math.round((used / Math.max(1, maxSlots)) * 100));
+    barEl.style.width = pct + "%";
+    if (used >= maxSlots) {
+      barEl.className = "vip-bar-fill full";
+      fabBtn.classList.add("limit-full");
+      fabLbl.textContent = "Upgrade Plan";
+    } else {
+      barEl.className = "vip-bar-fill";
+      fabBtn.classList.remove("limit-full");
+      fabLbl.textContent = "Add Account";
+    }
+  }
+
+  updateRegionPillUI();
+  if (showSkeletonFirst) {
+    renderSkeletonCards(4);
+    setTimeout(() => renderAccounts(), 240);
+  } else {
+    renderAccounts();
+  }
+}
+
+function updateRegionPillUI() {
+  const iconEl = document.getElementById("regionPillIcon");
+  const labelEl = document.getElementById("labelCurrentRegion");
+  if (iconEl) iconEl.innerHTML = getCountrySvgBadge(activeRegionFilter, 18);
+  if (labelEl) {
+    if (activeRegionFilter === "ALL") {
+      labelEl.textContent = "All Regions";
+    } else {
+      const r = REGIONS.find(x => x.code === activeRegionFilter);
+      labelEl.textContent = r ? r.code : activeRegionFilter;
+    }
+  }
+}
+
+function onSearchInput() {
+  currentPage = 1;
+  renderAccounts();
+}
+
+function getFilteredAccounts() {
+  const q = (document.getElementById("inputSearchAccounts")?.value || "").trim().toLowerCase();
+  return vipAccounts.filter(a => {
+    const cy = (a.country && a.country !== "GLOBAL") ? a.country.toUpperCase() : "US";
+    if (activeRegionFilter !== "ALL") {
+      if ((activeRegionFilter === "UK" && cy === "GB") || (activeRegionFilter === "GB" && cy === "UK")) {
+        // match UK/GB
+      } else if (cy !== activeRegionFilter) {
+        return false;
+      }
+    }
+    if (q) {
+      const hay = `${a.email || ""} ${a.code || ""} ${cy}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function changePage(delta) {
+  const filtered = getFilteredAccounts();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const next = Math.max(1, Math.min(totalPages, currentPage + delta));
+  if (next === currentPage) return;
+  currentPage = next;
+  const scroller = document.getElementById("accountsScrollArea");
+  if (scroller) scroller.scrollTop = 0;
+  renderSkeletonCards(Math.min(4, PAGE_SIZE));
+  setTimeout(() => renderAccounts(), 220);
+}
+
+function renderAccounts() {
+  const listEl = document.getElementById("homeAccountsList");
+  const emptyEl = document.getElementById("homeEmptyState");
+  const countEl = document.getElementById("labelAccountsCount");
+  const pagerGroup = document.getElementById("pagerGroup");
+  const pagerInfo = document.getElementById("pagerInfo");
+  const btnPrev = document.getElementById("btnPrevPage");
+  const btnNext = document.getElementById("btnNextPage");
+  const fabBtn = document.getElementById("fabAddBtn");
+
+  const filtered = getFilteredAccounts();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  const startIdx = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+  if (countEl) {
+    if (filtered.length > PAGE_SIZE) {
+      countEl.textContent = `${startIdx + 1}-${startIdx + pageItems.length} of ${filtered.length}`;
+    } else {
+      countEl.textContent = filtered.length + (filtered.length === 1 ? " Account" : " Accounts");
+    }
+  }
+
+  // Show 10-per-page pagination bar when > 10 accounts
+  if (filtered.length > PAGE_SIZE) {
+    pagerGroup.classList.remove("hidden");
+    fabBtn.classList.remove("full-width");
+    pagerInfo.textContent = `${currentPage} / ${totalPages}`;
+    btnPrev.disabled = currentPage <= 1;
+    btnNext.disabled = currentPage >= totalPages;
+  } else {
+    pagerGroup.classList.add("hidden");
+    fabBtn.classList.add("full-width");
+  }
+
+  if (!pageItems.length) {
+    listEl.innerHTML = "";
+    emptyEl.classList.remove("hidden");
+    const et = document.getElementById("emptyTitle");
+    const es = document.getElementById("emptySub");
+    if (et) et.textContent = vipAccounts.length ? "No Matching Accounts" : "No Connected Accounts";
+    if (es) es.textContent = vipAccounts.length
+      ? "Try clearing your search or switching back to All Regions."
+      : "Tap Add Account below to sign in to a Google Play account and generate a 6-digit QID.";
+    return;
+  }
+
+  emptyEl.classList.add("hidden");
+
+  listEl.innerHTML = pageItems.map(a => {
+    const rawEmail = a.email || "Google Account";
+    const masked = maskEmail(rawEmail);
+    const code = a.code || "000000";
+    const formattedCode = code.length === 6 ? (code.slice(0, 3) + " " + code.slice(3)) : code;
+    const cy = (a.country && a.country !== "GLOBAL") ? a.country.toUpperCase() : "US";
+    const flagSvg = getCountrySvgBadge(cy, 26);
+    const live = pointsCache[code];
+    const ptsHtml = live
+      ? `<button type="button" class="pill-pts-check" onclick="openPlayPointsModal('${escJs(code)}','${escJs(rawEmail)}','${escJs(cy)}')">
+           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+           <span>${live.points} pts • ${escHtml(live.tier || "Play")}</span>
+         </button>`
+      : `<button type="button" class="pill-pts-check" onclick="openPlayPointsModal('${escJs(code)}','${escJs(rawEmail)}','${escJs(cy)}')">
+           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+           <span>Boxes &amp; Perks</span>
+         </button>`;
+
+    let perksRowHtml = "";
+    if (live) {
+      const boxCount = Number(live.quest_boxes) || 0;
+      const firstQ = (Array.isArray(live.quests) && live.quests.length > 0) ? live.quests[0] : null;
+      const qImg = firstQ ? getQuestBoxState(firstQ).img : "box_closed.png";
+      const boxPill = boxCount > 0
+        ? `<button type="button" class="pill-box-ready" onclick="openPlayPointsModal('${escJs(code)}','${escJs(rawEmail)}','${escJs(cy)}')">
+             <img src="${qImg}" style="width:15px;height:15px;object-fit:contain;" alt="Box" onerror="this.style.display='none'">
+             <span>🎁 ${boxCount} Quest ${boxCount === 1 ? "Box" : "Boxes"}${live.quest_title ? (" • " + escHtml(live.quest_title)) : ""}</span>
+           </button>`
+        : `<button type="button" class="pill-pts-check" style="background:#f8fafc;color:#475569;border-color:#cbd5e1;" onclick="openPlayPointsModal('${escJs(code)}','${escJs(rawEmail)}','${escJs(cy)}')">
+             <span>📦 0 Quest Boxes</span>
+           </button>`;
+      const perkPill = live.has_perk
+        ? `<button type="button" class="pill-perk-ready" onclick="openPlayPointsModal('${escJs(code)}','${escJs(rawEmail)}','${escJs(cy)}')">
+             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
+             <span>Weekly Perk Ready</span>
+           </button>`
+        : "";
+      perksRowHtml = `<div class="card-perks-strip">${boxPill}${perkPill}</div>`;
+    }
+
+    return `
+      <div class="card-connected-acc" id="card_acc_${escHtml(code)}">
+        <div class="card-acc-top">
+          <div class="card-acc-header-left">
+            <div class="round-svg-flag-btn" onclick="openAccountCountryPicker('${escJs(code)}')" title="Tap to change country">${flagSvg}</div>
+            <span class="card-acc-email" id="email_span_${escHtml(code)}" onclick="onEmailTap(this, '${escJs(rawEmail)}', '${escJs(masked)}')" title="Tap to reveal • Double tap to copy">${escHtml(masked)}</span>
+          </div>
+          <div class="card-top-actions">
+            <button type="button" class="btn-icon-mini btn-mini-relogin" title="Refresh Live Points &amp; Quest Boxes" onclick="refreshOneAccountLive('${escJs(code)}', '${escJs(rawEmail)}', '${escJs(cy)}', this)">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+            <button type="button" class="btn-icon-mini btn-trash-delete" title="Delete Account" onclick="promptDeleteAcc('${escJs(code)}', '${escJs(rawEmail)}')">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="card-acc-stats-row">
+          <div class="acc-stat-pill pill-active">
+            <span class="status-dot-live"></span>
+            <span>Active • ${escHtml(cy)}</span>
+          </div>
+          ${ptsHtml}
+        </div>
+        ${perksRowHtml}
+
+        <div class="box-sync-code">
+          <div class="box-sync-code-left" onclick="toggleCodeReveal('${escJs(code)}', '${escJs(formattedCode)}')">
+            <span class="sync-code-label">QID <span class="sync-code-hint">(Tap to view)</span></span>
+            <span class="sync-code-digits code-masked" id="code_digits_${escHtml(code)}">••• •••</span>
+          </div>
+          <button type="button" class="btn-blue-copy" id="btn_copy_${escHtml(code)}" onclick="copyQid('${escJs(code)}')">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy</span>
+          </button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function onEmailTap(el, fullEmail, maskedEmail) {
+  if (!el) return;
+  const now = Date.now();
+  const prev = Number(el.dataset.lastTap || 0);
+  el.dataset.lastTap = String(now);
+  if (now - prev < 350) {
+    copyTextNative(fullEmail, "Email");
+    showToast("Email copied to clipboard", "ok");
+    return;
+  }
+  el.textContent = fullEmail;
+  el.classList.add("email-revealed");
+  clearTimeout(emailTapTimers[fullEmail]);
+  emailTapTimers[fullEmail] = setTimeout(() => {
+    el.textContent = maskedEmail;
+    el.classList.remove("email-revealed");
+  }, 5000);
+}
+
+function toggleCodeReveal(code, formattedCode) {
+  const el = document.getElementById("code_digits_" + code);
+  if (!el) return;
+  const isRev = el.classList.contains("code-revealed");
+  clearTimeout(codeRevealTimers[code]);
+  if (isRev) {
+    el.textContent = "••• •••";
+    el.classList.remove("code-revealed");
+    el.classList.add("code-masked");
+  } else {
+    el.textContent = formattedCode;
+    el.classList.remove("code-masked");
+    el.classList.add("code-revealed");
+    codeRevealTimers[code] = setTimeout(() => {
+      el.textContent = "••• •••";
+      el.classList.remove("code-revealed");
+      el.classList.add("code-masked");
+    }, 5000);
+  }
+}
+
+function copyTextNative(text, label) {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.copyToClipboard === "function") {
+      window.AndroidBridge.copyToClipboard(text, label || "Text");
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text);
+    }
+  } catch (e) {}
+}
+
+function copyQid(code) {
+  copyTextNative(code, "QID");
+  const btn = document.getElementById("btn_copy_" + code);
+  if (btn) {
+    btn.classList.add("copied");
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg><span>Copied</span>`;
+    setTimeout(() => {
+      btn.classList.remove("copied");
+      btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span>`;
+    }, 1500);
+  }
+  showToast("QID " + code + " copied", "ok");
+}
+
+// ==================== REGION & COUNTRY PICKER ====================
+function buildRegionGrid() {
+  const grid = document.getElementById("regionPickerGrid");
+  if (!grid) return;
+  const list = (regionModalMode === "filter") ? REGIONS : REGIONS.filter(r => r.code !== "ALL");
+  grid.innerHTML = list.map(r => {
+    const isAct = (regionModalMode === "filter" && activeRegionFilter === r.code) ? " active" : "";
+    const flagSvg = getCountrySvgBadge(r.code, 24);
+    return `
+      <div class="region-item-card${isAct}" onclick="selectRegionOption('${r.code}')">
+        <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+          <div class="round-svg-flag-btn" style="width:24px;height:24px;">${flagSvg}</div>
+          <span class="region-item-name">${escHtml(r.name)}</span>
+        </div>
+        <span class="region-item-code">${escHtml(r.code)}</span>
+      </div>`;
+  }).join("");
+}
+
+function openRegionPickerModal() {
+  regionModalMode = "filter";
+  regionTargetCode = null;
+  document.getElementById("regionModalTitle").textContent = "Filter by Region / Country";
+  buildRegionGrid();
+  document.getElementById("modalRegionPicker").classList.add("open");
+}
+
+function openAccountCountryPicker(code) {
+  regionModalMode = "account";
+  regionTargetCode = code;
+  document.getElementById("regionModalTitle").textContent = "Select Account Country";
+  buildRegionGrid();
+  document.getElementById("modalRegionPicker").classList.add("open");
+}
+
+function openAddAccountCountryPicker() {
+  regionModalMode = "add";
+  regionTargetCode = null;
+  document.getElementById("regionModalTitle").textContent = "Select Country for New Account";
+  buildRegionGrid();
+  document.getElementById("modalRegionPicker").classList.add("open");
+}
+
+function closeRegionPickerModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById("modalRegionPicker").classList.remove("open");
+}
+
+async function selectRegionOption(code) {
+  closeRegionPickerModal();
+
+  if (regionModalMode === "add") {
+    syncNativeSession(vipUser);
+    if (window.AndroidBridge && typeof window.AndroidBridge.startGoogleLogin === "function") {
+      window.AndroidBridge.startGoogleLogin(code || "US");
+    } else {
+      showToast("Open in PP CLOUD Android App to add Google accounts", "err");
+    }
+    return;
+  }
+
+  if (regionModalMode === "account" && regionTargetCode) {
+    const accCode = regionTargetCode;
+    regionTargetCode = null;
+    for (let i = 0; i < vipAccounts.length; i++) {
+      if (vipAccounts[i].code === accCode) {
+        vipAccounts[i].country = code;
+        break;
+      }
+    }
+    renderAccounts();
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.updateAccountCountry === "function") {
+        window.AndroidBridge.updateAccountCountry(accCode, code);
+      }
+    } catch (e) {}
+    fetch(`${CF_API}/api/sync/update_country`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: accCode, country: code })
+    }).catch(() => {});
+    showToast("Account country updated to " + code, "ok");
+    return;
+  }
+
+  activeRegionFilter = code || "ALL";
+  currentPage = 1;
+  updateRegionPillUI();
+  renderSkeletonCards(3);
+  setTimeout(() => renderAccounts(), 200);
+  showToast(activeRegionFilter === "ALL" ? "Showing all regions" : ("Filtered: " + activeRegionFilter), "");
+}
+
+function onAddGoogleAccountClick() {
+  if (!vipUser) return;
+  const maxSlots = Number(vipUser.maxEmails);
+  if (maxSlots > 0 && vipUsedSlots >= maxSlots) {
+    const desc = document.getElementById("upgradeDesc");
+    if (desc) {
+      desc.textContent = `আপনার ${vipUser.planLabel || "Basic"} প্যাকেজের ইমেইল লিমিট (${vipUsedSlots}/${maxSlots}) পূর্ণ হয়ে গেছে! আরও ইমেইল সেভ করতে Classic (25) বা VIP (Unlimited) প্যাকেজে আপগ্রেড করুন।`;
+    }
+    openDialog("modalUpgrade");
+    return;
+  }
+  if (activeRegionFilter && activeRegionFilter !== "ALL") {
+    syncNativeSession(vipUser);
+    if (window.AndroidBridge && typeof window.AndroidBridge.startGoogleLogin === "function") {
+      window.AndroidBridge.startGoogleLogin(activeRegionFilter);
+    } else {
+      showToast("Open in PP CLOUD Android App to add Google accounts", "err");
+    }
+    return;
+  }
+  openAddAccountCountryPicker();
+}
+
+function reloginGoogleAcc(email, country) {
+  syncNativeSession(vipUser);
+  if (window.AndroidBridge && typeof window.AndroidBridge.reloginAccount === "function") {
+    window.AndroidBridge.reloginAccount(email, country || "US");
+  } else {
+    showToast("Open in PP CLOUD Android App to re-login", "err");
+  }
+}
+
+let activePpModalTarget = null;
+let ppBeforeSessionPoints = {};
+
+function closePlayPointsModal() {
+  const m = document.getElementById("modalPlayPoints");
+  if (m) m.classList.remove("open");
+}
+
+function getQuestBoxState(q) {
+  const total = Number(q && q.total_steps) || 0;
+  const done = Number(q && q.completed_steps) || 0;
+  const st = String((q && q.status) || "").toLowerCase();
+  if ((total > 0 && done >= total) || st === "completed") {
+    return {
+      key: "claim",
+      img: "box_claim.png",
+      label: "Completed • Ready to Claim",
+      chipText: "Claim Ready",
+      bg: "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)",
+      border: "#fbbf24",
+      titleColor: "#92400e",
+      subColor: "#b45309",
+      pillBg: "#d97706",
+      pillColor: "#ffffff"
+    };
+  }
+  if (done > 0 || st === "in progress" || st === "started") {
+    return {
+      key: "open",
+      img: "box_open.png",
+      label: total > 0 ? `In Progress • ${done}/${total} Steps` : "Started • In Progress",
+      chipText: total > 0 ? `${done}/${total} Steps` : "In Progress",
+      bg: "linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)",
+      border: "#c4b5fd",
+      titleColor: "#4c1d95",
+      subColor: "#6d28d9",
+      pillBg: "#7c3aed",
+      pillColor: "#ffffff"
+    };
+  }
+  return {
+    key: "closed",
+    img: "box_closed.png",
+    label: total > 0 ? `New Box • ${total} Steps` : "New Box • Ready to Start",
+    chipText: "Ready to Start",
+    bg: "linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)",
+    border: "#6ee7b7",
+    titleColor: "#065f46",
+    subColor: "#047857",
+    pillBg: "#059669",
+    pillColor: "#ffffff"
+  };
+}
+
+let activeQuestDetailPromoId = null;
+
+function renderPlayPointsModalBody(info) {
+  const tierEl = document.getElementById("ppStatTier");
+  const ptsEl = document.getElementById("ppStatPoints");
+  const boxEl = document.getElementById("ppStatBoxes");
+  const statusEl = document.getElementById("ppPerkStatusText");
+  const listEl = document.getElementById("ppQuestBoxesList");
+
+  if (!info) {
+    if (tierEl) tierEl.textContent = "...";
+    if (ptsEl) ptsEl.textContent = "...";
+    if (boxEl) boxEl.textContent = "...";
+    if (statusEl) statusEl.textContent = "Checking live Play Points & Quest Boxes...";
+    if (listEl) listEl.innerHTML = `<div class="sk-line" style="height:64px;width:100%;border-radius:14px;"></div>`;
+    return;
+  }
+
+  if (info.error) {
+    if (tierEl) tierEl.textContent = "--";
+    if (ptsEl) ptsEl.textContent = "--";
+    if (boxEl) boxEl.textContent = "--";
+    if (statusEl) {
+      statusEl.textContent = "Connection timed out — tap Retry below";
+      statusEl.style.color = "#dc2626";
+    }
+    if (listEl) {
+      listEl.innerHTML = `
+        <div style="padding:13px; border-radius:13px; background:#fef2f2; border:1.5px solid #fecaca; text-align:center;">
+          <div style="font-size:12.5px; font-weight:800; color:#991b1b; margin-bottom:4px;">Could Not Fetch Live Data</div>
+          <div style="font-size:11.5px; color:#7f1d1d; margin-bottom:10px;">${escHtml(info.error)}</div>
+          <button type="button" class="btn-secondary-flat" style="margin:0; height:38px; border-color:#fca5a5; color:#b91c1c;" onclick="refreshActivePlayPointsModal()">
+            <span>Retry Live Check</span>
+          </button>
+        </div>`;
+    }
+    return;
+  }
+
+  if (tierEl) tierEl.textContent = info.token_expired ? "Expired" : (info.tier || "None");
+  if (ptsEl) ptsEl.textContent = info.token_expired ? "--" : String(info.points || 0);
+  if (boxEl) boxEl.textContent = info.token_expired ? "--" : String(info.quest_boxes || 0);
+
+  const btnPerks = document.getElementById("btnOpenPerksClaim");
+  const btnBoxes = document.getElementById("btnOpenEarnBoxes");
+  const btnAutoEnroll = document.getElementById("btnAutoEnrollPP");
+  const btnScanQuests = document.getElementById("btnScanHiddenQuests");
+  const btnRedeemServer = document.getElementById("btnRedeemCreditServer");
+
+  if (info.token_expired) {
+    if (statusEl) {
+      statusEl.textContent = "Google session expired — Re-login required to sync & unlock perks";
+      statusEl.style.color = "#dc2626";
+    }
+    if (btnPerks) btnPerks.classList.add("hidden");
+    if (btnBoxes) btnBoxes.classList.add("hidden");
+    if (btnAutoEnroll) btnAutoEnroll.classList.add("hidden");
+    if (btnScanQuests) btnScanQuests.classList.add("hidden");
+    if (btnRedeemServer) btnRedeemServer.classList.add("hidden");
+    if (listEl) {
+      listEl.innerHTML = `
+        <div style="padding:14px; border-radius:14px; background:#fef2f2; border:1.5px solid #fca5a5; text-align:center;">
+          <div style="font-size:13px; font-weight:800; color:#991b1b; margin-bottom:5px;">Google Session Expired</div>
+          <div style="font-size:11.5px; color:#7f1d1d; line-height:1.45; margin-bottom:12px;">
+            Google এই অ্যাকাউন্টের পুরনো সেশন রিসেট করেছে। নিচের বাটনে ট্যাপ করে ১ বার Re-login করলেই নতুন ইউনিক ডিভাইস আইডিতে স্থায়ী সেশন সেভ হয়ে যাবে।
+          </div>
+          <button type="button" class="btn-renew-tg" style="margin-bottom:0; height:42px;" onclick="reloginFromPpModal()">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Re-login Account Now</span>
+          </button>
+        </div>`;
+    }
+    return;
+  }
+
+  if (btnPerks) {
+    if (info.has_play_points) btnPerks.classList.remove("hidden");
+    else btnPerks.classList.add("hidden");
+  }
+  if (btnBoxes) btnBoxes.classList.remove("hidden");
+  if (btnScanQuests) btnScanQuests.classList.remove("hidden");
+
+  if (btnAutoEnroll) {
+    if (!info.has_play_points) btnAutoEnroll.classList.remove("hidden");
+    else btnAutoEnroll.classList.add("hidden");
+  }
+
+  if (btnRedeemServer) {
+    if (Number(info.points || 0) >= 100) btnRedeemServer.classList.remove("hidden");
+    else btnRedeemServer.classList.add("hidden");
+  }
+
+  if (statusEl) {
+    if (info.has_perk) {
+      statusEl.textContent = "Friday Weekly Perk Available to Claim!";
+      statusEl.style.color = "#059669";
+    } else if ((info.tier || "").toLowerCase() === "bronze") {
+      statusEl.textContent = "Bronze Tier — Upgrade to Silver+ for Friday Perks";
+      statusEl.style.color = "#64748b";
+    } else if (!info.has_play_points) {
+      statusEl.textContent = "Play Points not enrolled on this account";
+      statusEl.style.color = "#dc2626";
+    } else {
+      statusEl.textContent = "Weekly Perk already claimed (Next Friday)";
+      statusEl.style.color = "#475569";
+    }
+  }
+
+  // First Bottom Panel: Compact Box overview ONLY (no step details here!) + View All button
+  const quests = Array.isArray(info.quests) ? info.quests : [];
+  if (listEl) {
+    listEl.style.maxHeight = "260px";
+    listEl.style.overflowY = "auto";
+    if (quests.length > 0) {
+      const cardsHtml = quests.map(q => {
+        const st = getQuestBoxState(q);
+        const ptsTxt = Number(q.reward_points) > 0 ? `+${Number(q.reward_points)} pts` : st.chipText;
+        return `
+          <div onclick="openAllBoxesScreen()" style="display:flex; align-items:center; gap:11px; border-radius:14px; padding:10px 12px; margin-bottom:8px; background:${st.bg}; border:1.5px solid ${st.border}; cursor:pointer;">
+            <img src="${st.img}" class="box-chest-img-sm" alt="Quest Box" onerror="this.style.display='none'">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:12.5px; font-weight:800; color:${st.titleColor}; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(q.title || "Play Points Quest Box")}</div>
+              <div style="font-size:11px; font-weight:700; color:${st.subColor}; margin-top:3px;">${escHtml(st.label)}${q.deadline ? (" • " + escHtml(q.deadline)) : ""}</div>
+            </div>
+            <span style="flex-shrink:0; font-size:10.5px; font-weight:900; padding:4px 9px; border-radius:999px; background:${st.pillBg}; color:${st.pillColor};">${escHtml(ptsTxt)}</span>
+          </div>`;
+      }).join("");
+      const viewAllBtn = `
+        <button type="button" class="btn-view-all-boxes" onclick="openAllBoxesScreen()">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>View All Boxes (${quests.length})</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>`;
+      listEl.innerHTML = cardsHtml + viewAllBtn;
+    } else if (info.quest_boxes > 0 && info.quest_title) {
+      listEl.innerHTML = `
+        <div onclick="openAllBoxesScreen()" style="display:flex; align-items:center; gap:11px; border-radius:14px; padding:10px 12px; background:#ecfdf5; border:1.5px solid #6ee7b7; cursor:pointer;">
+          <img src="box_closed.png" class="box-chest-img-sm" alt="Quest Box" onerror="this.style.display='none'">
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:12.5px; font-weight:800; color:#065f46;">${escHtml(info.quest_title)}</div>
+            <div style="font-size:11px; font-weight:700; color:#047857; margin-top:2px;">Tap View All to manage Box</div>
+          </div>
+        </div>`;
+    } else {
+      listEl.innerHTML = `<div style="padding:12px; border-radius:12px; background:#f8fafc; border:1px dashed #cbd5e1; font-size:12px; color:#64748b; text-align:center;">এই অ্যাকাউন্টে বর্তমানে কোনো অ্যাক্টিভ Quest Box নেই।</div>`;
+    }
+  }
+}
+
+function openAllBoxesScreen() {
+  if (!activePpModalTarget) return;
+  closePlayPointsModal();
+  renderAllBoxesScreen();
+  showScreen("screenAllBoxes");
+}
+
+function closeAllBoxesScreen() {
+  showScreen("screenMain");
+}
+
+function renderAllBoxesScreen() {
+  if (!activePpModalTarget) return;
+  const { code, email } = activePpModalTarget;
+  const subEl = document.getElementById("allBoxesSubEmail");
+  if (subEl) subEl.textContent = maskEmail(email) + " • QID " + code;
+
+  const info = pointsCache[code] || {};
+  const quests = Array.isArray(info.quests) ? info.quests : [];
+
+  const totEl = document.getElementById("abStatTotal");
+  const progEl = document.getElementById("abStatProgress");
+  const clmEl = document.getElementById("abStatClaimable");
+  const gridEl = document.getElementById("allBoxesGrid");
+
+  let progCount = 0;
+  let claimCount = 0;
+  quests.forEach(q => {
+    const k = getQuestBoxState(q).key;
+    if (k === "claim") claimCount++;
+    else if (k === "open") progCount++;
+  });
+
+  if (totEl) totEl.textContent = String(quests.length);
+  if (progEl) progEl.textContent = String(progCount);
+  if (clmEl) clmEl.textContent = String(claimCount);
+
+  if (!gridEl) return;
+  if (quests.length === 0) {
+    gridEl.innerHTML = `
+      <div style="grid-column:1 / -1; background:#ffffff; border:1.5px dashed #cbd5e1; border-radius:18px; padding:28px 18px; text-align:center; margin-top:8px;">
+        <div style="font-size:14px; font-weight:800; color:#334155; margin-bottom:6px;">No Active Quest Boxes</div>
+        <div style="font-size:12px; color:#64748b; line-height:1.45; margin-bottom:14px;">সবগুলো বক্স ক্লেইম হয়ে গেছে অথবা এই মুহূর্তে কোনো নতুন Quest Box আসেনি।</div>
+        <button type="button" class="btn-secondary-flat" style="margin:0 auto; max-width:200px;" onclick="refreshAllBoxesScreen()">
+          <span>Check Again</span>
+        </button>
+      </div>`;
+    return;
+  }
+
+  gridEl.innerHTML = quests.map((q, idx) => {
+    const st = getQuestBoxState(q);
+    const ptsBadge = Number(q.reward_points) > 0 ? `+${Number(q.reward_points)} pts` : (q.type === "Chest" ? "Chest" : "Quest");
+    return `
+      <div class="all-box-card state-${st.key}" onclick="openQuestDetailModal(${idx})">
+        <span style="position:absolute; top:9px; right:9px; font-size:10px; font-weight:900; padding:3px 7px; border-radius:999px; background:${st.pillBg}; color:${st.pillColor};">${escHtml(ptsBadge)}</span>
+        <div class="box-img-stage ${st.key}">
+          <img src="${st.img}" class="box-chest-img" alt="Box" onerror="this.style.display='none'">
+        </div>
+        <div style="font-size:12.5px; font-weight:800; color:#0f172a; line-height:1.25; margin-bottom:5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escHtml(q.title || "Play Points Quest Box")}</div>
+        <div style="font-size:10.5px; font-weight:800; color:${st.subColor}; margin-bottom:4px;">${escHtml(st.label)}</div>
+        ${q.deadline ? `<div style="font-size:10px; font-weight:700; color:#64748b;">${escHtml(q.deadline)}</div>` : ""}
+        <div style="margin-top:8px; width:100%; padding:6px 0; border-radius:9px; background:rgba(15,23,42,0.05); font-size:10.5px; font-weight:800; color:#334155;">Tap to View &amp; Action</div>
+      </div>`;
+  }).join("");
+}
+
+async function refreshAllBoxesScreen() {
+  if (!activePpModalTarget) return;
+  const gridEl = document.getElementById("allBoxesGrid");
+  if (gridEl) {
+    gridEl.innerHTML = `<div style="grid-column:1 / -1; text-align:center; padding:30px; color:#64748b; font-size:12.5px; font-weight:700;">Checking live Quest Boxes...</div>`;
+  }
+  await checkLivePoints(activePpModalTarget.code, activePpModalTarget.email, activePpModalTarget.country, true);
+  renderAllBoxesScreen();
+}
+
+function openQuestDetailModal(idx) {
+  if (!activePpModalTarget) return;
+  const { code } = activePpModalTarget;
+  const info = pointsCache[code] || {};
+  const quests = Array.isArray(info.quests) ? info.quests : [];
+  const q = quests[idx];
+  if (!q) return;
+  activeQuestDetailPromoId = String(q.promo_id || q.campaign_id || "");
+  renderQuestDetailSheet(q);
+  document.getElementById("modalQuestDetail").classList.add("open");
+}
+
+function closeQuestDetailModal() {
+  activeQuestDetailPromoId = null;
+  const m = document.getElementById("modalQuestDetail");
+  if (m) m.classList.remove("open");
+}
+
+function renderQuestDetailSheet(q) {
+  if (!q || !activePpModalTarget) return;
+  const { code, email } = activePpModalTarget;
+  const subEl = document.getElementById("qdEmailSub");
+  const heroWrap = document.getElementById("qdHeroWrap");
+  const stepsWrap = document.getElementById("qdStepsWrap");
+  const actionWrap = document.getElementById("qdActionWrap");
+  if (subEl) subEl.textContent = maskEmail(email) + " • QID " + code;
+
+  const st = getQuestBoxState(q);
+  const ptsTxt = Number(q.reward_points) > 0 ? `+${Number(q.reward_points)} Play Points` : (q.type === "Chest" ? "Play Points Chest" : "Game Quest Box");
+
+  if (heroWrap) {
+    heroWrap.innerHTML = `
+      <div class="detail-hero-box ${st.key}">
+        <img src="${st.img}" class="box-chest-img-hero" alt="Quest Chest" onerror="this.style.display='none'">
+        <div style="display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:8px; margin-bottom:6px;">
+          <span style="font-size:11px; font-weight:900; padding:4px 10px; border-radius:999px; background:${st.pillBg}; color:${st.pillColor};">${escHtml(ptsTxt)}</span>
+          ${q.deadline ? `<span style="font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; background:#ffffff; border:1px solid #e2e8f0; color:#475569;">${escHtml(q.deadline)}</span>` : ""}
+        </div>
+        <div style="font-family:'Outfit',sans-serif; font-size:16px; font-weight:900; color:#0f172a; line-height:1.25;">${escHtml(q.title || "Play Points Quest Box")}</div>
+        <div style="font-size:12px; font-weight:700; color:${st.subColor}; margin-top:4px;">${escHtml(q.progress_text || st.label)}</div>
+      </div>`;
+  }
+
+  const steps = Array.isArray(q.steps) ? q.steps : [];
+  if (stepsWrap) {
+    if (steps.length > 0) {
+      stepsWrap.innerHTML = `
+        <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:7px;">Quest Requirements &amp; Progress</div>
+        <div style="display:flex; flex-direction:column; gap:7px;">
+          ${steps.map(item => {
+            const done = Boolean(item.completed);
+            const sub = done ? (item.completed_date || item.subtitle || "Completed") : (item.subtitle || "Pending step");
+            return `
+              <div style="display:flex; align-items:flex-start; gap:9px; background:${done ? '#f0fdf4' : '#f8fafc'}; border:1px solid ${done ? '#bbf7d0' : '#e2e8f0'}; border-radius:12px; padding:9px 11px;">
+                <div style="flex-shrink:0; margin-top:1px; color:${done ? '#16a34a' : '#d97706'};">
+                  ${done
+                    ? `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`
+                    : `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`
+                  }
+                </div>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:12.5px; font-weight:800; color:${done ? '#166534' : '#0f172a'}; line-height:1.25; ${done ? 'text-decoration:line-through; opacity:0.8;' : ''}">${escHtml(item.title || "")}</div>
+                  <div style="font-size:11px; color:${done ? '#15803d' : '#64748b'}; margin-top:2px; line-height:1.3;">${escHtml(sub)}</div>
+                </div>
+                <span style="flex-shrink:0; font-size:10px; font-weight:800; padding:3px 7px; border-radius:7px; background:${done ? '#dcfce7' : '#fef3c7'}; color:${done ? '#15803d' : '#b45309'};">${done ? 'Done' : 'To Do'}</span>
+              </div>`;
+          }).join("")}
+        </div>`;
+    } else {
+      stepsWrap.innerHTML = `<div style="padding:11px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; font-size:12px; color:#475569; text-align:center;">${escHtml(q.progress_text || "Tap Start or Open Google Play below to complete this box.")}</div>`;
+    }
+  }
+
+  const pid = String(q.promo_id || q.campaign_id || "").trim();
+  const totalSt = Number(q.total_steps) || steps.length || 0;
+  const doneSt = Number(q.completed_steps) || 0;
+  const canStart = Boolean(pid) && st.key === "closed";
+  const canClaim = Boolean(pid) && (st.key === "claim" || (totalSt > 0 && doneSt >= totalSt));
+
+  if (actionWrap) {
+    if (canClaim) {
+      const claimLbl = Number(q.reward_points) > 0 ? `Claim +${Number(q.reward_points)} Play Points` : "Claim Quest Reward";
+      actionWrap.innerHTML = `
+        <button type="button" onclick="triggerQuestBoxAction('${escJs(pid)}','claim',this)" class="btn-submit-ppm" style="margin:0 0 8px 0; background:linear-gradient(135deg,#059669,#10b981); box-shadow:0 8px 20px rgba(16,185,129,0.34);">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
+          <span>${escHtml(claimLbl)}</span>
+        </button>`;
+    } else if (canStart) {
+      actionWrap.innerHTML = `
+        <button type="button" onclick="triggerQuestBoxAction('${escJs(pid)}','start',this)" class="btn-submit-ppm" style="margin:0 0 8px 0; background:linear-gradient(135deg,#2563eb,#3b82f6); box-shadow:0 8px 20px rgba(37,99,235,0.30);">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Start Quest Now</span>
+        </button>
+        <button type="button" onclick="closeQuestDetailModal(); launchPlayPointsWeb('earn');" class="btn-secondary-flat" style="margin:0;">
+          <span>Open Google Play Web</span>
+        </button>`;
+    } else {
+      actionWrap.innerHTML = `
+        <button type="button" onclick="refreshAllBoxesScreen()" class="btn-submit-ppm" style="margin:0 0 8px 0; background:linear-gradient(135deg,#7c3aed,#6366f1);">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span>Refresh Quest Progress</span>
+        </button>
+        <button type="button" onclick="closeQuestDetailModal(); launchPlayPointsWeb('earn');" class="btn-secondary-flat" style="margin:0;">
+          <span>Open Google Play Web</span>
+        </button>`;
+    }
+  }
+}
+
+function reloginFromPpModal() {
+  if (!activePpModalTarget) return;
+  const { email, country } = activePpModalTarget;
+  closePlayPointsModal();
+  reloginGoogleAcc(email, country || "US");
+}
+
+async function openPlayPointsModal(code, email, country) {
+  activePpModalTarget = { code, email, country };
+  const emEl = document.getElementById("ppModalEmail");
+  if (emEl) emEl.textContent = maskEmail(email) + " • QID " + code;
+  document.getElementById("modalPlayPoints").classList.add("open");
+  if (pointsCache[code]) {
+    renderPlayPointsModalBody(pointsCache[code]);
+  } else {
+    renderPlayPointsModalBody(null);
+    await checkLivePoints(code, email, country, true);
+  }
+}
+
+async function refreshActivePlayPointsModal() {
+  if (!activePpModalTarget) return;
+  renderPlayPointsModalBody(null);
+  await checkLivePoints(activePpModalTarget.code, activePpModalTarget.email, activePpModalTarget.country, true);
+}
+
+async function triggerQuestBoxAction(promoId, action, btnEl) {
+  if (!activePpModalTarget || !promoId) return;
+  const { code, email, country } = activePpModalTarget;
+  const prevPts = Number((pointsCache[code] && pointsCache[code].points) || 0);
+  const origHtml = btnEl ? btnEl.innerHTML : "";
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.style.opacity = "0.75";
+    btnEl.innerHTML = `<span>${action === "claim" ? "Claiming Reward..." : "Starting Quest..."}</span>`;
+  }
+  try {
+    const res = await fetch(`${RENDER_API}/api/account/quest_action`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, promo_id: promoId, action })
+    });
+    const data = await res.json();
+    if (res.status === 403 && data.cloudExpired) {
+      closePlayPointsModal();
+      refreshVaultSession(false);
+      return;
+    }
+    if (!res.ok || !data.ok) throw new Error(data.error || "Action failed");
+    showToast(action === "claim" ? "Quest reward claimed! Syncing points..." : "Quest started! Syncing steps...", "ok");
+    const fresh = await checkLivePoints(code, email, country, true);
+    if (fresh) {
+      const stillAllBoxes = !document.getElementById("screenAllBoxes")?.classList.contains("hidden");
+      if (stillAllBoxes) renderAllBoxesScreen();
+      if (action === "claim") {
+        closeQuestDetailModal();
+        const gained = (Number(fresh.points) || 0) - prevPts;
+        const msg = gained > 0
+          ? `${maskEmail(email)} claimed +${gained} Play Points from Quest Box! (Total: ${fresh.points} pts)`
+          : `${maskEmail(email)} Quest Box reward claimed! (Total: ${fresh.points} pts)`;
+        showToast(msg, "ok");
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === "function") {
+            window.AndroidBridge.showNotification("Quest Reward Claimed!", msg);
+          }
+        } catch (e) {}
+      } else if (activeQuestDetailPromoId && Array.isArray(fresh.quests)) {
+        const updatedQ = fresh.quests.find(x => String(x.promo_id || x.campaign_id || "") === activeQuestDetailPromoId);
+        if (updatedQ) renderQuestDetailSheet(updatedQ);
+      }
+    }
+  } catch (e) {
+    showToast((action === "claim" ? "Claim failed: " : "Start failed: ") + e.message, "err");
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.style.opacity = "1";
+      btnEl.innerHTML = origHtml;
+    }
+  }
+}
+
+async function autoEnrollPlayPoints() {
+  if (!activePpModalTarget) return;
+  const { code, email, country } = activePpModalTarget;
+  const btn = document.getElementById("btnAutoEnrollPP");
+  const origHtml = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.style.opacity = "0.7";
+    btn.innerHTML = `<span>Activating via Google FDFE...</span>`;
+  }
+  showToast("Enrolling account into Google Play Points...", "");
+  try {
+    const res = await fetch(`${RENDER_API}/api/account/playpoints_enroll`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      showToast(data.message || "Play Points Activated! Bronze Tier Unlocked 🎉", "success");
+      await checkLivePoints(code, email, country, true);
+      renderPlayPointsModal();
+    } else {
+      showToast(data.error || "Could not auto-enroll Play Points", "err");
+    }
+  } catch (e) {
+    showToast("Connection error: " + e.message, "err");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.style.opacity = "1";
+      btn.innerHTML = origHtml;
+    }
+  }
+}
+
+async function scanHiddenQuests() {
+  if (!activePpModalTarget) return;
+  const { code, email, country } = activePpModalTarget;
+  const btn = document.getElementById("btnScanHiddenQuests");
+  const origHtml = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.style.opacity = "0.7";
+    btn.innerHTML = `<span>Scanning Google Database...</span>`;
+  }
+  showToast("Deep scanning Google Play for hidden/unstarted quests...", "");
+  try {
+    const res = await fetch(`${RENDER_API}/api/account/hidden_quests_scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, auto_activate: true })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const msg = data.activated_count > 0 
+        ? `Found ${data.total_quests} quests (${data.activated_count} newly started)! 🎉`
+        : `Found ${data.total_quests} live quests on Google Play.`;
+      showToast(msg, "success");
+      await checkLivePoints(code, email, country, true);
+      renderPlayPointsModal();
+    } else {
+      showToast(data.error || "Hidden quest scan failed", "err");
+    }
+  } catch (e) {
+    showToast("Connection error: " + e.message, "err");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.style.opacity = "1";
+      btn.innerHTML = origHtml;
+    }
+  }
+}
+
+async function redeemCreditServer() {
+  if (!activePpModalTarget) return;
+  const { code, email, country } = activePpModalTarget;
+  const btn = document.getElementById("btnRedeemCreditServer");
+  const origHtml = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.style.opacity = "0.7";
+    btn.innerHTML = `<span>Starting Cloud Redeem...</span>`;
+  }
+  showToast("Opening Server-Side Redeem (Bypassing SIM/GPS Geoblock)...", "");
+  try {
+    const res = await fetch(`${RENDER_API}/api/account/playpoints_redeem`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, amount: "1" })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      if (data.method === "fdfe") {
+        showToast("Google Play Credit Redeemed Successfully! 🎉", "success");
+        await checkLivePoints(code, email, country, true);
+        renderPlayPointsModal();
+      } else if (data.url) {
+        showToast("Opening Cloud Redeem Session...", "success");
+        launchPlayPointsWeb("use");
+      }
+    } else {
+      showToast(data.error || "Redemption failed", "err");
+    }
+  } catch (e) {
+    showToast("Connection error: " + e.message, "err");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.style.opacity = "1";
+      btn.innerHTML = origHtml;
+    }
+  }
+}
+
+async function launchPlayPointsWeb(tab) {
+  if (!activePpModalTarget) return;
+  const { code, email } = activePpModalTarget;
+  const prevInfo = pointsCache[code] || {};
+  ppBeforeSessionPoints[code] = {
+    points: Number(prevInfo.points) || 0,
+    hadPerk: Boolean(prevInfo.has_perk),
+    email: email,
+    tab: tab
+  };
+  showToast(tab === "earn" ? "Opening live Quest Boxes..." : (tab === "use" ? "Opening Cloud Redeem Session (No SIM/GPS Geoblock)..." : "Opening Friday Weekly Perks..."), "");
+  try {
+    const res = await fetch(`${RENDER_API}/api/account/playpoints_session`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, tab })
+    });
+    const data = await res.json();
+    if (res.status === 403 && data.cloudExpired) {
+      closePlayPointsModal();
+      refreshVaultSession(false);
+      return;
+    }
+    if (!res.ok || !data.ok || !data.url) throw new Error(data.error || "Session failed");
+    closePlayPointsModal();
+    const title = tab === "earn" ? "Play Points Quest Boxes" : "Friday Weekly Perks";
+    if (window.AndroidBridge && typeof window.AndroidBridge.openPlayPointsWebSession === "function") {
+      window.AndroidBridge.openPlayPointsWebSession(data.url, title, code);
+    } else {
+      window.open(data.url, "_blank");
+    }
+  } catch (e) {
+    showToast("Session error: " + e.message, "err");
+  }
+}
+
+window.onPlayPointsSessionClosed = async function(code) {
+  if (!code) return;
+  const acc = vipAccounts.find(a => a.code === code);
+  const email = acc ? acc.email : (ppBeforeSessionPoints[code]?.email || "");
+  const country = acc ? (acc.country || "US") : "US";
+  const before = ppBeforeSessionPoints[code] || { points: 0, hadPerk: false };
+  showToast("Syncing updated Play Points...", "");
+  const fresh = await checkLivePoints(code, email, country, true);
+  if (fresh) {
+    const newPts = Number(fresh.points) || 0;
+    const gained = newPts - (Number(before.points) || 0);
+    if (gained > 0) {
+      const msg = `${maskEmail(email)} claimed +${gained} Play Points! (Total: ${newPts} pts)`;
+      showToast(msg, "ok");
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === "function") {
+          window.AndroidBridge.showNotification("Weekly Perk Claimed (+ " + gained + " pts)", msg);
+        }
+      } catch (e) {}
+    } else if (before.hadPerk && !fresh.has_perk) {
+      const msg = `${maskEmail(email)} weekly perk claimed! Current balance: ${newPts} pts`;
+      showToast(msg, "ok");
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === "function") {
+          window.AndroidBridge.showNotification("Weekly Perk Claimed", msg);
+        }
+      } catch (e) {}
+    }
+  }
+};
+
+async function checkLivePoints(code, email, country, silentToast, _attempt = 1) {
+  if (!silentToast && _attempt === 1) showToast("Checking Play Points & Boxes...", "");
+  const cachedFallback = pointsCache[code] || null;
+  const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 45000) : null;
+  try {
+    const res = await fetch(`${RENDER_API}/api/account/live_data`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, email, country }),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (timer) clearTimeout(timer);
+    if ((res.status === 502 || res.status === 503 || res.status === 504) && _attempt < 2) {
+      if (activePpModalTarget && activePpModalTarget.code === code) {
+        const stEl = document.getElementById("ppPerkStatusText");
+        if (stEl) { stEl.textContent = "Server waking up — auto-retrying..."; stEl.style.color = "#d97706"; }
+      }
+      await new Promise(r => setTimeout(r, 1800));
+      return checkLivePoints(code, email, country, silentToast, _attempt + 1);
+    }
+    const data = await res.json();
+    if (res.status === 403 && data.cloudExpired) {
+      refreshVaultSession(false);
+      return null;
+    }
+    if (!res.ok || !data.ok) throw new Error(data.error || "Check failed");
+    const info = {
+      points: Number(data.points) || 0,
+      tier: data.tier || "None",
+      balance: data.balance || "$0.00",
+      has_play_points: Boolean(data.has_play_points),
+      token_expired: Boolean(data.token_expired),
+      has_perk: Boolean(data.has_perk),
+      claimed: Boolean(data.claimed),
+      quest_boxes: Number(data.quest_boxes) || 0,
+      quest_title: data.quest_title || "",
+      quests: Array.isArray(data.quests) ? data.quests : [],
+      liveUpdatedAt: Date.now()
+    };
+    pointsCache[code] = info;
+    persistPointsCache();
+    renderAccounts();
+    if (activePpModalTarget && activePpModalTarget.code === code) {
+      renderPlayPointsModalBody(info);
+    }
+    if (!silentToast) showToast(`${maskEmail(email)}: ${info.points} pts (${info.tier})`, "ok");
+    return info;
+  } catch (e) {
+    if (timer) clearTimeout(timer);
+    if (e && e.name === "AbortError" && _attempt < 2) {
+      if (activePpModalTarget && activePpModalTarget.code === code) {
+        const stEl = document.getElementById("ppPerkStatusText");
+        if (stEl) { stEl.textContent = "Server waking up — auto-retrying..."; stEl.style.color = "#d97706"; }
+      }
+      return checkLivePoints(code, email, country, silentToast, _attempt + 1);
+    }
+    const errMsg = (e && e.name === "AbortError")
+      ? "Server is still waking up — tap Retry once more."
+      : (e && e.message ? e.message : "Network error");
+    if (activePpModalTarget && activePpModalTarget.code === code) {
+      if (cachedFallback && !cachedFallback.token_expired) {
+        renderPlayPointsModalBody(cachedFallback);
+        const stEl = document.getElementById("ppPerkStatusText");
+        if (stEl) { stEl.textContent = "Showing cached data (Live check delayed — tap Refresh below)"; stEl.style.color = "#d97706"; }
+      } else {
+        renderPlayPointsModalBody({ error: errMsg });
+      }
+    }
+    if (!silentToast) showToast("Could not check points: " + errMsg, "err");
+    return cachedFallback;
+  }
+}
+
+function promptDeleteAcc(code, email) {
+  pendingDeleteTarget = { code, email };
+  const t = document.getElementById("deleteConfirmText");
+  if (t) t.textContent = `"${maskEmail(email)}" (QID: ${code}) স্থায়ীভাবে ডিলিট করবেন? ডিলিট করলে সাথে সাথে ১টি ইমেইল স্লট খালি হয়ে যাবে।`;
+  openDialog("modalDelete");
+}
+
+async function executeDeleteAccount() {
+  if (!pendingDeleteTarget) return;
+  const { code, email } = pendingDeleteTarget;
+  const btn = document.getElementById("btnConfirmDel");
+  if (btn) { btn.disabled = true; btn.textContent = "Deleting..."; }
+  try {
+    await fetch(`${CF_API}/api/sync/delete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, email })
+    });
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.deleteAccount === "function") {
+        window.AndroidBridge.deleteAccount(code);
+      }
+    } catch (e) {}
+    closeDialog("modalDelete");
+    showToast("Account deleted & slot freed", "ok");
+    await refreshVaultSession(false);
+  } catch (e) {
+    showToast("Delete failed: " + e.message, "err");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Delete"; }
+    pendingDeleteTarget = null;
+  }
+}
+
+function logoutVip(silent) {
+  stopGraceTimer();
+  document.body.classList.remove("theme-warning-red");
+  warningPopupShown = false;
+  localStorage.removeItem(STORAGE_KEY);
+  vipUser = null;
+  vipState = null;
+  vipAccounts = [];
+  vipUsedSlots = 0;
+  currentPage = 1;
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.clearCloudSession === "function") {
+      window.AndroidBridge.clearCloudSession();
+    }
+  } catch (e) {}
+  showScreen("screenLogin");
+  if (!silent) showToast("Signed out", "");
+}
+
+window.onAccountSyncComplete = function(accObj) {
+  const code = accObj && accObj.code ? accObj.code : "";
+  if (code) delete pointsCache[code];
+  showToast(code ? ("Connected! QID: " + code) : "Account connected", "ok");
+  currentPage = 1;
+  refreshVaultSession(false);
+};
+
+window.onAccountSyncError = function(msg) {
+  const m = String(msg || "Could not add account.");
+  if (m === "CANCELLED") return;
+  if (m.includes("লিমিট") || m.toLowerCase().includes("limit")) {
+    const desc = document.getElementById("upgradeDesc");
+    if (desc) desc.textContent = m;
+    openDialog("modalUpgrade");
+  } else {
+    showToast(m, "err");
+    refreshVaultSession(false);
+  }
+};
+
+window.refreshAccounts = function() {
+  refreshVaultSession(false);
+};
+
+const _splashStart = Date.now();
+function dismissSplashScreen() {
+  const sp = document.getElementById("viewSplash");
+  if (!sp || sp.dataset.done === "1") return;
+  const elapsed = Date.now() - _splashStart;
+  const minMs = 950;
+  if (elapsed < minMs) {
+    setTimeout(dismissSplashScreen, minMs - elapsed);
+    return;
+  }
+  sp.dataset.done = "1";
+  sp.classList.add("hide");
+  setTimeout(() => { sp.style.display = "none"; }, 380);
+}
+
+let batteryBannerDismissed = false;
+function refreshBatteryAlertBanner() {
+  const el = document.getElementById("batteryAlertBanner");
+  if (!el) return;
+  try {
+    if (batteryBannerDismissed) {
+      el.classList.add("hidden");
+      return;
+    }
+    if (window.AndroidBridge && typeof window.AndroidBridge.isBatteryOptimizationIgnored === "function") {
+      const allowed = !!window.AndroidBridge.isBatteryOptimizationIgnored();
+      el.classList.toggle("hidden", allowed);
+      return;
+    }
+  } catch (e) {}
+  el.classList.add("hidden");
+}
+window.refreshBatteryAlertBanner = refreshBatteryAlertBanner;
+
+function enable247QuestAlerts() {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.requestIgnoreBatteryOptimization === "function") {
+      window.AndroidBridge.requestIgnoreBatteryOptimization();
+      setTimeout(refreshBatteryAlertBanner, 900);
+      return;
+    }
+  } catch (e) {}
+  showToast("Android background settings available only in APK.", "");
+}
+
+function dismissBatteryAlertBanner() {
+  batteryBannerDismissed = true;
+  const el = document.getElementById("batteryAlertBanner");
+  if (el) el.classList.add("hidden");
+}
+
+window._cloudLiveDownloadUrl = `${RENDER_API}/download/PP_Cloud.apk`;
+window._cloudIsDownloading = false;
+window._cloudIsDownloaded = false;
+
+function isCloudVerOutdated(curV, latV) {
+  const parseNums = (v) => (String(v || "").match(/\d+/g) || [0]).map(n => parseInt(n, 10) || 0);
+  const a = parseNums(curV);
+  const b = parseNums(latV);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x < y) return true;
+    if (x > y) return false;
+  }
+  return false;
+}
+
+function checkCloudSystemStatus(manual) {
+  try {
+    const isNative = Boolean(window.AndroidBridge && (typeof window.AndroidBridge.getAppInfo === "function" || typeof window.AndroidBridge.startInAppDownload === "function"));
+    if (!isNative) return;
+    let pkg = "com.ppq.cloud.vip";
+    let curVerName = "1.1 VIP";
+    let curVerCode = 11;
+    try {
+      const info = JSON.parse(window.AndroidBridge.getAppInfo() || "{}") || {};
+      if (info.packageName) pkg = info.packageName;
+      if (info.versionName) curVerName = String(info.versionName).replace(/^v/i, "");
+      if (info.versionCode) curVerCode = parseInt(info.versionCode, 10) || 11;
+    } catch (e) {}
+
+    const applyCloudVer = (data) => {
+      if (!data) return;
+      if (data.download_url && String(data.download_url).trim()) {
+        window._cloudLiveDownloadUrl = String(data.download_url).trim();
+      }
+      const mEl = document.getElementById("cloudMaintOverlay");
+      const uEl = document.getElementById("cloudUpdateNoticeModal");
+
+      if (data.maintenance_mode) {
+        const mt = document.getElementById("cloudMaintTitleLbl");
+        const mm = document.getElementById("cloudMaintMsgLbl");
+        if (mt) mt.textContent = data.maintenance_title || "Scheduled Server Maintenance";
+        if (mm) mm.textContent = data.maintenance_message || "সার্ভার আপগ্রেডের কাজ চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।";
+        if (mEl) mEl.style.display = "flex";
+        try { if (window.AndroidBridge.setSystemBlocked) window.AndroidBridge.setSystemBlocked(true); } catch (e) {}
+        return;
+      } else {
+        if (mEl) mEl.style.display = "none";
+      }
+
+      const latName = String(data.latest_version_name || "1.1").replace(/^v/i, "");
+      const minCode = parseInt(data.min_required_version_code || data.latest_version_code, 10) || 11;
+      if (data.is_force_update !== false && (curVerCode < minCode || isCloudVerOutdated(curVerName, latName))) {
+        const cL = document.getElementById("cloudCurVerLbl");
+        const nL = document.getElementById("cloudNewVerLbl");
+        const nts = document.getElementById("cloudUpdNotesLbl");
+        if (cL) cL.textContent = "v" + curVerName;
+        if (nL) nL.textContent = "v" + latName;
+        if (nts && data.release_notes) nts.textContent = data.release_notes;
+        if (uEl) uEl.style.display = "flex";
+        try { if (window.AndroidBridge.setSystemBlocked) window.AndroidBridge.setSystemBlocked(true); } catch (e) {}
+      } else {
+        if (uEl) uEl.style.display = "none";
+        try { if (window.AndroidBridge.setSystemBlocked) window.AndroidBridge.setSystemBlocked(false); } catch (e) {}
+        if (manual) showToast("আপনার PP CLOUD অ্যাপ আপ-টু-ডেট আছে!", "ok");
+      }
+    };
+
+    fetch(`${RENDER_API}/api/app/version?pkg=${encodeURIComponent(pkg)}&_t=${Date.now()}`)
+      .then(r => r.json())
+      .then(d => { if (d && d.ok) applyCloudVer(d); })
+      .catch(() => {
+        fetch(`${CF_API}/api/cloud/portal-services?_t=${Date.now()}`)
+          .then(r => r.json())
+          .then(cf => {
+            const rootObj = (cf && cf.data) ? cf.data : cf;
+            if (rootObj && rootObj.__cloud_app_config__) applyCloudVer(rootObj.__cloud_app_config__);
+          })
+          .catch(() => {});
+      });
+  } catch (e) {}
+}
+
+function handleCloudUpdateClick() {
+  if (window._cloudIsDownloaded) {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.installDownloadedApk === "function") {
+        window.AndroidBridge.installDownloadedApk();
+        return;
+      }
+    } catch (e) {}
+  }
+  if (window._cloudIsDownloading) return;
+  const url = (window._cloudLiveDownloadUrl || "").trim() || `${RENDER_API}/download/PP_Cloud.apk`;
+  if (window.AndroidBridge && typeof window.AndroidBridge.startInAppDownload === "function") {
+    window._cloudIsDownloading = true;
+    const pb = document.getElementById("cloudUpdProgressBox");
+    if (pb) pb.style.display = "block";
+    const btn = document.getElementById("cloudBtnUpdateNow");
+    const txt = document.getElementById("cloudBtnUpdateTxt");
+    if (btn) btn.disabled = true;
+    if (txt) txt.textContent = "Downloading (0%)...";
+    window.AndroidBridge.startInAppDownload(url);
+  } else {
+    window.open(url, "_blank");
+  }
+}
+
+window.onApkDownloadProgress = function(percent, downloaded, total) {
+  const pb = document.getElementById("cloudUpdProgressBox");
+  if (pb) pb.style.display = "block";
+  const pct = document.getElementById("cloudUpdPctLbl");
+  if (pct) pct.textContent = percent >= 0 ? (percent + "%") : "...";
+  const bar = document.getElementById("cloudUpdBar");
+  if (bar) bar.style.width = (percent >= 0 ? percent : 50) + "%";
+  const bl = document.getElementById("cloudUpdBytesLbl");
+  if (bl && downloaded) {
+    const dMb = (downloaded / (1024 * 1024)).toFixed(1);
+    const tMb = total > 0 ? (total / (1024 * 1024)).toFixed(1) : "?";
+    bl.textContent = dMb + " MB / " + tMb + " MB";
+  }
+  const txt = document.getElementById("cloudBtnUpdateTxt");
+  if (txt && percent >= 0) txt.textContent = `Downloading (${percent}%)...`;
+};
+
+window.onApkDownloadComplete = function() {
+  window._cloudIsDownloading = false;
+  window._cloudIsDownloaded = true;
+  const st = document.getElementById("cloudUpdStatusLbl");
+  if (st) st.textContent = "✅ ডাউনলোড সম্পন্ন!";
+  const pct = document.getElementById("cloudUpdPctLbl");
+  if (pct) pct.textContent = "100%";
+  const bar = document.getElementById("cloudUpdBar");
+  if (bar) bar.style.width = "100%";
+  const btn = document.getElementById("cloudBtnUpdateNow");
+  const txt = document.getElementById("cloudBtnUpdateTxt");
+  if (btn) btn.disabled = false;
+  if (txt) txt.textContent = "Install Update Now (ইন্সটল করুন)";
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.installDownloadedApk === "function") {
+      window.AndroidBridge.installDownloadedApk();
+    }
+  } catch (e) {}
+};
+
+window.onApkDownloadError = function(errMsg) {
+  window._cloudIsDownloading = false;
+  window._cloudIsDownloaded = false;
+  const st = document.getElementById("cloudUpdStatusLbl");
+  if (st) st.textContent = "⚠️ ডাউনলোড ব্যর্থ হয়েছে";
+  const bl = document.getElementById("cloudUpdBytesLbl");
+  if (bl) bl.textContent = errMsg || "আবার চেষ্টা করুন";
+  const btn = document.getElementById("cloudBtnUpdateNow");
+  const txt = document.getElementById("cloudBtnUpdateTxt");
+  if (btn) btn.disabled = false;
+  if (txt) txt.textContent = "Retry Download (আবার চেষ্টা করুন)";
+};
+
+window.addEventListener("focus", () => refreshBatteryAlertBanner());
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    refreshBatteryAlertBanner();
+    warmRenderServer();
+    if (!window._cloudIsDownloading) checkCloudSystemStatus(false);
+  }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  warmRenderServer();
+  updateRegionPillUI();
+  refreshBatteryAlertBanner();
+  refreshVaultSession(false).finally(() => dismissSplashScreen());
+  setTimeout(dismissSplashScreen, 2500);
+  setTimeout(() => {
+    checkCloudSystemStatus(false);
+    setInterval(() => {
+      if (document.visibilityState === "visible" && !window._cloudIsDownloading) {
+        checkCloudSystemStatus(false);
+      }
+    }, 15000);
+  }, 1200);
+});
+</script>
+</body>
+</html>

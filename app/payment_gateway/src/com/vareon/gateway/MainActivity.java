@@ -8,11 +8,14 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
@@ -22,6 +25,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -30,6 +35,7 @@ import java.util.Random;
 
 public class MainActivity extends Activity implements View.OnClickListener {
     private static final int PERMISSION_REQ_CODE = 101;
+    private static final int RINGTONE_PICKER_REQ_CODE = 202;
 
     private TextView txtStatusHeader;
     private TextView txtHeroTitle;
@@ -45,6 +51,20 @@ public class MainActivity extends Activity implements View.OnClickListener {
     private Button btnSaveConfig;
     private LinearLayout layoutEmptyState;
     private LinearLayout smsFeedContainer;
+
+    private LinearLayout cardLastApproved;
+    private TextView txtLastApprTitle;
+    private TextView txtLastApprTime;
+    private TextView txtLastApprUser;
+    private TextView txtLastApprBalances;
+
+    private Button btnToggleAlertSound;
+    private TextView txtAlertSoundCurrent;
+    private Button btnSoundCash;
+    private Button btnSoundBell;
+    private Button btnSoundSystem;
+    private Button btnSoundPick;
+    private Button btnTestAlertSound;
 
     private GatewayStorage storage;
     private BroadcastReceiver smsProcessedReceiver;
@@ -71,11 +91,31 @@ public class MainActivity extends Activity implements View.OnClickListener {
         layoutEmptyState = (LinearLayout) findViewById(R.id.layoutEmptyState);
         smsFeedContainer = (LinearLayout) findViewById(R.id.smsFeedContainer);
 
+        cardLastApproved = (LinearLayout) findViewById(R.id.cardLastApproved);
+        txtLastApprTitle = (TextView) findViewById(R.id.txtLastApprTitle);
+        txtLastApprTime = (TextView) findViewById(R.id.txtLastApprTime);
+        txtLastApprUser = (TextView) findViewById(R.id.txtLastApprUser);
+        txtLastApprBalances = (TextView) findViewById(R.id.txtLastApprBalances);
+
+        btnToggleAlertSound = (Button) findViewById(R.id.btnToggleAlertSound);
+        txtAlertSoundCurrent = (TextView) findViewById(R.id.txtAlertSoundCurrent);
+        btnSoundCash = (Button) findViewById(R.id.btnSoundCash);
+        btnSoundBell = (Button) findViewById(R.id.btnSoundBell);
+        btnSoundSystem = (Button) findViewById(R.id.btnSoundSystem);
+        btnSoundPick = (Button) findViewById(R.id.btnSoundPick);
+        btnTestAlertSound = (Button) findViewById(R.id.btnTestAlertSound);
+
         btnToggleService.setOnClickListener(this);
         btnRefresh.setOnClickListener(this);
         btnTestSms.setOnClickListener(this);
         btnScanInbox.setOnClickListener(this);
         btnSaveConfig.setOnClickListener(this);
+        btnToggleAlertSound.setOnClickListener(this);
+        btnSoundCash.setOnClickListener(this);
+        btnSoundBell.setOnClickListener(this);
+        btnSoundSystem.setOnClickListener(this);
+        btnSoundPick.setOnClickListener(this);
+        btnTestAlertSound.setOnClickListener(this);
 
         // Always show direct Cloudflare D1 endpoint
         editServerUrl.setText(storage.getCloudflareUrl());
@@ -104,7 +144,19 @@ public class MainActivity extends Activity implements View.OnClickListener {
         if (storage != null) {
             storage.ensureDailyReset();
             updateUi();
+            triggerApprovedAlertsRefresh();
         }
+    }
+
+    private void triggerApprovedAlertsRefresh() {
+        if (storage == null) return;
+        new Thread(new ApprovedAlertPollWorker(storage)).start();
+    }
+
+    private static class ApprovedAlertPollWorker implements Runnable {
+        private final GatewayStorage st;
+        ApprovedAlertPollWorker(GatewayStorage st) { this.st = st; }
+        @Override public void run() { GatewayHttp.pollApprovedAlertsSync(st); }
     }
 
     private void checkPermissions() {
@@ -178,17 +230,17 @@ public class MainActivity extends Activity implements View.OnClickListener {
         storage.ensureDailyReset();
         boolean running = storage.isEnabled();
         if (running) {
-            txtHeroTitle.setText("GATEWAY v2.0 ACTIVE");
-            txtHeroTitle.setTextColor(0xFF10B981);
-            txtStatusHeader.setText("Cloudflare D1 Live Bridge • Auto-Resets Daily");
-            txtStatusHeader.setTextColor(0xFF10B981);
+            txtHeroTitle.setText("GATEWAY v3.0 ACTIVE");
+            txtHeroTitle.setTextColor(0xFF059669);
+            txtStatusHeader.setText("Light Pro Bridge • Auto-Resets Daily");
+            txtStatusHeader.setTextColor(0xFF059669);
             btnToggleService.setText("Running");
             btnToggleService.setBackgroundResource(R.drawable.badge_pill_green);
         } else {
             txtHeroTitle.setText("GATEWAY PAUSED");
-            txtHeroTitle.setTextColor(0xFFEF4444);
+            txtHeroTitle.setTextColor(0xFFDC2626);
             txtStatusHeader.setText("Service Stopped");
-            txtStatusHeader.setTextColor(0xFFEF4444);
+            txtStatusHeader.setTextColor(0xFFDC2626);
             btnToggleService.setText("Paused");
             btnToggleService.setBackgroundResource(R.drawable.badge_pill_red);
         }
@@ -197,7 +249,66 @@ public class MainActivity extends Activity implements View.OnClickListener {
         txtStatApproved.setText(String.valueOf(storage.getStatApproved()));
         txtStatAmount.setText("৳ " + Math.round(storage.getStatAmount()));
 
+        renderAlertSoundCard();
+        renderLastApprovedCard();
         renderSmsFeed();
+    }
+
+    private void renderAlertSoundCard() {
+        if (btnToggleAlertSound == null || txtAlertSoundCurrent == null) return;
+        boolean soundOn = storage.isAlertSoundEnabled();
+        btnToggleAlertSound.setText(soundOn ? "Sound ON" : "Muted");
+        btnToggleAlertSound.setBackgroundResource(soundOn ? R.drawable.badge_pill_green : R.drawable.badge_pill_red);
+
+        String mode = storage.getAlertSoundMode();
+        txtAlertSoundCurrent.setText("Active Tone: " + storage.getAlertSoundLabel() + (soundOn ? "" : " (Muted)"));
+
+        applySoundChipStyle(btnSoundCash, GatewayStorage.SOUND_MODE_CASH.equals(mode));
+        applySoundChipStyle(btnSoundBell, GatewayStorage.SOUND_MODE_BELL.equals(mode));
+        applySoundChipStyle(btnSoundSystem, GatewayStorage.SOUND_MODE_SYSTEM.equals(mode));
+        applySoundChipStyle(btnSoundPick, GatewayStorage.SOUND_MODE_CUSTOM.equals(mode));
+    }
+
+    private void applySoundChipStyle(Button btn, boolean active) {
+        if (btn == null) return;
+        btn.setBackgroundResource(active ? R.drawable.btn_chip_active : R.drawable.btn_chip_light);
+        btn.setTextColor(active ? 0xFF4F46E5 : 0xFF334155);
+    }
+
+    private void renderLastApprovedCard() {
+        if (cardLastApproved == null) return;
+        String raw = storage.getLastApprovedAlertJson();
+        if (TextUtils.isEmpty(raw)) {
+            cardLastApproved.setVisibility(View.GONE);
+            return;
+        }
+        try {
+            JSONObject obj = new JSONObject(raw);
+            int amt = obj.optInt("amount", 0);
+            String method = obj.optString("method", "bKash");
+            String trxId = obj.optString("trxId", "");
+            String userName = obj.optString("userName", "User");
+            String userEmail = obj.optString("userEmail", "");
+            double coinsAdded = obj.optDouble("coinsAdded", 0.0);
+            double balBefore = obj.optDouble("balanceBefore", 0.0);
+            double balAfter = obj.optDouble("balanceAfter", 0.0);
+            long createdAt = obj.optLong("createdAt", System.currentTimeMillis());
+
+            String userDisplay = userName;
+            if (!TextUtils.isEmpty(userEmail)) {
+                userDisplay = (!TextUtils.isEmpty(userName) && !"User".equalsIgnoreCase(userName))
+                        ? (userName + " (" + userEmail + ")")
+                        : userEmail;
+            }
+            SimpleDateFormat sdf = new SimpleDateFormat("hh:mm a", Locale.US);
+            txtLastApprTitle.setText("✅ ৳" + amt + " Approved • +" + AlertSoundHelper.formatCoin(coinsAdded) + " Coins");
+            txtLastApprTime.setText(sdf.format(new Date(createdAt)));
+            txtLastApprUser.setText("👤 " + userDisplay + " • " + method + " (" + trxId + ")");
+            txtLastApprBalances.setText("💰 Before: " + AlertSoundHelper.formatCoin(balBefore) + " Coins ➔ After: " + AlertSoundHelper.formatCoin(balAfter) + " Coins");
+            cardLastApproved.setVisibility(View.VISIBLE);
+        } catch (Throwable ignored) {
+            cardLastApproved.setVisibility(View.GONE);
+        }
     }
 
     private void renderSmsFeed() {
@@ -268,8 +379,9 @@ public class MainActivity extends Activity implements View.OnClickListener {
             }
             updateUi();
         } else if (id == R.id.btnRefresh) {
+            triggerApprovedAlertsRefresh();
             updateUi();
-            Toast.makeText(this, "Today's feed refreshed", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Feed & Approved Alerts Refreshed", Toast.LENGTH_SHORT).show();
         } else if (id == R.id.btnSaveConfig) {
             String url = editServerUrl.getText().toString().trim();
             String sec = editSecretKey.getText().toString().trim();
@@ -280,7 +392,90 @@ public class MainActivity extends Activity implements View.OnClickListener {
             sendTestBkashSms();
         } else if (id == R.id.btnScanInbox) {
             scanAndSyncInboxSms();
+        } else if (id == R.id.btnToggleAlertSound) {
+            boolean next = !storage.isAlertSoundEnabled();
+            storage.setAlertSoundEnabled(next);
+            updateUi();
+            if (next) AlertSoundHelper.playAlertSound(this, storage, true);
+            Toast.makeText(this, next ? "Deposit Alert Sound Enabled" : "Deposit Alert Sound Muted", Toast.LENGTH_SHORT).show();
+        } else if (id == R.id.btnSoundCash) {
+            storage.setAlertSoundEnabled(true);
+            storage.setAlertSoundConfig(GatewayStorage.SOUND_MODE_CASH, "", "Cash Register Chime (Default)");
+            updateUi();
+            AlertSoundHelper.playAlertSound(this, storage, true);
+        } else if (id == R.id.btnSoundBell) {
+            storage.setAlertSoundEnabled(true);
+            storage.setAlertSoundConfig(GatewayStorage.SOUND_MODE_BELL, "", "Double Alert Bell (Built-in)");
+            updateUi();
+            AlertSoundHelper.playAlertSound(this, storage, true);
+        } else if (id == R.id.btnSoundSystem) {
+            storage.setAlertSoundEnabled(true);
+            storage.setAlertSoundConfig(GatewayStorage.SOUND_MODE_SYSTEM, "", "Phone Default Notification Tone");
+            updateUi();
+            AlertSoundHelper.playAlertSound(this, storage, true);
+        } else if (id == R.id.btnSoundPick) {
+            openRingtonePicker();
+        } else if (id == R.id.btnTestAlertSound) {
+            previewAlertSoundAndNotif();
         }
+    }
+
+    private void openRingtonePicker() {
+        try {
+            Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Select Deposit Approved Alert Sound");
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+            String curUri = storage.getAlertSoundUri();
+            if (!TextUtils.isEmpty(curUri)) {
+                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(curUri));
+            }
+            startActivityForResult(intent, RINGTONE_PICKER_REQ_CODE);
+        } catch (Throwable e) {
+            Toast.makeText(this, "Sound picker unavailable on this device", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == RINGTONE_PICKER_REQ_CODE && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+            if (uri != null) {
+                String title = "Custom Phone Sound";
+                try {
+                    Ringtone r = RingtoneManager.getRingtone(this, uri);
+                    if (r != null) {
+                        String t = r.getTitle(this);
+                        if (!TextUtils.isEmpty(t)) title = t;
+                    }
+                } catch (Throwable ignored) {}
+                storage.setAlertSoundEnabled(true);
+                storage.setAlertSoundConfig(GatewayStorage.SOUND_MODE_CUSTOM, uri.toString(), title);
+                updateUi();
+                AlertSoundHelper.playAlertSound(this, storage, true);
+                Toast.makeText(this, "Alert Sound Set: " + title, Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void previewAlertSoundAndNotif() {
+        AlertSoundHelper.playAlertSound(this, storage, true);
+        try {
+            JSONObject sample = new JSONObject();
+            sample.put("trxId", "TEST" + (100000 + new Random().nextInt(900000)));
+            sample.put("userName", "Demo User");
+            sample.put("userEmail", "demo@gmail.com");
+            sample.put("method", "bKash");
+            sample.put("amount", 350);
+            sample.put("coinsAdded", 50);
+            sample.put("balanceBefore", 120);
+            sample.put("balanceAfter", 170);
+            sample.put("createdAt", System.currentTimeMillis());
+            AlertSoundHelper.showDepositApprovedNotification(this, sample);
+            Toast.makeText(this, "Playing Alert Sound + Preview Notification!", Toast.LENGTH_SHORT).show();
+        } catch (Throwable ignored) {}
     }
 
     private void sendTestBkashSms() {
