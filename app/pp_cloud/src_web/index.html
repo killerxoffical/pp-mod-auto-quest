@@ -712,6 +712,68 @@
     box-shadow: 0 8px 24px rgba(34, 197, 94, 0.22) !important;
   }
 
+  .pp-header-sub-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    flex-wrap: wrap;
+    line-height: 1.4;
+  }
+  .pp-header-email-blur {
+    filter: blur(4.5px);
+    transition: filter 0.25s ease, background 0.2s ease, color 0.2s ease;
+    cursor: pointer;
+    user-select: none;
+    color: #475569;
+    padding: 1.5px 6px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+  }
+  .pp-header-email-blur.revealed {
+    filter: none !important;
+    color: #0f172a !important;
+    background: #eff6ff !important;
+    border-color: #bfdbfe !important;
+  }
+  .pp-header-qid-btn {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1.5px 7px;
+    border-radius: 999px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    font-weight: 800;
+    transition: all 0.2s ease;
+    user-select: none;
+  }
+  .pp-header-qid-btn:active {
+    transform: scale(0.95);
+  }
+  .pp-header-qid-digits {
+    filter: blur(4px);
+    transition: filter 0.2s ease;
+    font-family: monospace;
+    letter-spacing: 0.5px;
+  }
+  .pp-header-qid-digits.revealed {
+    filter: none !important;
+    color: #1d4ed8 !important;
+  }
+  .pp-header-qid-plus {
+    font-size: 10px;
+    font-weight: 900;
+    color: #2563eb;
+    background: #dbeafe;
+    padding: 0 4px;
+    border-radius: 4px;
+  }
+
   /* ==================== MODALS ==================== */
   .modal-bg {
     position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
@@ -964,12 +1026,18 @@
         </div>
         <div style="background:#eff6ff; border:1.5px solid #3b82f6; border-radius:10px; padding:8px 4px; position:relative;">
           <span style="position:absolute; top:-6px; right:4px; font-size:7.5px; font-weight:900; background:#2563eb; color:#fff; padding:1px 4px; border-radius:3px;">POPULAR</span>
-          <div style="font-size:11.5px; font-weight:900; color:#1d4ed8;">30 Days</div>
+          <div style="font-size:11.5px; font-weight:900; color:#1d4ed8; display:flex; align-items:center; justify-content:center; gap:3px;">
+            <img src="badge_classic.png" style="width:14px; height:14px; object-fit:contain;" alt="Classic">
+            <span>30 Days</span>
+          </div>
           <div style="font-size:9.5px; font-weight:700; color:#3b82f6; margin-top:1px;">2 / Unlimited</div>
         </div>
         <div style="background:#fefce8; border:1.5px solid #f59e0b; border-radius:10px; padding:8px 4px; position:relative;">
           <span style="position:absolute; top:-6px; right:4px; font-size:7.5px; font-weight:900; background:#d97706; color:#fff; padding:1px 4px; border-radius:3px;">VIP</span>
-          <div style="font-size:11.5px; font-weight:900; color:#b45309;">Lifetime</div>
+          <div style="font-size:11.5px; font-weight:900; color:#b45309; display:flex; align-items:center; justify-content:center; gap:3px;">
+            <img src="badge_vip.png" style="width:15px; height:15px; object-fit:contain;" alt="VIP">
+            <span>Lifetime</span>
+          </div>
           <div style="font-size:9.5px; font-weight:700; color:#d97706; margin-top:1px;">2 / Unlimited</div>
         </div>
       </div>
@@ -1365,9 +1433,12 @@
         <span id="pkgActiveBadgeTag" style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#166534;">ACTIVE</span>
       </div>
       <div style="display:flex; align-items:center; justify-content:space-between;">
-        <div>
-          <div id="pkgActivePlanTitle" style="font-size:14.5px; font-weight:900; color:#0f172a;">30 Days Pro</div>
-          <div id="pkgActiveSlotText" style="font-size:11.5px; font-weight:700; color:#475569; margin-top:2px;">1 / 2 Emails Used</div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <img id="pkgActiveBadgeImg" style="width:26px; height:26px; object-fit:contain; display:none;" alt="Badge">
+          <div>
+            <div id="pkgActivePlanTitle" style="font-size:14.5px; font-weight:900; color:#0f172a;">30 Days Pro</div>
+            <div id="pkgActiveSlotText" style="font-size:11.5px; font-weight:700; color:#475569; margin-top:2px;">1 / 2 Emails Used</div>
+          </div>
         </div>
         <div id="pkgActiveExpChip" style="text-align:right;">
           <div id="pkgActiveDaysLeft" style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#16a34a;">24 Days Left</div>
@@ -1412,9 +1483,12 @@
       <div id="cardPkg30d" class="pkg-card-box" style="background:#ffffff; border:2px solid #3b82f6; border-radius:18px; padding:14px; position:relative; box-shadow:0 8px 20px rgba(59,130,246,0.12); transition:all 0.2s ease;">
         <span style="position:absolute; top:-10px; right:14px; font-size:9.5px; font-weight:900; background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; padding:3px 10px; border-radius:999px; box-shadow:0 2px 6px rgba(37,99,235,0.4); letter-spacing:0.3px;">🔥 MOST POPULAR</span>
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div>
-            <span style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:5px; background:#dbeafe; color:#1e40af; text-transform:uppercase;">Monthly Pro</span>
-            <div style="font-family:'Outfit',sans-serif; font-size:17px; font-weight:900; color:#1d4ed8; margin-top:3px;">30 Days Pro</div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <img src="badge_classic.png" style="width:28px; height:28px; object-fit:contain;" alt="Classic">
+            <div>
+              <span style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:5px; background:#dbeafe; color:#1e40af; text-transform:uppercase;">Monthly Pro</span>
+              <div style="font-family:'Outfit',sans-serif; font-size:17px; font-weight:900; color:#1d4ed8; margin-top:1px;">30 Days Pro</div>
+            </div>
           </div>
           <span id="tagActive30d" class="pkg-active-pill" style="display:none;">ACTIVE</span>
         </div>
@@ -1442,16 +1516,19 @@
       <div id="cardPkgLife" class="pkg-card-box" style="background:#ffffff; border:2px solid #f59e0b; border-radius:18px; padding:14px; position:relative; box-shadow:0 8px 20px rgba(245,158,11,0.14); transition:all 0.2s ease;">
         <span style="position:absolute; top:-10px; right:14px; font-size:9.5px; font-weight:900; background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; padding:3px 10px; border-radius:999px; box-shadow:0 2px 6px rgba(217,119,6,0.4); letter-spacing:0.3px;">👑 BEST VALUE • NEVER EXPIRES</span>
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div>
-            <span style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:5px; background:#fef3c7; color:#92400e; text-transform:uppercase;">Lifetime VIP</span>
-            <div style="font-family:'Outfit',sans-serif; font-size:17px; font-weight:900; color:#b45309; margin-top:3px;">Lifetime Access</div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <img src="badge_vip.png" style="width:30px; height:30px; object-fit:contain;" alt="VIP">
+            <div>
+              <span style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:5px; background:#fef3c7; color:#92400e; text-transform:uppercase;">Lifetime VIP</span>
+              <div style="font-family:'Outfit',sans-serif; font-size:17px; font-weight:900; color:#b45309; margin-top:1px;">Lifetime Access</div>
+            </div>
           </div>
           <span id="tagActiveLife" class="pkg-active-pill" style="display:none;">ACTIVE</span>
         </div>
         <div style="font-size:11.5px; color:#64748b; line-height:1.4; margin-bottom:10px;">
           One-time payment for permanent cloud vault access with zero expiry and free future updates.
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
           <!-- 2 Emails option -->
           <div style="background:#fefce8; border:1.5px solid #fde047; border-radius:12px; padding:9px 10px; text-align:center;">
             <div style="font-size:11px; font-weight:800; color:#854d0e;">2 Emails Limit</div>
@@ -1462,6 +1539,17 @@
             <div style="font-size:11px; font-weight:800; color:#b45309;">👑 Unlimited Emails</div>
             <div style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#b45309; margin-top:2px;">৳1200 <span style="font-size:10px; font-weight:700; color:#d97706;">/ $12</span></div>
           </div>
+        </div>
+        <!-- Monthly Maintenance Fee (Only for Lifetime) -->
+        <div style="margin-bottom:10px; padding:8px 10px; border-radius:12px; background:#fffbeb; border:1.5px dashed #f59e0b; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <div style="display:inline-flex; align-items:center; gap:6px;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#d97706" stroke-width="2.3"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#92400e;">Monthly Maintenance Fee</div>
+              <div style="font-size:9.5px; font-weight:700; color:#b45309;">Only for Lifetime VIP</div>
+            </div>
+          </div>
+          <span style="font-family:'Outfit',sans-serif; font-size:13px; font-weight:900; color:#b45309; background:#fef3c7; padding:3px 8px; border-radius:7px;">৳250 / mo</span>
         </div>
         <button type="button" class="btn-submit-ppm" style="margin:0; height:38px; font-size:12px; font-weight:800; background:linear-gradient(135deg,#f59e0b,#d97706); box-shadow:0 4px 14px rgba(217,119,6,0.3);" onclick="contactAdminForPlan('Lifetime')">
           <span>Get Lifetime Key on Telegram ↗</span>
@@ -1562,12 +1650,46 @@ const REGIONS = [
   { code: "JP", name: "Japan" },
   { code: "KR", name: "South Korea" },
   { code: "TW", name: "Taiwan" },
+  { code: "HK", name: "Hong Kong" },
+  { code: "SG", name: "Singapore" },
+  { code: "MY", name: "Malaysia" },
+  { code: "ID", name: "Indonesia" },
+  { code: "TH", name: "Thailand" },
+  { code: "PH", name: "Philippines" },
+  { code: "VN", name: "Vietnam" },
+  { code: "IN", name: "India" },
   { code: "DE", name: "Germany" },
   { code: "FR", name: "France" },
+  { code: "IT", name: "Italy" },
+  { code: "ES", name: "Spain" },
+  { code: "NL", name: "Netherlands" },
+  { code: "SE", name: "Sweden" },
+  { code: "NO", name: "Norway" },
+  { code: "DK", name: "Denmark" },
+  { code: "FI", name: "Finland" },
+  { code: "CH", name: "Switzerland" },
+  { code: "AT", name: "Austria" },
+  { code: "BE", name: "Belgium" },
+  { code: "PL", name: "Poland" },
+  { code: "PT", name: "Portugal" },
+  { code: "IE", name: "Ireland" },
+  { code: "GR", name: "Greece" },
+  { code: "CZ", name: "Czechia" },
+  { code: "TR", name: "Turkey" },
+  { code: "AE", name: "United Arab Emirates" },
+  { code: "SA", name: "Saudi Arabia" },
+  { code: "IL", name: "Israel" },
+  { code: "ZA", name: "South Africa" },
+  { code: "BR", name: "Brazil" },
+  { code: "MX", name: "Mexico" },
+  { code: "CL", name: "Chile" },
+  { code: "CO", name: "Colombia" },
+  { code: "PE", name: "Peru" },
   { code: "CA", name: "Canada" },
   { code: "AU", name: "Australia" },
-  { code: "IN", name: "India" },
-  { code: "BD", name: "Bangladesh" }
+  { code: "NZ", name: "New Zealand" },
+  { code: "BD", name: "Bangladesh" },
+  { code: "OTHER", name: "🌐 Other Country (Custom Code)" }
 ];
 
 let vipUser = null;
@@ -1652,6 +1774,12 @@ function getCountrySvgBadge(code, size) {
   if (c === "BD") {
     return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#006a4e"/><circle cx="14.5" cy="16" r="7.5" fill="#f42a41"/></g></svg>`;
   }
+  if (c === "OTHER") {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#2563eb"/><path d="M16 6a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2c1.7 0 3.5 3.5 3.9 8H12.1c.4-4.5 2.2-8 3.9-8zm-5.8 2.2c-.9 1.6-1.6 3.6-1.9 5.8h3.8c.3-2.3 1-4.2 1.9-5.8zm11.6 0c.9 1.6 1.6 3.6 1.9 5.8h-3.8c-.3-2.3-1-4.2-1.9-5.8zm-11.6 9.6h3.8c-.3 2.2-1 4.2-1.9 5.8-.9-1.6-1.6-3.6-1.9-5.8zm5.8 6c-1.7 0-3.5-3.5-3.9-8h7.8c-.4 4.5-2.2 8-3.9 8zm3.9-2.2c.9-1.6 1.6-3.6 1.9-5.8h-3.8c.3 2.2 1 4.2 1.9 5.8z" fill="#fff"/></g></svg>`;
+  }
+  if (c && c !== "ALL" && c.length <= 4) {
+    return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#1e293b"/><text x="16" y="20.5" fill="#38bdf8" font-size="10.5" font-weight="900" font-family="'Outfit',sans-serif" text-anchor="middle">${c}</text></g></svg>`;
+  }
   return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="#0284c7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
 }
 
@@ -1723,9 +1851,28 @@ function openPackagesScreen() {
     let planName = isLife ? "Lifetime Access" : (days > 7 ? "30 Days Pro" : "7 Days Pass");
     let slotName = max < 0 ? "Unlimited Emails" : `${max} Emails Limit`;
 
-    if (titleEl) titleEl.textContent = `${planName} (${slotName})`;
+    if (titleEl) {
+      if (isLife) {
+        titleEl.innerHTML = `${planName} (${slotName}) <span style="font-size:11px; color:#d97706; font-weight:800;">• Maint: ৳250/mo</span>`;
+      } else {
+        titleEl.textContent = `${planName} (${slotName})`;
+      }
+    }
     if (slotEl) slotEl.textContent = `${used} / ${max < 0 ? 'Unlimited' : max} Emails Used`;
     if (daysEl) daysEl.textContent = isLife ? "♾️ Lifetime" : `${days} Days Left`;
+
+    const badgeEl = document.getElementById("pkgActiveBadgeImg");
+    if (badgeEl) {
+      if (isLife) {
+        badgeEl.src = "badge_vip.png";
+        badgeEl.style.display = "block";
+      } else if (days > 7) {
+        badgeEl.src = "badge_classic.png";
+        badgeEl.style.display = "block";
+      } else {
+        badgeEl.style.display = "none";
+      }
+    }
 
     // Highlight active card
     if (isLife) {
@@ -2055,26 +2202,31 @@ function renderDashboard(showSkeletonFirst) {
   document.getElementById("hdrUserLogin").textContent = vipUser.loginId || "";
 
   // Plan-specific Custom Badges: VIP = badge_vip.png, Classic = badge_classic.png, Basic = NO badge image!
-  if (plan === "vip") {
+  const isVipTier = (plan === "vip" || plan === "unlimited" || Number(vipUser.maxEmails) < 0 || Boolean(vipState && vipState.lifetime));
+  const isClassicTier = (!isVipTier && (plan === "classic" || Number(vipUser.maxEmails) > 2 || Number(vipState && vipState.daysLeft) > 7));
+
+  if (isVipTier) {
     hdrName.className = "topbar-app-name name-vip";
     hdrBadge.src = "badge_vip.png";
     hdrBadge.className = "hdr-tier-badge-img";
+    hdrBadge.classList.remove("hidden");
     hdrBasicTag.classList.add("hidden");
     heroCard.className = "vip-strip-card tier-vip-card";
     heroBadge.src = "badge_vip.png";
     heroBadge.classList.remove("hidden");
     heroBasicIcon.classList.add("hidden");
-    heroPlanTitle.textContent = "VIP UNLIMITED VAULT";
-  } else if (plan === "classic") {
+    heroPlanTitle.textContent = (vipState && vipState.lifetime) ? "LIFETIME VIP VAULT" : "VIP UNLIMITED VAULT";
+  } else if (isClassicTier) {
     hdrName.className = "topbar-app-name name-classic";
     hdrBadge.src = "badge_classic.png";
     hdrBadge.className = "hdr-tier-badge-img classic-glow";
+    hdrBadge.classList.remove("hidden");
     hdrBasicTag.classList.add("hidden");
     heroCard.className = "vip-strip-card tier-classic-card";
     heroBadge.src = "badge_classic.png";
     heroBadge.classList.remove("hidden");
     heroBasicIcon.classList.add("hidden");
-    heroPlanTitle.textContent = "CLASSIC 25-SLOT VAULT";
+    heroPlanTitle.textContent = "CLASSIC PRO VAULT";
   } else {
     hdrName.className = "topbar-app-name";
     hdrBadge.classList.add("hidden");
@@ -2082,7 +2234,7 @@ function renderDashboard(showSkeletonFirst) {
     heroCard.className = "vip-strip-card";
     heroBadge.classList.add("hidden");
     heroBasicIcon.classList.remove("hidden");
-    heroPlanTitle.textContent = "BASIC 10-SLOT VAULT";
+    heroPlanTitle.textContent = "TRIAL 2-SLOT VAULT";
   }
 
   // Last 7-Day Red Warning Interface & Automatic Popup
@@ -2457,6 +2609,13 @@ function closeRegionPickerModal(e) {
 async function selectRegionOption(code) {
   closeRegionPickerModal();
 
+  if (code === "OTHER") {
+    const custom = prompt("Enter 2-letter Country Code (e.g. RO, HU, BG, SA, IL, etc.):", "");
+    if (!custom || !custom.trim()) return;
+    code = custom.trim().toUpperCase().slice(0, 4);
+    if (!code) return;
+  }
+
   if (regionModalMode === "add") {
     syncNativeSession(vipUser);
     if (window.AndroidBridge && typeof window.AndroidBridge.startGoogleLogin === "function") {
@@ -2735,8 +2894,7 @@ function closeAllBoxesScreen() {
 function renderAllBoxesScreen() {
   if (!activePpModalTarget) return;
   const { code, email } = activePpModalTarget;
-  const subEl = document.getElementById("allBoxesSubEmail");
-  if (subEl) subEl.textContent = maskEmail(email) + " • QID " + code;
+  renderPpModalHeaderSub(email, code, "allBoxesSubEmail");
 
   const info = pointsCache[code] || {};
   const quests = Array.isArray(info.quests) ? info.quests : [];
@@ -2819,11 +2977,10 @@ function closeQuestDetailModal() {
 function renderQuestDetailSheet(q) {
   if (!q || !activePpModalTarget) return;
   const { code, email } = activePpModalTarget;
-  const subEl = document.getElementById("qdEmailSub");
   const heroWrap = document.getElementById("qdHeroWrap");
   const stepsWrap = document.getElementById("qdStepsWrap");
   const actionWrap = document.getElementById("qdActionWrap");
-  if (subEl) subEl.textContent = maskEmail(email) + " • QID " + code;
+  renderPpModalHeaderSub(email, code, "qdEmailSub");
 
   const st = getQuestBoxState(q);
   const ptsTxt = Number(q.reward_points) > 0 ? `+${Number(q.reward_points)} Play Points` : (q.type === "Chest" ? "Play Points Chest" : "Game Quest Box");
@@ -2914,10 +3071,70 @@ function reloginFromPpModal() {
   reloginGoogleAcc(email, country || "US");
 }
 
+let ppModalEmailTimer = null;
+let ppModalQidTimer = null;
+
+function renderPpModalHeaderSub(email, code, targetId) {
+  const container = document.getElementById(targetId || "ppModalEmail");
+  if (!container) return;
+  const maskedEm = maskEmail(email);
+  container.innerHTML = `
+    <div class="pp-header-sub-row">
+      <span class="pp-header-email-blur" data-email="${escHtml(email)}" data-masked="${escHtml(maskedEm)}" onclick="onPpModalEmailClick(this)" title="Tap once to view (5s), double tap to copy">
+        ${escHtml(email)}
+      </span>
+      <span style="color:#cbd5e1; font-weight:800;">•</span>
+      <span class="pp-header-qid-btn" data-code="${escHtml(code)}" onclick="onPpModalQidClick(this)" title="Tap once to view (5s), double tap to copy">
+        <span>QID</span>
+        <span class="pp-header-qid-digits">${escHtml(code)}</span>
+        <span class="pp-header-qid-plus">++</span>
+      </span>
+    </div>
+  `;
+}
+
+function onPpModalEmailClick(el) {
+  if (!el) return;
+  const email = el.getAttribute("data-email") || "";
+  const now = Date.now();
+  const prev = Number(el.dataset.lastTap || 0);
+  el.dataset.lastTap = String(now);
+  if (now - prev < 350) {
+    copyTextNative(email, "Email");
+    showToast("Email copied to clipboard", "ok");
+    return;
+  }
+  el.classList.add("revealed");
+  clearTimeout(ppModalEmailTimer);
+  showToast("Email revealed (5s) • Double tap to copy", "");
+  ppModalEmailTimer = setTimeout(() => {
+    el.classList.remove("revealed");
+  }, 5000);
+}
+
+function onPpModalQidClick(el) {
+  if (!el) return;
+  const code = el.getAttribute("data-code") || "";
+  const digitsEl = el.querySelector(".pp-header-qid-digits");
+  const now = Date.now();
+  const prev = Number(el.dataset.lastTap || 0);
+  el.dataset.lastTap = String(now);
+  if (now - prev < 350) {
+    copyTextNative(code, "QID");
+    showToast("QID " + code + " copied to clipboard", "ok");
+    return;
+  }
+  if (digitsEl) digitsEl.classList.add("revealed");
+  clearTimeout(ppModalQidTimer);
+  showToast("QID " + code + " revealed (5s) • Double tap to copy", "");
+  ppModalQidTimer = setTimeout(() => {
+    if (digitsEl) digitsEl.classList.remove("revealed");
+  }, 5000);
+}
+
 async function openPlayPointsModal(code, email, country) {
   activePpModalTarget = { code, email, country };
-  const emEl = document.getElementById("ppModalEmail");
-  if (emEl) emEl.textContent = maskEmail(email) + " • QID " + code;
+  renderPpModalHeaderSub(email, code, "ppModalEmail");
   document.getElementById("modalPlayPoints").classList.add("open");
   if (pointsCache[code]) {
     renderPlayPointsModalBody(pointsCache[code]);

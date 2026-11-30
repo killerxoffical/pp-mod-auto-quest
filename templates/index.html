@@ -2424,6 +2424,64 @@
                         </div>
                     </div>
 
+                    <!-- Package & Lifetime Maintenance Fee Management -->
+                    <div style="padding:18px; border-radius:14px; background:var(--bg-secondary); border:1px solid var(--border-color); margin-bottom:20px;">
+                        <div style="font-size:13.5px; font-weight:800; color:var(--text-primary); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                            <span style="display:inline-flex; align-items:center; gap:6px;">
+                                <span>📦 Package &amp; Lifetime Maintenance Fee Management</span>
+                                <span style="font-size:10px; font-weight:800; background:rgba(59,130,246,0.15); color:#38bdf8; padding:2px 7px; border-radius:999px;">Admin Portal</span>
+                            </span>
+                            <span id="cvPkgSaveMsg" style="font-size:11.5px; font-weight:700; color:#10b981;"></span>
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+                            <!-- 7 Days Package -->
+                            <div style="background:var(--bg-primary); border:1px solid var(--border-color); border-radius:10px; padding:12px;">
+                                <div style="font-size:12px; font-weight:800; color:#38bdf8; margin-bottom:8px;">⚡ 7 Days Pass (Weekly / Trial)</div>
+                                <div class="form-field" style="margin-bottom:8px;">
+                                    <label style="font-size:11px;">2 Emails Limit Price</label>
+                                    <input id="cvPkg7dLimit2" type="text" class="form-input-element" value="৳150 / $1.5">
+                                </div>
+                                <div class="form-field" style="margin:0;">
+                                    <label style="font-size:11px;">Unlimited Emails Price</label>
+                                    <input id="cvPkg7dUnlimited" type="text" class="form-input-element" value="৳250 / $2.5">
+                                </div>
+                            </div>
+                            <!-- 30 Days Package -->
+                            <div style="background:var(--bg-primary); border:1.5px solid rgba(59,130,246,0.3); border-radius:10px; padding:12px;">
+                                <div style="font-size:12px; font-weight:800; color:#60a5fa; margin-bottom:8px;">🔥 30 Days Pro (Monthly)</div>
+                                <div class="form-field" style="margin-bottom:8px;">
+                                    <label style="font-size:11px;">2 Emails Limit Price</label>
+                                    <input id="cvPkg30dLimit2" type="text" class="form-input-element" value="৳300 / $3">
+                                </div>
+                                <div class="form-field" style="margin:0;">
+                                    <label style="font-size:11px;">Unlimited Emails Price</label>
+                                    <input id="cvPkg30dUnlimited" type="text" class="form-input-element" value="৳500 / $5">
+                                </div>
+                            </div>
+                            <!-- Lifetime Package -->
+                            <div style="background:var(--bg-primary); border:1.5px solid rgba(245,158,11,0.35); border-radius:10px; padding:12px;">
+                                <div style="font-size:12px; font-weight:800; color:#fbbf24; margin-bottom:8px;">👑 Lifetime Access (VIP Forever)</div>
+                                <div class="form-field" style="margin-bottom:8px;">
+                                    <label style="font-size:11px;">2 Emails Limit Price</label>
+                                    <input id="cvPkgLifeLimit2" type="text" class="form-input-element" value="৳800 / $8">
+                                </div>
+                                <div class="form-field" style="margin-bottom:8px;">
+                                    <label style="font-size:11px;">Unlimited Emails Price</label>
+                                    <input id="cvPkgLifeUnlimited" type="text" class="form-input-element" value="৳1200 / $12">
+                                </div>
+                                <div class="form-field" style="margin:0; background:rgba(245,158,11,0.06); padding:6px 8px; border-radius:8px; border:1px dashed rgba(245,158,11,0.4);">
+                                    <label style="font-size:11px; color:#f59e0b; font-weight:800;">Monthly Maintenance Fee (Lifetime Only)</label>
+                                    <input id="cvPkgLifeMaintFee" type="text" class="form-input-element" style="border-color:#f59e0b; font-weight:800; color:#fbbf24;" value="৳250 / month">
+                                </div>
+                            </div>
+                        </div>
+                        <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px;">
+                            <button type="button" class="btn-inspect-action" style="padding:7px 14px; font-size:12px; color:#38bdf8; font-weight:800;" onclick="saveCloudPackagesConfig()">
+                                💾 Save Package Pricing &amp; Maintenance Fee
+                            </button>
+                        </div>
+                    </div>
+
                     <!-- Create New VIP User Form -->
                     <div style="padding:18px; border-radius:14px; background:var(--bg-secondary); border:1px solid var(--border-color); margin-bottom:20px;">
                         <div style="font-size:13.5px; font-weight:800; color:var(--text-primary); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
@@ -2449,14 +2507,14 @@
                             </div>
                             <div class="form-field" style="margin:0;">
                                 <label>Email Slot Limit *</label>
-                                <select id="cvCreatePlan" class="form-input-element">
+                                <select id="cvCreatePlan" class="form-input-element" onchange="autoFillCreatePrice()">
                                     <option value="limit_2" selected>⚡ 2 Emails Limit</option>
                                     <option value="unlimited">👑 Unlimited Emails</option>
                                 </select>
                             </div>
                             <div class="form-field" style="margin:0;">
                                 <label>Package Duration *</label>
-                                <select id="cvCreateDays" class="form-input-element">
+                                <select id="cvCreateDays" class="form-input-element" onchange="autoFillCreatePrice()">
                                     <option value="30" selected>🔥 30 Days (Monthly Pro)</option>
                                     <option value="7">⚡ 7 Days (Weekly / Trial)</option>
                                     <option value="0">👑 Lifetime (Never Expires)</option>
@@ -8585,78 +8643,6 @@
                                 ${escapeHtml(log.game_title || 'Game Quests')}
                             </strong>
                             <div style="display:flex; align-items:center; gap:5px; margin-top:2px;">
-                                <span style="font-size:9.5px; font-weight:700; font-family:'JetBrains Mono', monospace; background:var(--bg-card-subtle); border:1px solid var(--border-color); color:var(--text-secondary); padding:1px 5px; border-radius:4px;">
-                                    #${escapeHtml(log.game_id || '53')}
-                                </span>
-                                ${gameDev ? `<span style="font-size:10.5px; color:var(--text-muted); max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(gameDev)}</span>` : ''}
-                            </div>
-                        </div>
-                    </div>
-                `;
-
-                // 5. Quests Unlocked Badge
-                let questBadge = "";
-                if (isCompleted) {
-                    questBadge = `
-                        <div style="text-align:center;">
-                            <span style="font-family:'JetBrains Mono', monospace; font-size:11.5px; font-weight:800; color:#10b981; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); padding:3px 9px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">
-                                ✓ ${log.unlocked_count || 1}/${log.total_count || 1} Done
-                            </span>
-                        </div>
-                    `;
-                } else if (isAlready) {
-                    questBadge = `
-                        <div style="text-align:center;">
-                            <span style="font-family:'JetBrains Mono', monospace; font-size:11.5px; font-weight:800; color:#0284c7; background:rgba(2,132,199,0.1); border:1px solid rgba(2,132,199,0.25); padding:3px 9px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">
-                                ✓ Unlocked
-                            </span>
-                        </div>
-                    `;
-                } else {
-                    questBadge = `
-                        <div style="text-align:center;">
-                            <span style="font-family:'JetBrains Mono', monospace; font-size:11.5px; font-weight:800; color:#ef4444; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); padding:3px 9px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">
-                                ✕ 0/${log.total_count || 1} Failed
-                            </span>
-                        </div>
-                    `;
-                }
-
-                // 6. Balance & Coins Audit Cell (Clear audit: Previous -> Deducted/Refunded -> Current)
-                const cost = log.coins_cost || 2;
-                const prevBal = (log.balance_before !== undefined && log.balance_before !== null && log.balance_before !== "—") ? Number(log.balance_before) : null;
-                const curBal = (log.balance_after !== undefined && log.balance_after !== null && log.balance_after !== "—") ? Number(log.balance_after) : null;
-                let balanceHtml = "";
-
-                if (isCompleted) {
-                    balanceHtml = `
-                        <div style="display:flex; flex-direction:column; align-items:center; gap:2px;">
-                            <span style="font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:800; color:#059669; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); padding:2px 8px; border-radius:6px; white-space:nowrap;">
-                                🪙 -${cost} Coins
-                            </span>
-                            <span style="font-size:10px; font-family:'JetBrains Mono', monospace; color:var(--text-muted); font-weight:600;" title="Before: ${prevBal !== null ? prevBal : '—'} ➔ Current: ${curBal !== null ? curBal : '—'}">
-                                ${prevBal !== null ? prevBal : '—'} ➔ <b style="color:var(--text-primary); font-weight:800;">${curBal !== null ? curBal : '—'}</b>
-                            </span>
-                        </div>
-                    `;
-                } else {
-                    const refAmt = log.coins_refunded || cost;
-                    const balBeforeRef = (log.balance_deducted !== undefined && log.balance_deducted !== null) ? Number(log.balance_deducted) : (prevBal !== null ? (prevBal - cost) : null);
-                    const balAfterRef = (curBal !== null) ? curBal : (balBeforeRef !== null ? (balBeforeRef + refAmt) : (prevBal !== null ? prevBal : null));
-
-                    balanceHtml = `
-                        <div style="display:flex; flex-direction:column; align-items:center; gap:2px;">
-                            <span style="font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:800; color:#d97706; background:rgba(217,119,6,0.1); border:1px solid rgba(217,119,6,0.3); padding:2px 8px; border-radius:6px; white-space:nowrap;">
-                                ↩️ +${refAmt} Refunded
-                            </span>
-                            <span style="font-size:10px; font-family:'JetBrains Mono', monospace; color:#059669; font-weight:700;" title="Deducted: ${balBeforeRef !== null ? balBeforeRef : '—'} ➔ Refunded: ${balAfterRef !== null ? balAfterRef : '—'}">
-                                ${balBeforeRef !== null ? balBeforeRef : '—'} ➔ <b style="color:#059669; font-weight:800;">${balAfterRef !== null ? balAfterRef : '—'}</b>
-                            </span>
-                        </div>
-                    `;
-                }
-
-                html += `
                     <tr style="border-bottom:1px solid var(--border-color); transition:background 0.15s ease;">
                         <td style="padding:18px 10px; text-align:center; font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-muted); vertical-align:middle;">
                             <div style="width:26px; height:26px; border-radius:50%; background:var(--bg-body); border:1px solid var(--border-color); display:flex; align-items:center; justify-content:center; margin:0 auto; font-weight:700;">${index + 1}</div>
@@ -8790,6 +8776,73 @@
         const CLOUD_VIP_DOMAIN = "@ppclod.com";
         let _cloudVipUsersCache = [];
 
+        async function loadCloudPackagesConfig() {
+            try {
+                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/packages`, { cache: "no-store" });
+                const data = await res.json();
+                if (data && data.ok && data.packages) {
+                    const p = data.packages;
+                    if (p.pkg_7d_limit2 && document.getElementById("cvPkg7dLimit2")) document.getElementById("cvPkg7dLimit2").value = p.pkg_7d_limit2;
+                    if (p.pkg_7d_unlimited && document.getElementById("cvPkg7dUnlimited")) document.getElementById("cvPkg7dUnlimited").value = p.pkg_7d_unlimited;
+                    if (p.pkg_30d_limit2 && document.getElementById("cvPkg30dLimit2")) document.getElementById("cvPkg30dLimit2").value = p.pkg_30d_limit2;
+                    if (p.pkg_30d_unlimited && document.getElementById("cvPkg30dUnlimited")) document.getElementById("cvPkg30dUnlimited").value = p.pkg_30d_unlimited;
+                    if (p.pkg_life_limit2 && document.getElementById("cvPkgLifeLimit2")) document.getElementById("cvPkgLifeLimit2").value = p.pkg_life_limit2;
+                    if (p.pkg_life_unlimited && document.getElementById("cvPkgLifeUnlimited")) document.getElementById("cvPkgLifeUnlimited").value = p.pkg_life_unlimited;
+                    if (p.pkg_life_maintenance_fee && document.getElementById("cvPkgLifeMaintFee")) document.getElementById("cvPkgLifeMaintFee").value = p.pkg_life_maintenance_fee;
+                }
+            } catch (e) {
+                console.warn("Could not load remote packages config, using defaults", e);
+            }
+            autoFillCreatePrice();
+        }
+
+        async function saveCloudPackagesConfig() {
+            const msgEl = document.getElementById("cvPkgSaveMsg");
+            if (msgEl) msgEl.textContent = "Saving...";
+            const packages = {
+                pkg_7d_limit2: (document.getElementById("cvPkg7dLimit2")?.value || "৳150 / $1.5").trim(),
+                pkg_7d_unlimited: (document.getElementById("cvPkg7dUnlimited")?.value || "৳250 / $2.5").trim(),
+                pkg_30d_limit2: (document.getElementById("cvPkg30dLimit2")?.value || "৳300 / $3").trim(),
+                pkg_30d_unlimited: (document.getElementById("cvPkg30dUnlimited")?.value || "৳500 / $5").trim(),
+                pkg_life_limit2: (document.getElementById("cvPkgLifeLimit2")?.value || "৳800 / $8").trim(),
+                pkg_life_unlimited: (document.getElementById("cvPkgLifeUnlimited")?.value || "৳1200 / $12").trim(),
+                pkg_life_maintenance_fee: (document.getElementById("cvPkgLifeMaintFee")?.value || "৳250 / month").trim()
+            };
+            try {
+                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/packages`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ packages })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Failed to save");
+                if (msgEl) msgEl.textContent = "✅ Saved Successfully!";
+                if (typeof showToast === "function") showToast("Package pricing & maintenance fee saved!", "success");
+                autoFillCreatePrice();
+                setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 3000);
+            } catch (e) {
+                if (msgEl) msgEl.textContent = "❌ " + e.message;
+            }
+        }
+
+        function autoFillCreatePrice() {
+            const plan = document.getElementById("cvCreatePlan")?.value || "limit_2";
+            const days = Number(document.getElementById("cvCreateDays")?.value || 30);
+            const isUnl = (plan === "unlimited");
+            let price = "";
+            if (days === 7) {
+                price = isUnl ? (document.getElementById("cvPkg7dUnlimited")?.value || "৳250 / $2.5") : (document.getElementById("cvPkg7dLimit2")?.value || "৳150 / $1.5");
+            } else if (days === 0) {
+                const base = isUnl ? (document.getElementById("cvPkgLifeUnlimited")?.value || "৳1200 / $12") : (document.getElementById("cvPkgLifeLimit2")?.value || "৳800 / $8");
+                const maint = document.getElementById("cvPkgLifeMaintFee")?.value || "৳250 / month";
+                price = `${base} (+ ${maint} maint)`;
+            } else {
+                price = isUnl ? (document.getElementById("cvPkg30dUnlimited")?.value || "৳500 / $5") : (document.getElementById("cvPkg30dLimit2")?.value || "৳300 / $3");
+            }
+            const el = document.getElementById("cvCreatePrice");
+            if (el) el.value = price;
+        }
+
         function copyCloudVipDomain() {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(CLOUD_VIP_DOMAIN).then(() => {
@@ -8850,6 +8903,7 @@
         }
 
         async function loadCloudVipUsers() {
+            loadCloudPackagesConfig();
             const searchEl = document.getElementById("cvSearchInput");
             if (searchEl && searchEl.value === "Scheduled Server Maintenance") {
                 searchEl.value = "";
