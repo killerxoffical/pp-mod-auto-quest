@@ -8778,22 +8778,35 @@
 
         async function loadCloudPackagesConfig() {
             try {
+                const local = localStorage.getItem("cloud_packages_config");
+                if (local) {
+                    const lp = JSON.parse(local);
+                    applyPackagesToInputs(lp);
+                }
+            } catch (e) {}
+
+            try {
                 const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/packages`, { cache: "no-store" });
                 const data = await res.json();
                 if (data && data.ok && data.packages) {
-                    const p = data.packages;
-                    if (p.pkg_7d_limit2 && document.getElementById("cvPkg7dLimit2")) document.getElementById("cvPkg7dLimit2").value = p.pkg_7d_limit2;
-                    if (p.pkg_7d_unlimited && document.getElementById("cvPkg7dUnlimited")) document.getElementById("cvPkg7dUnlimited").value = p.pkg_7d_unlimited;
-                    if (p.pkg_30d_limit2 && document.getElementById("cvPkg30dLimit2")) document.getElementById("cvPkg30dLimit2").value = p.pkg_30d_limit2;
-                    if (p.pkg_30d_unlimited && document.getElementById("cvPkg30dUnlimited")) document.getElementById("cvPkg30dUnlimited").value = p.pkg_30d_unlimited;
-                    if (p.pkg_life_limit2 && document.getElementById("cvPkgLifeLimit2")) document.getElementById("cvPkgLifeLimit2").value = p.pkg_life_limit2;
-                    if (p.pkg_life_unlimited && document.getElementById("cvPkgLifeUnlimited")) document.getElementById("cvPkgLifeUnlimited").value = p.pkg_life_unlimited;
-                    if (p.pkg_life_maintenance_fee && document.getElementById("cvPkgLifeMaintFee")) document.getElementById("cvPkgLifeMaintFee").value = p.pkg_life_maintenance_fee;
+                    applyPackagesToInputs(data.packages);
+                    try { localStorage.setItem("cloud_packages_config", JSON.stringify(data.packages)); } catch(e){}
                 }
             } catch (e) {
                 console.warn("Could not load remote packages config, using defaults", e);
             }
             autoFillCreatePrice();
+        }
+
+        function applyPackagesToInputs(p) {
+            if (!p) return;
+            if (p.pkg_7d_limit2 && document.getElementById("cvPkg7dLimit2")) document.getElementById("cvPkg7dLimit2").value = p.pkg_7d_limit2;
+            if (p.pkg_7d_unlimited && document.getElementById("cvPkg7dUnlimited")) document.getElementById("cvPkg7dUnlimited").value = p.pkg_7d_unlimited;
+            if (p.pkg_30d_limit2 && document.getElementById("cvPkg30dLimit2")) document.getElementById("cvPkg30dLimit2").value = p.pkg_30d_limit2;
+            if (p.pkg_30d_unlimited && document.getElementById("cvPkg30dUnlimited")) document.getElementById("cvPkg30dUnlimited").value = p.pkg_30d_unlimited;
+            if (p.pkg_life_limit2 && document.getElementById("cvPkgLifeLimit2")) document.getElementById("cvPkgLifeLimit2").value = p.pkg_life_limit2;
+            if (p.pkg_life_unlimited && document.getElementById("cvPkgLifeUnlimited")) document.getElementById("cvPkgLifeUnlimited").value = p.pkg_life_unlimited;
+            if (p.pkg_life_maintenance_fee && document.getElementById("cvPkgLifeMaintFee")) document.getElementById("cvPkgLifeMaintFee").value = p.pkg_life_maintenance_fee;
         }
 
         async function saveCloudPackagesConfig() {
@@ -8808,6 +8821,14 @@
                 pkg_life_unlimited: (document.getElementById("cvPkgLifeUnlimited")?.value || "৳1200 / $12").trim(),
                 pkg_life_maintenance_fee: (document.getElementById("cvPkgLifeMaintFee")?.value || "৳250 / month").trim()
             };
+
+            // 1. Immediately save to localStorage so settings are preserved
+            try {
+                localStorage.setItem("cloud_packages_config", JSON.stringify(packages));
+            } catch (e) {}
+            autoFillCreatePrice();
+
+            // 2. Sync to Cloudflare Worker
             try {
                 const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/packages`, {
                     method: "POST",
@@ -8815,13 +8836,19 @@
                     body: JSON.stringify({ packages })
                 });
                 const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || "Failed to save");
-                if (msgEl) msgEl.textContent = "✅ Saved Successfully!";
-                if (typeof showToast === "function") showToast("Package pricing & maintenance fee saved!", "success");
-                autoFillCreatePrice();
-                setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 3000);
+                if (!res.ok || !data.ok) {
+                    if (res.status === 404 || (data && String(data.error).includes("Endpoint not found"))) {
+                        if (msgEl) msgEl.innerHTML = `<span style="color:#f59e0b;">💾 Saved Locally! (Cloudflare Worker-এ "Coud f warker page.txt" পেস্ট করে Deploy করুন)</span>`;
+                        if (typeof showToast === "function") showToast("Saved locally! Please deploy Cloudflare Worker code.", "warn");
+                        return;
+                    }
+                    throw new Error(data.error || "Failed to save");
+                }
+                if (msgEl) msgEl.innerHTML = `<span style="color:#10b981;">✅ Saved Successfully to Cloud &amp; Local!</span>`;
+                if (typeof showToast === "function") showToast("Package pricing & maintenance fee saved to Cloud!", "success");
+                setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 4000);
             } catch (e) {
-                if (msgEl) msgEl.textContent = "❌ " + e.message;
+                if (msgEl) msgEl.innerHTML = `<span style="color:#f59e0b;">💾 Saved Locally! (Cloudflare Worker deploy pending)</span>`;
             }
         }
 
