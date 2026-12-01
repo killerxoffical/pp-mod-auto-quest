@@ -2214,11 +2214,11 @@
                             </div>
                             <div class="form-field" style="margin:0;">
                                 <label style="font-size:11.5px;">Admin Grant Free Days (Then Monthly Fee)</label>
-                                <input id="csCfgFreeGrantDays" type="number" min="1" step="1" class="form-input-element" value="20">
+                                <input id="csCfgFreeGrantDays" type="number" min="1" step="1" class="form-input-element" value="30">
                             </div>
                         </div>
                         <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                            <span id="csPricingPreview" style="font-size:12px; color:var(--text-secondary); font-weight:600;">1st Time New Slot = 4 + 2 = 6 Coins • Monthly Renewal = 2 Coins</span>
+                            <span id="csPricingPreview" style="font-size:12px; color:var(--text-secondary); font-weight:600;">1st Time New Slot = 4 + 2 = 6 Coins • Monthly Renewal = 2 Coins • Admin Free Grant = 30d</span>
                             <button type="button" class="btn-inspect-action" style="padding:8px 16px; font-size:12px; color:#38bdf8; font-weight:800;" onclick="saveCloudSlotPricing()">
                                 💾 Save Slot Pricing
                             </button>
@@ -2262,7 +2262,7 @@
                                 <div id="csDetailUserMeta" style="font-size:11.5px; color:var(--text-secondary); margin-top:5px; font-family:'JetBrains Mono';">uid • email • balance</div>
                             </div>
                             <button type="button" class="btn-sync-protocol" style="padding:9px 15px; font-size:12px; font-weight:800;" onclick="grantFreeCloudSlotToDetailUser()">
-                                🎁 + Grant Free Slot (<span id="csGrantDaysLbl">20</span>d Free → Monthly Fee)
+                                🎁 + Grant Free Slot (<span id="csGrantDaysLbl">30</span>d Free → Monthly Fee)
                             </button>
                         </div>
                         <div id="csDetailSlotsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;"></div>
@@ -8461,13 +8461,13 @@
         /* ==================== PP CLOUD PAY-PER-SLOT MANAGER ==================== */
         const CLOUD_VIP_API = "https://ppmod-api.tredarskvt.workers.dev";
         let _csUsersCache = [];
-        let _csPricingCache = { unlockFee: 4, monthlyFee: 2, freeGrantDays: 20 };
+        let _csPricingCache = { unlockFee: 4, monthlyFee: 2, freeGrantDays: 30 };
         let _csActiveDetailUid = null;
 
         function updateSlotPricingPreview() {
             const u = Number(document.getElementById("csCfgUnlockFee")?.value ?? 4);
             const m = Number(document.getElementById("csCfgMonthlyFee")?.value ?? 2);
-            const d = Number(document.getElementById("csCfgFreeGrantDays")?.value ?? 20);
+            const d = Number(document.getElementById("csCfgFreeGrantDays")?.value ?? 30);
             const prev = document.getElementById("csPricingPreview");
             if (prev) prev.textContent = `1st Time New Slot = ${u} + ${m} = ${u + m} Coins • Monthly Renewal = ${m} Coins • Admin Free Grant = ${d}d`;
             const lbl = document.getElementById("csGrantDaysLbl");
