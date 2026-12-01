@@ -3887,11 +3887,11 @@ def save_quest_version_config(cfg):
 
 def load_version_config():
     default_cfg = {
-        "latest_version_code": 11,
-        "latest_version_name": "1.1",
-        "min_required_version_code": 11,
+        "latest_version_code": 13,
+        "latest_version_name": "1.3",
+        "min_required_version_code": 13,
         "download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk",
-        "release_notes": "PP CLOUD v1.1 VIP Official Release - Real-Time 1s FCM Notifications, Cloud Vault Sync & In-App OTA Updater.",
+        "release_notes": "PP CLOUD v1.3 Official Update - Pay-Per-Slot System, Unified PP Quest Login & Enhanced Security.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_title": "Scheduled Server Maintenance",
@@ -3913,6 +3913,12 @@ def load_version_config():
             default_cfg.update(cf_c)
     except Exception:
         pass
+    if int(default_cfg.get("latest_version_code", 0) or 0) < 13:
+        default_cfg["latest_version_code"] = 13
+        default_cfg["min_required_version_code"] = 13
+        default_cfg["latest_version_name"] = "1.3"
+    if int(default_cfg.get("min_required_version_code", 0) or 0) < 13:
+        default_cfg["min_required_version_code"] = 13
     if not default_cfg.get("download_url") or "PPM_Cloud.apk" in str(default_cfg.get("download_url", "")):
         default_cfg["download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk"
     default_cfg["is_force_update"] = True
