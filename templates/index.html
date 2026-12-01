@@ -2250,25 +2250,30 @@
                         </table>
                     </div>
 
-                    <!-- Per-User Slot Detail Panel (Inside: Slot Details + Slot Search Bar) -->
-                    <div id="csUserDetailPanel" class="hidden" style="margin-top:16px; padding:18px; border-radius:14px; background:var(--bg-secondary); border:1.5px solid rgba(56,189,248,0.35);">
-                        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
-                            <div>
-                                <div style="display:flex; align-items:center; gap:8px;">
-                                    <button type="button" class="btn-inspect-action" style="padding:6px 12px; font-size:12px; font-weight:800;" onclick="closeCloudUserDetail()">← Back to All Users</button>
-                                    <h4 id="csDetailUserName" style="margin:0; font-size:16px; font-weight:900; color:var(--text-primary);">User Name</h4>
+                    <!-- Per-User Slot Detail Popup Modal (Inside: Slot Details + Slot Search Bar) -->
+                    <div id="csUserDetailPanel" class="hidden" onclick="if(event.target===this) closeCloudUserDetail()" style="position:fixed; inset:0; background:rgba(15,23,42,0.75); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;">
+                        <div style="width:100%; max-width:860px; max-height:88vh; overflow-y:auto; padding:22px; border-radius:18px; background:var(--bg-primary); border:1.5px solid rgba(56,189,248,0.35); box-shadow:0 24px 60px rgba(0,0,0,0.45);">
+                            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <div id="csDetailUserAvatar" style="width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:17px; overflow:hidden; flex-shrink:0;">U</div>
+                                    <div>
+                                        <h4 id="csDetailUserName" style="margin:0; font-size:16px; font-weight:900; color:var(--text-primary);">User Name</h4>
+                                        <div id="csDetailUserMeta" style="font-size:11.5px; color:var(--text-secondary); margin-top:3px; font-family:'JetBrains Mono';">uid • email • balance</div>
+                                    </div>
                                 </div>
-                                <div id="csDetailUserMeta" style="font-size:11.5px; color:var(--text-secondary); margin-top:5px; font-family:'JetBrains Mono';">uid • email • balance</div>
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <button type="button" class="btn-sync-protocol" style="padding:8px 14px; font-size:12px; font-weight:800;" onclick="grantFreeCloudSlotToDetailUser()">
+                                        🎁 + Grant Free Slot (<span id="csGrantDaysLbl">30</span>d Free)
+                                    </button>
+                                    <button type="button" class="btn-inspect-action" style="padding:8px 13px; font-size:12px; font-weight:800; color:#ef4444;" onclick="closeCloudUserDetail()">✕ Close</button>
+                                </div>
                             </div>
-                            <button type="button" class="btn-sync-protocol" style="padding:9px 15px; font-size:12px; font-weight:800;" onclick="grantFreeCloudSlotToDetailUser()">
-                                🎁 + Grant Free Slot (<span id="csGrantDaysLbl">30</span>d Free → Monthly Fee)
-                            </button>
+                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
+                                <input id="csSlotSearchInput" type="search" autocomplete="off" class="form-input-element" style="flex:1; min-width:220px;" placeholder="🔍 Search slots by 6-digit QID, Gmail, Slot #, or Country..." oninput="if(_csActiveDetailUid) renderCloudUserDetail(_csActiveDetailUid)">
+                                <button type="button" class="btn-inspect-action" style="padding:8px 12px; font-size:11.5px;" onclick="document.getElementById('csSlotSearchInput').value=''; if(_csActiveDetailUid) renderCloudUserDetail(_csActiveDetailUid);">✕ Clear</button>
+                            </div>
+                            <div id="csDetailSlotsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px;"></div>
                         </div>
-                        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
-                            <input id="csSlotSearchInput" type="search" autocomplete="off" class="form-input-element" style="flex:1; min-width:220px;" placeholder="🔍 Search slots by 6-digit QID, Gmail, Slot #, or Country..." oninput="if(_csActiveDetailUid) renderCloudUserDetail(_csActiveDetailUid)">
-                            <button type="button" class="btn-inspect-action" style="padding:8px 12px; font-size:11.5px;" onclick="document.getElementById('csSlotSearchInput').value=''; if(_csActiveDetailUid) renderCloudUserDetail(_csActiveDetailUid);">✕ Clear</button>
-                        </div>
-                        <div id="csDetailSlotsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;"></div>
                     </div>
                 </div>
             </section>
@@ -8559,11 +8564,21 @@
 
             tbody.innerHTML = filtered.map(u => {
                 const slots = u.slots || [];
+                const initial = esc((u.name || u.email || "U").charAt(0).toUpperCase());
+                const avHtml = u.photo
+                    ? `<img src="${esc(u.photo)}" alt="" style="width:38px; height:38px; border-radius:50%; object-fit:cover; border:1.5px solid rgba(56,189,248,0.4); flex-shrink:0;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div style="display:none; width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff; align-items:center; justify-content:center; font-weight:900; font-size:14px; flex-shrink:0;">${initial}</div>`
+                    : `<div style="width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:14px; flex-shrink:0;">${initial}</div>`;
+
                 return `<tr style="border-bottom:1px solid var(--border-color);">
                     <td style="padding:11px 12px;">
-                        <div style="font-weight:800; color:var(--text-primary);">${esc(u.name || "User")}</div>
-                        <div style="font-size:11.5px; color:var(--accent-cyan);">${esc(u.email || "No email")}</div>
-                        <div style="font-family:monospace; font-size:10.5px; color:var(--text-muted);">${esc(u.uid)}</div>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            ${avHtml}
+                            <div style="min-width:0;">
+                                <div style="font-weight:800; color:var(--text-primary);">${esc(u.name || "User")}</div>
+                                <div style="font-size:11.5px; color:var(--accent-cyan);">${esc(u.email || "No email")}</div>
+                                <div style="font-family:monospace; font-size:10.5px; color:var(--text-muted);">${esc(u.uid)}</div>
+                            </div>
+                        </div>
                     </td>
                     <td style="padding:11px 12px;">
                         <span style="font-weight:900; color:#10b981; font-size:13px;">🪙 ${Number(u.balance || 0)}</span>
@@ -8590,8 +8605,6 @@
             _csActiveDetailUid = uid;
             const slotSearch = document.getElementById("csSlotSearchInput");
             if (slotSearch) slotSearch.value = "";
-            document.getElementById("csSearchBarWrap")?.classList.add("hidden");
-            document.getElementById("csUsersListWrap")?.classList.add("hidden");
             document.getElementById("csUserDetailPanel")?.classList.remove("hidden");
             renderCloudUserDetail(uid);
         }
@@ -8599,8 +8612,6 @@
         function closeCloudUserDetail() {
             _csActiveDetailUid = null;
             document.getElementById("csUserDetailPanel")?.classList.add("hidden");
-            document.getElementById("csSearchBarWrap")?.classList.remove("hidden");
-            document.getElementById("csUsersListWrap")?.classList.remove("hidden");
         }
 
         function renderCloudUserDetail(uid) {
@@ -8609,6 +8620,13 @@
             const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
             document.getElementById("csDetailUserName").textContent = u.name || "User";
             document.getElementById("csDetailUserMeta").textContent = `UID: ${u.uid} • ${u.email || "No email"} • Balance: ${u.balance || 0} Coins`;
+            const avEl = document.getElementById("csDetailUserAvatar");
+            if (avEl) {
+                const initChar = esc((u.name || u.email || "U").charAt(0).toUpperCase());
+                avEl.innerHTML = u.photo
+                    ? `<img src="${esc(u.photo)}" alt="" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.textContent='${initChar}'">`
+                    : initChar;
+            }
 
             const grid = document.getElementById("csDetailSlotsGrid");
             if (!grid) return;
@@ -8650,8 +8668,9 @@
                         <div>QID: <strong style="color:#38bdf8;">${esc(sl.code || "—")}</strong> • Country: ${esc(sl.country || "US")}</div>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        ${(sl.email || sl.code) ? `<button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px; color:#f59e0b; font-weight:800;" onclick="resetCloudSlotAdmin('${esc(sl.id)}', ${sl.slotIndex})">🔄 Reset Slot (Empty)</button>` : ""}
-                        ${!isFree ? `<button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px; color:${sl.status === 'locked' ? '#10b981' : '#ef4444'}; font-weight:800;" onclick="toggleCloudSlotLockAdmin('${esc(sl.id)}', ${sl.status !== 'locked'})">${sl.status === 'locked' ? '🔓 Unlock' : '🔒 Lock'}</button>` : ""}
+                        ${(sl.email || sl.code) ? `<button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px; color:#f59e0b; font-weight:800;" onclick="resetCloudSlotAdmin('${esc(sl.id)}', ${sl.slotIndex})">🔄 Reset Slot</button>` : ""}
+                        ${!isFree ? `<button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px; color:${sl.status === 'locked' ? '#10b981' : '#f97316'}; font-weight:800;" onclick="toggleCloudSlotLockAdmin('${esc(sl.id)}', ${sl.status !== 'locked'})">${sl.status === 'locked' ? '🔓 Unlock' : '🔒 Lock'}</button>` : ""}
+                        ${!isFree ? `<button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px; color:#ef4444; font-weight:800;" onclick="deleteCloudSlotAdmin('${esc(sl.id)}', ${sl.slotIndex})">🗑️ Delete Slot</button>` : ""}
                     </div>
                 </div>`;
             }).join("");
@@ -8705,6 +8724,21 @@
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
                 if (typeof showToast === "function") showToast(data.message || "Updated!", "success");
+                await loadCloudVipUsers();
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function deleteCloudSlotAdmin(slotId, idx) {
+            if (!confirm(`⚠️ Slot #${idx} চিরতরে Delete করবেন? (Slot এবং এর ভেতরের Gmail/QID মুছে যাবে)`)) return;
+            try {
+                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/slots/delete`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ slotId })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Delete failed");
+                if (typeof showToast === "function") showToast(data.message || "Slot deleted!", "success");
                 await loadCloudVipUsers();
             } catch (e) { alert("Error: " + e.message); }
         }
