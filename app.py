@@ -1553,6 +1553,44 @@ def create_sync_code():
     has_perk_val = pp_info.get("has_perk", False)
     claimed_val = pp_info.get("claimed", True)
 
+    slot_id = str(data.get("slotId") or data.get("slot_id") or "").strip()
+
+    # Enforce PP CLOUD Slot Rules on Cloudflare D1 BEFORE saving QID when uid is present
+    if uid:
+        try:
+            cf_pre = requests.post(
+                "https://ppmod-api.tredarskvt.workers.dev/api/sync/save",
+                json={
+                    "email": email,
+                    "token": master_token,
+                    "code": code,
+                    "country": country,
+                    "balance": balance_val,
+                    "tier": tier_val,
+                    "points": points_val,
+                    "has_perk": has_perk_val,
+                    "claimed": claimed_val,
+                    "quest_boxes": pp_info.get("quest_boxes", 0),
+                    "quest_title": pp_info.get("quest_title", ""),
+                    "has_play_points": has_play_points,
+                    "play_points_status": pp_status,
+                    "uid": uid,
+                    "slotId": slot_id,
+                    "owner_email": owner_email,
+                    "android_id": android_id,
+                },
+                timeout=8,
+            )
+            if cf_pre.status_code == 403:
+                err_payload = {}
+                try:
+                    err_payload = cf_pre.json()
+                except Exception:
+                    err_payload = {"ok": False, "error": "No empty slot available."}
+                return jsonify(err_payload), 403
+        except Exception as e:
+            print(f"[-] Cloudflare slot pre-check error: {e}")
+
     SYNC_CODES[code] = {
         "email": email,
         "token": master_token,
@@ -1574,34 +1612,35 @@ def create_sync_code():
     }
     save_sync_codes(SYNC_CODES)
 
-    # Sync to Cloudflare D1 persistent cloud vault asynchronously
-    def _save_cf():
-        try:
-            requests.post(
-                "https://ppmod-api.tredarskvt.workers.dev/api/sync/save",
-                json={
-                    "email": email,
-                    "token": master_token,
-                    "code": code,
-                    "country": country,
-                    "balance": balance_val,
-                    "tier": tier_val,
-                    "points": points_val,
-                    "has_perk": has_perk_val,
-                    "claimed": claimed_val,
-                    "quest_boxes": pp_info.get("quest_boxes", 0),
-                    "quest_title": pp_info.get("quest_title", ""),
-                    "has_play_points": has_play_points,
-                    "play_points_status": pp_status,
-                    "uid": uid,
-                    "owner_email": owner_email,
-                    "android_id": android_id
-                },
-                timeout=6
-            )
-        except Exception as e:
-            print(f"[-] Cloudflare sync save error: {e}")
-    threading.Thread(target=_save_cf, daemon=True).start()
+    # Sync to Cloudflare D1 persistent cloud vault asynchronously when uid was not pre-synced
+    if not uid:
+        def _save_cf():
+            try:
+                requests.post(
+                    "https://ppmod-api.tredarskvt.workers.dev/api/sync/save",
+                    json={
+                        "email": email,
+                        "token": master_token,
+                        "code": code,
+                        "country": country,
+                        "balance": balance_val,
+                        "tier": tier_val,
+                        "points": points_val,
+                        "has_perk": has_perk_val,
+                        "claimed": claimed_val,
+                        "quest_boxes": pp_info.get("quest_boxes", 0),
+                        "quest_title": pp_info.get("quest_title", ""),
+                        "has_play_points": has_play_points,
+                        "play_points_status": pp_status,
+                        "uid": uid,
+                        "owner_email": owner_email,
+                        "android_id": android_id
+                    },
+                    timeout=6
+                )
+            except Exception as e:
+                print(f"[-] Cloudflare sync save error: {e}")
+        threading.Thread(target=_save_cf, daemon=True).start()
 
     if email and "@" in email and (master_token.startswith("aas_et/") or master_token.startswith("oauth2rt_1/")):
         save_known_token(email, master_token)
@@ -2158,6 +2197,8 @@ def delete_sync_account():
     preventing stale code reuse when user re-adds the email.
     """
     data = request.get_json() or {}
+    if data.get("admin") is not True:
+        return jsonify({"ok": False, "error": "ইউজার নিজে ইমেইল ডিলিট করতে পারবেন না! রিসেট করতে QID দিয়ে অ্যাডমিনকে বলুন।"}), 403
     code = data.get("code", "").strip()
     email = data.get("email", "").strip().lower()
 

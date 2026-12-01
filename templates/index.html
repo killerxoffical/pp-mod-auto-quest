@@ -2173,177 +2173,99 @@
                     <!-- Summary Stats -->
                     <div id="cloudVipStatsRow" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(135px, 1fr)); gap:12px; margin-bottom:20px;">
                         <div style="padding:12px 14px; border-radius:12px; background:var(--bg-secondary); border:1px solid var(--border-color);">
-                            <div style="font-size:11px; color:var(--text-muted); font-weight:700;">TOTAL VIP USERS</div>
-                            <div id="cvStatTotal" style="font-size:22px; font-weight:900; color:var(--text-primary); margin-top:2px;">0</div>
+                            <div style="font-size:11px; color:var(--text-muted); font-weight:700;">CLOUD USERS</div>
+                            <div id="csStatUsers" style="font-size:22px; font-weight:900; color:var(--text-primary); margin-top:2px;">0</div>
+                        </div>
+                        <div style="padding:12px 14px; border-radius:12px; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25);">
+                            <div style="font-size:11px; color:#38bdf8; font-weight:700;">TOTAL SLOTS</div>
+                            <div id="csStatTotalSlots" style="font-size:22px; font-weight:900; color:#38bdf8; margin-top:2px;">0</div>
                         </div>
                         <div style="padding:12px 14px; border-radius:12px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25);">
-                            <div style="font-size:11px; color:#10b981; font-weight:700;">ACTIVE</div>
-                            <div id="cvStatActive" style="font-size:22px; font-weight:900; color:#10b981; margin-top:2px;">0</div>
+                            <div style="font-size:11px; color:#10b981; font-weight:700;">ACTIVE EMAILS</div>
+                            <div id="csStatActive" style="font-size:22px; font-weight:900; color:#10b981; margin-top:2px;">0</div>
                         </div>
                         <div style="padding:12px 14px; border-radius:12px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25);">
-                            <div style="font-size:11px; color:#f59e0b; font-weight:700;">7D GRACE (LOCKED)</div>
-                            <div id="cvStatGrace" style="font-size:22px; font-weight:900; color:#f59e0b; margin-top:2px;">0</div>
+                            <div style="font-size:11px; color:#f59e0b; font-weight:700;">EMPTY SLOTS</div>
+                            <div id="csStatEmpty" style="font-size:22px; font-weight:900; color:#f59e0b; margin-top:2px;">0</div>
                         </div>
                         <div style="padding:12px 14px; border-radius:12px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25);">
-                            <div style="font-size:11px; color:#ef4444; font-weight:700;">PURGED / SUSPENDED</div>
-                            <div id="cvStatPurged" style="font-size:22px; font-weight:900; color:#ef4444; margin-top:2px;">0</div>
-                        </div>
-                        <div style="padding:12px 14px; border-radius:12px; background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.25);">
-                            <div style="font-size:11px; color:#0ea5e9; font-weight:700;">SAVED GMAIL SLOTS</div>
-                            <div id="cvStatEmails" style="font-size:22px; font-weight:900; color:#0ea5e9; margin-top:2px;">0</div>
+                            <div style="font-size:11px; color:#ef4444; font-weight:700;">LOCKED SLOTS</div>
+                            <div id="csStatLocked" style="font-size:22px; font-weight:900; color:#ef4444; margin-top:2px;">0</div>
                         </div>
                     </div>
 
-                    <!-- Package & Lifetime Maintenance Fee Management -->
+                    <!-- Slot Coin Pricing Configuration -->
                     <div style="padding:18px; border-radius:14px; background:var(--bg-secondary); border:1px solid var(--border-color); margin-bottom:20px;">
                         <div style="font-size:13.5px; font-weight:800; color:var(--text-primary); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
                             <span style="display:inline-flex; align-items:center; gap:6px;">
-                                <span>📦 Package &amp; Lifetime Maintenance Fee Management</span>
-                                <span style="font-size:10px; font-weight:800; background:rgba(59,130,246,0.15); color:#38bdf8; padding:2px 7px; border-radius:999px;">Admin Portal</span>
+                                <span>🪙 PP Cloud Slot Coin Pricing (PP Quest Wallet)</span>
+                                <span style="font-size:10px; font-weight:800; background:rgba(16,185,129,0.15); color:#10b981; padding:2px 8px; border-radius:999px;">Slot #1 Free Forever</span>
                             </span>
-                            <span id="cvPkgSaveMsg" style="font-size:11.5px; font-weight:700; color:#10b981;"></span>
+                            <span id="csPricingSaveMsg" style="font-size:11.5px; font-weight:700; color:#10b981;"></span>
                         </div>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
-                            <!-- 7 Days Package -->
-                            <div style="background:var(--bg-primary); border:1px solid var(--border-color); border-radius:10px; padding:12px;">
-                                <div style="font-size:12px; font-weight:800; color:#38bdf8; margin-bottom:8px;">⚡ 7 Days Pass (Weekly / Trial)</div>
-                                <div class="form-field" style="margin-bottom:8px;">
-                                    <label style="font-size:11px;">2 Emails Limit Price</label>
-                                    <input id="cvPkg7dLimit2" type="text" class="form-input-element" value="৳150 / $1.5">
-                                </div>
-                                <div class="form-field" style="margin:0;">
-                                    <label style="font-size:11px;">Unlimited Emails Price</label>
-                                    <input id="cvPkg7dUnlimited" type="text" class="form-input-element" value="৳250 / $2.5">
-                                </div>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px;">
+                            <div class="form-field" style="margin:0;">
+                                <label style="font-size:11.5px;">Slot Unlock Fee (Coins)</label>
+                                <input id="csCfgUnlockFee" type="number" min="0" step="1" class="form-input-element" value="4">
                             </div>
-                            <!-- 30 Days Package -->
-                            <div style="background:var(--bg-primary); border:1.5px solid rgba(59,130,246,0.3); border-radius:10px; padding:12px;">
-                                <div style="font-size:12px; font-weight:800; color:#60a5fa; margin-bottom:8px;">🔥 30 Days Pro (Monthly)</div>
-                                <div class="form-field" style="margin-bottom:8px;">
-                                    <label style="font-size:11px;">2 Emails Limit Price</label>
-                                    <input id="cvPkg30dLimit2" type="text" class="form-input-element" value="৳300 / $3">
-                                </div>
-                                <div class="form-field" style="margin:0;">
-                                    <label style="font-size:11px;">Unlimited Emails Price</label>
-                                    <input id="cvPkg30dUnlimited" type="text" class="form-input-element" value="৳500 / $5">
-                                </div>
+                            <div class="form-field" style="margin:0;">
+                                <label style="font-size:11.5px;">Monthly Fee / 30 Days (Coins)</label>
+                                <input id="csCfgMonthlyFee" type="number" min="0" step="1" class="form-input-element" value="2">
                             </div>
-                            <!-- Lifetime Package -->
-                            <div style="background:var(--bg-primary); border:1.5px solid rgba(245,158,11,0.35); border-radius:10px; padding:12px;">
-                                <div style="font-size:12px; font-weight:800; color:#fbbf24; margin-bottom:8px;">👑 Lifetime Access (VIP Forever)</div>
-                                <div class="form-field" style="margin-bottom:8px;">
-                                    <label style="font-size:11px;">2 Emails Limit Price</label>
-                                    <input id="cvPkgLifeLimit2" type="text" class="form-input-element" value="৳800 / $8">
-                                </div>
-                                <div class="form-field" style="margin-bottom:8px;">
-                                    <label style="font-size:11px;">Unlimited Emails Price</label>
-                                    <input id="cvPkgLifeUnlimited" type="text" class="form-input-element" value="৳1200 / $12">
-                                </div>
-                                <div class="form-field" style="margin:0; background:rgba(245,158,11,0.06); padding:6px 8px; border-radius:8px; border:1px dashed rgba(245,158,11,0.4);">
-                                    <label style="font-size:11px; color:#f59e0b; font-weight:800;">Monthly Maintenance Fee (Lifetime Only)</label>
-                                    <input id="cvPkgLifeMaintFee" type="text" class="form-input-element" style="border-color:#f59e0b; font-weight:800; color:#fbbf24;" value="৳250 / month">
-                                </div>
+                            <div class="form-field" style="margin:0;">
+                                <label style="font-size:11.5px;">Admin Grant Free Days (Then Monthly Fee)</label>
+                                <input id="csCfgFreeGrantDays" type="number" min="1" step="1" class="form-input-element" value="20">
                             </div>
                         </div>
-                        <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px;">
-                            <button type="button" class="btn-inspect-action" style="padding:7px 14px; font-size:12px; color:#38bdf8; font-weight:800;" onclick="saveCloudPackagesConfig()">
-                                💾 Save Package Pricing &amp; Maintenance Fee
+                        <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <span id="csPricingPreview" style="font-size:12px; color:var(--text-secondary); font-weight:600;">1st Time New Slot = 4 + 2 = 6 Coins • Monthly Renewal = 2 Coins</span>
+                            <button type="button" class="btn-inspect-action" style="padding:8px 16px; font-size:12px; color:#38bdf8; font-weight:800;" onclick="saveCloudSlotPricing()">
+                                💾 Save Slot Pricing
                             </button>
                         </div>
                     </div>
 
-                    <!-- Create New VIP User Form -->
-                    <div style="padding:18px; border-radius:14px; background:var(--bg-secondary); border:1px solid var(--border-color); margin-bottom:20px;">
-                        <div style="font-size:13.5px; font-weight:800; color:var(--text-primary); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                            <span>➕ Create New PP CLOUD VIP Account</span>
-                            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                                <button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px; color:#38bdf8;" onclick="copyCloudVipDomain()" title="Copy @ppclod.com to clipboard">📋 Copy @ppclod.com</button>
-                                <button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px; color:#10b981; font-weight:800;" onclick="generateCloudVipRandomBoth()">🎲 Random Email + Pass</button>
-                                <button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px;" onclick="generateCloudVipPassword()">🔑 Random Pass</button>
-                            </div>
-                        </div>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px;">
-                            <div class="form-field" style="margin:0;">
-                                <label>Customer Name</label>
-                                <input id="cvCreateName" name="cv_new_name" type="text" autocomplete="off" class="form-input-element" placeholder="e.g. Tanvir VIP">
-                            </div>
-                            <div class="form-field" style="margin:0;">
-                                <label>Login Email * <span style="font-weight:600; color:#38bdf8; font-size:10.5px;">(auto @ppclod.com)</span></label>
-                                <input id="cvCreateLogin" name="cv_new_login" type="text" autocomplete="off" class="form-input-element" placeholder="e.g. tanvir@ppclod.com">
-                            </div>
-                            <div class="form-field" style="margin:0;">
-                                <label>Password *</label>
-                                <input id="cvCreatePass" name="cv_new_pass" type="text" autocomplete="off" class="form-input-element" placeholder="Min 4 chars">
-                            </div>
-                            <div class="form-field" style="margin:0;">
-                                <label>Email Slot Limit *</label>
-                                <select id="cvCreatePlan" class="form-input-element" onchange="autoFillCreatePrice()">
-                                    <option value="limit_2" selected>⚡ 2 Emails Limit</option>
-                                    <option value="unlimited">👑 Unlimited Emails</option>
-                                </select>
-                            </div>
-                            <div class="form-field" style="margin:0;">
-                                <label>Package Duration *</label>
-                                <select id="cvCreateDays" class="form-input-element" onchange="autoFillCreatePrice()">
-                                    <option value="30" selected>🔥 30 Days (Monthly Pro)</option>
-                                    <option value="7">⚡ 7 Days (Weekly / Trial)</option>
-                                    <option value="0">👑 Lifetime (Never Expires)</option>
-                                </select>
-                            </div>
-                            <div class="form-field" style="margin:0;">
-                                <label>Price (Admin Set)</label>
-                                <input id="cvCreatePrice" name="cv_new_price" type="text" autocomplete="off" class="form-input-element" placeholder="e.g. ৳150 / ৳350 / ৳800">
-                            </div>
-                            <div class="form-field" style="margin:0;">
-                                <label>Admin Note (Optional)</label>
-                                <input id="cvCreateNote" name="cv_new_note" type="text" autocomplete="off" class="form-input-element" placeholder="bKash / TG username">
-                            </div>
-                        </div>
-                        <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:10px; align-items:center;">
-                            <span id="cvCreateMsg" style="font-size:12px; color:var(--text-secondary);"></span>
-                            <button type="button" id="cvCreateBtn" class="btn-sync-protocol" style="padding:10px 22px; font-size:13px; font-weight:800;" onclick="createCloudVipUser()">
-                                ✅ Create VIP Account &amp; Copy Login
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Search & Filter -->
+                    <!-- Top Search Bar (Search by Email, Name, UID, or 6-digit QID) -->
                     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
-                        <input id="cvSearchInput" name="cv_filter_q" type="search" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" class="form-input-element" style="flex:1; min-width:220px;" placeholder="🔍 Search by Name, Login ID, UID, or Note..." oninput="renderCloudVipTable()">
-                        <button type="button" class="btn-inspect-action" style="padding:8px 11px; font-size:11.5px;" onclick="document.getElementById('cvSearchInput').value=''; renderCloudVipTable();" title="Clear Search">✕ Clear</button>
-                        <select id="cvPlanFilter" class="form-input-element" style="width:160px;" onchange="renderCloudVipTable()">
-                            <option value="all">All Plans</option>
-                            <option value="basic">Basic (10)</option>
-                            <option value="classic">Classic (25)</option>
-                            <option value="vip">VIP (Unlimited)</option>
-                        </select>
-                        <select id="cvStatusFilter" class="form-input-element" style="width:180px;" onchange="renderCloudVipTable()">
-                            <option value="all">All Status</option>
-                            <option value="active">Active Only</option>
-                            <option value="grace">7-Day Grace (Locked)</option>
-                            <option value="purged">Purged</option>
-                            <option value="suspended">Suspended</option>
-                        </select>
+                        <input id="csSearchInput" name="cs_filter_q" type="search" autocomplete="off" class="form-input-element" style="flex:1; min-width:240px;" placeholder="🔍 Search by 6-digit QID, Gmail, User Name, or UID..." oninput="renderCloudSlotUsersTable()">
+                        <button type="button" class="btn-inspect-action" style="padding:8px 12px; font-size:11.5px;" onclick="document.getElementById('csSearchInput').value=''; renderCloudSlotUsersTable();">✕ Clear</button>
                     </div>
 
-                    <!-- VIP Users Table -->
-                    <div style="overflow-x:auto; border-radius:12px; border:1px solid var(--border-color);">
+                    <!-- Users List View -->
+                    <div id="csUsersListWrap" style="overflow-x:auto; border-radius:12px; border:1px solid var(--border-color);">
                         <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
                             <thead>
                                 <tr style="background:var(--bg-secondary); text-align:left; border-bottom:1px solid var(--border-color);">
-                                    <th style="padding:11px 12px; font-weight:800;">User &amp; Credentials</th>
-                                    <th style="padding:11px 12px; font-weight:800;">Package &amp; Slots</th>
-                                    <th style="padding:11px 12px; font-weight:800;">Expiry &amp; Status</th>
-                                    <th style="padding:11px 12px; font-weight:800;">Device Lock</th>
-                                    <th style="padding:11px 12px; font-weight:800; text-align:right;">Actions</th>
+                                    <th style="padding:11px 12px; font-weight:800;">User (PP Quest Account)</th>
+                                    <th style="padding:11px 12px; font-weight:800;">Coin Balance</th>
+                                    <th style="padding:11px 12px; font-weight:800;">Slots Summary</th>
+                                    <th style="padding:11px 12px; font-weight:800;">Bound QIDs / Emails</th>
+                                    <th style="padding:11px 12px; font-weight:800; text-align:right;">Manage</th>
                                 </tr>
                             </thead>
-                            <tbody id="cvUsersTableBody">
+                            <tbody id="csUsersTableBody">
                                 <tr>
-                                    <td colspan="5" style="padding:26px; text-align:center; color:var(--text-muted);">Click "Refresh Vault" or open tab to load PP CLOUD VIP users...</td>
+                                    <td colspan="5" style="padding:26px; text-align:center; color:var(--text-muted);">Click "Refresh Vault" or open tab to load PP Cloud users...</td>
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+
+                    <!-- Per-User Slot Detail Panel (Shown when inspecting a user) -->
+                    <div id="csUserDetailPanel" class="hidden" style="margin-top:16px; padding:18px; border-radius:14px; background:var(--bg-secondary); border:1.5px solid rgba(56,189,248,0.35);">
+                        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <button type="button" class="btn-inspect-action" style="padding:6px 12px; font-size:12px; font-weight:800;" onclick="closeCloudUserDetail()">← Back to All Users</button>
+                                    <h4 id="csDetailUserName" style="margin:0; font-size:16px; font-weight:900; color:var(--text-primary);">User Name</h4>
+                                </div>
+                                <div id="csDetailUserMeta" style="font-size:11.5px; color:var(--text-secondary); margin-top:5px; font-family:'JetBrains Mono';">uid • email • balance</div>
+                            </div>
+                            <button type="button" class="btn-sync-protocol" style="padding:9px 15px; font-size:12px; font-weight:800;" onclick="grantFreeCloudSlotToDetailUser()">
+                                🎁 + Grant Free Slot (<span id="csGrantDaysLbl">20</span>d Free → Monthly Fee)
+                            </button>
+                        </div>
+                        <div id="csDetailSlotsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;"></div>
                     </div>
                 </div>
             </section>
@@ -8536,419 +8458,248 @@
             renderPortalServicesGrid();
         }
 
-        /* ==================== PP CLOUD VIP VAULT MANAGER ==================== */
+        /* ==================== PP CLOUD PAY-PER-SLOT MANAGER ==================== */
         const CLOUD_VIP_API = "https://ppmod-api.tredarskvt.workers.dev";
-        const CLOUD_VIP_DOMAIN = "@ppclod.com";
-        let _cloudVipUsersCache = [];
+        let _csUsersCache = [];
+        let _csPricingCache = { unlockFee: 4, monthlyFee: 2, freeGrantDays: 20 };
+        let _csActiveDetailUid = null;
 
-        async function loadCloudPackagesConfig() {
-            try {
-                const local = localStorage.getItem("cloud_packages_config");
-                if (local) {
-                    const lp = JSON.parse(local);
-                    applyPackagesToInputs(lp);
-                }
-            } catch (e) {}
-
-            try {
-                let res = await fetch(`/api/admin/cloud/packages`, { cache: "no-store" });
-                let data = await res.json().catch(() => null);
-                if (!res.ok || !data || !data.ok) {
-                    res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/packages`, { cache: "no-store" });
-                    data = await res.json().catch(() => null);
-                }
-                if (data && data.ok && data.packages) {
-                    applyPackagesToInputs(data.packages);
-                    try { localStorage.setItem("cloud_packages_config", JSON.stringify(data.packages)); } catch(e){}
-                }
-            } catch (e) {
-                console.warn("Could not load remote packages config, using defaults", e);
-            }
-            autoFillCreatePrice();
+        function updateSlotPricingPreview() {
+            const u = Number(document.getElementById("csCfgUnlockFee")?.value ?? 4);
+            const m = Number(document.getElementById("csCfgMonthlyFee")?.value ?? 2);
+            const d = Number(document.getElementById("csCfgFreeGrantDays")?.value ?? 20);
+            const prev = document.getElementById("csPricingPreview");
+            if (prev) prev.textContent = `1st Time New Slot = ${u} + ${m} = ${u + m} Coins • Monthly Renewal = ${m} Coins • Admin Free Grant = ${d}d`;
+            const lbl = document.getElementById("csGrantDaysLbl");
+            if (lbl) lbl.textContent = String(d);
         }
 
-        function applyPackagesToInputs(p) {
-            if (!p) return;
-            if (p.pkg_7d_limit2 && document.getElementById("cvPkg7dLimit2")) document.getElementById("cvPkg7dLimit2").value = p.pkg_7d_limit2;
-            if (p.pkg_7d_unlimited && document.getElementById("cvPkg7dUnlimited")) document.getElementById("cvPkg7dUnlimited").value = p.pkg_7d_unlimited;
-            if (p.pkg_30d_limit2 && document.getElementById("cvPkg30dLimit2")) document.getElementById("cvPkg30dLimit2").value = p.pkg_30d_limit2;
-            if (p.pkg_30d_unlimited && document.getElementById("cvPkg30dUnlimited")) document.getElementById("cvPkg30dUnlimited").value = p.pkg_30d_unlimited;
-            if (p.pkg_life_limit2 && document.getElementById("cvPkgLifeLimit2")) document.getElementById("cvPkgLifeLimit2").value = p.pkg_life_limit2;
-            if (p.pkg_life_unlimited && document.getElementById("cvPkgLifeUnlimited")) document.getElementById("cvPkgLifeUnlimited").value = p.pkg_life_unlimited;
-            if (p.pkg_life_maintenance_fee && document.getElementById("cvPkgLifeMaintFee")) document.getElementById("cvPkgLifeMaintFee").value = p.pkg_life_maintenance_fee;
-        }
-
-        async function saveCloudPackagesConfig() {
-            const msgEl = document.getElementById("cvPkgSaveMsg");
+        async function saveCloudSlotPricing() {
+            const msgEl = document.getElementById("csPricingSaveMsg");
             if (msgEl) msgEl.textContent = "Saving...";
-            const packages = {
-                pkg_7d_limit2: (document.getElementById("cvPkg7dLimit2")?.value || "৳150 / $1.5").trim(),
-                pkg_7d_unlimited: (document.getElementById("cvPkg7dUnlimited")?.value || "৳250 / $2.5").trim(),
-                pkg_30d_limit2: (document.getElementById("cvPkg30dLimit2")?.value || "৳300 / $3").trim(),
-                pkg_30d_unlimited: (document.getElementById("cvPkg30dUnlimited")?.value || "৳500 / $5").trim(),
-                pkg_life_limit2: (document.getElementById("cvPkgLifeLimit2")?.value || "৳800 / $8").trim(),
-                pkg_life_unlimited: (document.getElementById("cvPkgLifeUnlimited")?.value || "৳1200 / $12").trim(),
-                pkg_life_maintenance_fee: (document.getElementById("cvPkgLifeMaintFee")?.value || "৳250 / month").trim()
+            const pricing = {
+                unlockFee: Math.max(0, Number(document.getElementById("csCfgUnlockFee")?.value ?? 4)),
+                monthlyFee: Math.max(0, Number(document.getElementById("csCfgMonthlyFee")?.value ?? 2)),
+                freeGrantDays: Math.max(1, Number(document.getElementById("csCfgFreeGrantDays")?.value ?? 20))
             };
-
-            // 1. Immediately save to localStorage so settings are preserved
             try {
-                localStorage.setItem("cloud_packages_config", JSON.stringify(packages));
-            } catch (e) {}
-            autoFillCreatePrice();
-
-            // 2. Save to Server Portal Backend (persists locally + Cloudflare D1 portal-services) & sync CF Worker
-            try {
-                const res = await fetch(`/api/admin/cloud/packages`, {
+                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/slots/config`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ packages })
+                    body: JSON.stringify({ pricing })
                 });
-                const data = await res.json().catch(() => ({}));
-                if (res.ok && data && data.ok) {
-                    if (msgEl) msgEl.innerHTML = `<span style="color:#10b981;">✅ Saved Successfully!</span>`;
-                    if (typeof showToast === "function") showToast("Package pricing & maintenance fee saved!", "success");
-                    setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 4000);
-                    return;
-                }
-            } catch (e) { }
-
-            // Fallback: Direct Cloudflare Worker endpoint
-            try {
-                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/packages`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ packages })
-                });
-                const data = await res.json().catch(() => ({}));
-                if (res.ok && data && data.ok) {
-                    if (msgEl) msgEl.innerHTML = `<span style="color:#10b981;">✅ Saved Successfully to Cloud &amp; Local!</span>`;
-                    if (typeof showToast === "function") showToast("Package pricing & maintenance fee saved!", "success");
-                    setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 4000);
-                    return;
-                }
-            } catch (e) { }
-            if (msgEl) msgEl.innerHTML = `<span style="color:#f59e0b;">💾 Saved Locally!</span>`;
-        }
-
-        function autoFillCreatePrice() {
-            const plan = document.getElementById("cvCreatePlan")?.value || "limit_2";
-            const days = Number(document.getElementById("cvCreateDays")?.value || 30);
-            const isUnl = (plan === "unlimited");
-            let price = "";
-            if (days === 7) {
-                price = isUnl ? (document.getElementById("cvPkg7dUnlimited")?.value || "৳250 / $2.5") : (document.getElementById("cvPkg7dLimit2")?.value || "৳150 / $1.5");
-            } else if (days === 0) {
-                const base = isUnl ? (document.getElementById("cvPkgLifeUnlimited")?.value || "৳1200 / $12") : (document.getElementById("cvPkgLifeLimit2")?.value || "৳800 / $8");
-                const maint = document.getElementById("cvPkgLifeMaintFee")?.value || "৳250 / month";
-                price = `${base} (+ ${maint} maint)`;
-            } else {
-                price = isUnl ? (document.getElementById("cvPkg30dUnlimited")?.value || "৳500 / $5") : (document.getElementById("cvPkg30dLimit2")?.value || "৳300 / $3");
-            }
-            const el = document.getElementById("cvCreatePrice");
-            if (el) el.value = price;
-        }
-
-        function copyCloudVipDomain() {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(CLOUD_VIP_DOMAIN).then(() => {
-                    if (typeof showToast === "function") showToast(`Copied "${CLOUD_VIP_DOMAIN}"!`, "success");
-                }).catch(() => prompt("Copy Domain:", CLOUD_VIP_DOMAIN));
-            } else {
-                prompt("Copy Domain:", CLOUD_VIP_DOMAIN);
-            }
-            const inp = document.getElementById("cvCreateLogin");
-            if (inp) {
-                const cur = inp.value.trim();
-                if (cur && !cur.includes("@")) {
-                    inp.value = cur + CLOUD_VIP_DOMAIN;
-                }
-                inp.focus();
-            }
-        }
-
-        function generateCloudVipRandomBoth() {
-            const nameRaw = (document.getElementById("cvCreateName")?.value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-            const prefix = nameRaw.length >= 2 ? nameRaw.slice(0, 10) : ("vip" + ["x", "pro", "user", "acc", "king"][Math.floor(Math.random() * 5)]);
-            const randNum = Math.floor(1000 + Math.random() * 9000);
-            const emailVal = `${prefix}${randNum}${CLOUD_VIP_DOMAIN}`;
-            const loginEl = document.getElementById("cvCreateLogin");
-            if (loginEl) loginEl.value = emailVal;
-            generateCloudVipPassword();
-            if (typeof showToast === "function") showToast(`Generated: ${emailVal}`, "success");
-        }
-
-        function generateCloudVipPassword() {
-            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#";
-            let out = "PP";
-            for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
-            const el = document.getElementById("cvCreatePass");
-            if (el) el.value = out;
-        }
-
-        function formatCloudVipShareText(u) {
-            const planMap = { basic: "Basic (10 Emails)", classic: "Classic (25 Emails)", vip: "VIP (Unlimited Emails)" };
-            const expTxt = (!u.expiresAt || Number(u.expiresAt) === 0)
-                ? "Lifetime"
-                : new Date(Number(u.expiresAt)).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-            return `☁️ PP CLOUD VIP ACCESS\n━━━━━━━━━━━━━━━━\n👤 Name: ${u.name || "VIP Member"}\n📧 Login ID: ${u.loginId}\n🔑 Password: ${u.password}\n📦 Package: ${planMap[u.plan] || u.plan}\n⏳ Valid Until: ${expTxt}\n📱 App Download: https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk\n━━━━━━━━━━━━━━━━\n⚠️ 1 Device Lock Active • মেয়াদ শেষ হলে ৭ দিনের মধ্যে রিনিউ না করলে সব ডেটা অটো মুছে যাবে।`;
-        }
-
-        function copyCloudVipCredentials(uid) {
-            const u = _cloudVipUsersCache.find(x => x.uid === uid);
-            if (!u) return;
-            const txt = formatCloudVipShareText(u);
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(txt).then(() => {
-                    if (typeof showToast === "function") showToast("VIP Login Credentials copied for Telegram!", "success");
-                    else alert("Copied!");
-                }).catch(() => prompt("Copy VIP Credentials:", txt));
-            } else {
-                prompt("Copy VIP Credentials:", txt);
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Save failed");
+                _csPricingCache = data.pricing || pricing;
+                updateSlotPricingPreview();
+                if (msgEl) msgEl.innerHTML = `<span style="color:#10b981;">✅ Saved!</span>`;
+                if (typeof showToast === "function") showToast("Cloud Slot pricing updated!", "success");
+                setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 3500);
+            } catch (e) {
+                if (msgEl) msgEl.innerHTML = `<span style="color:#ef4444;">❌ ${e.message}</span>`;
             }
         }
 
         async function loadCloudVipUsers() {
-            loadCloudPackagesConfig();
-            const searchEl = document.getElementById("cvSearchInput");
-            if (searchEl && searchEl.value === "Scheduled Server Maintenance") {
-                searchEl.value = "";
-            }
-            const tbody = document.getElementById("cvUsersTableBody");
-            if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="5" style="padding:22px; text-align:center; color:var(--text-muted);">Loading PP CLOUD VIP accounts from Cloudflare D1...</td></tr>`;
+            const tbody = document.getElementById("csUsersTableBody");
+            if (tbody && !_csUsersCache.length) {
+                tbody.innerHTML = `<tr><td colspan="5" style="padding:22px; text-align:center; color:var(--text-muted);">Loading PP Cloud users &amp; slots from Cloudflare D1...</td></tr>`;
             }
             try {
-                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/users`, { cache: "no-store" });
+                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/slots/users?_t=${Date.now()}`, { cache: "no-store" });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load");
-                _cloudVipUsersCache = data.users || [];
+
+                if (data.pricing) {
+                    _csPricingCache = data.pricing;
+                    if (document.getElementById("csCfgUnlockFee")) document.getElementById("csCfgUnlockFee").value = data.pricing.unlockFee ?? 4;
+                    if (document.getElementById("csCfgMonthlyFee")) document.getElementById("csCfgMonthlyFee").value = data.pricing.monthlyFee ?? 2;
+                    if (document.getElementById("csCfgFreeGrantDays")) document.getElementById("csCfgFreeGrantDays").value = data.pricing.freeGrantDays ?? 20;
+                    updateSlotPricingPreview();
+                }
+
+                _csUsersCache = data.users || [];
                 const s = data.summary || {};
                 const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v ?? 0); };
-                setTxt("cvStatTotal", s.total || _cloudVipUsersCache.length);
-                setTxt("cvStatActive", s.active || 0);
-                setTxt("cvStatGrace", s.grace || 0);
-                setTxt("cvStatPurged", (s.purged || 0) + (s.suspended || 0));
-                setTxt("cvStatEmails", s.totalSavedEmails || 0);
-                renderCloudVipTable();
+                setTxt("csStatUsers", s.totalUsers || _csUsersCache.length);
+                setTxt("csStatTotalSlots", s.totalSlots || 0);
+                setTxt("csStatActive", s.activeEmails || 0);
+                setTxt("csStatEmpty", s.emptySlots || 0);
+                setTxt("csStatLocked", s.lockedSlots || 0);
+
+                renderCloudSlotUsersTable();
+                if (_csActiveDetailUid) renderCloudUserDetail(_csActiveDetailUid);
             } catch (e) {
                 if (tbody) {
-                    tbody.innerHTML = `<tr><td colspan="5" style="padding:22px; text-align:center; color:#ef4444;">Failed to load PP CLOUD VIP users: ${e.message} (Make sure Cloudflare Worker is deployed!)</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="5" style="padding:22px; text-align:center; color:#ef4444;">Failed to load: ${e.message} (Deploy updated Coud f warker page.txt to Cloudflare Worker!)</td></tr>`;
                 }
             }
         }
 
-        function renderCloudVipTable() {
-            const tbody = document.getElementById("cvUsersTableBody");
+        function renderCloudSlotUsersTable() {
+            const tbody = document.getElementById("csUsersTableBody");
             if (!tbody) return;
-            const q = (document.getElementById("cvSearchInput")?.value || "").trim().toLowerCase();
-            const planF = document.getElementById("cvPlanFilter")?.value || "all";
-            const statusF = document.getElementById("cvStatusFilter")?.value || "all";
+            const q = (document.getElementById("csSearchInput")?.value || "").trim().toLowerCase();
+            const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-            const filtered = _cloudVipUsersCache.filter(u => {
-                const st = (u.state && u.state.state) ? u.state.state : "active";
-                if (planF !== "all" && u.plan !== planF) return false;
-                if (statusF !== "all" && st !== statusF) return false;
-                if (q) {
-                    const hay = `${u.name || ""} ${u.loginId || ""} ${u.uid || ""} ${u.note || ""}`.toLowerCase();
-                    if (!hay.includes(q)) return false;
-                }
-                return true;
+            const filtered = _csUsersCache.filter(u => {
+                if (!q) return true;
+                if ((u.uid || "").toLowerCase().includes(q) || (u.name || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q)) return true;
+                return (u.slots || []).some(sl => (sl.email || "").toLowerCase().includes(q) || (sl.code || "").toLowerCase().includes(q));
             });
 
             if (!filtered.length) {
-                tbody.innerHTML = `<tr><td colspan="5" style="padding:24px; text-align:center; color:var(--text-muted);">No PP CLOUD VIP users found. Create your first VIP account above!</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" style="padding:24px; text-align:center; color:var(--text-muted);">No matching PP Cloud users or QIDs found.</td></tr>`;
                 return;
             }
 
-            const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
             tbody.innerHTML = filtered.map(u => {
-                const st = u.state || { state: "active", active: true };
-                const planBadge = u.plan === "vip"
-                    ? `<span style="padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(245,158,11,0.18); color:#f59e0b; border:1px solid rgba(245,158,11,0.35);">👑 VIP • Unlimited</span>`
-                    : (u.plan === "classic"
-                        ? `<span style="padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(139,92,246,0.18); color:#a78bfa; border:1px solid rgba(139,92,246,0.35);">🥈 Classic • 25</span>`
-                        : `<span style="padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(14,165,233,0.16); color:#38bdf8; border:1px solid rgba(14,165,233,0.3);">🥉 Basic • 10</span>`);
-
-                const slotStr = Number(u.maxEmails) < 0 ? `${u.usedSlots || 0} / ∞` : `${u.usedSlots || 0} / ${u.maxEmails}`;
-                const slotPct = Number(u.maxEmails) > 0 ? Math.min(100, Math.round(((u.usedSlots || 0) / Number(u.maxEmails)) * 100)) : 25;
-                const slotColor = (Number(u.maxEmails) > 0 && (u.usedSlots || 0) >= Number(u.maxEmails)) ? "#ef4444" : "#10b981";
-
-                let statusHtml = "";
-                if (st.state === "active") {
-                    const expInfo = st.lifetime
-                        ? "♾️ Lifetime"
-                        : `${st.daysLeft}d left (${new Date(Number(u.expiresAt)).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" })})`;
-                    statusHtml = `<span style="color:#10b981; font-weight:800;">● Active</span><div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${expInfo}</div>`;
-                } else if (st.state === "grace") {
-                    const hrs = Math.max(1, Math.ceil((st.graceRemainingMs || 0) / 3600000));
-                    const gTxt = hrs >= 24 ? `${Math.ceil(hrs / 24)}d left to renew` : `${hrs}h left to renew`;
-                    statusHtml = `<span style="color:#f59e0b; font-weight:800;">⏳ Expired (7d Grace)</span><div style="font-size:11px; color:#f59e0b; margin-top:2px;">QID Locked • ${gTxt}</div>`;
-                } else if (st.state === "purged") {
-                    statusHtml = `<span style="color:#ef4444; font-weight:800;">🗑️ Expired &amp; Purged</span><div style="font-size:11px; color:var(--text-muted); margin-top:2px;">All Gmail tokens wiped</div>`;
-                } else {
-                    statusHtml = `<span style="color:#ef4444; font-weight:800;">⛔ Suspended</span><div style="font-size:11px; color:var(--text-muted); margin-top:2px;">App &amp; QID Blocked</div>`;
-                }
-
-                const devHtml = u.deviceId
-                    ? `<span style="font-family:monospace; font-size:11px; color:#10b981; background:rgba(16,185,129,0.1); padding:3px 7px; border-radius:6px;">🔒 ${esc(u.deviceId.slice(0, 10))}…</span>`
-                    : `<span style="font-size:11px; color:var(--text-muted);">🔓 Unlocked (Ready)</span>`;
-
-                const toggleStatusLabel = u.status === "suspended" ? "▶️ Activate" : "⏸️ Suspend";
-                const nextStatus = u.status === "suspended" ? "active" : "suspended";
+                const slots = u.slots || [];
+                const previews = slots.filter(s => s.email || s.code).slice(0, 3).map(s =>
+                    `<div style="font-size:11px; font-family:monospace; color:var(--text-secondary);">
+                        <span style="color:#38bdf8; font-weight:800;">${esc(s.code || "—")}</span> • ${esc(s.email || "Empty")}
+                    </div>`
+                ).join("") || `<span style="font-size:11px; color:var(--text-muted);">No bound emails yet</span>`;
+                const moreCount = slots.filter(s => s.email || s.code).length - 3;
 
                 return `<tr style="border-bottom:1px solid var(--border-color);">
                     <td style="padding:11px 12px;">
-                        <div style="font-weight:800; color:var(--text-primary);">${esc(u.name)}</div>
-                        <div style="font-family:monospace; font-size:11.5px; color:var(--accent-cyan);">${esc(u.loginId)}</div>
-                        <div style="font-family:monospace; font-size:11px; color:var(--text-muted);">Pass: <strong>${esc(u.password)}</strong>${u.note ? ` • ${esc(u.note)}` : ""}</div>
+                        <div style="font-weight:800; color:var(--text-primary);">${esc(u.name || "User")}</div>
+                        <div style="font-size:11.5px; color:var(--accent-cyan);">${esc(u.email || "No email")}</div>
+                        <div style="font-family:monospace; font-size:10.5px; color:var(--text-muted);">${esc(u.uid)}</div>
                     </td>
                     <td style="padding:11px 12px;">
-                        ${planBadge}
-                        <div style="margin-top:6px; font-size:11.5px; font-weight:700; color:var(--text-primary);">Slots: ${slotStr}</div>
-                        <div style="width:110px; height:5px; border-radius:999px; background:rgba(148,163,184,0.2); overflow:hidden; margin-top:3px;">
-                            <div style="width:${slotPct}%; height:100%; background:${slotColor};"></div>
+                        <span style="font-weight:900; color:#10b981; font-size:13px;">🪙 ${Number(u.balance || 0)}</span>
+                    </td>
+                    <td style="padding:11px 12px;">
+                        <div style="font-weight:800; color:var(--text-primary);">${slots.length} Total Slots</div>
+                        <div style="font-size:11px; color:var(--text-secondary);">
+                            <span style="color:#10b981;">${u.activeCount || 0} Active</span> •
+                            <span style="color:#f59e0b;">${u.emptyCount || 0} Empty</span> •
+                            <span style="color:#ef4444;">${u.lockedCount || 0} Locked</span>
                         </div>
                     </td>
-                    <td style="padding:11px 12px;">${statusHtml}</td>
-                    <td style="padding:11px 12px;">${devHtml}</td>
+                    <td style="padding:11px 12px;">
+                        ${previews}
+                        ${moreCount > 0 ? `<div style="font-size:10.5px; color:#38bdf8; font-weight:700;">+${moreCount} more</div>` : ""}
+                    </td>
                     <td style="padding:11px 12px; text-align:right;">
                         <div style="display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
-                            <button class="btn-inspect-action" style="padding:5px 9px; font-size:11px;" onclick="copyCloudVipCredentials('${esc(u.uid)}')" title="Copy Telegram Message">📋 Copy</button>
-                            <button class="btn-inspect-action" style="padding:5px 9px; font-size:11px; color:#10b981;" onclick="renewCloudVipUser('${esc(u.uid)}')" title="Renew / Extend Days">⏳ Renew</button>
-                            <button class="btn-inspect-action" style="padding:5px 9px; font-size:11px; color:#a78bfa;" onclick="changeCloudVipPlan('${esc(u.uid)}', '${esc(u.plan)}')" title="Upgrade / Downgrade Plan">📦 Plan</button>
-                            <button class="btn-inspect-action" style="padding:5px 9px; font-size:11px; color:#38bdf8;" onclick="changeCloudVipPass('${esc(u.uid)}')" title="Change Password">🔑 Pass</button>
-                            <button class="btn-inspect-action" style="padding:5px 9px; font-size:11px; color:#f59e0b;" onclick="resetCloudVipDevice('${esc(u.uid)}')" title="Reset 1-Device Lock">📱 Reset Dev</button>
-                            <button class="btn-inspect-action" style="padding:5px 9px; font-size:11px;" onclick="toggleCloudVipStatus('${esc(u.uid)}', '${nextStatus}')">${toggleStatusLabel}</button>
-                            <button class="btn-inspect-action" style="padding:5px 9px; font-size:11px; color:#ef4444;" onclick="deleteCloudVipUser('${esc(u.uid)}', '${esc(u.loginId)}')">🗑️</button>
+                            <button type="button" class="btn-inspect-action" style="padding:6px 11px; font-size:11.5px; color:#38bdf8; font-weight:800;" onclick="openCloudUserDetail('${esc(u.uid)}')">🔍 Slots (${slots.length})</button>
+                            <button type="button" class="btn-inspect-action" style="padding:6px 11px; font-size:11.5px; color:#10b981; font-weight:800;" onclick="grantFreeCloudSlot('${esc(u.uid)}')">🎁 +Free Slot</button>
                         </div>
                     </td>
                 </tr>`;
             }).join("");
         }
 
-        async function createCloudVipUser() {
-            const name = (document.getElementById("cvCreateName")?.value || "").trim();
-            let loginId = (document.getElementById("cvCreateLogin")?.value || "").trim().toLowerCase();
-            if (loginId && !loginId.includes("@")) {
-                loginId = loginId + CLOUD_VIP_DOMAIN;
-                const loginEl = document.getElementById("cvCreateLogin");
-                if (loginEl) loginEl.value = loginId;
-            } else if (loginId && loginId.endsWith("@")) {
-                loginId = loginId + CLOUD_VIP_DOMAIN.slice(1);
-            }
-            const password = (document.getElementById("cvCreatePass")?.value || "").trim();
-            const plan = document.getElementById("cvCreatePlan")?.value || "limit_2";
-            const days = Number(document.getElementById("cvCreateDays")?.value || 30);
-            const price = (document.getElementById("cvCreatePrice")?.value || "").trim();
-            const rawNote = (document.getElementById("cvCreateNote")?.value || "").trim();
-            const note = price ? `Price: ${price}${rawNote ? ' | ' + rawNote : ''}` : rawNote;
-            const maxEmails = (plan === "limit_2" || plan === "basic") ? 2 : -1;
-            const msgEl = document.getElementById("cvCreateMsg");
-            const btn = document.getElementById("cvCreateBtn");
+        function openCloudUserDetail(uid) {
+            _csActiveDetailUid = uid;
+            document.getElementById("csUsersListWrap")?.classList.add("hidden");
+            document.getElementById("csUserDetailPanel")?.classList.remove("hidden");
+            renderCloudUserDetail(uid);
+        }
 
-            if (!loginId || !password) {
-                if (msgEl) msgEl.textContent = "⚠️ Login Email/ID and Password are required!";
-                return;
-            }
-            if (btn) btn.disabled = true;
-            if (msgEl) msgEl.textContent = "Creating VIP account...";
+        function closeCloudUserDetail() {
+            _csActiveDetailUid = null;
+            document.getElementById("csUserDetailPanel")?.classList.add("hidden");
+            document.getElementById("csUsersListWrap")?.classList.remove("hidden");
+        }
+
+        function renderCloudUserDetail(uid) {
+            const u = _csUsersCache.find(x => x.uid === uid);
+            if (!u) return;
+            const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+            document.getElementById("csDetailUserName").textContent = u.name || "User";
+            document.getElementById("csDetailUserMeta").textContent = `UID: ${u.uid} • ${u.email || "No email"} • Balance: ${u.balance || 0} Coins`;
+
+            const grid = document.getElementById("csDetailSlotsGrid");
+            if (!grid) return;
+            const slots = u.slots || [];
+            grid.innerHTML = slots.map(sl => {
+                const isFree = !!sl.isFreeForever;
+                const badge = isFree
+                    ? `<span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.18); color:#10b981;">🎁 Free Forever</span>`
+                    : (sl.isAdminGranted
+                        ? `<span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:rgba(139,92,246,0.18); color:#a78bfa;">⭐ Admin Grant</span>`
+                        : `<span style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:rgba(59,130,246,0.18); color:#60a5fa;">💎 Paid Slot</span>`);
+
+                let stBadge = "";
+                if (sl.status === "locked") stBadge = `<span style="color:#ef4444; font-weight:800; font-size:11.5px;">🔒 Locked</span>`;
+                else if (sl.status === "empty") stBadge = `<span style="color:#f59e0b; font-weight:800; font-size:11.5px;">📭 Empty (Ready for Gmail)</span>`;
+                else stBadge = `<span style="color:#10b981; font-weight:800; font-size:11.5px;">● Active</span>`;
+
+                const expTxt = isFree
+                    ? "Never Expires"
+                    : (sl.expiresAt ? `${sl.daysLeft}d left (${new Date(Number(sl.expiresAt)).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })})` : "No expiry");
+
+                return `<div style="background:var(--bg-primary); border:1px solid var(--border-color); border-radius:12px; padding:13px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="font-size:13.5px; color:var(--text-primary);">Slot #${sl.slotIndex}</strong>
+                        ${badge}
+                    </div>
+                    <div style="margin-bottom:6px;">${stBadge} <span style="font-size:11px; color:var(--text-muted); margin-left:6px;">• ${expTxt}</span></div>
+                    <div style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:8px; padding:8px 10px; font-family:monospace; font-size:11.5px; margin-bottom:10px;">
+                        <div>Email: <strong style="color:var(--text-primary);">${esc(sl.email || "Empty")}</strong></div>
+                        <div>QID: <strong style="color:#38bdf8;">${esc(sl.code || "—")}</strong> • Country: ${esc(sl.country || "US")}</div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        ${(sl.email || sl.code) ? `<button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px; color:#f59e0b; font-weight:800;" onclick="resetCloudSlotAdmin('${esc(sl.id)}', ${sl.slotIndex})">🔄 Reset Slot (Empty)</button>` : ""}
+                        ${!isFree ? `<button type="button" class="btn-inspect-action" style="padding:5px 10px; font-size:11px; color:${sl.status === 'locked' ? '#10b981' : '#ef4444'}; font-weight:800;" onclick="toggleCloudSlotLockAdmin('${esc(sl.id)}', ${sl.status !== 'locked'})">${sl.status === 'locked' ? '🔓 Unlock' : '🔒 Lock'}</button>` : ""}
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        async function resetCloudSlotAdmin(slotId, idx) {
+            if (!confirm(`Slot #${idx} রিসেট করবেন? এর বর্তমান Gmail ও QID মুছে যাবে এবং স্লটটি খালি (Empty) হয়ে যাবে যাতে ইউজার নতুন ইমেইল যোগ করতে পারে।`)) return;
             try {
-                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/users/create`, {
+                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/slots/reset`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, loginId, password, plan, maxEmails, days, note })
+                    body: JSON.stringify({ slotId })
                 });
                 const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || "Failed to create");
-                if (msgEl) msgEl.textContent = "✅ VIP User Created & Credentials Copied!";
-                document.getElementById("cvCreateName").value = "";
-                document.getElementById("cvCreateLogin").value = "";
-                document.getElementById("cvCreatePass").value = "";
-                if (document.getElementById("cvCreatePrice")) document.getElementById("cvCreatePrice").value = "";
-                document.getElementById("cvCreateNote").value = "";
+                if (!res.ok || !data.ok) throw new Error(data.error || "Reset failed");
+                if (typeof showToast === "function") showToast(data.message || "Slot reset!", "success");
                 await loadCloudVipUsers();
-                if (data.user && data.user.uid) copyCloudVipCredentials(data.user.uid);
-            } catch (e) {
-                if (msgEl) msgEl.textContent = "❌ " + e.message;
-            } finally {
-                if (btn) btn.disabled = false;
-            }
+            } catch (e) { alert("Error: " + e.message); }
         }
 
-        async function updateCloudVipApi(payload) {
-            const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/users/update`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-            const data = await res.json();
-            if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
-            await loadCloudVipUsers();
-            return data;
-        }
-
-        async function renewCloudVipUser(uid) {
-            const inp = prompt("কত দিন Extend/Renew করবেন? (e.g. 30, 90, বা Lifetime এর জন্য 0 লিখুন):", "30");
+        async function grantFreeCloudSlot(uid) {
+            const defDays = Number(_csPricingCache.freeGrantDays || 20);
+            const inp = prompt(`এই ইউজারের অ্যাকাউন্টে ১টি নতুন Free Slot অ্যাড করবেন?
+কত দিন ফ্রি থাকবে (এরপর প্রতি মাসে ${_csPricingCache.monthlyFee || 2} Coins ফি লাগবে):`, String(defDays));
             if (inp === null) return;
-            const days = Number(inp.trim());
-            if (isNaN(days) || days < 0) return alert("সঠিক দিন সংখ্যা দিন।");
+            const days = Math.max(1, Number(inp.trim()) || defDays);
             try {
-                if (days === 0) await updateCloudVipApi({ uid, setDays: 0 });
-                else await updateCloudVipApi({ uid, extendDays: days });
-                if (typeof showToast === "function") showToast(days === 0 ? "Set to Lifetime!" : `Extended by +${days} days!`, "success");
-            } catch (e) { alert("Error: " + e.message); }
-        }
-
-        async function changeCloudVipPlan(uid, curPlan) {
-            const inp = prompt("নতুন প্যাকেজ লিখুন:\nbasic (10 Emails)\nclassic (25 Emails)\nvip (Unlimited)", curPlan || "basic");
-            if (!inp) return;
-            const p = inp.trim().toLowerCase();
-            if (!["basic", "classic", "vip"].includes(p)) return alert("শুধুমাত্র basic, classic, অথবা vip লিখুন।");
-            try {
-                await updateCloudVipApi({ uid, plan: p });
-                if (typeof showToast === "function") showToast(`Plan changed to ${p.toUpperCase()}!`, "success");
-            } catch (e) { alert("Error: " + e.message); }
-        }
-
-        async function changeCloudVipPass(uid) {
-            const inp = prompt("নতুন Password লিখুন (কমপক্ষে ৪ অক্ষর):");
-            if (!inp || inp.trim().length < 4) return;
-            try {
-                await updateCloudVipApi({ uid, password: inp.trim() });
-                if (typeof showToast === "function") showToast("Password updated!", "success");
-            } catch (e) { alert("Error: " + e.message); }
-        }
-
-        async function resetCloudVipDevice(uid) {
-            if (!confirm("এই ইউজারের 1-Device Lock রিসেট করবেন? ইউজার নতুন ফোনে লগইন করতে পারবে।")) return;
-            try {
-                await updateCloudVipApi({ uid, resetDevice: true });
-                if (typeof showToast === "function") showToast("Device Lock Reset!", "success");
-            } catch (e) { alert("Error: " + e.message); }
-        }
-
-        async function toggleCloudVipStatus(uid, nextStatus) {
-            const msg = nextStatus === "suspended" ? "এই VIP ইউজারকে Suspend করবেন? (App + সব QID সাথে সাথে বন্ধ হবে)" : "এই VIP ইউজারকে আবার Activate করবেন?";
-            if (!confirm(msg)) return;
-            try {
-                await updateCloudVipApi({ uid, status: nextStatus });
-                if (typeof showToast === "function") showToast(`Status updated to ${nextStatus}!`, "success");
-            } catch (e) { alert("Error: " + e.message); }
-        }
-
-        async function deleteCloudVipUser(uid, loginId) {
-            if (!confirm(`⚠️ সতর্কতা: "${loginId}" এবং এর সেভ করা সমস্ত Google Account / QID চিরতরে ডিলিট হবে! নিশ্চিত?`)) return;
-            try {
-                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/users/delete`, {
+                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/slots/grant`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ uid })
+                    body: JSON.stringify({ uid, days })
                 });
                 const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || "Delete failed");
+                if (!res.ok || !data.ok) throw new Error(data.error || "Grant failed");
+                if (typeof showToast === "function") showToast(data.message || "Free slot granted!", "success");
                 await loadCloudVipUsers();
-                if (typeof showToast === "function") showToast("VIP User & all saved Gmail tokens deleted!", "success");
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        function grantFreeCloudSlotToDetailUser() {
+            if (_csActiveDetailUid) grantFreeCloudSlot(_csActiveDetailUid);
+        }
+
+        async function toggleCloudSlotLockAdmin(slotId, lock) {
+            try {
+                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/slots/toggle-lock`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ slotId, lock })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
+                if (typeof showToast === "function") showToast(data.message || "Updated!", "success");
+                await loadCloudVipUsers();
             } catch (e) { alert("Error: " + e.message); }
         }
 

@@ -963,17 +963,17 @@
 
 <div id="toast"></div>
 
-<!-- ==================== SCREEN 1: VIP LOGIN ==================== -->
+<!-- ==================== SCREEN 1: PP QUEST UNIFIED LOGIN ==================== -->
 <div id="screenLogin" class="login-screen">
   <div class="login-brand-header">
     <img src="cloud_logo.png" class="login-brand-logo" alt="PP CLOUD" onerror="this.style.display='none'">
     <h1 class="login-main-title">PP CLOUD</h1>
     <div class="login-badge-pill">
       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      <span>VIP ACCOUNT VAULT</span>
+      <span>PP QUEST CLOUD VAULT</span>
     </div>
     <p class="login-main-sub">
-      Sign in with your administrator-issued VIP credentials to manage your cloud Google Play accounts and 6-digit QIDs.
+      Sign in with your <strong>PP Quest</strong> Email/Password or Google account. Slot #1 is <strong>Free Forever</strong>!
     </p>
   </div>
 
@@ -983,14 +983,30 @@
       <span id="loginErrText"></span>
     </div>
 
-    <form id="loginForm" onsubmit="handleVipLogin(event)">
+    <!-- Mode Switcher: Sign In / Create Account -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:#f1f5f9; padding:4px; border-radius:12px; margin-bottom:14px;">
+      <button type="button" id="tabLoginSignIn" onclick="setAuthMode('signin')" style="padding:8px; border:none; border-radius:9px; font-size:12.5px; font-weight:800; background:#fff; color:#0f172a; box-shadow:0 1px 3px rgba(0,0,0,0.08); cursor:pointer;">Sign In</button>
+      <button type="button" id="tabLoginSignUp" onclick="setAuthMode('signup')" style="padding:8px; border:none; border-radius:9px; font-size:12.5px; font-weight:800; background:transparent; color:#64748b; cursor:pointer;">Create Account</button>
+    </div>
+
+    <form id="loginForm" onsubmit="handleAuthSubmit(event)">
+      <div id="grpAuthName" class="login-form-group hidden">
+        <label class="login-field-label">Your Name</label>
+        <div class="login-input-box">
+          <span class="input-lead-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <input id="inpAuthName" type="text" class="login-input" placeholder="e.g. Tanvir" />
+        </div>
+      </div>
+
       <div class="login-form-group">
-        <label class="login-field-label">VIP Login Email</label>
+        <label class="login-field-label">Email Address</label>
         <div class="login-input-box">
           <span class="input-lead-icon">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
           </span>
-          <input id="inpLoginId" type="text" class="login-input" placeholder="user@ppclod.com" autocomplete="username" required />
+          <input id="inpLoginId" type="email" class="login-input" placeholder="you@gmail.com" autocomplete="username" required />
         </div>
       </div>
 
@@ -1009,89 +1025,33 @@
 
       <button type="submit" id="btnLoginSubmit" class="btn-submit-ppm">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-        <span id="btnLoginLabel">Sign In to Vault</span>
+        <span id="btnLoginLabel">Sign In with Email</span>
       </button>
     </form>
 
-    <!-- Interactive Packages Preview Card -->
-    <div onclick="openPackagesScreen()" style="cursor:pointer; margin-top:16px; background:linear-gradient(135deg, #f8fafc, #eff6ff); border:1.5px solid #bfdbfe; border-radius:16px; padding:12px 14px; text-align:center; transition:transform 0.15s ease;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-        <span style="font-size:11px; font-weight:900; color:#1d4ed8; letter-spacing:0.4px; text-transform:uppercase;">📦 Available Packages</span>
-        <span style="font-size:10px; font-weight:800; background:#dbeafe; color:#1e40af; padding:2px 7px; border-radius:999px;">7d • 30d • Lifetime</span>
-      </div>
-      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin:8px 0;">
-        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 4px;">
-          <div style="font-size:11.5px; font-weight:900; color:#0f172a;">7 Days</div>
-          <div style="font-size:9.5px; font-weight:700; color:#64748b; margin-top:1px;">2 / Unlimited</div>
-        </div>
-        <div style="background:#eff6ff; border:1.5px solid #3b82f6; border-radius:10px; padding:8px 4px; position:relative;">
-          <span style="position:absolute; top:-6px; right:4px; font-size:7.5px; font-weight:900; background:#2563eb; color:#fff; padding:1px 4px; border-radius:3px;">POPULAR</span>
-          <div style="font-size:11.5px; font-weight:900; color:#1d4ed8; display:flex; align-items:center; justify-content:center; gap:3px;">
-            <img src="badge_classic.png" style="width:14px; height:14px; object-fit:contain;" alt="Classic">
-            <span>30 Days</span>
-          </div>
-          <div style="font-size:9.5px; font-weight:700; color:#3b82f6; margin-top:1px;">2 / Unlimited</div>
-        </div>
-        <div style="background:#fefce8; border:1.5px solid #f59e0b; border-radius:10px; padding:8px 4px; position:relative;">
-          <span style="position:absolute; top:-6px; right:4px; font-size:7.5px; font-weight:900; background:#d97706; color:#fff; padding:1px 4px; border-radius:3px;">VIP</span>
-          <div style="font-size:11.5px; font-weight:900; color:#b45309; display:flex; align-items:center; justify-content:center; gap:3px;">
-            <img src="badge_vip.png" style="width:15px; height:15px; object-fit:contain;" alt="VIP">
-            <span>Lifetime</span>
-          </div>
-          <div style="font-size:9.5px; font-weight:700; color:#d97706; margin-top:1px;">2 / Unlimited</div>
-        </div>
-      </div>
-      <div style="font-size:11.5px; font-weight:800; color:#2563eb; display:flex; align-items:center; justify-content:center; gap:5px; margin-top:5px;">
-        <span>View Packages, Pricing &amp; Buy Key</span>
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="9 18 15 12 9 6"/></svg>
-      </div>
+    <div style="display:flex; align-items:center; gap:10px; margin:14px 0;">
+      <div style="flex:1; height:1px; background:#e2e8f0;"></div>
+      <span style="font-size:11px; font-weight:800; color:#94a3b8;">OR</span>
+      <div style="flex:1; height:1px; background:#e2e8f0;"></div>
     </div>
 
-    <button type="button" class="btn-contact-admin" onclick="openTelegramAdmin()">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-      <span>Contact Admin on Telegram</span>
+    <button type="button" id="btnGoogleSso" onclick="handleCloudGoogleLogin()" style="width:100%; height:44px; border-radius:13px; border:1.5px solid #cbd5e1; background:#ffffff; color:#0f172a; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:9px; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/></svg>
+      <span>Continue with Google</span>
     </button>
+
+    <div style="margin-top:12px; text-align:center; font-size:11.5px; color:#64748b; font-weight:600;">
+      🎁 Slot #1 Free Forever • Extra Slots Use PP Quest Coins
+    </div>
   </div>
 </div>
 
-<!-- ==================== SCREEN 2: EXPIRED / 7-DAY GRACE LOCK ==================== -->
-<div id="screenLocked" class="lock-screen hidden">
-  <div class="lock-card">
-    <div id="lockIconRing" class="lock-icon-ring">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-    </div>
-    <h2 id="lockTitle" class="lock-title">Subscription Expired</h2>
-    <p id="lockDesc" class="lock-desc">
-      আপনার PP CLOUD সাবস্ক্রিপশনের মেয়াদ শেষ হয়ে গেছে। বর্তমানে অ্যাপ এবং আপনার সব 6-digit QID বন্ধ রাখা হয়েছে।
-    </p>
-
-    <div id="graceCountdownBox" class="grace-timer-box hidden">
-      <div class="grace-timer-lbl">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <span>AUTO DATA REMOVAL COUNTDOWN</span>
-      </div>
-      <div id="graceTimerText" class="grace-timer-val">06d 23h 59m 59s</div>
-      <div class="grace-timer-sub">৭ দিনের মধ্যে রিনিউ না করলে আপনার সব সেভ করা ডেটা অটো মুছে যাবে এবং অ্যাকাউন্ট পার্মানেন্ট অফ হয়ে যাবে।</div>
-    </div>
-
-    <button type="button" class="btn-renew-tg" onclick="openTelegramAdmin()">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-      <span>Renew Subscription on Telegram</span>
-    </button>
-    <button type="button" class="btn-secondary-flat" onclick="refreshVaultSession(true)">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-      <span>Re-check Renewal Status</span>
-    </button>
-    <button type="button" class="btn-secondary-flat" style="color:#ef4444; border-color:#fecaca; margin-bottom:0;" onclick="logoutVip()">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-      <span>Sign Out</span>
-    </button>
-  </div>
-</div>
+<!-- ==================== SCREEN 2: PLACEHOLDER LOCK ==================== -->
+<div id="screenLocked" class="lock-screen hidden"></div>
 
 <!-- ==================== SCREEN 3: MAIN CLOUD VAULT HOME ==================== -->
 <div id="screenMain" class="app-shell hidden">
-  <!-- Upgraded Executive Topbar Header -->
+  <!-- Topbar Header -->
   <header class="topbar">
     <div class="topbar-brand-row">
       <div class="topbar-logo-wrap">
@@ -1100,16 +1060,18 @@
       <div class="topbar-brand-info">
         <div class="topbar-title-row">
           <span id="hdrUserName" class="topbar-app-name">PP CLOUD</span>
-          <img id="hdrBadgeImg" class="hdr-tier-badge-img hidden" alt="Badge" />
-          <span id="hdrBasicTag" class="plan-tag-basic-text hidden">BASIC</span>
         </div>
         <div class="topbar-email-row">
           <span class="status-dot-live"></span>
-          <span id="hdrUserLogin" class="topbar-user-sub">user@ppclod.com</span>
+          <span id="hdrUserLogin" class="topbar-user-sub">user@gmail.com</span>
         </div>
       </div>
     </div>
     <div class="topbar-actions">
+      <button type="button" onclick="openSlotPricingModal('buy')" title="Slot Pricing &amp; Coin Balance" style="height:34px; padding:0 10px; border-radius:999px; border:1.5px solid #fde68a; background:#fffbeb; color:#b45309; font-size:12px; font-weight:900; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+        <span>🪙</span>
+        <span id="hdrCoinVal">0</span>
+      </button>
       <button type="button" class="btn-circle-action btn-circle-reload" onclick="refreshVaultSession(true)" title="Refresh Cloud Vault">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
       </button>
@@ -1119,28 +1081,26 @@
     </div>
   </header>
 
-  <!-- Compact VIP Slot & Expiry Card -->
+  <!-- Compact Slot & Balance Summary Card -->
   <div class="vip-strip-wrap">
     <div id="vipStripCard" class="vip-strip-card">
       <div class="vip-strip-top">
         <div class="vip-slot-info">
-          <img id="heroBadgeImg" class="vip-hero-badge-img hidden" alt="Tier Badge" />
           <div id="heroBasicIcon" class="vip-slot-icon">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
           </div>
           <div>
-            <div id="heroPlanTitle" class="vip-slot-lbl">VAULT EMAIL SLOTS</div>
-            <div id="heroSlotVal" class="vip-slot-val">0 <span>/ 10 Used</span></div>
+            <div id="heroPlanTitle" class="vip-slot-lbl">CLOUD EMAIL SLOTS</div>
+            <div id="heroSlotVal" class="vip-slot-val">1 <span>Free Slot</span></div>
           </div>
         </div>
-        <div id="heroExpChip" class="vip-exp-chip" onclick="openPackagesScreen()" style="cursor:pointer;" title="Tap to view active plan &amp; packages">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span id="heroExpText">30 Days Left</span>
+        <div id="heroExpChip" class="vip-exp-chip" onclick="openSlotPricingModal('buy')" style="cursor:pointer;" title="Tap to view slot pricing">
+          <span>💎 Pricing &amp; Unlock</span>
           <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" style="margin-left:2px; opacity:0.8;"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
       </div>
       <div class="vip-bar-track">
-        <div id="heroSlotBar" class="vip-bar-fill" style="width:0%;"></div>
+        <div id="heroSlotBar" class="vip-bar-fill" style="width:100%;"></div>
       </div>
     </div>
   </div>
@@ -1217,10 +1177,13 @@
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
     </div>
-    <button type="button" id="fabAddBtn" class="fab-add-account full-width" onclick="onAddGoogleAccountClick()">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      <span id="fabAddLabel">Add Account</span>
-    </button>
+    <div style="display:flex; align-items:center; gap:8px; flex:1;">
+      <button type="button" onclick="openSlotPricingModal('buy')" title="Slot Pricing &amp; Balance" style="width:44px; height:44px; border-radius:14px; border:1.5px solid #cbd5e1; background:#fff; color:#0284c7; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; font-size:17px; box-shadow:0 2px 6px rgba(0,0,0,0.05);">💎</button>
+      <button type="button" id="fabAddBtn" class="fab-add-account full-width" onclick="onAddSlotOrAccountClick()">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span id="fabAddLabel">+ Add Slot</span>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -1405,233 +1368,48 @@
   </div>
 </div>
 
-<!-- ==================== PROFESSIONAL PACKAGES SCREEN / MODAL ==================== -->
-<div class="dialog-overlay" id="modalPackages" onclick="if(event.target===this) closeDialog('modalPackages')" style="z-index:9999; padding:12px;">
-  <div class="dialog-box" style="max-width:440px; max-height:92vh; overflow-y:auto; padding:20px 16px; border-radius:24px; position:relative; box-shadow:0 25px 50px -12px rgba(0,0,0,0.35);">
-    
-    <!-- Close button -->
-    <button type="button" onclick="closeDialog('modalPackages')" style="position:absolute; top:16px; right:16px; width:32px; height:32px; border-radius:50%; background:#f1f5f9; border:none; color:#64748b; display:flex; align-items:center; justify-content:center; cursor:pointer;">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
+<!-- ==================== SLOT PRICING & UNLOCK POPUP MODAL ==================== -->
+<div class="dialog-overlay" id="modalSlotPricing" onclick="if(event.target===this) closeDialog('modalSlotPricing')" style="z-index:9999; padding:14px;">
+  <div class="dialog-box" style="max-width:400px; border-radius:22px; padding:20px 18px; position:relative;">
+    <button type="button" onclick="closeDialog('modalSlotPricing')" style="position:absolute; top:14px; right:14px; width:30px; height:30px; border-radius:50%; background:#f1f5f9; border:none; color:#64748b; font-weight:900; cursor:pointer;">✕</button>
 
-    <!-- Header -->
-    <div style="text-align:center; margin-bottom:14px; padding-top:4px;">
-      <div style="display:inline-flex; align-items:center; justify-content:center; width:46px; height:46px; border-radius:14px; background:linear-gradient(135deg, #2563eb, #1d4ed8); color:#fff; box-shadow:0 8px 18px rgba(37,99,235,0.3); margin-bottom:8px;">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
-      </div>
-      <h2 style="font-family:'Outfit',sans-serif; font-size:19px; font-weight:900; color:#0f172a; margin:0 0 4px;">PP CLOUD VIP PACKAGES</h2>
-      <p style="font-size:12px; color:#64748b; margin:0 auto; line-height:1.45; max-width:320px;">Automated Google Play Quest Farming, Friday Weekly Perks Claim &amp; 6-Digit Vault</p>
+    <div style="text-align:center; margin-bottom:14px;">
+      <div id="spModalIcon" style="display:inline-flex; align-items:center; justify-content:center; width:46px; height:46px; border-radius:14px; background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff; font-size:22px; margin-bottom:8px;">💎</div>
+      <h3 id="spModalTitle" style="margin:0 0 4px; font-family:'Outfit',sans-serif; font-size:18px; font-weight:900; color:#0f172a;">Unlock New Email Slot</h3>
+      <p id="spModalSub" style="margin:0; font-size:12px; color:#64748b; line-height:1.4;">Slot #1 সারাজীবন ফ্রি! নতুন স্লট নিলে ৩০ দিনের জন্য একটি জিমেইল ও QID সেভ করতে পারবেন।</p>
     </div>
 
-    <!-- Active Subscription Banner (Visible if user is logged in) -->
-    <div id="pkgUserActiveBanner" style="display:none; margin-bottom:14px; background:linear-gradient(135deg, #ecfdf5, #f0fdf4); border:1.5px solid #86efac; border-radius:16px; padding:12px 14px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-        <span style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:900; color:#15803d; letter-spacing:0.3px;">
-          <span style="width:7px; height:7px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e;"></span>
-          YOUR CURRENT ACTIVE PLAN
-        </span>
-        <span id="pkgActiveBadgeTag" style="font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#166534;">ACTIVE</span>
+    <!-- User Live Coin Balance -->
+    <div style="background:#fffbeb; border:1.5px solid #fde68a; border-radius:14px; padding:11px 14px; display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+      <span style="font-size:12px; font-weight:800; color:#92400e;">Your PP Quest Balance</span>
+      <span id="spUserBalance" style="font-family:'Outfit',sans-serif; font-size:16px; font-weight:900; color:#b45309;">🪙 0 Coins</span>
+    </div>
+
+    <!-- Fee Breakdown Box -->
+    <div id="spBreakdownBox" style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:12px 14px; margin-bottom:14px; font-size:12.5px;">
+      <div id="spRowUnlock" style="display:flex; justify-content:space-between; margin-bottom:6px; color:#334155; font-weight:700;">
+        <span>🔓 Slot Unlock Fee (1-Time)</span>
+        <span id="spUnlockFeeTxt">4 Coins</span>
       </div>
-      <div style="display:flex; align-items:center; justify-content:space-between;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <img id="pkgActiveBadgeImg" style="width:26px; height:26px; object-fit:contain; display:none;" alt="Badge">
-          <div>
-            <div id="pkgActivePlanTitle" style="font-size:14.5px; font-weight:900; color:#0f172a;">30 Days Pro</div>
-            <div id="pkgActiveSlotText" style="font-size:11.5px; font-weight:700; color:#475569; margin-top:2px;">1 / 2 Emails Used</div>
-          </div>
-        </div>
-        <div id="pkgActiveExpChip" style="text-align:right;">
-          <div id="pkgActiveDaysLeft" style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#16a34a;">24 Days Left</div>
-          <div style="font-size:10px; font-weight:700; color:#64748b;">Until Expiry</div>
-        </div>
+      <div id="spRowMonthly" style="display:flex; justify-content:space-between; margin-bottom:8px; color:#334155; font-weight:700;">
+        <span>📅 1st Month Rent (30 Days)</span>
+        <span id="spMonthlyFeeTxt">2 Coins</span>
+      </div>
+      <div style="border-top:1px dashed #cbd5e1; padding-top:8px; display:flex; justify-content:space-between; font-size:14px; font-weight:900; color:#0f172a;">
+        <span>Total Pay Now</span>
+        <span id="spTotalTxt" style="color:#0284c7;">6 Coins</span>
+      </div>
+      <div style="font-size:11px; color:#64748b; margin-top:7px; font-weight:600;">
+        ⏳ ৩০ দিন পর স্লটটি লক হবে, তখন <strong id="spRenewNoteFee">2 Coins</strong> দিয়ে আবার আনলক করতে পারবেন। ইমেইল রিসেট করতে QID দিয়ে অ্যাডমিনকে বলুন।
       </div>
     </div>
 
-    <!-- Package Cards Container -->
-    <div style="display:flex; flex-direction:column; gap:12px;">
-
-      <!-- 1. 7 DAYS PACKAGE -->
-      <div id="cardPkg7d" class="pkg-card-box" style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:18px; padding:14px; transition:all 0.2s ease;">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div>
-            <span style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:5px; background:#f1f5f9; color:#475569; text-transform:uppercase;">Weekly / Trial</span>
-            <div style="font-family:'Outfit',sans-serif; font-size:17px; font-weight:900; color:#0f172a; margin-top:3px;">7 Days Pass</div>
-          </div>
-          <span id="tagActive7d" class="pkg-active-pill" style="display:none;">ACTIVE</span>
-        </div>
-        <div style="font-size:11.5px; color:#64748b; line-height:1.4; margin-bottom:10px;">
-          Perfect for testing automated Friday perk claims and Google Play Quest boxes.
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
-          <!-- 2 Emails option -->
-          <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:12px; padding:9px 10px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#334155;">2 Emails Limit</div>
-            <div style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#0f172a; margin-top:2px;">৳100 <span style="font-size:10px; font-weight:700; color:#64748b;">/ $1</span></div>
-          </div>
-          <!-- Unlimited option -->
-          <div style="background:#eff6ff; border:1.5px solid #93c5fd; border-radius:12px; padding:9px 10px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#1d4ed8;">Unlimited Emails</div>
-            <div style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#1d4ed8; margin-top:2px;">৳200 <span style="font-size:10px; font-weight:700; color:#3b82f6;">/ $2</span></div>
-          </div>
-        </div>
-        <button type="button" class="btn-submit-ppm" style="margin:0; height:38px; font-size:12px; font-weight:800; background:linear-gradient(135deg,#334155,#1e293b); box-shadow:none;" onclick="contactAdminForPlan('7 Days')">
-          <span>Get 7 Days Key on Telegram ↗</span>
-        </button>
-      </div>
-
-      <!-- 2. 30 DAYS PACKAGE (MOST POPULAR) -->
-      <div id="cardPkg30d" class="pkg-card-box" style="background:#ffffff; border:2px solid #3b82f6; border-radius:18px; padding:14px; position:relative; box-shadow:0 8px 20px rgba(59,130,246,0.12); transition:all 0.2s ease;">
-        <span style="position:absolute; top:-10px; right:14px; font-size:9.5px; font-weight:900; background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; padding:3px 10px; border-radius:999px; box-shadow:0 2px 6px rgba(37,99,235,0.4); letter-spacing:0.3px;">🔥 MOST POPULAR</span>
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <img src="badge_classic.png" style="width:28px; height:28px; object-fit:contain;" alt="Classic">
-            <div>
-              <span style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:5px; background:#dbeafe; color:#1e40af; text-transform:uppercase;">Monthly Pro</span>
-              <div style="font-family:'Outfit',sans-serif; font-size:17px; font-weight:900; color:#1d4ed8; margin-top:1px;">30 Days Pro</div>
-            </div>
-          </div>
-          <span id="tagActive30d" class="pkg-active-pill" style="display:none;">ACTIVE</span>
-        </div>
-        <div style="font-size:11.5px; color:#64748b; line-height:1.4; margin-bottom:10px;">
-          30 Days of full automated Friday perks claim, deep quest box sync &amp; multi-account farming.
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
-          <!-- 2 Emails option -->
-          <div style="background:#f8fafc; border:1.5px solid #93c5fd; border-radius:12px; padding:9px 10px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#1e40af;">2 Emails Limit</div>
-            <div style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#0f172a; margin-top:2px;">৳300 <span style="font-size:10px; font-weight:700; color:#64748b;">/ $3</span></div>
-          </div>
-          <!-- Unlimited option -->
-          <div style="background:#eff6ff; border:1.5px solid #3b82f6; border-radius:12px; padding:9px 10px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#1d4ed8;">👑 Unlimited Emails</div>
-            <div style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#1d4ed8; margin-top:2px;">৳500 <span style="font-size:10px; font-weight:700; color:#3b82f6;">/ $5</span></div>
-          </div>
-        </div>
-        <button type="button" class="btn-submit-ppm" style="margin:0; height:38px; font-size:12px; font-weight:800; background:linear-gradient(135deg,#2563eb,#1d4ed8);" onclick="contactAdminForPlan('30 Days')">
-          <span>Get 30 Days Key on Telegram ↗</span>
-        </button>
-      </div>
-
-      <!-- 3. LIFETIME PACKAGE (BEST VALUE) -->
-      <div id="cardPkgLife" class="pkg-card-box" style="background:#ffffff; border:2px solid #f59e0b; border-radius:18px; padding:14px; position:relative; box-shadow:0 8px 20px rgba(245,158,11,0.14); transition:all 0.2s ease;">
-        <span style="position:absolute; top:-10px; right:14px; font-size:9.5px; font-weight:900; background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; padding:3px 10px; border-radius:999px; box-shadow:0 2px 6px rgba(217,119,6,0.4); letter-spacing:0.3px;">👑 BEST VALUE • NEVER EXPIRES</span>
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <img src="badge_vip.png" style="width:30px; height:30px; object-fit:contain;" alt="VIP">
-            <div>
-              <span style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:5px; background:#fef3c7; color:#92400e; text-transform:uppercase;">Lifetime VIP</span>
-              <div style="font-family:'Outfit',sans-serif; font-size:17px; font-weight:900; color:#b45309; margin-top:1px;">Lifetime Access</div>
-            </div>
-          </div>
-          <span id="tagActiveLife" class="pkg-active-pill" style="display:none;">ACTIVE</span>
-        </div>
-        <div style="font-size:11.5px; color:#64748b; line-height:1.4; margin-bottom:10px;">
-          One-time payment for permanent cloud vault access with zero expiry and free future updates.
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-          <!-- 2 Emails option -->
-          <div style="background:#fefce8; border:1.5px solid #fde047; border-radius:12px; padding:9px 10px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#854d0e;">2 Emails Limit</div>
-            <div style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#0f172a; margin-top:2px;">৳800 <span style="font-size:10px; font-weight:700; color:#64748b;">/ $8</span></div>
-          </div>
-          <!-- Unlimited option -->
-          <div style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:12px; padding:9px 10px; text-align:center;">
-            <div style="font-size:11px; font-weight:800; color:#b45309;">👑 Unlimited Emails</div>
-            <div style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#b45309; margin-top:2px;">৳1200 <span style="font-size:10px; font-weight:700; color:#d97706;">/ $12</span></div>
-          </div>
-        </div>
-        <!-- Monthly Maintenance Fee (Only for Lifetime) -->
-        <div style="margin-bottom:10px; padding:8px 10px; border-radius:12px; background:#fffbeb; border:1.5px dashed #f59e0b; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-          <div style="display:inline-flex; align-items:center; gap:6px;">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#d97706" stroke-width="2.3"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            <div>
-              <div style="font-size:11px; font-weight:800; color:#92400e;">Monthly Maintenance Fee</div>
-              <div style="font-size:9.5px; font-weight:700; color:#b45309;">Only for Lifetime VIP</div>
-            </div>
-          </div>
-          <span style="font-family:'Outfit',sans-serif; font-size:13px; font-weight:900; color:#b45309; background:#fef3c7; padding:3px 8px; border-radius:7px;">৳250 / mo</span>
-        </div>
-        <button type="button" class="btn-submit-ppm" style="margin:0; height:38px; font-size:12px; font-weight:800; background:linear-gradient(135deg,#f59e0b,#d97706); box-shadow:0 4px 14px rgba(217,119,6,0.3);" onclick="contactAdminForPlan('Lifetime')">
-          <span>Get Lifetime Key on Telegram ↗</span>
-        </button>
-      </div>
-
+    <div id="spInsufficientWarn" class="hidden" style="background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; border-radius:10px; padding:8px 10px; font-size:11.5px; font-weight:700; margin-bottom:10px; text-align:center;">
+      ⚠️ পর্যাপ্ত কয়েন নেই! PP Quest অ্যাপ থেকে কয়েন অ্যাড করুন।
     </div>
 
-    <!-- Contact Admin Footer -->
-    <div style="margin-top:16px; padding-top:12px; border-top:1px solid #f1f5f9; text-align:center;">
-      <div style="font-size:11px; font-weight:700; color:#64748b; margin-bottom:8px;">Prices are set by administrator • Custom licenses available</div>
-      <button type="button" class="btn-secondary-flat" style="margin:0;" onclick="closeDialog('modalPackages')">Close</button>
-    </div>
-
-  </div>
-</div>
-
-<!-- ==================== DELETE CONFIRM DIALOG ==================== -->
-<div class="dialog-overlay" id="modalDelete" onclick="if(event.target===this) closeDialog('modalDelete')">
-  <div class="dialog-box">
-    <div class="dialog-h" style="color:#ef4444;">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-      <span>Delete Google Account?</span>
-    </div>
-    <p id="deleteConfirmText" class="dialog-p">এই অ্যাকাউন্ট ও এর 6-Digit QID স্থায়ীভাবে ডিলিট হবে এবং ১টি স্লট খালি হবে।</p>
-    <div class="dialog-actions">
-      <button type="button" class="btn-dlg-cancel" onclick="closeDialog('modalDelete')">Cancel</button>
-      <button type="button" id="btnConfirmDel" class="btn-dlg-danger" onclick="executeDeleteAccount()">Delete</button>
-    </div>
-  </div>
-</div>
-
-<!-- ==================== FORCE UPDATE OVERLAY (PP CLOUD VIP) ==================== -->
-<div class="dialog-overlay" id="cloudUpdateNoticeModal" style="display:none; z-index:9999999; background:rgba(15,23,42,0.72); backdrop-filter:blur(6px);">
-  <div style="width:100%; max-width:360px; margin:auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:24px; padding:24px; text-align:center; box-shadow:0 24px 60px rgba(15,23,42,0.28); position:relative; overflow:hidden;">
-    <div style="position:absolute; left:0; right:0; top:0; height:5px; background:linear-gradient(90deg, #0284c7, #2563eb, #7c3aed);"></div>
-    <div style="display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:#e0f2fe; border:1px solid #bae6fd; color:#0369a1; font-size:10px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:14px;">
-      ⬇️ Required App Update
-    </div>
-    <div style="width:82px; height:82px; margin:0 auto 14px; border-radius:22px; background:linear-gradient(135deg,#e0f2fe,#dbeafe); border:1px solid #bae6fd; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 2px 6px rgba(14,165,233,0.12);">
-      <img src="cloud_logo.png" alt="PP CLOUD" style="width:58px; height:58px; border-radius:14px; object-fit:contain;">
-    </div>
-    <h3 style="margin:0 0 4px; font-size:19px; font-weight:800; color:#0f172a;">নতুন ভার্সন পাওয়া গেছে</h3>
-    <p style="margin:0 0 14px; font-size:12px; font-weight:600; color:#64748b;">নতুন ফিচার ও সুরক্ষার জন্য অ্যাপটি আপডেট করুন</p>
-    <div style="display:flex; align-items:center; justify-content:center; gap:10px; padding:9px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; margin-bottom:14px;">
-      <span style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">বর্তমান</span>
-      <span id="cloudCurVerLbl" style="padding:2px 8px; border-radius:7px; background:#fff; border:1px solid #cbd5e1; font-family:monospace; font-size:11px; font-weight:800; color:#475569;">v1.1</span>
-      <span style="color:#0284c7; font-weight:800;">→</span>
-      <span style="font-size:10px; font-weight:700; color:#0284c7; text-transform:uppercase;">নতুন</span>
-      <span id="cloudNewVerLbl" style="padding:2px 8px; border-radius:7px; background:#0284c7; font-family:monospace; font-size:11px; font-weight:800; color:#ffffff;">v1.2</span>
-    </div>
-    <div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; text-align:left; margin-bottom:14px;">
-      <div style="font-size:10px; font-weight:800; color:#334155; text-transform:uppercase; margin-bottom:4px;">★ এই আপডেটে নতুন যা থাকছে</div>
-      <p id="cloudUpdNotesLbl" style="margin:0; font-size:12px; font-weight:600; color:#475569; line-height:1.5;">নতুন আপডেট ও উন্নত পারফরম্যান্স।</p>
-    </div>
-    <div id="cloudUpdProgressBox" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:14px; padding:12px; text-align:left; margin-bottom:14px;">
-      <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#1e3a8a; margin-bottom:6px;">
-        <span id="cloudUpdStatusLbl">ডাউনলোড হচ্ছে...</span>
-        <span id="cloudUpdPctLbl" style="font-family:monospace;">0%</span>
-      </div>
-      <div style="width:100%; height:9px; background:#fff; border-radius:999px; overflow:hidden; border:1px solid #bfdbfe;">
-        <div id="cloudUpdBar" style="width:0%; height:100%; background:linear-gradient(90deg,#0284c7,#2563eb); transition:width 0.2s;"></div>
-      </div>
-      <div id="cloudUpdBytesLbl" style="font-size:10px; font-family:monospace; font-weight:700; color:#64748b; text-align:right; margin-top:4px;">0 MB / ? MB</div>
-    </div>
-    <button id="cloudBtnUpdateNow" type="button" onclick="handleCloudUpdateClick()"
-      style="width:100%; padding:13px 16px; border:none; border-radius:14px; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 8px 20px rgba(37,99,235,0.3);">
-      <span id="cloudBtnUpdateTxt">আপডেট ডাউনলোড করুন (Update Now)</span>
-    </button>
-    <p style="margin:12px 0 0; font-size:10px; font-weight:700; color:#94a3b8; letter-spacing:0.1em; text-transform:uppercase;">PP CLOUD VIP • OFFICIAL RELEASE</p>
-  </div>
-</div>
-
-<!-- ==================== MAINTENANCE OVERLAY (PP CLOUD VIP) ==================== -->
-<div class="dialog-overlay" id="cloudMaintOverlay" style="display:none; z-index:9999998; background:rgba(15,23,42,0.78); backdrop-filter:blur(6px);">
-  <div style="width:100%; max-width:355px; margin:auto; background:#ffffff; border:1px solid #fecaca; border-radius:24px; padding:24px; text-align:center; box-shadow:0 24px 60px rgba(15,23,42,0.28);">
-    <div style="font-size:40px; margin-bottom:10px;">🛠️</div>
-    <h3 id="cloudMaintTitleLbl" style="margin:0 0 8px; font-size:18px; font-weight:800; color:#dc2626;">System Under Maintenance</h3>
-    <p id="cloudMaintMsgLbl" style="margin:0 0 16px; font-size:12.5px; font-weight:600; color:#475569; line-height:1.55;">সার্ভার আপগ্রেডের কাজ চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।</p>
-    <button type="button" onclick="checkCloudSystemStatus(true)"
-      style="width:100%; padding:12px; border:none; border-radius:13px; background:#0f172a; color:#fff; font-size:12.5px; font-weight:800; cursor:pointer;">
-      🔄 Check Again (পুনরায় চেক করুন)
+    <button type="button" id="spConfirmBtn" onclick="confirmSlotAction()" style="width:100%; height:44px; border:none; border-radius:13px; font-size:13.5px; font-weight:900; color:#fff; background:linear-gradient(135deg,#10b981,#059669); cursor:pointer; transition:all 0.2s;">
+      ✅ Confirm &amp; Unlock Slot
     </button>
   </div>
 </div>
@@ -1821,88 +1599,7 @@ function openTelegramAdmin() {
   window.open(ADMIN_TG_URL, "_blank");
 }
 
-function openPackagesScreen() {
-  const modal = document.getElementById("modalPackages");
-  if (!modal) return;
-
-  const banner = document.getElementById("pkgUserActiveBanner");
-  const titleEl = document.getElementById("pkgActivePlanTitle");
-  const slotEl = document.getElementById("pkgActiveSlotText");
-  const daysEl = document.getElementById("pkgActiveDaysLeft");
-
-  const card7d = document.getElementById("cardPkg7d");
-  const card30d = document.getElementById("cardPkg30d");
-  const cardLife = document.getElementById("cardPkgLife");
-  const tag7d = document.getElementById("tagActive7d");
-  const tag30d = document.getElementById("tagActive30d");
-  const tagLife = document.getElementById("tagActiveLife");
-
-  // Reset active classes
-  [card7d, card30d, cardLife].forEach(c => c && c.classList.remove("is-active-plan"));
-  [tag7d, tag30d, tagLife].forEach(t => t && (t.style.display = "none"));
-
-  if (vipUser && vipState && vipState.active) {
-    if (banner) banner.style.display = "block";
-    const max = Number(vipUser.maxEmails);
-    const used = vipUsedSlots;
-    const isLife = vipState.lifetime || vipUser.expiresAt === 0;
-    const days = vipState.daysLeft || 0;
-
-    let planName = isLife ? "Lifetime Access" : (days > 7 ? "30 Days Pro" : "7 Days Pass");
-    let slotName = max < 0 ? "Unlimited Emails" : `${max} Emails Limit`;
-
-    if (titleEl) {
-      if (isLife) {
-        titleEl.innerHTML = `${planName} (${slotName}) <span style="font-size:11px; color:#d97706; font-weight:800;">• Maint: ৳250/mo</span>`;
-      } else {
-        titleEl.textContent = `${planName} (${slotName})`;
-      }
-    }
-    if (slotEl) slotEl.textContent = `${used} / ${max < 0 ? 'Unlimited' : max} Emails Used`;
-    if (daysEl) daysEl.textContent = isLife ? "♾️ Lifetime" : `${days} Days Left`;
-
-    const badgeEl = document.getElementById("pkgActiveBadgeImg");
-    if (badgeEl) {
-      if (isLife) {
-        badgeEl.src = "badge_vip.png";
-        badgeEl.style.display = "block";
-      } else if (days > 7) {
-        badgeEl.src = "badge_classic.png";
-        badgeEl.style.display = "block";
-      } else {
-        badgeEl.style.display = "none";
-      }
-    }
-
-    // Highlight active card
-    if (isLife) {
-      if (cardLife) cardLife.classList.add("is-active-plan");
-      if (tagLife) tagLife.style.display = "inline-block";
-    } else if (days <= 7) {
-      if (card7d) card7d.classList.add("is-active-plan");
-      if (tag7d) tag7d.style.display = "inline-block";
-    } else {
-      if (card30d) card30d.classList.add("is-active-plan");
-      if (tag30d) tag30d.style.display = "inline-block";
-    }
-  } else {
-    if (banner) banner.style.display = "none";
-  }
-
-  openDialog("modalPackages");
-}
-
-function contactAdminForPlan(planName) {
-  const msg = encodeURIComponent(`Hello Admin, I want to purchase PP CLOUD license for ${planName} plan.`);
-  const url = `${ADMIN_TG_URL}?text=${msg}`;
-  try {
-    if (window.AndroidBridge && typeof window.AndroidBridge.openExternalUrl === "function") {
-      window.AndroidBridge.openExternalUrl(url);
-      return;
-    }
-  } catch(e) {}
-  window.open(url, "_blank");
-}
+function openPackagesScreen() { openSlotPricingModal('buy'); }
 
 function togglePassVis() {
   const el = document.getElementById("inpLoginPass");
@@ -1979,40 +1676,101 @@ function renderSkeletonCards(count) {
   listEl.innerHTML = html;
 }
 
-async function handleVipLogin(ev) {
+const FB_API_KEY = "AIzaSyAQmiWD9fP0nFpl7ShPjE51udtyFWo6jpA";
+let _authMode = "signin";
+let cloudSlots = [];
+let slotPricing = { unlockFee: 4, monthlyFee: 2, freeGrantDays: 20 };
+let userCoinBalance = 0;
+let _pendingSlotAction = { mode: "buy", slotId: null };
+let _pendingAddSlotId = null;
+
+function setAuthMode(m) {
+  _authMode = m === "signup" ? "signup" : "signin";
+  const isUp = _authMode === "signup";
+  document.getElementById("grpAuthName")?.classList.toggle("hidden", !isUp);
+  document.getElementById("btnLoginLabel").textContent = isUp ? "Create Account & Enter" : "Sign In with Email";
+  const tIn = document.getElementById("tabLoginSignIn");
+  const tUp = document.getElementById("tabLoginSignUp");
+  if (tIn) { tIn.style.background = isUp ? "transparent" : "#fff"; tIn.style.color = isUp ? "#64748b" : "#0f172a"; }
+  if (tUp) { tUp.style.background = isUp ? "#fff" : "transparent"; tUp.style.color = isUp ? "#0f172a" : "#64748b"; }
+}
+
+async function handleAuthSubmit(ev) {
   if (ev) ev.preventDefault();
-  const loginId = (document.getElementById("inpLoginId")?.value || "").trim();
+  const email = (document.getElementById("inpLoginId")?.value || "").trim();
   const password = (document.getElementById("inpLoginPass")?.value || "").trim();
+  const name = (document.getElementById("inpAuthName")?.value || "").trim();
   const errBox = document.getElementById("loginErrBox");
   const errText = document.getElementById("loginErrText");
   const btn = document.getElementById("btnLoginSubmit");
   const btnLbl = document.getElementById("btnLoginLabel");
   if (errBox) errBox.classList.add("hidden");
-  if (!loginId || !password) return;
+  if (!email || !password) return;
 
   if (btn) btn.disabled = true;
-  if (btnLbl) btnLbl.textContent = "Verifying Access...";
+  if (btnLbl) btnLbl.textContent = _authMode === "signup" ? "Creating Account..." : "Signing In...";
   try {
-    const res = await fetch(`${CF_API}/api/cloud/login`, {
+    const endpoint = _authMode === "signup"
+      ? `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FB_API_KEY}`
+      : `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FB_API_KEY}`;
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ loginId, password, deviceId: getNativeDeviceId() })
+      body: JSON.stringify({ email, password, returnSecureToken: true })
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || "Invalid credentials.");
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid: data.user.uid, loginId: data.user.loginId }));
-    warningPopupShown = false;
+    const fb = await res.json();
+    if (!res.ok || !fb.localId) {
+      const msg = (fb && fb.error && fb.error.message) || "Authentication failed";
+      if (msg.includes("EMAIL_NOT_FOUND") || msg.includes("INVALID_LOGIN_CREDENTIALS") || msg.includes("INVALID_PASSWORD")) {
+        throw new Error("ইমেইল বা পাসওয়ার্ড ভুল হয়েছে। PP Quest-এর সঠিক ইমেইল/পাসওয়ার্ড দিন।");
+      }
+      if (msg.includes("EMAIL_EXISTS")) throw new Error("এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে — Sign In করুন।");
+      if (msg.includes("WEAK_PASSWORD")) throw new Error("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।");
+      throw new Error(msg);
+    }
+    const uid = fb.localId;
+    const dispName = name || fb.displayName || email.split("@")[0] || "User";
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid, loginId: email, name: dispName }));
     currentPage = 1;
-    applySessionPayload(data, true);
-    showToast("Signed in as " + (data.user.name || "VIP Member"), "ok");
+    await refreshVaultSession(false);
+    showToast("Signed in as " + dispName, "ok");
   } catch (e) {
-    if (errText) errText.textContent = e.message || "Unable to connect to server.";
+    if (errText) errText.textContent = e.message || "Unable to sign in.";
     if (errBox) errBox.classList.remove("hidden");
   } finally {
     if (btn) btn.disabled = false;
-    if (btnLbl) btnLbl.textContent = "Sign In to Vault";
+    if (btnLbl) btnLbl.textContent = _authMode === "signup" ? "Create Account & Enter" : "Sign In with Email";
   }
 }
+
+function handleCloudGoogleLogin() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.startGoogleSsoLogin === "function") {
+    showToast("Opening Google Account Picker...", "");
+    window.AndroidBridge.startGoogleSsoLogin();
+  } else {
+    showToast("Google Login শুধু PP CLOUD Android App-এ কাজ করে — Email/Password ব্যবহার করুন।", "err");
+  }
+}
+
+window.onLoginSuccess = async function(u) {
+  try {
+    if (!u || !u.uid) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid: u.uid, loginId: u.email || "", name: u.name || "User" }));
+    currentPage = 1;
+    await refreshVaultSession(false);
+    showToast("Logged in with Google!", "ok");
+  } catch (e) {}
+};
+
+window.onLoginError = function(msg) {
+  const errBox = document.getElementById("loginErrBox");
+  const errText = document.getElementById("loginErrText");
+  if (errText) errText.textContent = msg || "Google Sign-In cancelled.";
+  if (errBox) errBox.classList.remove("hidden");
+};
+
+window.refreshAccounts = function() { refreshVaultSession(false); };
+window.loadAccounts = function() { refreshVaultSession(false); };
 
 async function refreshVaultSession(showFeedback) {
   let saved = null;
@@ -2023,25 +1781,20 @@ async function refreshVaultSession(showFeedback) {
     return;
   }
   if (!document.getElementById("screenMain").classList.contains("hidden")) {
-    renderSkeletonCards(4);
+    renderSkeletonCards(3);
   }
   try {
-    const devId = encodeURIComponent(getNativeDeviceId());
-    const res = await fetch(`${CF_API}/api/cloud/session?uid=${encodeURIComponent(saved.uid)}&deviceId=${devId}`, { cache: "no-store" });
+    const q = new URLSearchParams({
+      uid: saved.uid,
+      email: saved.loginId || "",
+      name: saved.name || "User",
+      _t: String(Date.now())
+    });
+    const res = await fetch(`${CF_API}/api/cloud/slots?${q.toString()}`, { cache: "no-store" });
     const data = await res.json();
-    if (res.status === 404 || res.status === 409) {
-      logoutVip(true);
-      const errBox = document.getElementById("loginErrBox");
-      const errText = document.getElementById("loginErrText");
-      if (errBox && errText && data.error) {
-        errText.textContent = data.error;
-        errBox.classList.remove("hidden");
-      }
-      return;
-    }
     if (!res.ok || !data.ok) throw new Error(data.error || "Sync failed");
-    applySessionPayload(data, false);
-    if (showFeedback) showToast("Cloud Vault synced", "ok");
+    applySlotsPayload(data, false);
+    if (showFeedback) showToast("Cloud Slots synced", "ok");
   } catch (e) {
     if (vipUser) renderAccounts();
     if (showFeedback) showToast("Sync failed: " + e.message, "err");
@@ -2113,21 +1866,17 @@ async function refreshOneAccountLive(code, email, country, btnEl) {
   }
 }
 
-function applySessionPayload(data, showSkeletonFirst) {
-  vipUser = data.user;
-  vipState = data.state || { state: "active", active: true };
-  vipAccounts = Array.isArray(data.accounts) ? data.accounts : [];
-  vipUsedSlots = typeof data.usedSlots === "number" ? data.usedSlots : vipAccounts.length;
+function applySlotsPayload(data, showSkeletonFirst) {
+  const w = data.wallet || {};
+  vipUser = { uid: w.uid, loginId: w.email || "", name: w.name || "User" };
+  userCoinBalance = Number(w.balance || 0);
+  slotPricing = data.pricing || { unlockFee: 4, monthlyFee: 2, freeGrantDays: 20 };
+  cloudSlots = Array.isArray(data.slots) ? data.slots : [];
+  vipAccounts = cloudSlots.filter(s => s.email && s.code);
+  vipUsedSlots = vipAccounts.length;
+
   seedPointsCacheFromAccounts(vipAccounts);
   syncNativeSession(vipUser);
-
-  if (!vipState.active) {
-    document.body.classList.add("theme-warning-red");
-    renderLockedScreen();
-    showScreen("screenLocked");
-    return;
-  }
-
   stopGraceTimer();
   renderDashboard(showSkeletonFirst);
   showScreen("screenMain");
@@ -2136,176 +1885,37 @@ function applySessionPayload(data, showSkeletonFirst) {
 }
 
 function stopGraceTimer() {
-  if (graceTimerHandle) {
-    clearInterval(graceTimerHandle);
-    graceTimerHandle = null;
-  }
-}
-
-function renderLockedScreen() {
-  stopGraceTimer();
-  const ring = document.getElementById("lockIconRing");
-  const title = document.getElementById("lockTitle");
-  const desc = document.getElementById("lockDesc");
-  const box = document.getElementById("graceCountdownBox");
-  const timerEl = document.getElementById("graceTimerText");
-
-  if (vipState.state === "suspended") {
-    ring.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`;
-    title.textContent = "Account Suspended";
-    desc.textContent = "আপনার PP CLOUD VIP অ্যাকাউন্টটি অ্যাডমিন দ্বারা সাসপেন্ড করা হয়েছে। বর্তমানে অ্যাপ ও সব 6-Digit QID বন্ধ আছে।";
-    box.classList.add("hidden");
-  } else if (vipState.state === "purged") {
-    ring.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
-    title.textContent = "Expired — Data Removed";
-    desc.textContent = "রিনিউ করার ৭ দিনের সময়সীমা শেষ হয়ে যাওয়ায় আপনার সব সেভ করা ডেটা রিমুভ হয়ে গেছে এবং অ্যাকাউন্ট পার্মানেন্ট অফ হয়ে গেছে।";
-    box.classList.add("hidden");
-  } else {
-    ring.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
-    title.textContent = "Subscription Expired";
-    desc.textContent = "আপনার PP CLOUD প্যাকেজের মেয়াদ শেষ হয়ে যাওয়ায় অ্যাপ ও সব 6-Digit QID বন্ধ আছে। ৭ দিনের মধ্যে রিনিউ না করলে সব ডেটা রিমুভ হয়ে যাবে এবং অ্যাকাউন্ট পার্মানেন্ট অফ হয়ে যাবে।";
-    box.classList.remove("hidden");
-    const endsAt = Number(vipState.graceEndsAt) || (Date.now() + (Number(vipState.graceRemainingMs) || 0));
-    const tick = () => {
-      const rem = Math.max(0, endsAt - Date.now());
-      if (rem <= 0) {
-        timerEl.textContent = "00d 00h 00m 00s";
-        stopGraceTimer();
-        refreshVaultSession(false);
-        return;
-      }
-      const d = Math.floor(rem / 86400000);
-      const h = Math.floor((rem % 86400000) / 3600000);
-      const m = Math.floor((rem % 3600000) / 60000);
-      const s = Math.floor((rem % 60000) / 1000);
-      const pad = n => String(n).padStart(2, "0");
-      timerEl.textContent = `${pad(d)}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`;
-    };
-    tick();
-    graceTimerHandle = setInterval(tick, 1000);
-  }
+  if (graceTimerHandle) { clearInterval(graceTimerHandle); graceTimerHandle = null; }
 }
 
 function renderDashboard(showSkeletonFirst) {
   if (!vipUser) return;
+  document.getElementById("hdrUserName").textContent = vipUser.name || "PP CLOUD";
+  document.getElementById("hdrUserLogin").textContent = vipUser.loginId || vipUser.uid || "";
+  const coinEl = document.getElementById("hdrCoinVal");
+  if (coinEl) coinEl.textContent = String(userCoinBalance);
 
-  const plan = (vipUser.plan || "basic").toLowerCase();
-  const hdrName = document.getElementById("hdrUserName");
-  const hdrBadge = document.getElementById("hdrBadgeImg");
-  const hdrBasicTag = document.getElementById("hdrBasicTag");
-  const heroCard = document.getElementById("vipStripCard");
-  const heroBadge = document.getElementById("heroBadgeImg");
-  const heroBasicIcon = document.getElementById("heroBasicIcon");
-  const heroPlanTitle = document.getElementById("heroPlanTitle");
-
-  hdrName.textContent = vipUser.name || "PP CLOUD";
-  document.getElementById("hdrUserLogin").textContent = vipUser.loginId || "";
-
-  // Plan-specific Custom Badges: VIP = badge_vip.png, Classic = badge_classic.png, Basic = NO badge image!
-  const isVipTier = (plan === "vip" || plan === "unlimited" || Number(vipUser.maxEmails) < 0 || Boolean(vipState && vipState.lifetime));
-  const isClassicTier = (!isVipTier && (plan === "classic" || Number(vipUser.maxEmails) > 2 || Number(vipState && vipState.daysLeft) > 7));
-
-  if (isVipTier) {
-    hdrName.className = "topbar-app-name name-vip";
-    hdrBadge.src = "badge_vip.png";
-    hdrBadge.className = "hdr-tier-badge-img";
-    hdrBadge.classList.remove("hidden");
-    hdrBasicTag.classList.add("hidden");
-    heroCard.className = "vip-strip-card tier-vip-card";
-    heroBadge.src = "badge_vip.png";
-    heroBadge.classList.remove("hidden");
-    heroBasicIcon.classList.add("hidden");
-    heroPlanTitle.textContent = (vipState && vipState.lifetime) ? "LIFETIME VIP VAULT" : "VIP UNLIMITED VAULT";
-  } else if (isClassicTier) {
-    hdrName.className = "topbar-app-name name-classic";
-    hdrBadge.src = "badge_classic.png";
-    hdrBadge.className = "hdr-tier-badge-img classic-glow";
-    hdrBadge.classList.remove("hidden");
-    hdrBasicTag.classList.add("hidden");
-    heroCard.className = "vip-strip-card tier-classic-card";
-    heroBadge.src = "badge_classic.png";
-    heroBadge.classList.remove("hidden");
-    heroBasicIcon.classList.add("hidden");
-    heroPlanTitle.textContent = "CLASSIC PRO VAULT";
-  } else {
-    hdrName.className = "topbar-app-name";
-    hdrBadge.classList.add("hidden");
-    hdrBasicTag.classList.remove("hidden");
-    heroCard.className = "vip-strip-card";
-    heroBadge.classList.add("hidden");
-    heroBasicIcon.classList.remove("hidden");
-    heroPlanTitle.textContent = "TRIAL 2-SLOT VAULT";
-  }
-
-  // Last 7-Day Red Warning Interface & Automatic Popup
-  const isLast7Days = Boolean(vipState && vipState.active && !vipState.lifetime && Number(vipState.daysLeft) > 0 && Number(vipState.daysLeft) <= 7);
-  document.body.classList.toggle("theme-warning-red", isLast7Days);
-
-  const warnBar = document.getElementById("warnStripBar");
-  const warnStripText = document.getElementById("warnStripText");
-  const expText = document.getElementById("heroExpText");
-
-  if (vipState && vipState.lifetime) {
-    expText.textContent = "Lifetime";
-    if (warnBar) warnBar.classList.add("hidden");
-  } else if (isLast7Days) {
-    const dLeft = Number(vipState.daysLeft);
-    expText.textContent = `${dLeft} ${dLeft === 1 ? "Day" : "Days"} Left`;
-    if (warnStripText) {
-      warnStripText.textContent = `আর মাত্র ${dLeft} দিন বাকি! রিনিউ না করলে সব ডেটা রিমুভ হবে।`;
-    }
-    if (warnBar) warnBar.classList.remove("hidden");
-
-    const pillTxt = document.getElementById("warnModalDaysText");
-    const descTxt = document.getElementById("warnModalDesc");
-    if (pillTxt) pillTxt.textContent = `ONLY ${dLeft} ${dLeft === 1 ? "DAY" : "DAYS"} REMAINING`;
-    if (descTxt) {
-      descTxt.textContent = `সতর্কতা! আপনার PP CLOUD মেয়াদ শেষ হতে আর মাত্র ${dLeft} দিন বাকি আছে। অনুগ্রহ করে দ্রুত অ্যাপ রিনিউ করুন — না করলে মেয়াদ শেষ হওয়ার পর আপনার সমস্ত সেভ করা ডেটা রিমুভ করে দেওয়া হবে এবং আপনার অ্যাকাউন্ট পার্মানেন্ট অফ হয়ে যাবে।`;
-    }
-    if (!warningPopupShown) {
-      warningPopupShown = true;
-      setTimeout(() => openDialog("modalExpiryWarning"), 260);
-    }
-  } else if (vipState && vipState.daysLeft) {
-    expText.textContent = `${vipState.daysLeft} Days Left`;
-    if (warnBar) warnBar.classList.add("hidden");
-  } else {
-    expText.textContent = "Active";
-    if (warnBar) warnBar.classList.add("hidden");
-  }
-
-  const maxSlots = Number(vipUser.maxEmails);
-  const used = vipUsedSlots;
+  const totalSlots = cloudSlots.length;
+  const boundSlots = cloudSlots.filter(s => s.email && s.code).length;
+  const emptyUnlocked = cloudSlots.filter(s => s.status === "empty").length;
   const slotVal = document.getElementById("heroSlotVal");
   const barEl = document.getElementById("heroSlotBar");
-  const fabBtn = document.getElementById("fabAddBtn");
   const fabLbl = document.getElementById("fabAddLabel");
 
-  if (maxSlots < 0) {
-    slotVal.innerHTML = `${used} <span>/ Unlimited</span>`;
+  if (slotVal) slotVal.innerHTML = `${boundSlots} <span>/ ${totalSlots} Slots (${emptyUnlocked} Empty)</span>`;
+  if (barEl) {
     barEl.className = "vip-bar-fill";
-    barEl.style.width = Math.min(100, Math.max(12, used * 2)) + "%";
-    fabBtn.classList.remove("limit-full");
-    fabLbl.textContent = "Add Account";
-  } else {
-    slotVal.innerHTML = `${used} <span>/ ${maxSlots} Emails</span>`;
-    const pct = Math.min(100, Math.round((used / Math.max(1, maxSlots)) * 100));
-    barEl.style.width = pct + "%";
-    if (used >= maxSlots) {
-      barEl.className = "vip-bar-fill full";
-      fabBtn.classList.add("limit-full");
-      fabLbl.textContent = `Limit Full (${used}/${maxSlots}) • Upgrade`;
-    } else {
-      barEl.className = "vip-bar-fill";
-      fabBtn.classList.remove("limit-full");
-      fabLbl.textContent = "Add Account";
-    }
+    barEl.style.width = totalSlots > 0 ? Math.max(15, Math.round((boundSlots / totalSlots) * 100)) + "%" : "15%";
+  }
+  const addCost = Number(slotPricing.unlockFee || 4) + Number(slotPricing.monthlyFee || 2);
+  if (fabLbl) {
+    fabLbl.textContent = emptyUnlocked > 0 ? "Add Gmail to Empty Slot" : `Add New Slot (${addCost} Coins)`;
   }
 
   updateRegionPillUI();
   if (showSkeletonFirst) {
-    renderSkeletonCards(4);
-    setTimeout(() => renderAccounts(), 240);
+    renderSkeletonCards(3);
+    setTimeout(() => renderAccounts(), 200);
   } else {
     renderAccounts();
   }
@@ -2316,9 +1926,8 @@ function updateRegionPillUI() {
   const labelEl = document.getElementById("labelCurrentRegion");
   if (iconEl) iconEl.innerHTML = getCountrySvgBadge(activeRegionFilter, 18);
   if (labelEl) {
-    if (activeRegionFilter === "ALL") {
-      labelEl.textContent = "All Regions";
-    } else {
+    if (activeRegionFilter === "ALL") labelEl.textContent = "All Regions";
+    else {
       const r = REGIONS.find(x => x.code === activeRegionFilter);
       labelEl.textContent = r ? r.code : activeRegionFilter;
     }
@@ -2330,19 +1939,18 @@ function onSearchInput() {
   renderAccounts();
 }
 
-function getFilteredAccounts() {
+function getFilteredSlots() {
   const q = (document.getElementById("inputSearchAccounts")?.value || "").trim().toLowerCase();
-  return vipAccounts.filter(a => {
-    const cy = (a.country && a.country !== "GLOBAL") ? a.country.toUpperCase() : "US";
-    if (activeRegionFilter !== "ALL") {
+  return cloudSlots.filter(s => {
+    const cy = (s.country && s.country !== "GLOBAL") ? s.country.toUpperCase() : "US";
+    if (activeRegionFilter !== "ALL" && s.email) {
       if ((activeRegionFilter === "UK" && cy === "GB") || (activeRegionFilter === "GB" && cy === "UK")) {
-        // match UK/GB
-      } else if (cy !== activeRegionFilter) {
-        return false;
-      }
+      } else if (cy !== activeRegionFilter) return false;
+    } else if (activeRegionFilter !== "ALL" && !s.email) {
+      return false;
     }
     if (q) {
-      const hay = `${a.email || ""} ${a.code || ""} ${cy}`.toLowerCase();
+      const hay = `${s.email || ""} ${s.code || ""} slot ${s.slotIndex} ${cy}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -2350,15 +1958,14 @@ function getFilteredAccounts() {
 }
 
 function changePage(delta) {
-  const filtered = getFilteredAccounts();
+  const filtered = getFilteredSlots();
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const next = Math.max(1, Math.min(totalPages, currentPage + delta));
   if (next === currentPage) return;
   currentPage = next;
   const scroller = document.getElementById("accountsScrollArea");
   if (scroller) scroller.scrollTop = 0;
-  renderSkeletonCards(Math.min(4, PAGE_SIZE));
-  setTimeout(() => renderAccounts(), 220);
+  renderAccounts();
 }
 
 function renderAccounts() {
@@ -2369,55 +1976,81 @@ function renderAccounts() {
   const pagerInfo = document.getElementById("pagerInfo");
   const btnPrev = document.getElementById("btnPrevPage");
   const btnNext = document.getElementById("btnNextPage");
-  const fabBtn = document.getElementById("fabAddBtn");
 
-  const filtered = getFilteredAccounts();
+  const filtered = getFilteredSlots();
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   if (currentPage > totalPages) currentPage = totalPages;
 
   const startIdx = (currentPage - 1) * PAGE_SIZE;
   const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
 
-  if (countEl) {
+  if (countEl) countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "Slot" : "Slots"}`;
+  if (pagerGroup) {
     if (filtered.length > PAGE_SIZE) {
-      countEl.textContent = `${startIdx + 1}-${startIdx + pageItems.length} of ${filtered.length}`;
+      pagerGroup.classList.remove("hidden");
+      pagerInfo.textContent = `${currentPage} / ${totalPages}`;
+      btnPrev.disabled = currentPage <= 1;
+      btnNext.disabled = currentPage >= totalPages;
     } else {
-      countEl.textContent = filtered.length + (filtered.length === 1 ? " Account" : " Accounts");
+      pagerGroup.classList.add("hidden");
     }
-  }
-
-  // Show 10-per-page pagination bar when > 10 accounts
-  if (filtered.length > PAGE_SIZE) {
-    pagerGroup.classList.remove("hidden");
-    fabBtn.classList.remove("full-width");
-    pagerInfo.textContent = `${currentPage} / ${totalPages}`;
-    btnPrev.disabled = currentPage <= 1;
-    btnNext.disabled = currentPage >= totalPages;
-  } else {
-    pagerGroup.classList.add("hidden");
-    fabBtn.classList.add("full-width");
   }
 
   if (!pageItems.length) {
     listEl.innerHTML = "";
     emptyEl.classList.remove("hidden");
-    const et = document.getElementById("emptyTitle");
-    const es = document.getElementById("emptySub");
-    if (et) et.textContent = vipAccounts.length ? "No Matching Accounts" : "No Connected Accounts";
-    if (es) es.textContent = vipAccounts.length
-      ? "Try clearing your search or switching back to All Regions."
-      : "Tap Add Account below to sign in to a Google Play account and generate a 6-digit QID.";
     return;
   }
-
   emptyEl.classList.add("hidden");
 
-  listEl.innerHTML = pageItems.map(a => {
-    const rawEmail = a.email || "Google Account";
+  const monthlyFee = Number(slotPricing.monthlyFee || 2);
+  listEl.innerHTML = pageItems.map(s => {
+    const isFree = !!s.isFreeForever;
+    const slotTag = isFree
+      ? `<span style="font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#15803d;">🎁 Slot #${s.slotIndex} • Free Forever</span>`
+      : (s.isAdminGranted
+        ? `<span style="font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px; background:#f3e8ff; color:#7e22ce;">⭐ Slot #${s.slotIndex} • ${s.daysLeft}d Left</span>`
+        : `<span style="font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px; background:#dbeafe; color:#1d4ed8;">💎 Slot #${s.slotIndex} • ${s.daysLeft}d Left</span>`);
+
+    // 1. LOCKED SLOT CARD
+    if (s.status === "locked") {
+      const canPay = userCoinBalance >= monthlyFee;
+      return `
+        <div class="card-connected-acc" style="border-color:#fecaca; background:#fff5f5;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <span style="font-size:11px; font-weight:900; color:#b91c1c;">🔒 Slot #${s.slotIndex} Locked (30d Expired)</span>
+            <span style="font-size:10.5px; font-weight:800; color:#dc2626;">QID Paused</span>
+          </div>
+          <div style="font-size:12px; color:#7f1d1d; font-weight:700; margin-bottom:10px;">
+            ${s.email ? `Email: <span style="filter:blur(3px);">${escHtml(maskEmail(s.email))}</span>` : "Empty Locked Slot"}
+          </div>
+          <button type="button" onclick="openSlotPricingModal('renew', '${escJs(s.id)}')" style="width:100%; height:40px; border:none; border-radius:11px; font-size:12.5px; font-weight:900; color:#fff; background:${canPay ? 'linear-gradient(135deg,#10b981,#059669)' : '#94a3b8'}; opacity:${canPay ? '1' : '0.6'}; cursor:pointer;">
+            🔓 Unlock Slot (${monthlyFee} Coins)
+          </button>
+        </div>`;
+    }
+
+    // 2. EMPTY SLOT CARD
+    if (s.status === "empty" || !s.email || !s.code) {
+      return `
+        <div class="card-connected-acc" style="border:1.5px dashed #93c5fd; background:#f8fafc;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            ${slotTag}
+            <span style="font-size:10.5px; font-weight:800; color:#0284c7;">📭 Empty Slot</span>
+          </div>
+          <p style="margin:0 0 10px; font-size:12px; color:#475569; font-weight:600;">এই স্লটটি খালি আছে — আপনার Google Play অ্যাকাউন্ট অ্যাড করে স্থায়ী 6-Digit QID তৈরি করুন।</p>
+          <button type="button" onclick="onAddGoogleAccountToSlot('${escJs(s.id)}')" style="width:100%; height:40px; border:none; border-radius:11px; font-size:12.5px; font-weight:900; color:#fff; background:linear-gradient(135deg,#2563eb,#1d4ed8); cursor:pointer;">
+            ➕ Add Gmail Account
+          </button>
+        </div>`;
+    }
+
+    // 3. ACTIVE BOUND SLOT CARD (No Delete Button! Admin resets via QID)
+    const rawEmail = s.email;
     const masked = maskEmail(rawEmail);
-    const code = a.code || "000000";
+    const code = s.code;
     const formattedCode = code.length === 6 ? (code.slice(0, 3) + " " + code.slice(3)) : code;
-    const cy = (a.country && a.country !== "GLOBAL") ? a.country.toUpperCase() : "US";
+    const cy = (s.country && s.country !== "GLOBAL") ? s.country.toUpperCase() : "US";
     const flagSvg = getCountrySvgBadge(cy, 26);
     const live = pointsCache[code];
     const ptsHtml = live
@@ -2454,6 +2087,10 @@ function renderAccounts() {
 
     return `
       <div class="card-connected-acc" id="card_acc_${escHtml(code)}">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+          ${slotTag}
+          <span style="font-size:10px; color:#64748b; font-weight:700;">🔒 Admin Reset Only</span>
+        </div>
         <div class="card-acc-top">
           <div class="card-acc-header-left">
             <div class="round-svg-flag-btn" onclick="openAccountCountryPicker('${escJs(code)}')" title="Tap to change country">${flagSvg}</div>
@@ -2462,9 +2099,6 @@ function renderAccounts() {
           <div class="card-top-actions">
             <button type="button" class="btn-icon-mini btn-mini-relogin" title="Refresh Live Points &amp; Quest Boxes" onclick="refreshOneAccountLive('${escJs(code)}', '${escJs(rawEmail)}', '${escJs(cy)}', this)">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-            </button>
-            <button type="button" class="btn-icon-mini btn-trash-delete" title="Delete Account" onclick="promptDeleteAcc('${escJs(code)}', '${escJs(rawEmail)}')">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
           </div>
         </div>
@@ -2490,6 +2124,97 @@ function renderAccounts() {
         </div>
       </div>`;
   }).join("");
+}
+
+function openSlotPricingModal(mode, slotId) {
+  _pendingSlotAction = { mode: mode || "buy", slotId: slotId || null };
+  const unlockFee = Number(slotPricing.unlockFee || 4);
+  const monthlyFee = Number(slotPricing.monthlyFee || 2);
+  const isRenew = _pendingSlotAction.mode === "renew";
+  const total = isRenew ? monthlyFee : (unlockFee + monthlyFee);
+  const canPay = userCoinBalance >= total;
+
+  document.getElementById("spModalTitle").textContent = isRenew ? "Unlock Expired Slot" : "Add New Email Slot";
+  document.getElementById("spModalSub").textContent = isRenew
+    ? "৩০ দিনের জন্য এই লকড স্লটটি পুনরায় আনলক করুন।"
+    : "Slot #1 সারাজীবন ফ্রি! নতুন স্লট নিলে ৩০ দিনের জন্য একটি জিমেইল ও QID সেভ করতে পারবেন।";
+  document.getElementById("spUserBalance").textContent = `🪙 ${userCoinBalance} Coins`;
+  document.getElementById("spRowUnlock").style.display = isRenew ? "none" : "flex";
+  document.getElementById("spUnlockFeeTxt").textContent = `${unlockFee} Coins`;
+  document.getElementById("spMonthlyFeeTxt").textContent = isRenew ? `${monthlyFee} Coins` : `${monthlyFee} Coins`;
+  document.getElementById("spTotalTxt").textContent = `${total} Coins`;
+  document.getElementById("spRenewNoteFee").textContent = `${monthlyFee} Coins`;
+
+  const warn = document.getElementById("spInsufficientWarn");
+  const btn = document.getElementById("spConfirmBtn");
+  if (canPay) {
+    warn?.classList.add("hidden");
+    btn.disabled = false;
+    btn.style.background = "linear-gradient(135deg,#10b981,#059669)";
+    btn.style.color = "#fff";
+    btn.style.opacity = "1";
+    btn.style.cursor = "pointer";
+    btn.textContent = isRenew ? `✅ Unlock Slot (${total} Coins)` : `✅ Unlock New Slot (${total} Coins)`;
+  } else {
+    warn?.classList.remove("hidden");
+    btn.disabled = true;
+    btn.style.background = "#cbd5e1";
+    btn.style.color = "#475569";
+    btn.style.opacity = "0.6";
+    btn.style.cursor = "not-allowed";
+    btn.textContent = `🔒 Need ${total} Coins (Balance: ${userCoinBalance})`;
+  }
+  openDialog("modalSlotPricing");
+}
+
+async function confirmSlotAction() {
+  if (!vipUser || !vipUser.uid) return;
+  const isRenew = _pendingSlotAction.mode === "renew";
+  const btn = document.getElementById("spConfirmBtn");
+  if (btn && btn.disabled) return;
+  if (btn) { btn.disabled = true; btn.textContent = "Processing..."; }
+  try {
+    const endpoint = isRenew ? `${CF_API}/api/cloud/slots/renew` : `${CF_API}/api/cloud/slots/buy`;
+    const payload = isRenew ? { uid: vipUser.uid, slotId: _pendingSlotAction.slotId } : { uid: vipUser.uid };
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "Action failed");
+    closeDialog("modalSlotPricing");
+    showToast(data.message || "Success!", "ok");
+    await refreshVaultSession(false);
+  } catch (e) {
+    showToast(e.message || "Failed", "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function onAddSlotOrAccountClick() {
+  if (!vipUser) return;
+  const emptySlot = cloudSlots.find(s => s.status === "empty" || (!s.email && s.status !== "locked"));
+  if (emptySlot) {
+    onAddGoogleAccountToSlot(emptySlot.id);
+    return;
+  }
+  openSlotPricingModal("buy");
+}
+
+function onAddGoogleAccountToSlot(slotId) {
+  _pendingAddSlotId = slotId || null;
+  if (activeRegionFilter && activeRegionFilter !== "ALL") {
+    syncNativeSession(vipUser);
+    if (window.AndroidBridge && typeof window.AndroidBridge.startGoogleLogin === "function") {
+      window.AndroidBridge.startGoogleLogin(activeRegionFilter);
+    } else {
+      showToast("Open in PP CLOUD Android App to add Google accounts", "err");
+    }
+    return;
+  }
+  openAddAccountCountryPicker();
 }
 
 function onEmailTap(el, fullEmail, maskedEmail) {
@@ -2656,26 +2381,6 @@ async function selectRegionOption(code) {
   renderSkeletonCards(3);
   setTimeout(() => renderAccounts(), 200);
   showToast(activeRegionFilter === "ALL" ? "Showing all regions" : ("Filtered: " + activeRegionFilter), "");
-}
-
-function onAddGoogleAccountClick() {
-  if (!vipUser) return;
-  const maxSlots = Number(vipUser.maxEmails);
-  if (maxSlots > 0 && vipUsedSlots >= maxSlots) {
-    showToast(`আপনার ${maxSlots} ইমেইল লিমিট পূর্ণ হয়েছে (${vipUsedSlots}/${maxSlots})! আরও অ্যাকাউন্ট যোগ করতে Unlimited প্যাকেজে আপগ্রেড করুন।`, "warn");
-    openPackagesScreen();
-    return;
-  }
-  if (activeRegionFilter && activeRegionFilter !== "ALL") {
-    syncNativeSession(vipUser);
-    if (window.AndroidBridge && typeof window.AndroidBridge.startGoogleLogin === "function") {
-      window.AndroidBridge.startGoogleLogin(activeRegionFilter);
-    } else {
-      showToast("Open in PP CLOUD Android App to add Google accounts", "err");
-    }
-    return;
-  }
-  openAddAccountCountryPicker();
 }
 
 function reloginGoogleAcc(email, country) {
@@ -3385,37 +3090,11 @@ async function checkLivePoints(code, email, country, silentToast, _attempt = 1) 
 }
 
 function promptDeleteAcc(code, email) {
-  pendingDeleteTarget = { code, email };
-  const t = document.getElementById("deleteConfirmText");
-  if (t) t.textContent = `"${maskEmail(email)}" (QID: ${code}) স্থায়ীভাবে ডিলিট করবেন? ডিলিট করলে সাথে সাথে ১টি ইমেইল স্লট খালি হয়ে যাবে।`;
-  openDialog("modalDelete");
+  showToast("ইমেইল ডিলিট করা যাবে না — রিসেট করতে QID দিয়ে অ্যাডমিনকে বলুন।", "warn");
 }
-
 async function executeDeleteAccount() {
-  if (!pendingDeleteTarget) return;
-  const { code, email } = pendingDeleteTarget;
-  const btn = document.getElementById("btnConfirmDel");
-  if (btn) { btn.disabled = true; btn.textContent = "Deleting..."; }
-  try {
-    await fetch(`${CF_API}/api/sync/delete`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, email })
-    });
-    try {
-      if (window.AndroidBridge && typeof window.AndroidBridge.deleteAccount === "function") {
-        window.AndroidBridge.deleteAccount(code);
-      }
-    } catch (e) {}
-    closeDialog("modalDelete");
-    showToast("Account deleted & slot freed", "ok");
-    await refreshVaultSession(false);
-  } catch (e) {
-    showToast("Delete failed: " + e.message, "err");
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = "Delete"; }
-    pendingDeleteTarget = null;
-  }
+  closeDialog("modalDelete");
+  showToast("ইমেইল ডিলিট করা যাবে না — রিসেট করতে QID দিয়ে অ্যাডমিনকে বলুন।", "warn");
 }
 
 function logoutVip(silent) {
