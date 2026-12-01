@@ -984,25 +984,9 @@
       <span id="loginErrText"></span>
     </div>
 
-    <!-- Mode Switcher: Sign In / Create Account -->
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:#f1f5f9; padding:4px; border-radius:12px; margin-bottom:14px;">
-      <button type="button" id="tabLoginSignIn" onclick="setAuthMode('signin')" style="padding:8px; border:none; border-radius:9px; font-size:12.5px; font-weight:800; background:#fff; color:#0f172a; box-shadow:0 1px 3px rgba(0,0,0,0.08); cursor:pointer;">Sign In</button>
-      <button type="button" id="tabLoginSignUp" onclick="setAuthMode('signup')" style="padding:8px; border:none; border-radius:9px; font-size:12.5px; font-weight:800; background:transparent; color:#64748b; cursor:pointer;">Create Account</button>
-    </div>
-
     <form id="loginForm" onsubmit="handleAuthSubmit(event)">
-      <div id="grpAuthName" class="login-form-group hidden">
-        <label class="login-field-label">Your Name</label>
-        <div class="login-input-box">
-          <span class="input-lead-icon">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          </span>
-          <input id="inpAuthName" type="text" class="login-input" placeholder="e.g. Tanvir" />
-        </div>
-      </div>
-
       <div class="login-form-group">
-        <label class="login-field-label">Email Address</label>
+        <label class="login-field-label">PP Quest Email Address</label>
         <div class="login-input-box">
           <span class="input-lead-icon">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
@@ -1026,7 +1010,7 @@
 
       <button type="submit" id="btnLoginSubmit" class="btn-submit-ppm">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-        <span id="btnLoginLabel">Sign In with Email</span>
+        <span id="btnLoginLabel">Sign In to PP Cloud</span>
       </button>
     </form>
 
@@ -1369,6 +1353,32 @@
   </div>
 </div>
 
+<!-- ==================== NO PP QUEST ACCOUNT POPUP ==================== -->
+<div class="dialog-overlay" id="modalNoQuestAccount" onclick="if(event.target===this) closeDialog('modalNoQuestAccount')" style="z-index:10001; padding:16px;">
+  <div class="dialog-box" style="max-width:360px; border-radius:24px; padding:24px 20px; text-align:center; box-shadow:0 24px 48px rgba(15,23,42,0.35);">
+    <div style="width:58px; height:58px; border-radius:18px; background:linear-gradient(135deg,#fef2f2,#fee2e2); border:1.5px solid #fecaca; color:#dc2626; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; font-size:28px;">⚠️</div>
+    <h3 style="margin:0 0 6px; font-family:'Outfit',sans-serif; font-size:18px; font-weight:900; color:#0f172a;">PP Quest Account Not Found</h3>
+    <p id="noQuestAccDesc" style="margin:0 0 16px; font-size:12.5px; color:#475569; line-height:1.55; font-weight:600;">
+      এই ইমেইল দিয়ে আপনার কোনো <strong>PP Quest</strong> অ্যাকাউন্ট নেই! অনুগ্রহ করে আগে <strong>PP Quest</strong> অ্যাপে অ্যাকাউন্ট তৈরি করুন, তারপর এখানে লগইন করুন।
+    </p>
+    <button type="button" onclick="closeDialog('modalNoQuestAccount')" style="width:100%; height:44px; border:none; border-radius:13px; background:linear-gradient(135deg,#ef4444,#dc2626); color:#fff; font-size:13.5px; font-weight:900; cursor:pointer; box-shadow:0 6px 16px rgba(220,38,38,0.28);">ঠিক আছে (Close)</button>
+  </div>
+</div>
+
+<!-- ==================== LOGIN SUCCESS POPUP ==================== -->
+<div class="dialog-overlay" id="modalLoginSuccess" onclick="if(event.target===this) closeDialog('modalLoginSuccess')" style="z-index:10001; padding:16px;">
+  <div class="dialog-box" style="max-width:360px; border-radius:24px; padding:24px 20px; text-align:center; box-shadow:0 24px 48px rgba(16,185,129,0.28);">
+    <div style="width:60px; height:60px; border-radius:20px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; font-size:28px; box-shadow:0 10px 22px rgba(16,185,129,0.32);">✓</div>
+    <h3 style="margin:0 0 4px; font-family:'Outfit',sans-serif; font-size:19px; font-weight:900; color:#0f172a;">Login Successful!</h3>
+    <p id="loginSuccessUserTxt" style="margin:0 0 12px; font-size:12.5px; color:#475569; font-weight:700;">Welcome back to PP Cloud Vault</p>
+    <div style="background:#f0fdf4; border:1.5px solid #bbf7d0; border-radius:14px; padding:10px 14px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between;">
+      <span style="font-size:12px; font-weight:800; color:#166534;">PP Quest Balance</span>
+      <span id="loginSuccessCoinTxt" style="font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; color:#15803d;">🪙 0 Coins</span>
+    </div>
+    <button type="button" onclick="closeDialog('modalLoginSuccess')" style="width:100%; height:44px; border:none; border-radius:13px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font-size:13.5px; font-weight:900; cursor:pointer;">Continue to Cloud Vault ➔</button>
+  </div>
+</div>
+
 <!-- ==================== SLOT PRICING & UNLOCK POPUP MODAL ==================== -->
 <div class="dialog-overlay" id="modalSlotPricing" onclick="if(event.target===this) closeDialog('modalSlotPricing')" style="z-index:9999; padding:14px;">
   <div class="dialog-box" style="max-width:400px; border-radius:22px; padding:20px 18px; position:relative;">
@@ -1687,29 +1697,56 @@ function renderSkeletonCards(count) {
 }
 
 const FB_API_KEY = "AIzaSyAQmiWD9fP0nFpl7ShPjE51udtyFWo6jpA";
-let _authMode = "signin";
 let cloudSlots = [];
-let slotPricing = { unlockFee: 4, monthlyFee: 2, freeGrantDays: 20 };
+let slotPricing = { unlockFee: 4, monthlyFee: 2, freeGrantDays: 30 };
 let userCoinBalance = 0;
 let _pendingSlotAction = { mode: "buy", slotId: null };
 let _pendingAddSlotId = null;
 
-function setAuthMode(m) {
-  _authMode = m === "signup" ? "signup" : "signin";
-  const isUp = _authMode === "signup";
-  document.getElementById("grpAuthName")?.classList.toggle("hidden", !isUp);
-  document.getElementById("btnLoginLabel").textContent = isUp ? "Create Account & Enter" : "Sign In with Email";
-  const tIn = document.getElementById("tabLoginSignIn");
-  const tUp = document.getElementById("tabLoginSignUp");
-  if (tIn) { tIn.style.background = isUp ? "transparent" : "#fff"; tIn.style.color = isUp ? "#64748b" : "#0f172a"; }
-  if (tUp) { tUp.style.background = isUp ? "#fff" : "transparent"; tUp.style.color = isUp ? "#0f172a" : "#64748b"; }
+function showNoQuestAccountPopup(msg) {
+  const el = document.getElementById("noQuestAccDesc");
+  if (el && msg) el.innerHTML = msg;
+  openDialog("modalNoQuestAccount");
+}
+
+function showLoginSuccessPopup(wallet) {
+  const uTxt = document.getElementById("loginSuccessUserTxt");
+  const cTxt = document.getElementById("loginSuccessCoinTxt");
+  if (uTxt) uTxt.textContent = `${(wallet && wallet.name) || "User"} • ${(wallet && wallet.email) || ""}`;
+  if (cTxt) cTxt.textContent = `🪙 ${Number((wallet && wallet.balance) || 0)} Coins`;
+  openDialog("modalLoginSuccess");
+}
+
+async function verifyAndEnterPpQuestUser(uid, email, name) {
+  const q = new URLSearchParams({
+    uid: uid || "",
+    email: email || "",
+    name: name || "User",
+    requireExisting: "1",
+    _t: String(Date.now())
+  });
+  const res = await fetch(`${CF_API}/api/cloud/slots?${q.toString()}`, { cache: "no-store" });
+  const data = await res.json();
+  if (!res.ok || !data.ok) {
+    if (data && data.noPpQuestAccount) {
+      localStorage.removeItem(STORAGE_KEY);
+      showNoQuestAccountPopup();
+      return false;
+    }
+    throw new Error((data && data.error) || "Login verification failed");
+  }
+  const w = data.wallet || { uid, email, name, balance: 0 };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid: w.uid || uid, loginId: w.email || email, name: w.name || name }));
+  currentPage = 1;
+  applySlotsPayload(data, false);
+  showLoginSuccessPopup(w);
+  return true;
 }
 
 async function handleAuthSubmit(ev) {
   if (ev) ev.preventDefault();
   const email = (document.getElementById("inpLoginId")?.value || "").trim();
   const password = (document.getElementById("inpLoginPass")?.value || "").trim();
-  const name = (document.getElementById("inpAuthName")?.value || "").trim();
   const errBox = document.getElementById("loginErrBox");
   const errText = document.getElementById("loginErrText");
   const btn = document.getElementById("btnLoginSubmit");
@@ -1718,11 +1755,9 @@ async function handleAuthSubmit(ev) {
   if (!email || !password) return;
 
   if (btn) btn.disabled = true;
-  if (btnLbl) btnLbl.textContent = _authMode === "signup" ? "Creating Account..." : "Signing In...";
+  if (btnLbl) btnLbl.textContent = "Verifying PP Quest Account...";
   try {
-    const endpoint = _authMode === "signup"
-      ? `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FB_API_KEY}`
-      : `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FB_API_KEY}`;
+    const endpoint = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FB_API_KEY}`;
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1731,25 +1766,24 @@ async function handleAuthSubmit(ev) {
     const fb = await res.json();
     if (!res.ok || !fb.localId) {
       const msg = (fb && fb.error && fb.error.message) || "Authentication failed";
-      if (msg.includes("EMAIL_NOT_FOUND") || msg.includes("INVALID_LOGIN_CREDENTIALS") || msg.includes("INVALID_PASSWORD")) {
-        throw new Error("ইমেইল বা পাসওয়ার্ড ভুল হয়েছে। PP Quest-এর সঠিক ইমেইল/পাসওয়ার্ড দিন।");
+      if (msg.includes("EMAIL_NOT_FOUND")) {
+        showNoQuestAccountPopup();
+        return;
       }
-      if (msg.includes("EMAIL_EXISTS")) throw new Error("এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে — Sign In করুন।");
-      if (msg.includes("WEAK_PASSWORD")) throw new Error("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।");
+      if (msg.includes("INVALID_LOGIN_CREDENTIALS") || msg.includes("INVALID_PASSWORD")) {
+        throw new Error("ইমেইল বা পাসওয়ার্ড ভুল হয়েছে। PP Quest-এর সঠিক ইমেইল ও পাসওয়ার্ড দিন।");
+      }
       throw new Error(msg);
     }
     const uid = fb.localId;
-    const dispName = name || fb.displayName || email.split("@")[0] || "User";
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid, loginId: email, name: dispName }));
-    currentPage = 1;
-    await refreshVaultSession(false);
-    showToast("Signed in as " + dispName, "ok");
+    const dispName = fb.displayName || email.split("@")[0] || "User";
+    await verifyAndEnterPpQuestUser(uid, email, dispName);
   } catch (e) {
     if (errText) errText.textContent = e.message || "Unable to sign in.";
     if (errBox) errBox.classList.remove("hidden");
   } finally {
     if (btn) btn.disabled = false;
-    if (btnLbl) btnLbl.textContent = _authMode === "signup" ? "Create Account & Enter" : "Sign In with Email";
+    if (btnLbl) btnLbl.textContent = "Sign In to PP Cloud";
   }
 }
 
@@ -1765,11 +1799,10 @@ function handleCloudGoogleLogin() {
 window.onLoginSuccess = async function(u) {
   try {
     if (!u || !u.uid) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid: u.uid, loginId: u.email || "", name: u.name || "User" }));
-    currentPage = 1;
-    await refreshVaultSession(false);
-    showToast("Logged in with Google!", "ok");
-  } catch (e) {}
+    await verifyAndEnterPpQuestUser(u.uid, u.email || "", u.name || "User");
+  } catch (e) {
+    showToast(e.message || "Login failed", "err");
+  }
 };
 
 window.selectGoogleAccount = async function(email, userObj) {
@@ -1780,10 +1813,7 @@ window.selectGoogleAccount = async function(email, userObj) {
       ? String(userObj.uid).trim()
       : ("sso_" + btoa(cleanEmail.toLowerCase()).replace(/=/g, "").slice(0, 20));
     const name = (userObj && userObj.name) ? userObj.name : (cleanEmail.split("@")[0] || "User");
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid, loginId: cleanEmail, name }));
-    currentPage = 1;
-    await refreshVaultSession(false);
-    showToast("Logged in as " + cleanEmail, "ok");
+    await verifyAndEnterPpQuestUser(uid, cleanEmail, name);
   } catch (e) {
     showToast("Google login error: " + (e.message || ""), "err");
   }
