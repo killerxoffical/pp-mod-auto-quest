@@ -915,6 +915,8 @@ def build_hardened_pp_cloud():
     # Step 8: Distribute 8-Layer Fortress PP_Cloud.apk to all repo targets
     # ------------------------------------------------------------------
     targets = [
+        os.path.join(os.path.dirname(ROOT_DIR), "PP_Cloud.apk"),
+        os.path.join(os.path.dirname(ROOT_DIR), "static", "PP_Cloud.apk"),
         os.path.join(ROOT_DIR, "PP_Cloud.apk"),
         os.path.join(APP_DIR, "PP_Cloud.apk"),
         os.path.join(ROOT_DIR, "static", "PP_Cloud.apk"),
