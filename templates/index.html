@@ -2225,33 +2225,32 @@
                         </div>
                     </div>
 
-                    <!-- Top Search Bar (Search by Email, Name, UID, or 6-digit QID) -->
-                    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
-                        <input id="csSearchInput" name="cs_filter_q" type="search" autocomplete="off" class="form-input-element" style="flex:1; min-width:240px;" placeholder="🔍 Search by 6-digit QID, Gmail, User Name, or UID..." oninput="renderCloudSlotUsersTable()">
+                    <!-- Outside Search Bar (Search Users by Name, Email, or UID) -->
+                    <div id="csSearchBarWrap" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
+                        <input id="csSearchInput" name="cs_filter_q" type="search" autocomplete="off" class="form-input-element" style="flex:1; min-width:240px;" placeholder="🔍 Search user by Name, Email, or UID..." oninput="renderCloudSlotUsersTable()">
                         <button type="button" class="btn-inspect-action" style="padding:8px 12px; font-size:11.5px;" onclick="document.getElementById('csSearchInput').value=''; renderCloudSlotUsersTable();">✕ Clear</button>
                     </div>
 
-                    <!-- Users List View -->
+                    <!-- Users List View (Outside: User Details Only) -->
                     <div id="csUsersListWrap" style="overflow-x:auto; border-radius:12px; border:1px solid var(--border-color);">
                         <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
                             <thead>
                                 <tr style="background:var(--bg-secondary); text-align:left; border-bottom:1px solid var(--border-color);">
                                     <th style="padding:11px 12px; font-weight:800;">User (PP Quest Account)</th>
                                     <th style="padding:11px 12px; font-weight:800;">Coin Balance</th>
-                                    <th style="padding:11px 12px; font-weight:800;">Slots Summary</th>
-                                    <th style="padding:11px 12px; font-weight:800;">Bound QIDs / Emails</th>
+                                    <th style="padding:11px 12px; font-weight:800;">Slots Count</th>
                                     <th style="padding:11px 12px; font-weight:800; text-align:right;">Manage</th>
                                 </tr>
                             </thead>
                             <tbody id="csUsersTableBody">
                                 <tr>
-                                    <td colspan="5" style="padding:26px; text-align:center; color:var(--text-muted);">Click "Refresh Vault" or open tab to load PP Cloud users...</td>
+                                    <td colspan="4" style="padding:26px; text-align:center; color:var(--text-muted);">Click "Refresh Vault" or open tab to load PP Cloud users...</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
 
-                    <!-- Per-User Slot Detail Panel (Shown when inspecting a user) -->
+                    <!-- Per-User Slot Detail Panel (Inside: Slot Details + Slot Search Bar) -->
                     <div id="csUserDetailPanel" class="hidden" style="margin-top:16px; padding:18px; border-radius:14px; background:var(--bg-secondary); border:1.5px solid rgba(56,189,248,0.35);">
                         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
                             <div>
@@ -2264,6 +2263,10 @@
                             <button type="button" class="btn-sync-protocol" style="padding:9px 15px; font-size:12px; font-weight:800;" onclick="grantFreeCloudSlotToDetailUser()">
                                 🎁 + Grant Free Slot (<span id="csGrantDaysLbl">30</span>d Free → Monthly Fee)
                             </button>
+                        </div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
+                            <input id="csSlotSearchInput" type="search" autocomplete="off" class="form-input-element" style="flex:1; min-width:220px;" placeholder="🔍 Search slots by 6-digit QID, Gmail, Slot #, or Country..." oninput="if(_csActiveDetailUid) renderCloudUserDetail(_csActiveDetailUid)">
+                            <button type="button" class="btn-inspect-action" style="padding:8px 12px; font-size:11.5px;" onclick="document.getElementById('csSlotSearchInput').value=''; if(_csActiveDetailUid) renderCloudUserDetail(_csActiveDetailUid);">✕ Clear</button>
                         </div>
                         <div id="csDetailSlotsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;"></div>
                     </div>
@@ -8544,24 +8547,18 @@
 
             const filtered = _csUsersCache.filter(u => {
                 if (!q) return true;
-                if ((u.uid || "").toLowerCase().includes(q) || (u.name || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q)) return true;
-                return (u.slots || []).some(sl => (sl.email || "").toLowerCase().includes(q) || (sl.code || "").toLowerCase().includes(q));
+                return (u.uid || "").toLowerCase().includes(q)
+                    || (u.name || "").toLowerCase().includes(q)
+                    || (u.email || "").toLowerCase().includes(q);
             });
 
             if (!filtered.length) {
-                tbody.innerHTML = `<tr><td colspan="5" style="padding:24px; text-align:center; color:var(--text-muted);">No matching PP Cloud users or QIDs found.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" style="padding:24px; text-align:center; color:var(--text-muted);">No matching PP Cloud users found.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filtered.map(u => {
                 const slots = u.slots || [];
-                const previews = slots.filter(s => s.email || s.code).slice(0, 3).map(s =>
-                    `<div style="font-size:11px; font-family:monospace; color:var(--text-secondary);">
-                        <span style="color:#38bdf8; font-weight:800;">${esc(s.code || "—")}</span> • ${esc(s.email || "Empty")}
-                    </div>`
-                ).join("") || `<span style="font-size:11px; color:var(--text-muted);">No bound emails yet</span>`;
-                const moreCount = slots.filter(s => s.email || s.code).length - 3;
-
                 return `<tr style="border-bottom:1px solid var(--border-color);">
                     <td style="padding:11px 12px;">
                         <div style="font-weight:800; color:var(--text-primary);">${esc(u.name || "User")}</div>
@@ -8579,14 +8576,10 @@
                             <span style="color:#ef4444;">${u.lockedCount || 0} Locked</span>
                         </div>
                     </td>
-                    <td style="padding:11px 12px;">
-                        ${previews}
-                        ${moreCount > 0 ? `<div style="font-size:10.5px; color:#38bdf8; font-weight:700;">+${moreCount} more</div>` : ""}
-                    </td>
                     <td style="padding:11px 12px; text-align:right;">
                         <div style="display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
-                            <button type="button" class="btn-inspect-action" style="padding:6px 11px; font-size:11.5px; color:#38bdf8; font-weight:800;" onclick="openCloudUserDetail('${esc(u.uid)}')">🔍 Slots (${slots.length})</button>
-                            <button type="button" class="btn-inspect-action" style="padding:6px 11px; font-size:11.5px; color:#10b981; font-weight:800;" onclick="grantFreeCloudSlot('${esc(u.uid)}')">🎁 +Free Slot</button>
+                            <button type="button" class="btn-inspect-action" style="padding:6px 12px; font-size:11.5px; color:#38bdf8; font-weight:800;" onclick="openCloudUserDetail('${esc(u.uid)}')">🔍 Open Slots (${slots.length})</button>
+                            <button type="button" class="btn-inspect-action" style="padding:6px 12px; font-size:11.5px; color:#10b981; font-weight:800;" onclick="grantFreeCloudSlot('${esc(u.uid)}')">🎁 +Free Slot</button>
                         </div>
                     </td>
                 </tr>`;
@@ -8595,6 +8588,9 @@
 
         function openCloudUserDetail(uid) {
             _csActiveDetailUid = uid;
+            const slotSearch = document.getElementById("csSlotSearchInput");
+            if (slotSearch) slotSearch.value = "";
+            document.getElementById("csSearchBarWrap")?.classList.add("hidden");
             document.getElementById("csUsersListWrap")?.classList.add("hidden");
             document.getElementById("csUserDetailPanel")?.classList.remove("hidden");
             renderCloudUserDetail(uid);
@@ -8603,6 +8599,7 @@
         function closeCloudUserDetail() {
             _csActiveDetailUid = null;
             document.getElementById("csUserDetailPanel")?.classList.add("hidden");
+            document.getElementById("csSearchBarWrap")?.classList.remove("hidden");
             document.getElementById("csUsersListWrap")?.classList.remove("hidden");
         }
 
@@ -8615,7 +8612,16 @@
 
             const grid = document.getElementById("csDetailSlotsGrid");
             if (!grid) return;
-            const slots = u.slots || [];
+            const sq = (document.getElementById("csSlotSearchInput")?.value || "").trim().toLowerCase();
+            const slots = (u.slots || []).filter(sl => {
+                if (!sq) return true;
+                const hay = `slot ${sl.slotIndex} ${sl.email || ""} ${sl.code || ""} ${sl.country || ""} ${sl.status || ""}`.toLowerCase();
+                return hay.includes(sq);
+            });
+            if (!slots.length) {
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:22px; color:var(--text-muted); font-size:12.5px;">No matching slots found for "${esc(sq)}".</div>`;
+                return;
+            }
             grid.innerHTML = slots.map(sl => {
                 const isFree = !!sl.isFreeForever;
                 const badge = isFree
