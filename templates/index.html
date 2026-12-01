@@ -1624,13 +1624,6 @@
                         </svg>
                         <span>Add New Game</span>
                     </a>
-                    <a class="nav-item" id="navUsers" onclick="switchAdminTab('users')">
-                        <svg viewBox="0 0 24 24">
-                            <path
-                                d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
-                        </svg>
-                        <span>Users &amp; Accounts</span>
-                    </a>
                     <a class="nav-item" id="navCloudVip" onclick="switchAdminTab('cloud_vip')">
                         <svg viewBox="0 0 24 24">
                             <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM11 17l-3.5-3.5 1.41-1.41L11 14.17l4.59-4.59L17 11l-6 6z" />
@@ -2034,229 +2027,6 @@
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            </section>
-
-            <!-- VIEW 3: App Users & Synced Accounts -->
-            <section id="viewUsers" class="admin-view-panel hidden">
-                <!-- ================= USERS MAIN LIST VIEW ================= -->
-                <div id="usersMainListView">
-                    <div class="users-table-card">
-                        <div class="table-header-box">
-                            <div>
-                                <h3 style="font-size:17px; font-weight:800; color:var(--text-primary);">👤 Registered
-                                    PP Mod Users &amp; Accounts</h3>
-                                <p style="font-size:12px; color:var(--text-secondary); margin-top:2px;">Cloudflare D1
-                                    authenticated user profiles, synced Google Play accounts, and connected devices.
-                                </p>
-                            </div>
-                            <div style="display:flex; align-items:center; gap:10px;">
-                                <span class="quota-safety-badge">⚡ Zero Quota Overhead • CF D1</span>
-                            </div>
-                        </div>
-
-                        <!-- Search & Manual Add Action Bar -->
-                        <div
-                            style="padding: 14px 24px; border-bottom: 1px solid var(--border-color); display: flex; gap: 12px; align-items: center; background: var(--bg-card-subtle); flex-wrap: wrap;">
-                            <div style="position: relative; flex: 1; min-width: 260px;">
-                                <span
-                                    style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text-muted);">🔍</span>
-                                <input type="text" id="userSearchInput" class="form-input-element"
-                                    style="width: 100%; padding-left: 34px; font-size: 12px; border-radius: var(--radius-sm);"
-                                    placeholder="Search by PP Mod UID, Name, Email, or Sync Code..."
-                                    oninput="handleUserSearch()">
-                            </div>
-                            <div style="display: flex; gap: 8px;">
-                                <button class="btn-sync-protocol" style="padding: 8px 16px; font-size: 12px;"
-                                    onclick="openAddUserModal()">
-                                    <span>➕ Add User / Account</span>
-                                </button>
-                                <button class="btn-inspect-action" style="padding: 8px 14px; font-size: 12px;"
-                                    onclick="loadUsersList()">
-                                    <span>🔄 Refresh</span>
-                                </button>
-                                <button class="btn-inspect-action"
-                                    style="padding: 8px 14px; font-size: 12px; color:#ef4444; border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.08);"
-                                    onclick="wipeAllUsersAction()">
-                                    <span>🗑️ Wipe All Users</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div style="overflow-x:auto;">
-                            <table class="data-table">
-                                <thead>
-                                    <tr>
-                                        <th>👤 User Profile &amp; UID</th>
-                                        <th>📧 Connected Google Play Accounts</th>
-                                        <th>📱 Hardware Device(s)</th>
-                                        <th>Status</th>
-                                        <th style="text-align:right;">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="usersTableBody">
-                                    <tr>
-                                        <td colspan="5"
-                                            style="text-align:center; padding:30px; color:var(--text-muted);">Loading
-                                            active users...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <!-- Pagination Bar (10 users per page) -->
-                        <div
-                            style="padding: 12px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: var(--bg-card-subtle); flex-wrap: wrap; gap: 10px;">
-                            <span id="userPageInfo"
-                                style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">Showing 0 - 0
-                                of 0 accounts</span>
-                            <div style="display: flex; gap: 8px; align-items: center;">
-                                <button id="btnUserPrev" class="btn-inspect-action"
-                                    style="padding: 6px 12px; font-size: 11.5px;" onclick="changeUserPage(-1)"
-                                    disabled>◀ Prev 10</button>
-                                <span id="userCurrentPage"
-                                    style="font-size: 11.5px; font-weight: 700; color: var(--accent-cyan); padding: 0 4px;">Page
-                                    1 / 1</span>
-                                <button id="btnUserNext" class="btn-inspect-action"
-                                    style="padding: 6px 12px; font-size: 11.5px;" onclick="changeUserPage(1)"
-                                    disabled>Next 10 ▶</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ================= USER FULL DETAIL PANEL (DEDICATED FULL VIEW) ================= -->
-                <div id="userFullDetailPanel" class="hidden" style="display:none;">
-                    <div
-                        style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
-                        <button class="btn-inspect-action"
-                            style="padding:8px 18px; font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px;"
-                            onclick="closeUserFullPanel()">
-                            <span>◀ Back to All Users</span>
-                        </button>
-                        <div id="fullPanelActionButtons" style="display:flex; gap:8px;"></div>
-                    </div>
-
-                    <!-- User Profile Hero Glass Card -->
-                    <div class="glass-card"
-                        style="padding:24px; margin-bottom:20px; background:linear-gradient(135deg, rgba(14,165,233,0.06), rgba(139,92,246,0.06));">
-                        <div
-                            style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:20px; padding-bottom:18px; border-bottom:1px solid var(--border-color);">
-                            <div style="display:flex; align-items:center; gap:16px;">
-                                <div id="fullPanelAvatar"></div>
-                                <div>
-                                    <div style="display:flex; align-items:center; gap:10px;">
-                                        <h3 id="fullPanelUserName"
-                                            style="font-size:20px; font-weight:800; color:var(--text-primary); margin:0;">
-                                            PP Mod User</h3>
-                                        <span id="fullPanelServerStatus"><span class="badge-status active">200 OK
-                                                Live</span></span>
-                                    </div>
-                                    <span id="fullPanelEmailSub"
-                                        style="font-size:13px; color:var(--accent-cyan); font-family:'JetBrains Mono'; font-weight:600; margin-top:3px; display:block;">—</span>
-                                </div>
-                            </div>
-                            <div style="text-align:right;">
-                                <span
-                                    style="font-size:11px; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Hardware
-                                    Model</span>
-                                <div id="fullPanelDeviceTitle"
-                                    style="font-size:15px; font-weight:800; color:var(--text-primary); margin-top:2px;">
-                                    📱 Android Device</div>
-                            </div>
-                        </div>
-
-                        <div
-                            style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
-                            <div
-                                style="padding:12px; background:var(--bg-card-subtle); border-radius:var(--radius-sm); border:1px solid var(--border-color);">
-                                <span
-                                    style="font-size:10.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase;">🆔
-                                    PP Mod User UID</span>
-                                <div
-                                    style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-                                    <span id="fullPanelUid"
-                                        style="font-family:'JetBrains Mono'; font-size:14px; font-weight:800; color:var(--accent-cyan); word-break:break-all;">UID-000000</span>
-                                    <button class="btn-copy-mini" title="Copy UID"
-                                        onclick="copyFullPanelField('fullPanelUid', 'PP Mod UID')">📋</button>
-                                </div>
-                            </div>
-
-                            <div
-                                style="padding:12px; background:var(--bg-card-subtle); border-radius:var(--radius-sm); border:1px solid var(--border-color);">
-                                <span
-                                    style="font-size:10.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase;">🚀
-                                    App Engine Version</span>
-                                <div
-                                    style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-                                    <span id="fullPanelAppVersion"
-                                        style="font-family:'JetBrains Mono'; font-size:12px; font-weight:800; color:#0284c7; word-break:break-all;">v4.2
-                                        Official (Code 6)</span>
-                                </div>
-                            </div>
-
-                            <div
-                                style="padding:12px; background:var(--bg-card-subtle); border-radius:var(--radius-sm); border:1px solid var(--border-color);">
-                                <span
-                                    style="font-size:10.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase;">📱
-                                    Hardware Device ID</span>
-                                <div
-                                    style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-                                    <span id="fullPanelDeviceId"
-                                        style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-secondary); word-break:break-all;">DEV-NODE</span>
-                                    <button class="btn-copy-mini" title="Copy Device ID"
-                                        onclick="copyFullPanelField('fullPanelDeviceId', 'Device ID')">📋</button>
-                                </div>
-                            </div>
-
-                            <div
-                                style="padding:12px; background:var(--bg-card-subtle); border-radius:var(--radius-sm); border:1px solid var(--border-color);">
-                                <span
-                                    style="font-size:10.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase;">🌐
-                                    Connected Server Node URL</span>
-                                <div
-                                    style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-                                    <span id="fullPanelServerUrl"
-                                        style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-primary); word-break:break-all;">https://pp-mod-auto-quest.onrender.com</span>
-                                    <button class="btn-copy-mini" title="Copy Server URL"
-                                        onclick="copyFullPanelField('fullPanelServerUrl', 'Server URL')">📋</button>
-                                </div>
-                            </div>
-
-                            <div
-                                style="padding:12px; background:var(--bg-card-subtle); border-radius:var(--radius-sm); border:1px solid var(--border-color);">
-                                <span
-                                    style="font-size:10.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase;">⚡
-                                    Cloud Sync Connection</span>
-                                <div style="margin-top:6px;">
-                                    <span class="badge-status active">Operational • 200 OK</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Linked Accounts List Section -->
-                    <div class="glass-card" style="padding:22px;">
-                        <div
-                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
-                            <div>
-                                <h4
-                                    style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0; display:flex; align-items:center; gap:8px;">
-                                    <span>📋</span> Linked Google Accounts &amp; Sync Codes
-                                </h4>
-                                <p style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
-                                    Click on any account item below to view full email, 6-digit sync code, URL and token
-                                    in a dedicated inspection popup.
-                                </p>
-                            </div>
-                            <span id="fullPanelAccountsCount" class="badge-status active"
-                                style="font-family:'JetBrains Mono'; font-size:11px;">0 Accounts Synced</span>
-                        </div>
-
-                        <div id="fullPanelAccountsContainer" style="display:flex; flex-direction:column; gap:10px;">
-                            <!-- Dynamically populated account rows -->
-                        </div>
                     </div>
                 </div>
             </section>
@@ -4171,7 +3941,6 @@
         function switchAdminTab(tab) {
             document.getElementById("navGames").classList.toggle("active", tab === "games");
             document.getElementById("navAddGame").classList.toggle("active", tab === "add_game");
-            document.getElementById("navUsers").classList.toggle("active", tab === "users");
             if (document.getElementById("navCloudVip")) document.getElementById("navCloudVip").classList.toggle("active", tab === "cloud_vip");
             if (document.getElementById("navPortal")) document.getElementById("navPortal").classList.toggle("active", tab === "portal");
             if (document.getElementById("navNotifications")) document.getElementById("navNotifications").classList.toggle("active", tab === "notifications");
@@ -4179,13 +3948,11 @@
 
             document.getElementById("viewGames").classList.toggle("hidden", tab !== "games");
             document.getElementById("viewAddGame").classList.toggle("hidden", tab !== "add_game");
-            document.getElementById("viewUsers").classList.toggle("hidden", tab !== "users");
             if (document.getElementById("viewCloudVip")) document.getElementById("viewCloudVip").classList.toggle("hidden", tab !== "cloud_vip");
             if (document.getElementById("viewPortal")) document.getElementById("viewPortal").classList.toggle("hidden", tab !== "portal");
             if (document.getElementById("viewNotifications")) document.getElementById("viewNotifications").classList.toggle("hidden", tab !== "notifications");
             if (document.getElementById("viewApk")) document.getElementById("viewApk").classList.toggle("hidden", tab !== "apk");
 
-            if (tab === "users") loadUsersList();
             if (tab === "cloud_vip") loadCloudVipUsers();
             if (tab === "portal") loadPortalServices();
             if (tab === "notifications") loadNotificationAudience();
@@ -8288,8 +8055,6 @@
 
                 if (activeTabId === "navPortal") {
                     await loadPortalServices();
-                } else if (activeTabId === "navUsers") {
-                    await loadUsersList();
                 } else if (activeTabId === "navApk") {
                     await loadAppVersionConfig();
                 } else if (activeTabId === "navNotifications") {
@@ -8786,8 +8551,12 @@
             } catch (e) {}
 
             try {
-                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/packages`, { cache: "no-store" });
-                const data = await res.json();
+                let res = await fetch(`/api/admin/cloud/packages`, { cache: "no-store" });
+                let data = await res.json().catch(() => null);
+                if (!res.ok || !data || !data.ok) {
+                    res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/packages`, { cache: "no-store" });
+                    data = await res.json().catch(() => null);
+                }
                 if (data && data.ok && data.packages) {
                     applyPackagesToInputs(data.packages);
                     try { localStorage.setItem("cloud_packages_config", JSON.stringify(data.packages)); } catch(e){}
@@ -8828,28 +8597,38 @@
             } catch (e) {}
             autoFillCreatePrice();
 
-            // 2. Sync to Cloudflare Worker
+            // 2. Save to Server Portal Backend (persists locally + Cloudflare D1 portal-services) & sync CF Worker
+            try {
+                const res = await fetch(`/api/admin/cloud/packages`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ packages })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data && data.ok) {
+                    if (msgEl) msgEl.innerHTML = `<span style="color:#10b981;">✅ Saved Successfully!</span>`;
+                    if (typeof showToast === "function") showToast("Package pricing & maintenance fee saved!", "success");
+                    setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 4000);
+                    return;
+                }
+            } catch (e) { }
+
+            // Fallback: Direct Cloudflare Worker endpoint
             try {
                 const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/packages`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ packages })
                 });
-                const data = await res.json();
-                if (!res.ok || !data.ok) {
-                    if (res.status === 404 || (data && String(data.error).includes("Endpoint not found"))) {
-                        if (msgEl) msgEl.innerHTML = `<span style="color:#f59e0b;">💾 Saved Locally! (Cloudflare Worker-এ "Coud f warker page.txt" পেস্ট করে Deploy করুন)</span>`;
-                        if (typeof showToast === "function") showToast("Saved locally! Please deploy Cloudflare Worker code.", "warn");
-                        return;
-                    }
-                    throw new Error(data.error || "Failed to save");
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data && data.ok) {
+                    if (msgEl) msgEl.innerHTML = `<span style="color:#10b981;">✅ Saved Successfully to Cloud &amp; Local!</span>`;
+                    if (typeof showToast === "function") showToast("Package pricing & maintenance fee saved!", "success");
+                    setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 4000);
+                    return;
                 }
-                if (msgEl) msgEl.innerHTML = `<span style="color:#10b981;">✅ Saved Successfully to Cloud &amp; Local!</span>`;
-                if (typeof showToast === "function") showToast("Package pricing & maintenance fee saved to Cloud!", "success");
-                setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 4000);
-            } catch (e) {
-                if (msgEl) msgEl.innerHTML = `<span style="color:#f59e0b;">💾 Saved Locally! (Cloudflare Worker deploy pending)</span>`;
-            }
+            } catch (e) { }
+            if (msgEl) msgEl.innerHTML = `<span style="color:#f59e0b;">💾 Saved Locally!</span>`;
         }
 
         function autoFillCreatePrice() {

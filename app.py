@@ -8401,6 +8401,83 @@ def portal_level_up_config():
         cfg = load_level_up_config()
         return jsonify({"ok": True, "config": cfg})
 
+
+CLOUD_PACKAGES_CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cloud_packages_config.json")
+DEFAULT_CLOUD_PACKAGES_CONFIG = {
+    "pkg_7d_limit2": "৳150 / $1.5",
+    "pkg_7d_unlimited": "৳250 / $2.5",
+    "pkg_30d_limit2": "৳300 / $3",
+    "pkg_30d_unlimited": "৳500 / $5",
+    "pkg_life_limit2": "৳800 / $8",
+    "pkg_life_unlimited": "৳1200 / $12",
+    "pkg_life_maintenance_fee": "৳250 / month",
+}
+
+
+def load_cloud_packages_config():
+    cfg = dict(DEFAULT_CLOUD_PACKAGES_CONFIG)
+    if os.path.exists(CLOUD_PACKAGES_CONFIG_FILE):
+        try:
+            with open(CLOUD_PACKAGES_CONFIG_FILE, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            if isinstance(saved, dict):
+                cfg.update(saved)
+        except Exception:
+            pass
+    try:
+        ps = load_portal_services(force_refresh=False)
+        cf_p = ps.get("__cloud_packages_config__") if isinstance(ps, dict) else None
+        if isinstance(cf_p, dict) and int(cf_p.get("updated_at", 0) or 0) >= int(cfg.get("updated_at", 0) or 0):
+            cfg.update(cf_p)
+    except Exception:
+        pass
+    return cfg
+
+
+def save_cloud_packages_config_store(cfg):
+    try:
+        with open(CLOUD_PACKAGES_CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
+    except Exception as e:
+        logger.warning(f"Error saving local cloud_packages_config: {e}")
+    try:
+        ps = load_portal_services(force_refresh=False)
+        if isinstance(ps, dict):
+            ps["__cloud_packages_config__"] = dict(cfg)
+            save_portal_services(ps)
+    except Exception as e:
+        logger.warning(f"Error syncing cloud_packages_config to D1 portal-services: {e}")
+    try:
+        requests.post(
+            "https://ppmod-api.tredarskvt.workers.dev/api/admin/cloud/packages",
+            json={"packages": cfg},
+            timeout=3,
+            verify=False,
+        )
+    except Exception:
+        pass
+
+
+@app.route("/api/cloud/packages", methods=["GET"])
+@app.route("/api/admin/cloud/packages", methods=["GET", "POST"])
+def cloud_packages_config_route():
+    """Get or update PP Cloud VIP package pricing and Lifetime Maintenance Fee."""
+    if request.method == "POST":
+        body = request.get_json(silent=True) or {}
+        pkg_data = body.get("packages") if isinstance(body.get("packages"), dict) else body
+        cfg = load_cloud_packages_config()
+        for k in DEFAULT_CLOUD_PACKAGES_CONFIG:
+            if k in pkg_data and pkg_data[k] is not None:
+                cfg[k] = str(pkg_data[k]).strip()
+        cfg["updated_at"] = int(time.time())
+        save_cloud_packages_config_store(cfg)
+        return jsonify({
+            "ok": True,
+            "message": "Packages configuration and maintenance fee saved successfully.",
+            "packages": cfg,
+        })
+    return jsonify({"ok": True, "packages": load_cloud_packages_config()})
+
 @app.route("/api/portal/level-up/inventory", methods=["GET"])
 def get_level_up_inventory():
     """
