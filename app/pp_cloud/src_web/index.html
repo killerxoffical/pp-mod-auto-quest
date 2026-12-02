@@ -1644,6 +1644,47 @@ function getCountrySvgBadge(code, size) {
   if (c === "OTHER") {
     return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#2563eb"/><path d="M16 6a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2c1.7 0 3.5 3.5 3.9 8H12.1c.4-4.5 2.2-8 3.9-8zm-5.8 2.2c-.9 1.6-1.6 3.6-1.9 5.8h3.8c.3-2.3 1-4.2 1.9-5.8zm11.6 0c.9 1.6 1.6 3.6 1.9 5.8h-3.8c-.3-2.3-1-4.2-1.9-5.8zm-11.6 9.6h3.8c-.3 2.2-1 4.2-1.9 5.8-.9-1.6-1.6-3.6-1.9-5.8zm5.8 6c-1.7 0-3.5-3.5-3.9-8h7.8c-.4 4.5-2.2 8-3.9 8zm3.9-2.2c.9-1.6 1.6-3.6 1.9-5.8h-3.8c.3 2.2 1 4.2 1.9 5.8z" fill="#fff"/></g></svg>`;
   }
+  const wrap = (inner) => `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})">${inner}</g></svg>`;
+  const triH = (a, b, d, extra = "") => wrap(`<rect width="32" height="10.7" fill="${a}"/><rect y="10.7" width="32" height="10.7" fill="${b}"/><rect y="21.3" width="32" height="10.7" fill="${d}"/>${extra}`);
+  const triV = (a, b, d, extra = "") => wrap(`<rect width="10.7" height="32" fill="${a}"/><rect x="10.7" width="10.7" height="32" fill="${b}"/><rect x="21.3" width="10.7" height="32" fill="${d}"/>${extra}`);
+  const biH = (a, b, extra = "") => wrap(`<rect width="32" height="16" fill="${a}"/><rect y="16" width="32" height="16" fill="${b}"/>${extra}`);
+  const nordic = (bg, out, inn) => wrap(`<rect width="32" height="32" fill="${bg}"/>${out ? `<path d="M11 0v32M0 16h32" stroke="${out}" stroke-width="7"/>` : ""}<path d="M11 0v32M0 16h32" stroke="${inn}" stroke-width="4"/>`);
+  const flags = {
+    HK: wrap(`<rect width="32" height="32" fill="#DE2910"/><circle cx="16" cy="16" r="5" fill="#fff"/><circle cx="16" cy="16" r="2" fill="#DE2910"/>`),
+    SG: biH("#EF3340", "#fff", `<circle cx="9" cy="8" r="4" fill="#fff"/><circle cx="10.5" cy="8" r="3.2" fill="#EF3340"/>`),
+    MY: wrap(`<rect width="32" height="32" fill="#CC0001"/><path d="M0 4.5h32M0 9h32M0 13.5h32M0 18h32M0 22.5h32M0 27h32" stroke="#fff" stroke-width="2.2"/><rect width="17" height="16" fill="#010066"/><circle cx="8" cy="8" r="4" fill="#FFCC00"/><circle cx="9.5" cy="8" r="3.2" fill="#010066"/>`),
+    ID: biH("#FF0000", "#fff"),
+    TH: wrap(`<rect width="32" height="32" fill="#A51931"/><rect y="5.5" width="32" height="21" fill="#fff"/><rect y="10.5" width="32" height="11" fill="#2D2A4A"/>`),
+    PH: biH("#0038A8", "#CE1126", `<polygon points="0,0 16,16 0,32" fill="#fff"/><circle cx="5.5" cy="16" r="3" fill="#FCD116"/>`),
+    VN: wrap(`<rect width="32" height="32" fill="#DA251D"/><polygon points="16,7 18.5,14 25.5,14 19.8,18.2 22,25 16,20.8 10,25 12.2,18.2 6.5,14 13.5,14" fill="#FF0"/>`),
+    IT: triV("#009246", "#fff", "#CE2B37"),
+    ES: wrap(`<rect width="32" height="32" fill="#AA151B"/><rect y="8" width="32" height="16" fill="#F1BF00"/><rect x="7" y="12" width="4" height="7" rx="1" fill="#AA151B"/>`),
+    NL: triH("#AE1C28", "#fff", "#21468B"),
+    SE: nordic("#006AA7", "", "#FECC00"),
+    NO: nordic("#BA0C2F", "#fff", "#00205B"),
+    DK: nordic("#C60C30", "", "#fff"),
+    FI: nordic("#fff", "", "#003580"),
+    CH: wrap(`<rect width="32" height="32" fill="#D52B1E"/><path d="M16 7v18M7 16h18" stroke="#fff" stroke-width="5.5"/>`),
+    AT: triH("#ED2939", "#fff", "#ED2939"),
+    BE: triV("#000", "#FAE042", "#ED2939"),
+    PL: biH("#fff", "#DC143C"),
+    PT: wrap(`<rect width="12" height="32" fill="#006600"/><rect x="12" width="20" height="32" fill="#FF0000"/><circle cx="12" cy="16" r="4.5" fill="#FF0" stroke="#003399" stroke-width="1"/>`),
+    IE: triV("#169B62", "#fff", "#FF883E"),
+    GR: wrap(`<rect width="32" height="32" fill="#0D5EAF"/><path d="M0 5.5h32M0 12.5h32M0 19.5h32M0 26.5h32" stroke="#fff" stroke-width="3.2"/><rect width="15" height="15" fill="#0D5EAF"/><path d="M7.5 0v15M0 7.5h15" stroke="#fff" stroke-width="3.2"/>`),
+    CZ: biH("#fff", "#D7141A", `<polygon points="0,0 16,16 0,32" fill="#11457E"/>`),
+    TR: wrap(`<rect width="32" height="32" fill="#E30A17"/><circle cx="13.5" cy="16" r="6" fill="#fff"/><circle cx="15.2" cy="16" r="4.8" fill="#E30A17"/><polygon points="21,13 22,15.5 24.5,15.5 22.5,17 23.2,19.5 21,18 18.8,19.5 19.5,17 17.5,15.5 20,15.5" fill="#fff"/>`),
+    AE: wrap(`<rect width="32" height="10.7" fill="#00732F"/><rect y="10.7" width="32" height="10.7" fill="#fff"/><rect y="21.3" width="32" height="10.7" fill="#000"/><rect width="9" height="32" fill="#FF0000"/>`),
+    SA: wrap(`<rect width="32" height="32" fill="#006C35"/><rect x="7" y="12" width="18" height="3" rx="1" fill="#fff"/><rect x="8" y="18.5" width="16" height="2" rx="1" fill="#fff"/>`),
+    IL: wrap(`<rect width="32" height="32" fill="#fff"/><rect y="4" width="32" height="4" fill="#0038B8"/><rect y="24" width="32" height="4" fill="#0038B8"/><polygon points="16,10 21,19 11,19" fill="none" stroke="#0038B8" stroke-width="1.5"/><polygon points="16,22 21,13 11,13" fill="none" stroke="#0038B8" stroke-width="1.5"/>`),
+    ZA: wrap(`<rect width="32" height="16" fill="#E03C31"/><rect y="16" width="32" height="16" fill="#001489"/><polygon points="0,0 15,16 0,32" fill="#000"/><path d="M0 2l13 14L0 30M13 16h19" stroke="#007749" stroke-width="6" fill="none"/>`),
+    BR: wrap(`<rect width="32" height="32" fill="#009C3B"/><polygon points="16,4 28,16 16,28 4,16" fill="#FFDF00"/><circle cx="16" cy="16" r="5.5" fill="#002776"/>`),
+    MX: triV("#006847", "#fff", "#CE1126", `<circle cx="16" cy="16" r="2.6" fill="#8B5A2B"/>`),
+    CL: biH("#fff", "#D52B1E", `<rect width="15" height="16" fill="#0039A6"/><circle cx="7.5" cy="8" r="2.5" fill="#fff"/>`),
+    CO: wrap(`<rect width="32" height="16" fill="#FCD116"/><rect y="16" width="32" height="8" fill="#003893"/><rect y="24" width="32" height="8" fill="#CE1126"/>`),
+    PE: triV("#D91023", "#fff", "#D91023"),
+    NZ: wrap(`<rect width="32" height="32" fill="#00247D"/><path d="M0 0l15 15m0-15L0 15" stroke="#fff" stroke-width="2.5"/><path d="M7.5 0v15M0 7.5h15" stroke="#CC142B" stroke-width="2"/><circle cx="24" cy="9" r="1.7" fill="#CC142B"/><circle cx="26" cy="16" r="1.7" fill="#CC142B"/><circle cx="21" cy="21" r="1.7" fill="#CC142B"/><circle cx="24" cy="25" r="2" fill="#CC142B"/>`)
+  };
+  if (flags[c]) return flags[c];
   if (c && c !== "ALL" && c.length <= 4) {
     return `<svg viewBox="0 0 32 32" width="${s}" height="${s}" class="round-flag-svg"><clipPath id="${uid}"><circle cx="16" cy="16" r="16"/></clipPath><g clip-path="url(#${uid})"><rect width="32" height="32" fill="#1e293b"/><text x="16" y="20.5" fill="#38bdf8" font-size="10.5" font-weight="900" font-family="'Outfit',sans-serif" text-anchor="middle">${c}</text></g></svg>`;
   }
@@ -2177,20 +2218,23 @@ function renderAccounts() {
 
     // 2. EMPTY SLOT CARD
     if (s.status === "empty" || !s.email || !s.code) {
+      const emptyBadge = isFree
+        ? `<span style="font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#15803d;">🎁 Free Slot</span>`
+        : `<span style="font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:999px; background:#e0f2fe; color:#0369a1;">📭 Empty Slot • ${s.daysLeft}d Left</span>`;
       return `
-        <div class="card-connected-acc" style="border:1.5px dashed #93c5fd; background:#f8fafc;">
+        <div class="card-connected-acc" style="border:1.5px dashed #94a3b8; background:#f8fafc;">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-            ${slotTag}
-            <span style="font-size:10.5px; font-weight:800; color:#0284c7;">📭 Empty Slot</span>
+            <span style="font-size:12px; font-weight:900; color:#334155;">#${s.slotIndex}</span>
+            ${emptyBadge}
           </div>
-          <p style="margin:0 0 10px; font-size:12px; color:#475569; font-weight:600;">এই স্লটটি খালি আছে — আপনার Google Play অ্যাকাউন্ট অ্যাড করে স্থায়ী 6-Digit QID তৈরি করুন।</p>
-          <button type="button" onclick="onAddGoogleAccountToSlot('${escJs(s.id)}')" style="width:100%; height:40px; border:none; border-radius:11px; font-size:12.5px; font-weight:900; color:#fff; background:linear-gradient(135deg,#2563eb,#1d4ed8); cursor:pointer;">
+          <p style="margin:0 0 10px; font-size:12px; color:#475569; font-weight:600;">${isFree ? "এটি ফ্রি স্লট — আপনার Google Play অ্যাকাউন্ট অ্যাড করে স্থায়ী 6-Digit QID তৈরি করুন।" : "এই স্লটটি খালি আছে — আপনার Google Play অ্যাকাউন্ট অ্যাড করে স্থায়ী 6-Digit QID তৈরি করুন।"}</p>
+          <button type="button" onclick="onAddGoogleAccountToSlot('${escJs(s.id)}')" style="width:100%; height:40px; border:none; border-radius:10px; font-size:12.5px; font-weight:900; color:#fff; background:linear-gradient(135deg,#2563eb,#1d4ed8); cursor:pointer;">
             ➕ Add Gmail Account
           </button>
         </div>`;
     }
 
-    // 3. ACTIVE BOUND SLOT CARD (No Delete Button! Admin resets via QID)
+    // 3. ACTIVE BOUND SLOT CARD
     const rawEmail = s.email;
     const masked = maskEmail(rawEmail);
     const code = s.code;
@@ -2199,6 +2243,8 @@ function renderAccounts() {
     const flagSvg = getCountrySvgBadge(cy, 26);
     const live = pointsCache[code];
     const boxCount = live ? (Number(live.quest_boxes) || 0) : 0;
+    const resetCnt = Number(s.resetCount || 0);
+    const resetLbl = resetCnt === 0 ? "Reset (Free)" : "Reset (1 Coin)";
     const ptsHtml = live
       ? `<button type="button" class="pill-pts-check" onclick="event.stopPropagation(); openPlayPointsModal('${escJs(code)}','${escJs(rawEmail)}','${escJs(cy)}')">
            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -2211,12 +2257,19 @@ function renderAccounts() {
 
     return `
       <div class="card-connected-acc" id="card_acc_${escHtml(code)}" onclick="openPlayPointsModal('${escJs(code)}','${escJs(rawEmail)}','${escJs(cy)}')" style="cursor:pointer;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
-          ${slotTag}
-          <span style="font-size:10px; color:#64748b; font-weight:700;">🔒 Admin Reset Only</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          ${ptsHtml}
+          <div style="display:flex; align-items:center; gap:6px;">
+            ${!isFree ? `<span style="font-size:10px; font-weight:800; padding:3px 7px; border-radius:999px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">${s.daysLeft}d Left</span>` : ""}
+            <button type="button" onclick="event.stopPropagation(); resetUserCloudSlot('${escJs(s.id)}', ${Number(s.slotIndex || 1)}, ${resetCnt})" style="font-size:10.5px; font-weight:800; padding:4px 9px; border-radius:999px; background:#fff1f2; color:#be123c; border:1px solid #fecdd3; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" title="Reset Email (1st Free, then 1 Coin)">
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>${resetLbl}</span>
+            </button>
+          </div>
         </div>
         <div class="card-acc-top">
           <div class="card-acc-header-left">
+            <span style="font-size:12px; font-weight:900; color:#475569; flex-shrink:0;">#${s.slotIndex}</span>
             <div class="round-svg-flag-btn" onclick="event.stopPropagation(); openAccountCountryPicker('${escJs(code)}')" title="Tap to change country">${flagSvg}</div>
             <span class="card-acc-email" id="email_span_${escHtml(code)}">${escHtml(masked)}</span>
           </div>
@@ -2231,10 +2284,6 @@ function renderAccounts() {
           </div>
         </div>
 
-        <div class="card-acc-stats-row">
-          ${ptsHtml}
-        </div>
-
         <div class="box-sync-code" onclick="event.stopPropagation();">
           <div class="box-sync-code-left" onclick="event.stopPropagation(); toggleCodeReveal('${escJs(code)}', '${escJs(formattedCode)}')">
             <span class="sync-code-label">QID <span class="sync-code-hint">(Tap to view)</span></span>
@@ -2247,6 +2296,35 @@ function renderAccounts() {
         </div>
       </div>`;
   }).join("");
+}
+
+async function resetUserCloudSlot(slotId, slotIndex, resetCnt) {
+  if (!vipUser || !vipUser.uid || !slotId) return;
+  const isFreeReset = Number(resetCnt || 0) === 0;
+  if (!isFreeReset && Number(userCoinBalance || 0) < 1) {
+    showToast("রিসেট করতে ১ কয়েন প্রয়োজন!", "warn");
+    return;
+  }
+  const msg = isFreeReset
+    ? `Slot #${slotIndex} রিসেট করবেন? (প্রথমবার ফ্রি • মেয়াদ ৩০ দিনের বাকি সময়ই থাকবে)`
+    : `Slot #${slotIndex} রিসেট করবেন? (১ কয়েন কাটবে • মেয়াদ ৩০ দিনের বাকি সময়ই থাকবে)`;
+  if (!confirm(msg)) return;
+  try {
+    const res = await fetch(`${CF_API}/api/cloud/slots/user-reset`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ uid: vipUser.uid, slotId })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showToast(data.error || "Reset failed", "err");
+      return;
+    }
+    showToast(data.message || "Slot reset!", "ok");
+    await refreshVaultSession(false);
+  } catch (e) {
+    showToast("Network error: " + e.message, "err");
+  }
 }
 
 function openSlotPricingModal(mode, slotId) {
