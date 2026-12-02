@@ -1675,6 +1675,7 @@ function getCountrySvgBadge(code, size) {
     TR: wrap(`<rect width="32" height="32" fill="#E30A17"/><circle cx="13.5" cy="16" r="6" fill="#fff"/><circle cx="15.2" cy="16" r="4.8" fill="#E30A17"/><polygon points="21,13 22,15.5 24.5,15.5 22.5,17 23.2,19.5 21,18 18.8,19.5 19.5,17 17.5,15.5 20,15.5" fill="#fff"/>`),
     AE: wrap(`<rect width="32" height="10.7" fill="#00732F"/><rect y="10.7" width="32" height="10.7" fill="#fff"/><rect y="21.3" width="32" height="10.7" fill="#000"/><rect width="9" height="32" fill="#FF0000"/>`),
     SA: wrap(`<rect width="32" height="32" fill="#006C35"/><rect x="7" y="12" width="18" height="3" rx="1" fill="#fff"/><rect x="8" y="18.5" width="16" height="2" rx="1" fill="#fff"/>`),
+    PS: triH("#000000", "#ffffff", "#007A3D", `<polygon points="0,0 15,16 0,32" fill="#CE1126"/>`),
     IL: wrap(`<rect width="32" height="32" fill="#fff"/><rect y="4" width="32" height="4" fill="#0038B8"/><rect y="24" width="32" height="4" fill="#0038B8"/><polygon points="16,10 21,19 11,19" fill="none" stroke="#0038B8" stroke-width="1.5"/><polygon points="16,22 21,13 11,13" fill="none" stroke="#0038B8" stroke-width="1.5"/>`),
     ZA: wrap(`<rect width="32" height="16" fill="#E03C31"/><rect y="16" width="32" height="16" fill="#001489"/><polygon points="0,0 15,16 0,32" fill="#000"/><path d="M0 2l13 14L0 30M13 16h19" stroke="#007749" stroke-width="6" fill="none"/>`),
     BR: wrap(`<rect width="32" height="32" fill="#009C3B"/><polygon points="16,4 28,16 16,28 4,16" fill="#FFDF00"/><circle cx="16" cy="16" r="5.5" fill="#002776"/>`),
@@ -2485,13 +2486,28 @@ function copyQid(code) {
 }
 
 // ==================== REGION & COUNTRY PICKER ====================
+let _ilSwapTmr = null;
 function buildRegionGrid() {
   const grid = document.getElementById("regionPickerGrid");
   if (!grid) return;
+  if (_ilSwapTmr) { clearTimeout(_ilSwapTmr); _ilSwapTmr = null; }
   const list = (regionModalMode === "filter") ? REGIONS : REGIONS.filter(r => r.code !== "ALL");
   grid.innerHTML = list.map(r => {
     const isAct = (regionModalMode === "filter" && activeRegionFilter === r.code) ? " active" : "";
     const flagSvg = getCountrySvgBadge(r.code, 24);
+    if (r.code === "IL") {
+      return `
+        <div class="region-item-card${isAct}" id="regionCard_IL" onclick="selectRegionOption('IL')">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+            <div class="round-svg-flag-btn" id="regionFlag_IL" style="width:24px;height:24px;transition:transform 0.45s ease, opacity 0.45s ease;">${flagSvg}</div>
+            <span class="region-item-name" id="regionName_IL" style="transition:opacity 0.45s ease, transform 0.45s ease; display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>Israel</span>
+              <span style="font-size:9.5px; font-weight:900; padding:1px 6px; border-radius:999px; background:#fee2e2; color:#dc2626; border:1px solid #fecaca;">Fake State</span>
+            </span>
+          </div>
+          <span class="region-item-code" id="regionCode_IL">IL</span>
+        </div>`;
+    }
     return `
       <div class="region-item-card${isAct}" onclick="selectRegionOption('${r.code}')">
         <div style="display:flex;align-items:center;gap:9px;min-width:0;">
@@ -2501,6 +2517,24 @@ function buildRegionGrid() {
         <span class="region-item-code">${escHtml(r.code)}</span>
       </div>`;
   }).join("");
+
+  _ilSwapTmr = setTimeout(() => {
+    const fEl = document.getElementById("regionFlag_IL");
+    const nEl = document.getElementById("regionName_IL");
+    if (!fEl || !nEl) return;
+    fEl.style.opacity = "0";
+    fEl.style.transform = "scale(0.6) rotate(-18deg)";
+    nEl.style.opacity = "0";
+    nEl.style.transform = "translateY(4px)";
+    setTimeout(() => {
+      fEl.innerHTML = getCountrySvgBadge("PS", 24);
+      fEl.style.opacity = "1";
+      fEl.style.transform = "scale(1) rotate(0deg)";
+      nEl.innerHTML = `<span style="color:#15803d; font-weight:900;">Occupied Palestine</span>`;
+      nEl.style.opacity = "1";
+      nEl.style.transform = "translateY(0)";
+    }, 280);
+  }, 2000);
 }
 
 function openRegionPickerModal() {
