@@ -1476,6 +1476,33 @@
   </div>
 </div>
 
+<!-- ==================== ACCOUNT BLOCKED / SUSPENDED POPUP (PP CLOUD VIP) ==================== -->
+<div class="dialog-overlay" id="cloudUserBlockedOverlay" style="display:none; z-index:9999999; background:rgba(15,23,42,0.84); backdrop-filter:blur(7px);">
+  <div style="width:100%; max-width:360px; margin:auto; background:#ffffff; border:1.5px solid #fecaca; border-radius:24px; padding:24px; text-align:center; box-shadow:0 24px 60px rgba(15,23,42,0.32); position:relative; overflow:hidden;">
+    <div style="position:absolute; left:0; right:0; top:0; height:5px; background:linear-gradient(90deg, #dc2626, #ef4444, #f97316);"></div>
+    <div style="width:68px; height:68px; margin:4px auto 12px; border-radius:20px; background:#fef2f2; border:1.5px solid #fecaca; display:flex; align-items:center; justify-content:center; color:#dc2626;">
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+    </div>
+    <div style="display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:999px; background:#fee2e2; color:#b91c1c; font-size:10px; font-weight:900; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:10px;">
+      Account Suspended
+    </div>
+    <h3 style="margin:0 0 6px; font-size:19px; font-weight:900; color:#0f172a;">আপনার অ্যাকাউন্ট ব্লক করা হয়েছে</h3>
+    <p style="margin:0 0 14px; font-size:12px; font-weight:600; color:#64748b;">নিরাপত্তা বা নীতিমালা ভঙ্গের কারণে আপনার অ্যাক্সেস সাময়িকভাবে স্থগিত করা হয়েছে।</p>
+    <div style="padding:13px 14px; background:#fef2f2; border:1.5px solid #fecaca; border-radius:14px; text-align:left; margin-bottom:16px;">
+      <div style="font-size:10px; font-weight:900; color:#b91c1c; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:5px;">ব্লক করার কারণ (Block Reason)</div>
+      <p id="cloudBlockedReasonTxt" style="margin:0; font-size:12.5px; font-weight:700; color:#7f1d1d; line-height:1.5;">নিয়ম ভঙ্গের কারণে আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে।</p>
+    </div>
+    <button type="button" onclick="openSupportTelegram()"
+      style="width:100%; padding:12px 16px; border:none; border-radius:13px; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; font-size:13px; font-weight:800; cursor:pointer; margin-bottom:9px; box-shadow:0 6px 16px rgba(37,99,235,0.28);">
+      💬 অ্যাডমিনের সাথে যোগাযোগ করুন
+    </button>
+    <button type="button" onclick="document.getElementById('cloudUserBlockedOverlay').style.display='none'; logoutVip();"
+      style="width:100%; padding:11px 16px; border:1.5px solid #cbd5e1; border-radius:13px; background:#f8fafc; color:#334155; font-size:12.5px; font-weight:800; cursor:pointer;">
+      অন্য অ্যাকাউন্টে লগইন করুন (Logout)
+    </button>
+  </div>
+</div>
+
 <script>
 const CF_API = "https://ppmod-api.tredarskvt.workers.dev";
 const RENDER_API = "https://pp-mod-auto-quest.onrender.com";
@@ -1978,6 +2005,16 @@ function applySlotsPayload(data, showSkeletonFirst) {
   const w = data.wallet || {};
   vipUser = { uid: w.uid, loginId: w.email || "", name: w.name || "User" };
   userCoinBalance = Number(w.balance || 0);
+
+  const blkEl = document.getElementById("cloudUserBlockedOverlay");
+  const blkReasonEl = document.getElementById("cloudBlockedReasonTxt");
+  if (w.banned) {
+    if (blkReasonEl) blkReasonEl.textContent = w.banReason || "নিয়ম ভঙ্গের কারণে আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে।";
+    if (blkEl) blkEl.style.display = "flex";
+    try { if (window.AndroidBridge && window.AndroidBridge.setSystemBlocked) window.AndroidBridge.setSystemBlocked(true); } catch (e) {}
+  } else {
+    if (blkEl) blkEl.style.display = "none";
+  }
   slotPricing = data.pricing || { unlockFee: 4, monthlyFee: 2, freeGrantDays: 20 };
   cloudSlots = Array.isArray(data.slots) ? data.slots : [];
   vipAccounts = cloudSlots.filter(s => s.email && s.code);
