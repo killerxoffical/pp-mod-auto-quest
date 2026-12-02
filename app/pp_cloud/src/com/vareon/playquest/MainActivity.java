@@ -46,8 +46,8 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
 
     private static final String TAG = "MainActivity";
     public static final String SETUP_URL = "https://accounts.google.com/EmbeddedSetup";
-    public static final int APP_VERSION_CODE = 11;
-    public static final String APP_VERSION_NAME = "v1.1 VIP";
+    public static final int APP_VERSION_CODE = 51;
+    public static final String APP_VERSION_NAME = "v5.1";
     public static final int REQUEST_CODE_PICK_ACCOUNT = 1002;
     public volatile boolean isSystemBlocked = false;
 
@@ -926,8 +926,21 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
             obj.put("packageName", getPackageName());
             obj.put("appName", isQuest ? "PP QUEST" : (isDev ? "PlayQuest Token Finder" : "PP CLOUD"));
             obj.put("isDeveloperMode", isDev);
-            obj.put("versionName", APP_VERSION_NAME);
-            obj.put("versionCode", APP_VERSION_CODE);
+            String pkgVerName = APP_VERSION_NAME;
+            int pkgVerCode = APP_VERSION_CODE;
+            try {
+                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                if (pi != null) {
+                    if (pi.versionName != null && !pi.versionName.trim().isEmpty()) {
+                        pkgVerName = pi.versionName.trim();
+                    }
+                    if (pi.versionCode > 0) {
+                        pkgVerCode = pi.versionCode;
+                    }
+                }
+            } catch (Throwable ignored) {}
+            obj.put("versionName", pkgVerName);
+            obj.put("versionCode", pkgVerCode);
             String devId = SecurityGuard.getDeviceId(this);
             if (devId == null || devId.trim().isEmpty()) {
                 devId = "46e14d2451d85c3f";
