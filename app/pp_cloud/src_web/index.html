@@ -1080,7 +1080,7 @@
           </div>
         </div>
         <div id="heroExpChip" class="vip-exp-chip" onclick="openSlotPricingModal('buy')" style="cursor:pointer;" title="Tap to view slot pricing">
-          <span>💎 Pricing &amp; Unlock</span>
+          <span>Pricing &amp; Unlock</span>
           <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" style="margin-left:2px; opacity:0.8;"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
       </div>
@@ -1418,6 +1418,60 @@
 
     <button type="button" id="spConfirmBtn" onclick="confirmSlotAction()" style="width:100%; height:44px; border:none; border-radius:13px; font-size:13.5px; font-weight:900; color:#fff; background:linear-gradient(135deg,#10b981,#059669); cursor:pointer; transition:all 0.2s;">
       ✅ Confirm &amp; Unlock Slot
+    </button>
+  </div>
+</div>
+
+<!-- ==================== REQUIRED APP UPDATE MODAL (PP CLOUD VIP) ==================== -->
+<div class="dialog-overlay" id="cloudUpdateNoticeModal" style="display:none; z-index:9999999; background:rgba(15,23,42,0.72); backdrop-filter:blur(6px);">
+  <div style="width:100%; max-width:360px; margin:auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:24px; padding:24px; text-align:center; box-shadow:0 24px 60px rgba(15,23,42,0.28); position:relative; overflow:hidden;">
+    <div style="position:absolute; left:0; right:0; top:0; height:5px; background:linear-gradient(90deg, #0284c7, #2563eb, #7c3aed);"></div>
+    <div style="display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:#e0f2fe; border:1px solid #bae6fd; color:#0369a1; font-size:10px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:14px;">
+      ⬇️ Required App Update
+    </div>
+    <div style="width:82px; height:82px; margin:0 auto 14px; border-radius:22px; background:linear-gradient(135deg,#e0f2fe,#dbeafe); border:1px solid #bae6fd; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 2px 6px rgba(14,165,233,0.12);">
+      <img src="cloud_logo.png" alt="PP CLOUD" style="width:58px; height:58px; border-radius:14px; object-fit:contain;">
+    </div>
+    <h3 style="margin:0 0 4px; font-size:19px; font-weight:800; color:#0f172a;">নতুন ভার্সন পাওয়া গেছে</h3>
+    <p style="margin:0 0 14px; font-size:12px; font-weight:600; color:#64748b;">নতুন ফিচার ও সুরক্ষার জন্য অ্যাপটি আপডেট করুন</p>
+    <div style="display:flex; align-items:center; justify-content:center; gap:10px; padding:9px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; margin-bottom:14px;">
+      <span style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">বর্তমান</span>
+      <span id="cloudCurVerLbl" style="padding:2px 8px; border-radius:7px; background:#fff; border:1px solid #cbd5e1; font-family:monospace; font-size:11px; font-weight:800; color:#475569;">v1.3</span>
+      <span style="color:#0284c7; font-weight:800;">→</span>
+      <span style="font-size:10px; font-weight:700; color:#0284c7; text-transform:uppercase;">নতুন</span>
+      <span id="cloudNewVerLbl" style="padding:2px 8px; border-radius:7px; background:#0284c7; font-family:monospace; font-size:11px; font-weight:800; color:#ffffff;">v5.1</span>
+    </div>
+    <div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; text-align:left; margin-bottom:14px;">
+      <div style="font-size:10px; font-weight:800; color:#334155; text-transform:uppercase; margin-bottom:4px;">★ এই আপডেটে নতুন যা থাকছে</div>
+      <p id="cloudUpdNotesLbl" style="margin:0; font-size:12px; font-weight:600; color:#475569; line-height:1.5;">নতুন আপডেট ও উন্নত পারফরম্যান্স।</p>
+    </div>
+    <div id="cloudUpdProgressBox" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:14px; padding:12px; text-align:left; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:#1e3a8a; margin-bottom:6px;">
+        <span id="cloudUpdStatusLbl">ডাউনলোড হচ্ছে...</span>
+        <span id="cloudUpdPctLbl" style="font-family:monospace;">0%</span>
+      </div>
+      <div style="width:100%; height:9px; background:#fff; border-radius:999px; overflow:hidden; border:1px solid #bfdbfe;">
+        <div id="cloudUpdBar" style="width:0%; height:100%; background:linear-gradient(90deg,#0284c7,#2563eb); transition:width 0.2s;"></div>
+      </div>
+      <div id="cloudUpdBytesLbl" style="font-size:10px; font-family:monospace; font-weight:700; color:#64748b; text-align:right; margin-top:4px;">0 MB / ? MB</div>
+    </div>
+    <button id="cloudBtnUpdateNow" type="button" onclick="handleCloudUpdateClick()"
+      style="width:100%; padding:13px 16px; border:none; border-radius:14px; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 8px 20px rgba(37,99,235,0.3);">
+      <span id="cloudBtnUpdateTxt">আপডেট ডাউনলোড করুন (Update Now)</span>
+    </button>
+    <p style="margin:12px 0 0; font-size:10px; font-weight:700; color:#94a3b8; letter-spacing:0.1em; text-transform:uppercase;">PP CLOUD VIP • OFFICIAL RELEASE</p>
+  </div>
+</div>
+
+<!-- ==================== MAINTENANCE OVERLAY (PP CLOUD VIP) ==================== -->
+<div class="dialog-overlay" id="cloudMaintOverlay" style="display:none; z-index:9999998; background:rgba(15,23,42,0.82); backdrop-filter:blur(6px);">
+  <div style="width:100%; max-width:355px; margin:auto; background:#ffffff; border:1px solid #fecaca; border-radius:24px; padding:24px; text-align:center; box-shadow:0 24px 60px rgba(15,23,42,0.28);">
+    <div style="font-size:40px; margin-bottom:10px;">🛠️</div>
+    <h3 id="cloudMaintTitleLbl" style="margin:0 0 8px; font-size:18px; font-weight:800; color:#dc2626;">System Under Maintenance</h3>
+    <p id="cloudMaintMsgLbl" style="margin:0 0 16px; font-size:12.5px; font-weight:600; color:#475569; line-height:1.55;">সার্ভার আপগ্রেডের কাজ চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।</p>
+    <button type="button" onclick="checkCloudSystemStatus(true)"
+      style="width:100%; padding:12px; border:none; border-radius:13px; background:#0f172a; color:#fff; font-size:12.5px; font-weight:800; cursor:pointer;">
+      🔄 Check Again (পুনরায় চেক করুন)
     </button>
   </div>
 </div>
@@ -2064,7 +2118,7 @@ function renderAccounts() {
       ? `<span style="font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#15803d;">🎁 Slot #${s.slotIndex} • Free Forever</span>`
       : (s.isAdminGranted
         ? `<span style="font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px; background:#f3e8ff; color:#7e22ce;">⭐ Slot #${s.slotIndex} • ${s.daysLeft}d Left</span>`
-        : `<span style="font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px; background:#dbeafe; color:#1d4ed8;">💎 Slot #${s.slotIndex} • ${s.daysLeft}d Left</span>`);
+        : `<span style="font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px; background:#dbeafe; color:#1d4ed8;">Slot #${s.slotIndex} • ${s.daysLeft}d Left</span>`);
 
     // 1. LOCKED SLOT CARD
     if (s.status === "locked") {
@@ -3268,8 +3322,8 @@ function checkCloudSystemStatus(manual) {
     const isNative = Boolean(window.AndroidBridge && (typeof window.AndroidBridge.getAppInfo === "function" || typeof window.AndroidBridge.startInAppDownload === "function"));
     if (!isNative) return;
     let pkg = "com.ppq.cloud.vip";
-    let curVerName = "1.3";
-    let curVerCode = 13;
+    let curVerName = "5.1";
+    let curVerCode = 51;
     try {
       const info = JSON.parse(window.AndroidBridge.getAppInfo() || "{}") || {};
       if (info.packageName) pkg = info.packageName;
