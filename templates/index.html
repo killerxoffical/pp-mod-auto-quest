@@ -2135,6 +2135,12 @@
                         </button>
                     </div>
 
+                    <!-- Services Editor Search Bar -->
+                    <div style="padding:14px 24px 0; background:var(--bg-card); display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                        <input id="portalServicesSearchInput" type="search" autocomplete="off" class="form-input-element" style="flex:1; min-width:240px;" placeholder="🔍 Search game by name, package, or quest..." oninput="renderPortalServicesGrid()">
+                        <button type="button" class="btn-inspect-action" style="padding:8px 12px; font-size:11.5px;" onclick="document.getElementById('portalServicesSearchInput').value=''; renderPortalServicesGrid();">✕ Clear</button>
+                    </div>
+
                     <!-- Services Grid Container -->
                     <div id="portalServicesContainer" style="padding:24px; min-height:260px;">
                         <div style="text-align:center; padding:40px; color:var(--text-muted);">
@@ -6694,6 +6700,13 @@
                 displayServices = questServices.filter(s => s.is_official !== false && !s.unofficial_note);
             } else if (activeAdminPortalSection === "random") {
                 displayServices = questServices.filter(s => s.is_official === false || !!s.unofficial_note);
+            }
+            const srvQ = (document.getElementById("portalServicesSearchInput")?.value || "").trim().toLowerCase();
+            if (srvQ) {
+                displayServices = displayServices.filter(s => {
+                    const hay = `${s.title || ""} ${s.package || ""} ${s.developer || ""} ${(s.selected_quests || []).map(q => q.name || "").join(" ")}`.toLowerCase();
+                    return hay.includes(srvQ);
+                });
             }
 
             if (displayServices.length === 0) {

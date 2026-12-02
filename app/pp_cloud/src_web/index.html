@@ -2121,7 +2121,7 @@ function renderDashboard(showSkeletonFirst) {
   }
   const addCost = Number(slotPricing.unlockFee || 4) + Number(slotPricing.monthlyFee || 2);
   if (fabLbl) {
-    fabLbl.textContent = emptyUnlocked > 0 ? "Add Gmail to Empty Slot" : `Add New Slot (${addCost} Coins)`;
+    fabLbl.textContent = emptyUnlocked > 0 ? "Add Gmail to Empty Slot" : "Add New Slot";
   }
 
   updateRegionPillUI();

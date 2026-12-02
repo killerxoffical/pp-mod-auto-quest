@@ -18048,11 +18048,12 @@
     "is_official": false,
     "unofficial_note": "Random 2-3 achievements selected (No official Play Points quest)",
     "total_quests_count": 17,
-    "selected_quests_count": 3,
+    "selected_quests_count": 4,
     "selected_quest_ids": [
       "CgkI86v1r4MBEAIQAA",
       "CgkI86v1r4MBEAIQAg",
-      "CgkI86v1r4MBEAIQAw"
+      "CgkI86v1r4MBEAIQAw",
+      "CgkI86v1r4MBEAIQBg"
     ],
     "selected_quests": [
       {
@@ -18081,6 +18082,15 @@
         "achievementType": "STANDARD",
         "totalSteps": null,
         "unlockedIconUrl": "https://lh3.googleusercontent.com/BJfofND0sh5FdUt1JPGYpvZGuHbVr46VNhjcX43ejPOsPLvxrd_0zigFUg1cp7HKEESS"
+      },
+      {
+        "id": "CgkI86v1r4MBEAIQBg",
+        "name": "Double Rainbow",
+        "description": "Combine 2 rainbow powerups together!",
+        "experiencePoints": 500,
+        "achievementType": "STANDARD",
+        "totalSteps": null,
+        "unlockedIconUrl": "https://lh3.googleusercontent.com/okdyRIVFt_jDllK2txAqYPpyy0tTmEyGI8JlugBMOYcx07jqyrXOG1khkoSeCYM0KqPI"
       }
     ],
     "all_quests": [
