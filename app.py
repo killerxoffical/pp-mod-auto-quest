@@ -1732,6 +1732,32 @@ def get_account_live_data():
         android_id = generate_android_id(email)
 
     pp_info = check_play_points_status(email, token, android_id, country)
+    if pp_info.get("token_expired") and code:
+        try:
+            cf_res2 = requests.get(f"https://ppmod-api.tredarskvt.workers.dev/api/sync/get?code={code}", timeout=4)
+            if cf_res2.status_code == 200:
+                acc2 = cf_res2.json().get("account", {})
+                if acc2:
+                    fresh_tok = (acc2.get("token") or acc2.get("master_token") or "").strip()
+                    fresh_aid = str(acc2.get("android_id") or "").strip() or android_id
+                    if fresh_tok and (fresh_tok != token or fresh_aid != android_id):
+                        token = fresh_tok
+                        android_id = fresh_aid
+                        if code in SYNC_CODES:
+                            SYNC_CODES[code]["token"] = fresh_tok
+                            SYNC_CODES[code]["master_token"] = fresh_tok
+                            SYNC_CODES[code]["android_id"] = fresh_aid
+                        else:
+                            SYNC_CODES[code] = {
+                                "email": email,
+                                "token": fresh_tok,
+                                "master_token": fresh_tok,
+                                "android_id": fresh_aid,
+                                "country": country,
+                            }
+                        pp_info = check_play_points_status(email, token, android_id, country)
+        except Exception:
+            pass
     balance = pp_info.get("balance", "$0.00")
     has_play_points = pp_info.get("has_play_points", False)
     pp_status = pp_info.get("play_points_status", "not_enrolled")
