@@ -76,6 +76,30 @@ public class PushHelper {
         }
     }
 
+    public static void ensureChannels(Context ctx) {
+        if (ctx == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("PP CLOUD VIP alerts and announcements");
+            ch.enableVibration(true);
+            ch.enableLights(true);
+            ch.setLightColor(0xFF10B981);
+            nm.createNotificationChannel(ch);
+
+            NotificationChannel qch = new NotificationChannel(
+                    QUEST_CHANNEL_ID, QUEST_CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH);
+            qch.setDescription("PP CLOUD Quest Box reminders");
+            qch.enableVibration(true);
+            qch.enableLights(true);
+            qch.setLightColor(0xFF6366F1);
+            nm.createNotificationChannel(qch);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void scheduleBackgroundPushJob(Context ctx) {
         if (ctx == null || Build.VERSION.SDK_INT < 21) return;
         try {

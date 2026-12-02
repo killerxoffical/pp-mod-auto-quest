@@ -151,6 +151,8 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
                     restoreAccountsFromCloud();
                 }
 
+                // Ensure Android 8+/13+ notification channels exist before any background FCM arrives
+                PushHelper.ensureChannels(this);
                 // Start active foreground + persistent background push & 1-hour quest reminder delivery
                 PushHelper.scheduleBackgroundPushJob(this);
                 PushHelper.scheduleQuestAlarm(this);
@@ -2085,6 +2087,8 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
     protected void onResume() {
         super.onResume();
         try {
+            PushHelper.ensureChannels(this);
+            PushHelper.pollEdgeNotificationsAsync(this);
             if (mainAppWebView != null) {
                 mainAppWebView.postDelayed(new ResumeWebNotifyRunnable(mainAppWebView), 120);
             }
