@@ -2198,7 +2198,8 @@
                     <div style="padding:18px; border-radius:14px; background:var(--bg-card-subtle); border:1px solid var(--border-color); margin-bottom:20px;">
                         <div style="font-size:13.5px; font-weight:800; color:var(--text-primary); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
                             <span style="display:inline-flex; align-items:center; gap:6px;">
-                                <span>🪙 PP Cloud Slot Coin Pricing (PP Quest Wallet)</span>
+                                <img src="/static/images/PPCOIN.png" alt="Coin" style="width:18px; height:18px; object-fit:contain;">
+                                <span>PP Cloud Slot Coin Pricing (PP Quest Wallet)</span>
                                 <span style="font-size:10px; font-weight:800; background:rgba(16,185,129,0.15); color:#10b981; padding:2px 8px; border-radius:999px;">Slot #1 Free Forever</span>
                             </span>
                             <span id="csPricingSaveMsg" style="font-size:11.5px; font-weight:700; color:#10b981;"></span>
@@ -8617,13 +8618,12 @@
                         </div>
                     </td>
                     <td style="padding:11px 12px;">
-                        <span style="display:inline-flex; align-items:center; gap:5px; font-weight:900; color:#10b981; font-size:13px;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#f59e0b" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M14.5 9a3 3 0 0 0-5 0c0 1.8 5 1.8 5 3.6a3 3 0 0 1-5 0"/><line x1="12" y1="6.5" x2="12" y2="17.5"/></svg>${Number(u.balance || 0)}</span>
+                        <span style="display:inline-flex; align-items:center; gap:5px; font-weight:900; color:#10b981; font-size:13px;"><img src="/static/images/PPCOIN.png" alt="Coin" style="width:18px; height:18px; object-fit:contain;">${parseFloat(Number(u.balance || 0).toFixed(2))}</span>
                     </td>
                     <td style="padding:11px 12px;">
                         <div style="font-weight:800; color:var(--text-primary);">${slots.length} Total Slots</div>
                         <div style="font-size:11px; color:var(--text-secondary);">
                             <span style="color:#10b981;">${u.activeCount || 0} Active</span> •
-                            <span style="color:#f59e0b;">${u.emptyCount || 0} Empty</span> •
                             <span style="color:#ef4444;">${u.lockedCount || 0} Locked</span>
                         </div>
                     </td>
