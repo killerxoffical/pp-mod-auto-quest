@@ -37,16 +37,22 @@ public class SmsParser {
     private static final String[] INCOMING_KEYWORDS = new String[] {
         "you have received",
         "money received",
+        "received money",
         "received tk",
         "received bdt",
         "received from",
+        "received in",
+        "received by",
         "cash in",
         "cash-in",
         "cashin",
         "credited",
         "deposited",
+        "add money",
         "payment received",
         "পেয়েছেন",
+        "পেয়েছেন",
+        "টাকা এসেছে",
         "ক্যাশ ইন",
         "রিসিভ"
     };
@@ -87,6 +93,9 @@ public class SmsParser {
                 break;
             }
         }
+        if (!hasIncoming && Pattern.compile("(?i)(?:tk\\.?|bdt|টাকা)\\s*[\\d,]+(?:\\.\\d+)?\\s*(?:has\\s+been\\s+)?(?:received|credited|deposited)").matcher(text).find()) {
+            hasIncoming = true;
+        }
         for (String bad : OUTGOING_OR_NON_DEPOSIT) {
             if (lowerText.contains(bad) && !hasIncoming) {
                 return null;
@@ -122,7 +131,7 @@ public class SmsParser {
         // 3. Parse TrxID / TxnID accurately
         String trxId = null;
         Pattern trxPattern = Pattern.compile(
-            "(?:TrxID|TxnID|TxnId|Txn_ID|Transaction\\s*ID|Txn\\s*ID|Txn|আইডি)[:\\s#-]*([A-Za-z0-9]{7,16})",
+            "(?:TrxID|Trx\\s*ID|TxnID|TxnId|Txn_ID|Tran\\s*ID|Transaction\\s*ID|Txn\\s*ID|Txn|আইডি)[:\\s#-]*([A-Za-z0-9]{6,22})",
             Pattern.CASE_INSENSITIVE
         );
         Matcher trxMatcher = trxPattern.matcher(text);
@@ -130,13 +139,13 @@ public class SmsParser {
             trxId = trxMatcher.group(1).trim().toUpperCase(Locale.US);
         }
 
-        if (trxId == null || trxId.length() < 7) {
+        if (trxId == null || trxId.length() < 6) {
             return null;
         }
 
         // Refine method from TrxID structure if sender was generic
         if ("bKash".equals(method) && !lowerSender.contains("bkash") && !lowerText.contains("bkash") && !lowerText.contains("trxid")) {
-            if (trxId.matches("^\\d{9,12}$")) {
+            if (trxId.matches("^\\d{9,20}$")) {
                 method = "Rocket";
             } else if (trxId.length() == 8 && lowerText.contains("txnid")) {
                 method = "Nagad";
