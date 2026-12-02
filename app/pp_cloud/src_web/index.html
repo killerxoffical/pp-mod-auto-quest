@@ -2531,6 +2531,11 @@ function triggerIlPalestineSwap() {
       nEl.innerHTML = `<span style="color:#15803d; font-weight:900;">Occupied Palestine</span>`;
       nEl.style.opacity = "1";
       nEl.style.transform = "translateY(0)";
+      const cEl = document.getElementById("regionCode_IL");
+      if (cEl) {
+        cEl.textContent = "PS";
+        cEl.style.color = "#15803d";
+      }
     }, 280);
   }, 2000);
 }
