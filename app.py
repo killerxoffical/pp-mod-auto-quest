@@ -3887,11 +3887,11 @@ def save_quest_version_config(cfg):
 
 def load_version_config():
     default_cfg = {
-        "latest_version_code": 51,
-        "latest_version_name": "5.1",
-        "min_required_version_code": 51,
+        "latest_version_code": 52,
+        "latest_version_name": "5.2",
+        "min_required_version_code": 52,
         "download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk",
-        "release_notes": "PP CLOUD v5.1 Official Update - Maintenance Mode Lock, Forced Update Popup, Instant Push Notifications & Pay-Per-Slot System.",
+        "release_notes": "PP CLOUD v5.2 Official Update - Maintenance Mode Lock, Forced Update Popup, Instant Push Notifications & Pay-Per-Slot System.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_title": "Scheduled Server Maintenance",
@@ -3913,12 +3913,12 @@ def load_version_config():
             default_cfg.update(cf_c)
     except Exception:
         pass
-    if int(default_cfg.get("latest_version_code", 0) or 0) < 51:
-        default_cfg["latest_version_code"] = 51
-        default_cfg["min_required_version_code"] = 51
-        default_cfg["latest_version_name"] = "5.1"
-    if int(default_cfg.get("min_required_version_code", 0) or 0) < 51:
-        default_cfg["min_required_version_code"] = 51
+    if int(default_cfg.get("latest_version_code", 0) or 0) < 52:
+        default_cfg["latest_version_code"] = 52
+        default_cfg["min_required_version_code"] = 52
+        default_cfg["latest_version_name"] = "5.2"
+    if int(default_cfg.get("min_required_version_code", 0) or 0) < 52:
+        default_cfg["min_required_version_code"] = 52
     if not default_cfg.get("download_url") or "PPM_Cloud.apk" in str(default_cfg.get("download_url", "")):
         default_cfg["download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk"
     default_cfg["is_force_update"] = True

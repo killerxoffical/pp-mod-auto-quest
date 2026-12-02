@@ -46,8 +46,8 @@ public class MainActivity extends Activity implements CloudSyncClient.SyncCallba
 
     private static final String TAG = "MainActivity";
     public static final String SETUP_URL = "https://accounts.google.com/EmbeddedSetup";
-    public static final int APP_VERSION_CODE = 51;
-    public static final String APP_VERSION_NAME = "v5.1";
+    public static final int APP_VERSION_CODE = 52;
+    public static final String APP_VERSION_NAME = "v5.2";
     public static final int REQUEST_CODE_PICK_ACCOUNT = 1002;
     public volatile boolean isSystemBlocked = false;
 

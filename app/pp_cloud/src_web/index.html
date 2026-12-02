@@ -1436,10 +1436,10 @@
     <p style="margin:0 0 14px; font-size:12px; font-weight:600; color:#64748b;">নতুন ফিচার ও সুরক্ষার জন্য অ্যাপটি আপডেট করুন</p>
     <div style="display:flex; align-items:center; justify-content:center; gap:10px; padding:9px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; margin-bottom:14px;">
       <span style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">বর্তমান</span>
-      <span id="cloudCurVerLbl" style="padding:2px 8px; border-radius:7px; background:#fff; border:1px solid #cbd5e1; font-family:monospace; font-size:11px; font-weight:800; color:#475569;">v1.3</span>
+      <span id="cloudCurVerLbl" style="padding:2px 8px; border-radius:7px; background:#fff; border:1px solid #cbd5e1; font-family:monospace; font-size:11px; font-weight:800; color:#475569;">v5.1</span>
       <span style="color:#0284c7; font-weight:800;">→</span>
       <span style="font-size:10px; font-weight:700; color:#0284c7; text-transform:uppercase;">নতুন</span>
-      <span id="cloudNewVerLbl" style="padding:2px 8px; border-radius:7px; background:#0284c7; font-family:monospace; font-size:11px; font-weight:800; color:#ffffff;">v5.1</span>
+      <span id="cloudNewVerLbl" style="padding:2px 8px; border-radius:7px; background:#0284c7; font-family:monospace; font-size:11px; font-weight:800; color:#ffffff;">v5.2</span>
     </div>
     <div style="padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; text-align:left; margin-bottom:14px;">
       <div style="font-size:10px; font-weight:800; color:#334155; text-transform:uppercase; margin-bottom:4px;">★ এই আপডেটে নতুন যা থাকছে</div>
@@ -3322,8 +3322,8 @@ function checkCloudSystemStatus(manual) {
     const isNative = Boolean(window.AndroidBridge && (typeof window.AndroidBridge.getAppInfo === "function" || typeof window.AndroidBridge.startInAppDownload === "function"));
     if (!isNative) return;
     let pkg = "com.ppq.cloud.vip";
-    let curVerName = "5.1";
-    let curVerCode = 51;
+    let curVerName = "5.2";
+    let curVerCode = 52;
     try {
       const info = JSON.parse(window.AndroidBridge.getAppInfo() || "{}") || {};
       if (info.packageName) pkg = info.packageName;
