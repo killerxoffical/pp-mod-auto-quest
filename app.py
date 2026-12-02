@@ -1818,6 +1818,47 @@ def get_account_live_data():
     })
 
 
+@app.route("/api/region/check_ephemeral", methods=["POST"])
+def api_region_check_ephemeral():
+    """
+    Strictly stateless / zero-persistence country & Play Points status check for PP Region.
+    Never saves email, oauth_token, master_token, or android_id to disk, cache, or D1.
+    """
+    data = request.get_json() or {}
+    email = str(data.get("email") or "").strip().lower()
+    raw_tok = str(data.get("oauth_token") or data.get("token") or "").strip()
+    target_country = str(data.get("target_country") or "US").strip().upper() or "US"
+    if not raw_tok:
+        return jsonify({"ok": False, "error": "Please sign in with your Google account first."}), 400
+
+    android_id = generate_android_id(email if email else None)
+    master_token = raw_tok
+    if not (raw_tok.startswith("aas_et/") or raw_tok.startswith("oauth2rt_1/")):
+        clean_tok = raw_tok
+        if "oauth_token=" in clean_tok:
+            import re
+            m = re.search(r"oauth_token=([a-zA-Z0-9_\-]+)", clean_tok)
+            clean_tok = m.group(1) if m else clean_tok.replace("oauth_token=", "").strip()
+        ex_res = exchange_oauth_token_for_master(email if ("@" in email) else "", clean_tok, android_id)
+        if not ex_res.get("ok"):
+            return jsonify({"ok": False, "error": ex_res.get("error") or "Could not verify Google session. Please sign in again."}), 401
+        master_token = ex_res.get("master_token", raw_tok)
+        if ex_res.get("email") and "@" in ex_res.get("email"):
+            email = ex_res["email"].strip().lower()
+
+    detected_country = detect_token_country(email, master_token, android_id, target_country)
+    pp_info = check_play_points_status(email, master_token, android_id, detected_country or target_country)
+    return jsonify({
+        "ok": True,
+        "email": email,
+        "country": (detected_country or target_country).upper(),
+        "has_play_points": bool(pp_info.get("has_play_points", False)),
+        "play_points_status": pp_info.get("play_points_status", "not_enrolled"),
+        "tier": pp_info.get("tier", "None"),
+        "points": int(pp_info.get("points", 0) or 0),
+    })
+
+
 @app.route("/api/account/playpoints_session", methods=["POST"])
 def api_account_playpoints_session():
     """

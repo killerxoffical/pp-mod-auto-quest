@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>PP Region — One-Time Setup</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; padding-bottom: 36px; }
+  .topbar { background: #0f172a; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
+  .brand { font-size: 17px; font-weight: 900; letter-spacing: 0.2px; }
+  .badge-ephemeral { font-size: 10px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(52,211,153,0.4); }
+  .wrap { padding: 14px; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 14px; box-shadow: 0 2px 10px rgba(15,23,42,0.04); }
+  .card-title { font-size: 13px; font-weight: 900; color: #0f172a; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .country-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .c-btn { padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #f8fafc; text-align: left; cursor: pointer; transition: all 0.15s; }
+  .c-btn.active { background: #eff6ff; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.12); }
+  .c-name { font-size: 12.5px; font-weight: 800; color: #0f172a; }
+  .c-tag { font-size: 10px; font-weight: 700; color: #059669; margin-top: 2px; }
+  .addr-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 6px; }
+  .addr-lbl { font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+  .addr-val { font-size: 12.5px; font-weight: 800; color: #0f172a; font-family: monospace; }
+  .btn-copy { padding: 4px 10px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .btn-primary { width: 100%; height: 44px; border: none; border-radius: 10px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; font-size: 13px; font-weight: 900; cursor: pointer; margin-top: 6px; }
+  .btn-green { width: 100%; height: 44px; border: none; border-radius: 10px; background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-size: 13px; font-weight: 900; cursor: pointer; margin-top: 6px; }
+  .btn-outline { width: 100%; height: 40px; border: 1.5px solid #94a3b8; border-radius: 10px; background: #fff; color: #334155; font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 6px; }
+  .btn-danger { width: 100%; height: 40px; border: 1.5px solid #fca5a5; border-radius: 10px; background: #fef2f2; color: #dc2626; font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 6px; }
+  .tips { font-size: 11.5px; color: #475569; line-height: 1.5; padding-left: 16px; }
+  .status-box { padding: 10px 12px; border-radius: 10px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 700; color: #334155; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">PP Region</div>
+    <span class="badge-ephemeral">ONE-TIME • ZERO SAVE</span>
+  </div>
+
+  <div class="wrap">
+    <div class="card" style="background:#ecfdf5; border-color:#a7f3d0;">
+      <div style="font-size:12px; font-weight:800; color:#065f46;">One-Time Ephemeral Session</div>
+      <div style="font-size:11.5px; color:#047857; margin-top:3px; line-height:1.45;">
+        এই অ্যাপে আপনার কোনো Gmail, পাসওয়ার্ড, কার্ড বা টোকেন কোথাও সেভ হয় না। কাজ শেষে Wipe বাটন চাপলে সব মুছে যাবে।
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>1. Select Target Country</span><span id="selCodeBadge" style="color:#2563eb;">US</span></div>
+      <div class="country-grid" id="countryGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>2. Non-Tax Billing Address</span><span style="font-size:10.5px;color:#059669;">1-Tap Copy</span></div>
+      <div id="addrContainer"></div>
+      <button type="button" class="btn-outline" onclick="shuffleAddress()">🔄 Generate Another Valid Address</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>3. Safe Anti-Ban Rules</span></div>
+      <ul class="tips">
+        <li>টার্গেট দেশের ক্লিন IP / নেটওয়ার্ক ব্যবহার করলে রিস্ক কম থাকে।</li>
+        <li>কার্ড একবার ডিক্লাইন হলে বারবার একই কার্ড দিয়ে ট্রাই করবেন না।</li>
+        <li>একটি Gmail-এ বছরে ১ বারের বেশি দেশ পরিবর্তন করা যায় না।</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>4. Login, Add Card &amp; Join Play Points</span></div>
+      <button type="button" class="btn-primary" onclick="openGoogleLogin()">🔐 1. Sign in Google (One-Time)</button>
+      <button type="button" class="btn-outline" onclick="openPayGoogle()">💳 2. Open pay.google.com (Add Card)</button>
+      <button type="button" class="btn-outline" onclick="openPlayPointsWeb()">🎯 3. Open Play Points &amp; Join</button>
+      <button type="button" class="btn-green" onclick="checkStatusNow()">🔍 4. Check Country &amp; Play Points Status</button>
+      <div id="statusBox" class="status-box">Status: Ready (কোনো ডেটা সেভ নেই)</div>
+      <button type="button" class="btn-danger" onclick="wipeAll()">🧹 Wipe Session &amp; Clear Cookies</button>
+    </div>
+  </div>
+
+<script>
+const COUNTRIES = [
+  { code: "US", name: "United States (Oregon)", tag: "0% Sales Tax", addrs: [
+    { street: "1120 NW Couch St", city: "Portland", state: "OR", zip: "97209", phone: "5035550142" },
+    { street: "742 Evergreen Ave", city: "Salem", state: "OR", zip: "97301", phone: "5035550198" }
+  ]},
+  { code: "US-DE", realCode: "US", name: "United States (Delaware)", tag: "0% Sales Tax", addrs: [
+    { street: "1201 N Market St", city: "Wilmington", state: "DE", zip: "19801", phone: "3025550174" }
+  ]},
+  { code: "UK", name: "United Kingdom", tag: "London Valid", addrs: [
+    { street: "221B Baker Street", city: "London", state: "Greater London", zip: "NW1 6XE", phone: "02079460192" }
+  ]},
+  { code: "JP", name: "Japan", tag: "Tokyo Valid", addrs: [
+    { street: "1-1-2 Oshiage, Sumida-ku", city: "Tokyo", state: "Tokyo", zip: "131-0045", phone: "0355550199" }
+  ]},
+  { code: "KR", name: "South Korea", tag: "Seoul Valid", addrs: [
+    { street: "110 Sejong-daero, Jung-gu", city: "Seoul", state: "Seoul", zip: "04524", phone: "025550188" }
+  ]},
+  { code: "TW", name: "Taiwan", tag: "Taipei Valid", addrs: [
+    { street: "No. 7, Sec. 5, Xinyi Rd", city: "Taipei", state: "Taipei City", zip: "110", phone: "0255550123" }
+  ]},
+  { code: "DE", name: "Germany", tag: "Berlin Valid", addrs: [
+    { street: "Friedrichstrasse 114A", city: "Berlin", state: "Berlin", zip: "10117", phone: "0305550145" }
+  ]},
+  { code: "CA", name: "Canada (Alberta)", tag: "Low Tax 5%", addrs: [
+    { street: "10155 102 St NW", city: "Edmonton", state: "AB", zip: "T5J 4G8", phone: "7805550166" }
+  ]},
+  { code: "AU", name: "Australia", tag: "Sydney Valid", addrs: [
+    { street: "483 George St", city: "Sydney", state: "NSW", zip: "2000", phone: "0255501444" }
+  ]},
+  { code: "SG", name: "Singapore", tag: "Valid Postal", addrs: [
+    { street: "10 Bayfront Ave", city: "Singapore", state: "Singapore", zip: "018956", phone: "65550199" }
+  ]}
+];
+
+let selectedCountry = COUNTRIES[0];
+let addrIdx = 0;
+
+function renderCountries() {
+  const g = document.getElementById("countryGrid");
+  g.innerHTML = COUNTRIES.map(c => `
+    <button type="button" class="c-btn ${c.code === selectedCountry.code ? 'active' : ''}" onclick="pickCountry('${c.code}')">
+      <div class="c-name">${c.name}</div>
+      <div class="c-tag">${c.tag}</div>
+    </button>
+  `).join("");
+  document.getElementById("selCodeBadge").textContent = selectedCountry.realCode || selectedCountry.code;
+  renderAddress();
+}
+
+function pickCountry(code) {
+  selectedCountry = COUNTRIES.find(x => x.code === code) || COUNTRIES[0];
+  addrIdx = 0;
+  renderCountries();
+}
+
+function shuffleAddress() {
+  addrIdx = (addrIdx + 1) % selectedCountry.addrs.length;
+  renderAddress();
+}
+
+function renderAddress() {
+  const a = selectedCountry.addrs[addrIdx % selectedCountry.addrs.length];
+  if (window.RegionBridge && RegionBridge.setSelectedAddress) {
+    RegionBridge.setSelectedAddress(JSON.stringify(a));
+  }
+  const rows = [
+    ["Street", a.street],
+    ["City", a.city],
+    ["State / Region", a.state],
+    ["Postal / ZIP", a.zip],
+    ["Phone", a.phone]
+  ];
+  document.getElementById("addrContainer").innerHTML = rows.map(([k, v]) => `
+    <div class="addr-row">
+      <div><div class="addr-lbl">${k}</div><div class="addr-val">${v}</div></div>
+      <button type="button" class="btn-copy" onclick="copyField('${k}','${v.replace(/'/g,"\\'")}')">Copy</button>
+    </div>
+  `).join("");
+}
+
+function copyField(k, v) {
+  if (window.RegionBridge && RegionBridge.copyText) RegionBridge.copyText(k, v);
+}
+
+function openGoogleLogin() {
+  if (window.RegionBridge) RegionBridge.openGoogleBrowser("https://accounts.google.com/EmbeddedSetup");
+}
+function openPayGoogle() {
+  if (window.RegionBridge) RegionBridge.openGoogleBrowser("https://pay.google.com/gp/w/u/0/home/paymentmethods");
+}
+function openPlayPointsWeb() {
+  if (window.RegionBridge) RegionBridge.openGoogleBrowser("https://play.google.com/store/points");
+}
+
+window.onEphemeralSessionUpdate = function() {
+  if (!window.RegionBridge) return;
+  try {
+    const s = JSON.parse(RegionBridge.getEphemeralSession() || "{}");
+    const box = document.getElementById("statusBox");
+    if (s.hasToken) {
+      box.textContent = `Session Ready (RAM Only)${s.email ? ' • ' + s.email : ''} — Now add card on pay.google.com or Check Status.`;
+      box.style.background = "#eff6ff";
+      box.style.color = "#1e40af";
+    }
+  } catch (e) {}
+};
+
+async function checkStatusNow() {
+  const box = document.getElementById("statusBox");
+  if (!window.RegionBridge) return;
+  const s = JSON.parse(RegionBridge.getEphemeralSession() || "{}");
+  if (!s.hasToken || !s.oauthToken) {
+    box.textContent = "আগে '1. Sign in Google' দিয়ে একবার লগইন করুন।";
+    box.style.background = "#fef2f2";
+    box.style.color = "#b91c1c";
+    return;
+  }
+  box.textContent = "Checking Country & Play Points status...";
+  box.style.background = "#f8fafc";
+  box.style.color = "#334155";
+  try {
+    const res = await fetch("https://pp-mod-auto-quest.onrender.com/api/region/check_ephemeral", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        oauth_token: s.oauthToken,
+        email: s.email || "",
+        target_country: selectedCountry.realCode || selectedCountry.code
+      })
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) throw new Error(d.error || "Check failed");
+    box.innerHTML = `✅ Email: <b>${d.email || "Verified"}</b><br>🌍 Country: <b>${d.country}</b> • Play Points: <b>${d.has_play_points ? (d.tier + " (" + d.points + " pts)") : "Not Enrolled Yet"}</b>`;
+    box.style.background = "#ecfdf5";
+    box.style.color = "#065f46";
+  } catch (e) {
+    box.textContent = "Error: " + e.message;
+    box.style.background = "#fef2f2";
+    box.style.color = "#b91c1c";
+  }
+}
+
+function wipeAll() {
+  if (window.RegionBridge) RegionBridge.wipeSession();
+  const box = document.getElementById("statusBox");
+  box.textContent = "🧹 Session wiped! কোনো ডেটা সেভ নেই।";
+  box.style.background = "#f1f5f9";
+  box.style.color = "#334155";
+}
+
+renderCountries();
+</script>
+</body>
+</html>
