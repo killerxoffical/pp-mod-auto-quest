@@ -18045,8 +18045,7 @@
     "section": "quest_unlocker",
     "enabled": true,
     "no_data": false,
-    "is_official": false,
-    "unofficial_note": "Random 2-3 achievements selected (No official Play Points quest)",
+    "is_official": true,
     "total_quests_count": 17,
     "selected_quests_count": 4,
     "selected_quest_ids": [
