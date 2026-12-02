@@ -2381,7 +2381,7 @@ function openSlotPricingModal(mode, slotId) {
     btn.style.color = "#fff";
     btn.style.opacity = "1";
     btn.style.cursor = "pointer";
-    btn.textContent = isRenew ? `✅ Unlock Slot (${total} Coins)` : `✅ Unlock New Slot (${total} Coins)`;
+    btn.textContent = isRenew ? "✅ Unlock Slot" : "✅ Unlock New Slot";
   } else {
     warn?.classList.remove("hidden");
     btn.disabled = true;
