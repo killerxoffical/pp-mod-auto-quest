@@ -19396,7 +19396,7 @@
     "enabled": true,
     "no_data": false,
     "is_official": true,
-    "unofficial_note": "Official Play Points 50pt Quest (Star Chaser + Level Up)",
+    "unofficial_note": "",
     "total_quests_count": 12,
     "selected_quests_count": 2,
     "selected_quest_ids": [
