@@ -14,7 +14,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 import re
-from flask import Flask, request, jsonify, render_template, send_from_directory, redirect
+from flask import Flask, request, jsonify, render_template, send_from_directory, redirect, g
 from flask_cors import CORS
 
 from config import GAMES_API_BASE, SCOPE_GAMES, PLAY_GAMES_PACKAGE, GOOGLE_CLIENT_SIG
@@ -143,6 +143,7 @@ def save_portal_services(data):
     global PORTAL_SERVICES_CACHE, PORTAL_SERVICES_CACHE_TIME
     PORTAL_SERVICES_CACHE = dict(data)
     PORTAL_SERVICES_CACHE_TIME = time.time()
+    _PORTAL_SERVICES_RESP_CACHE.clear()
     try:
         USER_PROGRESS_CACHE.clear()
         PORTAL_PROGRESS_CACHE.clear()
@@ -512,6 +513,114 @@ def _prune_cache_dict(cache_dict, max_entries=250, ttl_sec=3600):
                     cache_dict.pop(k, None)
         except Exception:
             pass
+
+
+# ==============================================================================
+# SMART ANTI-FLOOD RATE LIMITER & CONCURRENCY OVERLOAD SHIELD
+# ==============================================================================
+_SMART_RL = {}
+_SMART_RL_LOCK = threading.Lock()
+_HEAVY_SEM = threading.BoundedSemaphore(28)
+_PORTAL_SERVICES_RESP_CACHE = {}
+
+def _get_real_client_ip():
+    try:
+        cf_ip = request.headers.get("CF-Connecting-IP", "").strip()
+        if cf_ip:
+            return cf_ip
+        xff = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        if xff:
+            return xff
+        return (request.remote_addr or "unknown").strip()
+    except Exception:
+        return "unknown"
+
+def _check_smart_rate_limit(bucket_key, max_hits, window_sec, lock_sec=0):
+    now = time.time()
+    with _SMART_RL_LOCK:
+        if len(_SMART_RL) > 2500:
+            for k in list(_SMART_RL.keys()):
+                rec = _SMART_RL.get(k)
+                if not rec or (rec.get("lock_until", 0) < now and rec.get("reset_at", 0) < now):
+                    _SMART_RL.pop(k, None)
+                if len(_SMART_RL) <= 1500:
+                    break
+        rec = _SMART_RL.get(bucket_key)
+        if rec and rec.get("lock_until", 0) > now:
+            retry = max(1, int(rec["lock_until"] - now) + 1)
+            return False, retry
+        if not rec or now >= rec.get("reset_at", 0):
+            rec = {"count": 0, "reset_at": now + window_sec, "lock_until": 0}
+        rec["count"] += 1
+        if rec["count"] > max_hits:
+            rec["lock_until"] = now + (lock_sec if lock_sec > 0 else window_sec)
+            _SMART_RL[bucket_key] = rec
+            retry = max(1, int(rec["lock_until"] - now) + 1)
+            return False, retry
+        _SMART_RL[bucket_key] = rec
+        return True, 0
+
+@app.before_request
+def smart_traffic_shield():
+    g._heavy_sem_acquired = False
+    p = (request.path or "").lower()
+    if request.method == "OPTIONS":
+        return None
+    if p in ("/", "/ping", "/api/ping", "/api/health", "/admin", "/console", "/server-portal", "/portal") or p.startswith("/static/") or p.startswith("/download/"):
+        return None
+
+    ip = _get_real_client_ip()
+
+    # 1. Global per-IP flood guard on API endpoints (max 100 req / 15s)
+    if p.startswith("/api/"):
+        ok_glob, retry_g = _check_smart_rate_limit(f"glob:{ip}", 100, 15, 25)
+        if not ok_glob:
+            resp = jsonify({"ok": False, "rate_limited": True, "retry_after_sec": retry_g, "error": f"⏳ অতিরিক্ত রিকোয়েস্ট পাঠানো হয়েছে! অনুগ্রহ করে {retry_g} সেকেন্ড পর আবার চেষ্টা করুন।"})
+            resp.status_code = 429
+            resp.headers["Retry-After"] = str(retry_g)
+            return resp
+
+    # 2. Endpoint-specific security rate limits (Login, Connect, Unlock, Progress)
+    rule = None
+    if p in ("/api/login/ppmod", "/api/login/token", "/api/login/master", "/api/login/password", "/api/web/login"):
+        rule = ("auth", 6, 600, 900)
+    elif p in ("/api/portal/connect", "/api/sync/claim"):
+        rule = ("connect", 15, 120, 180)
+    elif p in ("/api/portal/unlock", "/api/unlock", "/api/unlock/single", "/api/unlock/all", "/api/portal/level-up/execute"):
+        rule = ("unlock", 14, 120, 120)
+    elif p in ("/api/portal/game-progress", "/api/portal/auto_box_claim", "/api/portal/check-progress"):
+        rule = ("progress", 22, 120, 90)
+
+    if rule:
+        r_name, r_max, r_win, r_lock = rule
+        ok_ep, retry_ep = _check_smart_rate_limit(f"{r_name}:{ip}", r_max, r_win, r_lock)
+        if not ok_ep:
+            mins = max(1, (retry_ep + 59) // 60)
+            wait_str = f"{retry_ep} সেকেন্ড" if retry_ep < 60 else f"{mins} মিনিট"
+            resp = jsonify({"ok": False, "rate_limited": True, "retry_after_sec": retry_ep, "error": f"🔒 অতিরিক্ত রিকোয়েস্টের কারণে সাময়িকভাবে সীমিত করা হয়েছে। অনুগ্রহ করে {wait_str} পর আবার চেষ্টা করুন।"})
+            resp.status_code = 429
+            resp.headers["Retry-After"] = str(retry_ep)
+            return resp
+
+    # 3. Heavy external Google Play API concurrency load guard (prevents server crash under surge)
+    if p.startswith("/api/portal/unlock") or p.startswith("/api/portal/connect") or p.startswith("/api/portal/game-progress") or p.startswith("/api/portal/auto_box_claim") or p.startswith("/api/unlock") or p.startswith("/api/login/"):
+        acquired = _HEAVY_SEM.acquire(timeout=2.5)
+        if not acquired:
+            resp = jsonify({"ok": False, "overloaded": True, "retry_after_sec": 4, "error": "⏳ সার্ভারে এখন অতিরিক্ত চাপ রয়েছে। অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।"})
+            resp.status_code = 503
+            resp.headers["Retry-After"] = "4"
+            return resp
+        g._heavy_sem_acquired = True
+    return None
+
+@app.teardown_request
+def release_heavy_sem(exc=None):
+    try:
+        if getattr(g, "_heavy_sem_acquired", False):
+            g._heavy_sem_acquired = False
+            _HEAVY_SEM.release()
+    except Exception:
+        pass
 
 @app.after_request
 def apply_safety_cache_headers(response):
@@ -6643,6 +6752,15 @@ def get_portal_services():
     Fast in-memory caching for instant 0ms response!
     """
     force = bool(request.args.get("_t") or request.args.get("refresh") or request.args.get("nocache"))
+    inc_lvl = request.args.get("include_levelup_games") == "1"
+    exc_lvl = bool(request.args.get("exclude_level_up") == "1" or request.args.get("for_home") == "1")
+    cache_key = f"{int(inc_lvl)}:{int(exc_lvl)}"
+    if not force:
+        c_entry = _PORTAL_SERVICES_RESP_CACHE.get(cache_key)
+        if c_entry and (time.time() - c_entry["ts"]) < 20:
+            resp = jsonify(c_entry["payload"])
+            resp.headers["Cache-Control"] = "public, max-age=15"
+            return resp
     services = load_portal_services(force_refresh=force)
     merged = get_merged_games()
     out = []
@@ -6710,7 +6828,7 @@ def get_portal_services():
 
     out.sort(key=_srv_sort_key)
     lvl_cfg = load_level_up_config()
-    resp = jsonify({
+    payload_obj = {
         "ok": True,
         "services": out,
         "total_services": len(out),
@@ -6720,7 +6838,9 @@ def get_portal_services():
             "status": "ready"
         },
         "level_up_packages": lvl_cfg.get("packages", {})
-    })
+    }
+    _PORTAL_SERVICES_RESP_CACHE[cache_key] = {"ts": time.time(), "payload": payload_obj}
+    resp = jsonify(payload_obj)
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     resp.headers["Pragma"] = "no-cache"
     resp.headers["Expires"] = "0"
