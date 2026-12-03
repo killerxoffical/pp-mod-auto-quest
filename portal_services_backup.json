@@ -19395,32 +19395,32 @@
     "section": "quest_unlocker",
     "enabled": true,
     "no_data": false,
-    "is_official": false,
-    "unofficial_note": "Random 2-3 achievements selected (No official Play Points quest)",
+    "is_official": true,
+    "unofficial_note": "Official Play Points 50pt Quest (Star Chaser + Level Up)",
     "total_quests_count": 12,
     "selected_quests_count": 2,
     "selected_quest_ids": [
-      "CgkIwtLQwaUBEAIQIg",
-      "CgkIwtLQwaUBEAIQJA"
+      "CgkIwtLQwaUBEAIQIA",
+      "CgkIwtLQwaUBEAIQJQ"
     ],
     "selected_quests": [
       {
-        "id": "CgkIwtLQwaUBEAIQIg",
-        "name": "World Explorer",
-        "description": "Travel to a new location",
+        "id": "CgkIwtLQwaUBEAIQIA",
+        "name": "Star Chaser",
+        "description": "Earn 10 Stars in the main story",
         "experiencePoints": 500,
-        "achievementType": "STANDARD",
-        "totalSteps": null,
-        "unlockedIconUrl": "https://lh3.googleusercontent.com/BVYg6FCSoGUrIJhMnnqzAkKLLEfZbVVAeeJz93L6Dcxqa_yT0cGcTaWAoDciuaaAzSU"
+        "achievementType": "INCREMENTAL",
+        "totalSteps": 10,
+        "unlockedIconUrl": "https://lh3.googleusercontent.com/UgsCFCj5TGaaqfk1PO-8o7xWMAcUrrc-0bImCpROwviixwcUjzlNGAYJQH90qywBVnA"
       },
       {
-        "id": "CgkIwtLQwaUBEAIQJA",
-        "name": "Collection Starter",
-        "description": "Place 7 island decorations from a seasonal collection",
-        "experiencePoints": 1000,
-        "achievementType": "STANDARD",
-        "totalSteps": null,
-        "unlockedIconUrl": "https://lh3.googleusercontent.com/BC92Fi7zRfpV9P75yTCMafPgSwTJub4sNySJJ6IQTj2Ax8mdWNZl5eDz9guSSiJcyC8"
+        "id": "CgkIwtLQwaUBEAIQJQ",
+        "name": "Level Up",
+        "description": "Level up 5 times",
+        "experiencePoints": 500,
+        "achievementType": "INCREMENTAL",
+        "totalSteps": 5,
+        "unlockedIconUrl": "https://lh3.googleusercontent.com/5g5xJ0W4_Bh0S6Zp8N_BUNLccbDmJP3obZqbjzNwkyD5uSuBNBrhZXGIt7TPv61yRg"
       }
     ],
     "all_quests": [
@@ -19535,7 +19535,8 @@
     ],
     "created_at": "2026-11-27 15:42:41",
     "updated_at": "2026-11-27 15:42:41",
-    "sort_order": 2
+    "sort_order": 2,
+    "points": 50
   },
   "81": {
     "service_id": "srv_81",
