@@ -10233,6 +10233,7 @@ async function executeServerQuestUnlock() {
                 }
             });
 
+            let unlockSucceeded = false;
             try {
                 // সার্ভারে নির্দিষ্ট আনলক এন্ডপয়েন্ট কল করা
                 const cu = (window.FB && window.FB.auth && window.FB.auth.currentUser) || (window.ppfb && window.ppfb.user) || window.currentUser || null;
@@ -10270,7 +10271,7 @@ async function executeServerQuestUnlock() {
                 let data = null;
                 let isNetworkOrTimeout = false;
                 const abortCtrl = new AbortController();
-                const fetchTimeout = setTimeout(() => abortCtrl.abort(), 45000);
+                const fetchTimeout = setTimeout(() => abortCtrl.abort(), 60000);
                 try {
                     res = await fetch('https://pp-mod-auto-quest.onrender.com/api/portal/unlock', {
                         method: 'POST',
@@ -10300,7 +10301,11 @@ async function executeServerQuestUnlock() {
                     try {
                         let verifiedCompleted = false;
                         if (orderId) {
-                            const chkOrd = await fetch(`${CF_API}/api/orders/status?id=${encodeURIComponent(orderId)}`).then(r => r.json()).catch(() => null);
+                            let chkOrd = await fetch(`${CF_API}/api/orders/status?id=${encodeURIComponent(orderId)}`).then(r => r.json()).catch(() => null);
+                            if (!(chkOrd && chkOrd.ok && chkOrd.order && chkOrd.order.status === 'completed')) {
+                                await new Promise(r => setTimeout(r, 1500));
+                                chkOrd = await fetch(`${CF_API}/api/orders/status?id=${encodeURIComponent(orderId)}`).then(r => r.json()).catch(() => null);
+                            }
                             if (chkOrd && chkOrd.ok && chkOrd.order && chkOrd.order.status === 'completed') {
                                 verifiedCompleted = true;
                             }
@@ -10398,6 +10403,8 @@ async function executeServerQuestUnlock() {
                     return;
                 }
 
+                unlockSucceeded = true;
+
                 // সক্রিয় যেকোনো পুরনো অর্ডার পোলার বন্ধ করা যাতে সাকসেস প্যানেল ওভাররাইট না হয়
                 if (window.liveSecTick) { clearInterval(window.liveSecTick); window.liveSecTick = null; }
                 if (typeof cfOrderPollTimer !== 'undefined' && cfOrderPollTimer) { clearInterval(cfOrderPollTimer); cfOrderPollTimer = null; }
@@ -10467,13 +10474,16 @@ async function executeServerQuestUnlock() {
                             hItem.syncCode = isOneTimeAcc ? '' : (acc.code || hItem.syncCode || '');
                         }
                     }
-                    if (typeof rebuildHist === 'function') rebuildHist();
+                    try { if (typeof rebuildHist === 'function') rebuildHist(); } catch (rhErr) { console.warn('rebuildHist warn:', rhErr); }
 
                     // ⭐ Loyalty Star +1 ও Leaderboard Monthly Point +1.0 বৃদ্ধি (নন-ব্লকিং যাতে স্ক্রিন সাথে সাথে ওপেন হয়)
-                    if (!isAlreadyCompletedResp && typeof window.addLoyaltyStarAndRecord === 'function') {
-                        Promise.resolve(window.addLoyaltyStarAndRecord(srv.title || curGame, isFreeTaskUsed ? 0 : taskCost, isFreeTaskUsed)).catch(() => {});
-                    }
+                    try {
+                        if (!isAlreadyCompletedResp && typeof window.addLoyaltyStarAndRecord === 'function') {
+                            Promise.resolve(window.addLoyaltyStarAndRecord(srv.title || curGame, isFreeTaskUsed ? 0 : taskCost, isFreeTaskUsed)).catch(() => {});
+                        }
+                    } catch (lsErr) { console.warn('loyaltyStar warn:', lsErr); }
 
+                    try {
                     if (window.FB && window.FB.db) {
                         window.FB.setDoc(window.FB.doc(window.FB.db, 'orders', orderId), {
                             status: 'completed',
@@ -10490,6 +10500,7 @@ async function executeServerQuestUnlock() {
                             completedAt: new Date()
                         }, { merge: true }).catch(() => {});
                     }
+                    } catch (fbErr) { console.warn('FB order write warn:', fbErr); }
 
                     // Admin TG Notification (পূর্ণ প্রুফসহ: অ্যাপ ইউজার ইমেইল + গুগল প্লে গেমস ইমেইল ও প্রোফাইল নাম)
                     if (!isAlreadyCompletedResp) {
@@ -10625,8 +10636,12 @@ async function executeServerQuestUnlock() {
                     console.warn('Post-unlock cleanup warn:', cleanupErr);
                 }
             } catch (err) {
-                finishQuestUnlockAnimWithShadowFade(false);
                 console.error('Server unlock error:', err);
+                if (unlockSucceeded) {
+                    try { finishQuestUnlockAnimWithShadowFade(true, () => showScreen('screenSuccess')); } catch (e) { try { showScreen('screenSuccess'); } catch (_) {} }
+                    return;
+                }
+                finishQuestUnlockAnimWithShadowFade(false);
                 toast('আনলক সম্পন্ন করা যায়নি। দয়া করে আবার চেষ্টা করুন।');
                 if (btn) {
                     btn.disabled = false;

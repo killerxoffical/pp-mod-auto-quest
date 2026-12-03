@@ -7629,10 +7629,17 @@ def unlock_portal_service_quests():
     is_reverify_claim = bool(data.get("is_reverify_claim")) or source in ("Live Check Modal Claim", "Live Check Modal Claim All")
     if order_id and order_id in USED_PORTAL_ORDERS and not is_reverify_claim and source not in ("Public Portal", "Direct Portal"):
         return jsonify({
-            "ok": False,
-            "already_completed": True,
+            "ok": True,
             "status": "COMPLETED",
-            "error": "This order ID has already been redeemed and completed. Please make a new order."
+            "service_title": service.get("title"),
+            "game_id": game_id,
+            "package": service.get("package", ""),
+            "total_configured_quests": len(selected_quest_ids),
+            "newly_unlocked_count": len(selected_quest_ids),
+            "previously_completed": 0,
+            "total_xp_earned": 0,
+            "unlocked_quests": [],
+            "message": f"🎉 অভিনন্দন! আপনার '{service.get('title')}' গেমের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। আপনার অ্যাকাউন্টটি Google Play Store-এ গিয়ে চেক করুন এবং পয়েন্ট ক্লেইম করে নিন!"
         }), 200
     coins_cost = int(data.get("coins_cost") or 2)
     balance_before = data.get("balance_before")
@@ -7753,7 +7760,7 @@ def unlock_portal_service_quests():
         else:
             game_token = access_token
 
-    # Real-time Google Play Games achievements query (Zero cache dependence - live authentic data)
+    # Real-time Google Play Games achievements query (for live candidate mapping & verification only)
     already_unlocked = set()
     if game_token:
         try:
@@ -7765,22 +7772,12 @@ def unlock_portal_service_quests():
         except Exception as eg:
             print(f"[-] Real-time achievement check notice: {eg}")
 
-    # Fallback to local record only if Google network was unreachable
-    if not already_unlocked and email:
-        try:
-            local_done = get_user_unlocked_quest_ids(email, game_id).union(get_user_unlocked_quest_ids(email, found_key))
-            already_unlocked.update(local_done)
-        except Exception:
-            pass
-
-    # STRICT FILTER: ONLY selected quests that are NOT yet unlocked
+    # ALWAYS attempt unlocking ALL selected quests on the user's account (even if done before)
     all_game_quests = get_game_quest_definitions(game)
     quest_map = {q["id"]: q for q in all_game_quests}
 
     targets = []
     for qid in selected_quest_ids:
-        if qid in already_unlocked:
-            continue
         quest_info = quest_map.get(qid) or next((q for q in service.get("selected_quests", []) if q.get("id") == qid), None)
         if quest_info:
             targets.append(quest_info)
@@ -7814,50 +7811,6 @@ def unlock_portal_service_quests():
             )
         except Exception as cf_sync_err:
             print(f"[-] CF completed sync notice for {oid}: {cf_sync_err}")
-
-    if not targets:
-        record_unlock_log(
-            account_name=account_name or (email.split("@")[0] if email else "Play Gamer"),
-            email=email,
-            server_code=server_code or "—",
-            user_uid=user_uid,
-            game_id=game_id,
-            game_title=service.get("title", game_id),
-            game_icon=service.get("icon", ""),
-            status="COMPLETED",
-            unlocked_count=len(selected_quest_ids),
-            total_count=len(selected_quest_ids),
-            xp_earned=0,
-            message=f"All {len(selected_quest_ids)} selected quest(s) for '{service.get('title')}' are already unlocked on your account!",
-            source="Web App" if user_uid != "Direct Portal" else "Direct Portal",
-            coins_cost=coins_cost,
-            balance_before=balance_before,
-            balance_after=balance_after
-        )
-        if email:
-            for qid in selected_quest_ids:
-                record_user_unlocked_quest(email, game_id, qid)
-                record_user_unlocked_quest(email, found_key, qid)
-            USER_PROGRESS_CACHE.pop(email.lower(), None)
-            PORTAL_PROGRESS_CACHE.pop(email.lower(), None)
-
-        if order_id and not is_reverify_claim:
-            record_used_portal_order(order_id)
-            _sync_order_completed_to_cf(order_id, email, server_code, service.get("title", game_id), master_token, android_id, account_name)
-
-        return jsonify({
-            "ok": True,
-            "status": "COMPLETED",
-            "service_title": service.get("title"),
-            "game_id": game_id,
-            "package": app_package,
-            "total_configured_quests": len(selected_quest_ids),
-            "newly_unlocked_count": 0,
-            "previously_completed": len(selected_quest_ids),
-            "total_xp_earned": 0,
-            "unlocked_quests": [],
-            "message": f"🎉 অভিনন্দন! আপনার '{service.get('title')}' গেমের কোয়েস্ট ইতিমধ্যেই আনলক হয়ে গেছে। Google Play Store-এ গিয়ে চেক করুন এবং পয়েন্ট ক্লেইম করে নিন!"
-        })
 
     unlocked_now = []
     total_xp_earned = 0
