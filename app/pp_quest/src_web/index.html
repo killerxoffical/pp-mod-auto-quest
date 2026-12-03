@@ -7612,7 +7612,6 @@
         window.goToPaymentScreen = goToPaymentScreen;
         window.submitPayment = submitPayment;
         window.openCredentialScreen = openCredentialScreen;
-        window.togglePass = togglePass;
 
         function enterTopup(from) {
             if (!(window.ppfb && window.ppfb.user)) { toast('Please login first'); showScreen('screenLogin'); return; }
@@ -9935,6 +9934,7 @@
             if (barEl) barEl.style.width = '22%';
             _setQuestAnimStepState(0);
 
+            ov.style.pointerEvents = 'auto';
             ov.style.display = 'flex';
             ov.style.filter = 'blur(0px)';
             ov.style.transform = 'scale(1)';
@@ -9984,6 +9984,7 @@
 
                 // Fast, crisp transition straight into Confirmation/Success screen (~220ms)
                 setTimeout(() => {
+                    ov.style.pointerEvents = 'none';
                     if (onDone) onDone();
                     ov.style.opacity = '0';
                     ov.style.transform = 'scale(1.02)';
@@ -9993,6 +9994,7 @@
                     }, 220);
                 }, 220);
             } else {
+                ov.style.pointerEvents = 'none';
                 ov.style.opacity = '0';
                 setTimeout(() => {
                     ov.style.display = 'none';
@@ -10171,6 +10173,7 @@
 
                 if (coreEl) coreEl.style.overflow = 'hidden';
                 setAmberRings(false);
+                ov.style.pointerEvents = 'none';
                 if (onComplete) onComplete(boxRes);
                 ov.style.opacity = '0';
                 ov.style.transform = 'scale(1.02)';
