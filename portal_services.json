@@ -4122,11 +4122,13 @@
     "no_data": false,
     "is_official": true,
     "total_quests_count": 36,
-    "selected_quests_count": 3,
+    "selected_quests_count": 5,
     "selected_quest_ids": [
       "CgkI35qWta0OEAIQDg",
       "CgkI35qWta0OEAIQDw",
-      "CgkI35qWta0OEAIQEA"
+      "CgkI35qWta0OEAIQEA",
+      "CgkI35qWta0OEAIQBA",
+      "CgkI35qWta0OEAIQBQ"
     ],
     "selected_quests": [
       {
@@ -4155,6 +4157,24 @@
         "achievementType": "STANDARD",
         "totalSteps": null,
         "unlockedIconUrl": "https://lh5.ggpht.com/KyZ6-gikz_dAYIHDeyV7dkeKvi93ErrwuOiOIP5bhtUqgeQFmoGa67zLQj7oT7roWX8"
+      },
+      {
+        "id": "CgkI35qWta0OEAIQBA",
+        "name": "Explorer",
+        "description": "Completely explore any Quest.",
+        "experiencePoints": 500,
+        "achievementType": "STANDARD",
+        "totalSteps": null,
+        "unlockedIconUrl": "https://lh6.ggpht.com/HOvB5znTo3WKR7ToRluY71s_-9CkVb_I9PxVBuY6_-x359RnimLPIQm060KUI0r8q28"
+      },
+      {
+        "id": "CgkI35qWta0OEAIQBQ",
+        "name": "Quest Battle Rookie",
+        "description": "Win 10 Quest Battles.",
+        "experiencePoints": 500,
+        "achievementType": "INCREMENTAL",
+        "totalSteps": 10,
+        "unlockedIconUrl": "https://lh6.ggpht.com/XYwIr3aTxte0-ADhRJ4NtnDeIYmIIhxmVU1D3NHTeHVQIl-TQk5xeWBmWquR6VJQH8lw"
       }
     ],
     "all_quests": [
@@ -4200,7 +4220,7 @@
         "description": "Win 10 Quest Battles.",
         "experiencePoints": 500,
         "achievementType": "INCREMENTAL",
-        "totalSteps": null,
+        "totalSteps": 10,
         "unlockedIconUrl": "https://lh6.ggpht.com/XYwIr3aTxte0-ADhRJ4NtnDeIYmIIhxmVU1D3NHTeHVQIl-TQk5xeWBmWquR6VJQH8lw"
       },
       {

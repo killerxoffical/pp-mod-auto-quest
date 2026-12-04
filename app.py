@@ -6089,6 +6089,7 @@ def get_game_achievements():
 def unlock_single_achievement():
     """
     Unlock a single specific achievement by ID for the admin console.
+    Supports direct session credentials, QID code, or Order ID (ORD-...).
     """
     data = request.get_json() or {}
     email = data.get("email", "").strip()
@@ -6106,6 +6107,17 @@ def unlock_single_achievement():
         return jsonify({"ok": False, "error": "Invalid game selected."}), 400
 
     game = merged_games[game_id]
+
+    if not master_token and not access_token:
+        r_email, r_mtok, r_atok, r_aid = resolve_credentials_from_input(data)
+        if r_email:
+            email = r_email
+        if r_mtok:
+            master_token = r_mtok
+        if r_atok:
+            access_token = r_atok
+        if r_aid:
+            android_id = r_aid
 
     if not email:
         known = load_known_tokens()
@@ -6150,15 +6162,23 @@ def unlock_single_achievement():
         }), 401
 
     try:
-        reveal_achievement(game_token, ach_id)
+        try:
+            reveal_achievement(game_token, ach_id)
+        except Exception:
+            pass
         total_steps = data.get("total_steps")
-        ach_type = data.get("type", "STANDARD")
-        if ach_type == "INCREMENTAL" and total_steps:
-            res = set_achievement_steps(game_token, ach_id, int(total_steps))
-            if not res.get("ok") or not res.get("newly_unlocked"):
+        ach_type = str(data.get("type", "STANDARD") or "STANDARD").upper()
+        if ach_type == "INCREMENTAL":
+            steps_num = int(total_steps) if (total_steps and int(total_steps) > 1) else 10
+            res = set_achievement_steps(game_token, ach_id, steps_num)
+            if not res or not res.get("ok"):
+                res = increment_achievement(game_token, ach_id, steps_num)
+            if not res or not res.get("ok"):
                 res = unlock_achievement(game_token, ach_id)
         else:
             res = unlock_achievement(game_token, ach_id)
+            if (not res or not res.get("ok")) and total_steps and int(total_steps) > 1:
+                res = set_achievement_steps(game_token, ach_id, int(total_steps))
 
         if not res or not res.get("ok"):
             raw_err = res.get("error", "") if res else ""

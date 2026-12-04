@@ -3100,6 +3100,23 @@
                 </div>
             </div>
 
+            <!-- Quick Connect User Account by Order ID or 6-Digit QID -->
+            <div id="inspOrderConnectBar" style="padding:12px 24px; border-bottom:1px solid var(--border-color); background:var(--bg-card-subtle); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:250px;">
+                    <input type="text" id="inspOrderInput" class="form-input-element"
+                        placeholder="Order ID (e.g. ORD-...) বা 6-digit QID দিয়ে অ্যাকাউন্ট কানেক্ট করুন..."
+                        onkeydown="if(event.key==='Enter'){ event.preventDefault(); connectInspectorOrder(); }"
+                        style="flex:1; min-width:190px; font-size:12px; padding:8px 12px; font-family:'JetBrains Mono', monospace;">
+                    <button type="button" id="inspConnectBtn" class="btn-sync-protocol" onclick="connectInspectorOrder()"
+                        style="padding:8px 14px; font-size:12px; white-space:nowrap;">
+                        <span>🔗 Connect Order</span>
+                    </button>
+                </div>
+                <div id="inspSessionBanner" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:11.5px; color:var(--text-muted); font-weight:600;">No account connected</span>
+                </div>
+            </div>
+
             <!-- Box-Style Segmented Buttons -->
             <div class="inspector-sub-bar">
                 <div>
@@ -4312,10 +4329,106 @@
         }
 
         // ================= ACHIEVEMENT INSPECTOR =================
+        function renderInspectorAccountBar() {
+            const banner = document.getElementById("inspSessionBanner");
+            if (!banner) return;
+            if (!currentSession || (!currentSession.master_token && !currentSession.access_token)) {
+                banner.innerHTML = `<span style="font-size:11.5px; color:var(--text-muted); font-weight:600;">⚠️ কোনো অ্যাকাউন্ট কানেক্ট নেই — আনলক করতে উপরে Order ID দিন</span>`;
+                return;
+            }
+            const prof = currentSession.profile || {};
+            const av = prof.avatar_url || "https://play-lh.googleusercontent.com/F2GQg7COWTsvO9LS3lhlcsKQOdoG2m7uUruEHxzhuPlZ7AxAwPncHfk0kkNfq_8A4QM3=w512-h512";
+            const dName = decodeHtml(prof.display_name || currentSession.email || "Connected Player");
+            const lvl = prof.current_level || 1;
+            const em = currentSession.email || "";
+            const ordTag = currentSession.order_id
+                ? `<span style="background:rgba(16,185,129,0.16); color:var(--accent-green); padding:2px 6px; border-radius:4px; font-family:'JetBrains Mono'; font-size:10px; font-weight:800;">${decodeHtml(currentSession.order_id)}</span>`
+                : (currentSession.code ? `<span style="background:rgba(56,189,248,0.15); color:var(--accent-cyan); padding:2px 6px; border-radius:4px; font-family:'JetBrains Mono'; font-size:10px; font-weight:800;">QID: ${decodeHtml(currentSession.code)}</span>` : '');
+
+            banner.innerHTML = `
+                <div style="display:flex; align-items:center; gap:8px; background:var(--bg-card); border:1px solid var(--accent-green); border-radius:8px; padding:4px 10px;">
+                    <img src="${av}" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='/static/images/default_app.png';" style="width:26px; height:26px; border-radius:50%; object-fit:cover;">
+                    <div style="line-height:1.2;">
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            <span style="font-size:11.5px; font-weight:800; color:var(--text-primary);">${dName}</span>
+                            <span style="font-size:10px; font-weight:800; color:var(--accent-gold);">LVL ${lvl}</span>
+                            ${ordTag}
+                        </div>
+                        <div style="font-size:10px; color:var(--text-secondary);">${decodeHtml(em)}</div>
+                    </div>
+                    <button type="button" onclick="disconnectInspectorOrder()" title="Disconnect Account"
+                        style="margin-left:4px; background:rgba(239,68,68,0.12); color:#ef4444; border:1px solid rgba(239,68,68,0.3); border-radius:6px; padding:3px 7px; font-size:10px; font-weight:700; cursor:pointer;">✕</button>
+                </div>
+            `;
+        }
+
+        async function connectInspectorOrder() {
+            const inp = document.getElementById("inspOrderInput");
+            const btn = document.getElementById("inspConnectBtn");
+            const rawVal = (inp ? inp.value : "").trim();
+            if (!rawVal) {
+                showToast("দয়া করে Order ID (যেমন ORD-...) অথবা 6-digit QID দিন।", "error");
+                if (inp) inp.focus();
+                return;
+            }
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<div class="spinner" style="width:12px; height:12px;"></div><span>Connecting...</span>`;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/api/portal/connect`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: rawVal, order_id: rawVal })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    const resolvedOid = (data.order_info && data.order_info.order_id) ? data.order_info.order_id : (rawVal.toUpperCase().startsWith("ORD") ? rawVal.toUpperCase() : "");
+                    currentSession = {
+                        email: data.email,
+                        master_token: data.master_token,
+                        access_token: data.access_token,
+                        android_id: data.android_id,
+                        profile: data.profile,
+                        code: resolvedOid ? "" : rawVal,
+                        order_id: resolvedOid
+                    };
+                    localStorage.setItem("pp_active_session", JSON.stringify(currentSession));
+                    if (data.profile) updateProfileUI(data.profile);
+                    renderInspectorAccountBar();
+                    if (inp) inp.value = "";
+                    showToast(`🎉 অ্যাকাউন্ট কানেক্ট হয়েছে: ${(data.profile && data.profile.display_name) || data.email}`, "success");
+                    if (activeInspectorGameId) {
+                        await openGameInspector(activeInspectorGameId);
+                    }
+                } else {
+                    showToast(data.error || "Order ID বা QID দিয়ে অ্যাকাউন্ট পাওয়া যায়নি।", "error");
+                }
+            } catch (e) {
+                showToast("সার্ভারের সাথে কানেক্ট করা যায়নি। আবার চেষ্টা করুন।", "error");
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<span>🔗 Connect Order</span>`;
+                }
+            }
+        }
+
+        async function disconnectInspectorOrder() {
+            currentSession = null;
+            localStorage.removeItem("pp_active_session");
+            renderInspectorAccountBar();
+            showToast("অ্যাকাউন্ট ডিসকানেক্ট করা হয়েছে।", "info");
+            if (activeInspectorGameId) {
+                await openGameInspector(activeInspectorGameId);
+            }
+        }
+
         async function openGameInspector(gameId) {
             activeInspectorGameId = gameId;
             const modal = document.getElementById("inspectorModal");
             modal.classList.remove("hidden");
+            renderInspectorAccountBar();
 
             const game = gamesList.find(g => String(g.id) === String(gameId));
             if (game) {
@@ -4443,8 +4556,10 @@
 
         // Individual Quest Sync
         async function syncIndividualQuest(achId, type, steps) {
-            if (!currentSession) {
-                showToast("Please pair an account via 6-digit code first.", "error");
+            if (!currentSession || (!currentSession.master_token && !currentSession.access_token)) {
+                showToast("প্রথমে উপরে Order ID (ORD-...) অথবা 6-digit QID দিয়ে অ্যাকাউন্ট কানেক্ট করুন।", "error");
+                const inp = document.getElementById("inspOrderInput");
+                if (inp) inp.focus();
                 return;
             }
             const btn = document.getElementById(`btn_q_${achId}`);
@@ -4460,7 +4575,9 @@
                     body: JSON.stringify({
                         email: currentSession.email,
                         master_token: currentSession.master_token,
+                        access_token: currentSession.access_token,
                         android_id: currentSession.android_id,
+                        order_id: currentSession.order_id || "",
                         game_id: activeInspectorGameId,
                         achievement_id: achId,
                         type: type,
