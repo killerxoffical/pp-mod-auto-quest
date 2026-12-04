@@ -3810,7 +3810,7 @@
                                     Play Games Profile Connected
                                 </span>
                                 <button type="button" onclick="disconnectOneTapAccount()"
-                                    class="text-[10px] font-bold text-rose-200 hover:text-white flex items-center gap-1 bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 px-2.5 py-1 rounded-lg cursor-pointer transition-all">
+                                    class="text-[10px] font-bold text-rose-200 hover:text-white flex items-center gap-1 bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 px-2.5 py-1 rounded-lg cursor-pointer transition-all whitespace-nowrap flex-shrink-0">
                                     <i data-lucide="x" class="w-3 h-3"></i> Change
                                 </button>
                             </div>
@@ -5631,8 +5631,8 @@
 
     <!-- Premium Slide-To-Confirm Cancel & Refund Modal -->
     <!-- QUEST SLIDE-TO-CONFIRM POPUP MODAL -->
-    <div id="questSlideConfirmModal" class="pop-overlay" style="display:none; z-index:999995; transition: opacity 0.22s ease;" onclick="if(event.target===this)closeQuestSlideConfirmModal()">
-        <div id="questSlideConfirmCard" class="pop-card space-y-4 text-center max-w-sm w-full p-5 bg-white rounded-3xl shadow-2xl border border-emerald-200/80 transition-all duration-200">
+    <div id="questSlideConfirmModal" class="pop-overlay" style="display:none; z-index:999995;" onclick="if(event.target===this)closeQuestSlideConfirmModal()">
+        <div id="questSlideConfirmCard" class="pop-card space-y-4 text-center max-w-sm w-full p-5 bg-white rounded-3xl shadow-2xl border border-emerald-200/80">
             <div class="flex items-center justify-between">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-black uppercase tracking-wider text-emerald-700">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Final Confirmation
@@ -5670,12 +5670,12 @@
 
             <!-- Sleek Slide To Confirm Track -->
             <div class="pt-1">
-                <div id="questSlideTrack" class="relative w-full h-14 bg-emerald-50 border-2 border-emerald-200 rounded-2xl flex items-center p-1 select-none overflow-hidden shadow-inner">
+                <div id="questSlideTrack" style="touch-action:none;" class="relative w-full h-14 bg-emerald-50 border-2 border-emerald-200 rounded-2xl flex items-center p-1 select-none overflow-hidden shadow-inner">
                     <div id="questSlideFill" class="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-emerald-500/30 to-teal-500/40 rounded-xl pointer-events-none" style="width: 0px;"></div>
                     <div id="questSlideLabel" class="absolute inset-0 flex items-center justify-center pointer-events-none text-xs font-black text-emerald-700 tracking-wide transition-opacity pl-8">
                         <span>স্লাইড করে আনলক করুন ❯❯❯</span>
                     </div>
-                    <div id="questSlideThumb" class="relative w-12 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-emerald-500/30 cursor-grab active:cursor-grabbing touch-none z-10 select-none">
+                    <div id="questSlideThumb" style="touch-action:none;" class="relative w-12 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-emerald-500/30 cursor-grab active:cursor-grabbing z-10 select-none">
                         <i id="questSlideThumbIcon" data-lucide="chevrons-right" class="w-5 h-5 pointer-events-none"></i>
                     </div>
                 </div>
@@ -8074,13 +8074,25 @@
                 return;
             }
             try {
+                window._isOrderExecuting = false;
+                window._activeAccountLock = null;
+                window._orderExecStartedAt = 0;
+                window._questSlideDone = false;
                 const em = document.getElementById('accEmail');
                 const tg = document.getElementById('accTgId');
                 if (em) em.value = '';
                 if (tg) tg.value = '';
 
-                // পূর্বের সার্ভার কোড ও সেশন ক্লিন করা
+                // পূর্বের সার্ভার কোড ও গুগল ওয়ান-ট্যাপ সেশন ক্লিন করা
                 if (typeof disconnectServerCode === 'function') disconnectServerCode();
+                const oneTapProfBox = document.getElementById('oneTapProfileBox');
+                const oneTapQuestBx = document.getElementById('oneTapQuestBox');
+                const oneTapConnSec = document.getElementById('oneTapConnectSection');
+                const oneTapLoad = document.getElementById('oneTapConnectLoading');
+                if (oneTapLoad) oneTapLoad.classList.add('hidden');
+                if (oneTapProfBox) oneTapProfBox.classList.add('hidden');
+                if (oneTapQuestBx) { oneTapQuestBx.classList.add('hidden'); oneTapQuestBx.innerHTML = ''; }
+                if (oneTapConnSec) oneTapConnSec.classList.remove('hidden');
                 let initialMethod = 'server_code';
                 const appCfg = (window.ppfb && window.ppfb.config) ? window.ppfb.config : {};
                 if (appCfg.serverCodeOn === false && appCfg.emailPassOn !== false) {
@@ -9221,6 +9233,10 @@
                 }
 
                 // ওয়ান-টাইম সেশন: শুধু মেমোরিতে থাকবে, কখনো localStorage বা Cloud-এ সেভ হবে না
+                window._isOrderExecuting = false;
+                window._activeAccountLock = null;
+                window._orderExecStartedAt = 0;
+                window._questSlideDone = false;
                 window._serverConnectedAccount = {
                     one_time: isOneTime,
                     code: code,
@@ -9263,7 +9279,9 @@
                     confirmBtn.style.display = 'flex';
                     confirmBtn.disabled = false;
                     confirmBtn.style.pointerEvents = 'auto';
+                    confirmBtn.style.cursor = 'pointer';
                     confirmBtn.style.opacity = '1';
+                    confirmBtn.onclick = () => openQuestSlideConfirmModal();
                     confirmBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> <span>Confirm Unlock</span>';
                 }
 
@@ -9816,22 +9834,26 @@
             let startX = 0;
             let curX = 0;
 
+            const getClientX = (e) => (e.touches && e.touches[0]) ? e.touches[0].clientX : ((e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : e.clientX);
+
             const onStart = (e) => {
                 if (window._questSlideDone) return;
                 dragging = true;
-                startX = e.touches ? e.touches[0].clientX : e.clientX;
+                startX = getClientX(e) || 0;
                 thumb.style.transition = 'none';
                 if (fill) fill.style.transition = 'none';
             };
 
             const onMove = (e) => {
                 if (!dragging || window._questSlideDone) return;
-                const cx = e.touches ? e.touches[0].clientX : e.clientX;
-                const maxSlide = Math.max(0, track.offsetWidth - thumb.offsetWidth - 8);
+                if (e.cancelable) { try { e.preventDefault(); } catch (_) {} }
+                const cx = getClientX(e);
+                if (typeof cx !== 'number' || isNaN(cx)) return;
+                const maxSlide = Math.max(100, (track.offsetWidth || 280) - (thumb.offsetWidth || 48) - 8);
                 const diff = Math.max(0, Math.min(cx - startX, maxSlide));
                 curX = diff;
                 thumb.style.transform = `translateX(${diff}px)`;
-                if (fill) fill.style.width = `${diff + thumb.offsetWidth + 4}px`;
+                if (fill) fill.style.width = `${diff + (thumb.offsetWidth || 48) + 4}px`;
                 if (label && maxSlide > 0) {
                     label.style.opacity = String(Math.max(0, 1 - (diff / (maxSlide * 0.65))));
                 }
@@ -9840,8 +9862,8 @@
             const onEnd = () => {
                 if (!dragging || window._questSlideDone) return;
                 dragging = false;
-                const maxSlide = Math.max(0, track.offsetWidth - thumb.offsetWidth - 8);
-                if (maxSlide > 0 && curX >= maxSlide * 0.76) {
+                const maxSlide = Math.max(100, (track.offsetWidth || 280) - (thumb.offsetWidth || 48) - 8);
+                if (maxSlide > 0 && curX >= maxSlide * 0.72) {
                     window._questSlideDone = true;
                     thumb.style.transition = 'transform 0.16s ease';
                     thumb.style.transform = `translateX(${maxSlide}px)`;
@@ -9858,7 +9880,7 @@
                     setTimeout(() => {
                         closeQuestSlideConfirmModal(true);
                         executeServerQuestUnlock();
-                    }, 180);
+                    }, 160);
                 } else {
                     resetQuestSlideConfirm();
                 }
@@ -9876,58 +9898,78 @@
             window.addEventListener('mousemove', onMove);
             window.addEventListener('mouseup', onEnd);
             thumb.addEventListener('touchstart', onStart, { passive: true });
-            window.addEventListener('touchmove', onMove, { passive: true });
+            window.addEventListener('touchmove', onMove, { passive: false });
             window.addEventListener('touchend', onEnd);
             window.addEventListener('touchcancel', onCancel);
         }
 
-        function openQuestSlideConfirmModal() {
-            if (window._isOrderExecuting) return;
-            const acc = window._serverConnectedAccount;
-            const srv = window._matchedPortalService;
-            if (!acc || (!acc.master_token && !acc.code)) {
-                toast('দয়া করে প্রথমে অ্যাকাউন্ট কানেক্ট করুন!');
-                return;
-            }
-            if (!srv) {
-                toast('সার্ভারে এই গেমটি সক্রিয় নেই!');
-                return;
-            }
+        async function openQuestSlideConfirmModal() {
+            try {
+                if (window._isOrderExecuting) {
+                    if ((Date.now() - (window._orderExecStartedAt || 0)) > 65000) {
+                        window._isOrderExecuting = false;
+                        window._activeAccountLock = null;
+                        window._orderExecStartedAt = 0;
+                    } else {
+                        toast('⏳ কোয়েস্ট আনলক প্রসেস চলছে, অনুগ্রহ করে অপেক্ষা করুন...');
+                        return;
+                    }
+                }
+                const acc = window._serverConnectedAccount;
+                if (!acc || (!acc.master_token && !acc.code)) {
+                    toast('দয়া করে প্রথমে অ্যাকাউন্ট কানেক্ট করুন!');
+                    return;
+                }
+                let srv = window._matchedPortalService;
+                const fallbackGame = (window._payGame || (document.getElementById('credGameTitle') ? document.getElementById('credGameTitle').textContent : '') || '').trim();
+                if (!srv && fallbackGame && typeof checkGameInPublicPortal === 'function') {
+                    toast('সার্ভার থেকে গেম যাচাই করা হচ্ছে...');
+                    try { await checkGameInPublicPortal(fallbackGame); } catch (e) {}
+                    srv = window._matchedPortalService;
+                }
+                if (!srv) {
+                    toast('সার্ভারে এই গেমটি সক্রিয় নেই!');
+                    return;
+                }
 
-            const gName = (acc.profile && acc.profile.display_name) || acc.gamerName || (acc.email ? acc.email.split('@')[0] : 'Play Gamer');
-            const gAvatar = (acc.profile && acc.profile.avatar_url) || acc.avatar || 'brand_logo.png';
-            const gLevel = (acc.profile && acc.profile.level) || acc.level || 1;
-            const curGame = srv.title || window._payGame || (document.getElementById('credGameTitle') ? document.getElementById('credGameTitle').textContent : 'Game Quest');
-            const curLogo = window._payGameLogo || srv.icon || srv.icon_url || (document.getElementById('credGameLogo') ? document.getElementById('credGameLogo').src : 'brand_logo.png');
+                const gName = (acc.profile && acc.profile.display_name) || acc.gamerName || (acc.email ? acc.email.split('@')[0] : 'Play Gamer');
+                const gAvatar = (acc.profile && acc.profile.avatar_url) || acc.avatar || 'brand_logo.png';
+                const gLevel = (acc.profile && acc.profile.level) || acc.level || 1;
+                const curGame = srv.title || fallbackGame || 'Game Quest';
+                const curLogo = window._payGameLogo || srv.icon || srv.icon_url || (document.getElementById('credGameLogo') ? document.getElementById('credGameLogo').src : 'brand_logo.png');
 
-            const avEl = document.getElementById('qscAvatar');
-            const nmEl = document.getElementById('qscGamerName');
-            const lvEl = document.getElementById('qscLevel');
-            const emEl = document.getElementById('qscEmail');
-            const glEl = document.getElementById('qscGameLogo');
-            const gnEl = document.getElementById('qscGameName');
-            if (avEl) avEl.src = gAvatar;
-            if (nmEl) nmEl.textContent = gName;
-            if (lvEl) lvEl.textContent = 'LVL ' + gLevel;
-            if (emEl) emEl.textContent = acc.email || 'Google Account';
-            if (glEl) glEl.src = curLogo;
-            if (gnEl) gnEl.textContent = curGame;
+                const avEl = document.getElementById('qscAvatar');
+                const nmEl = document.getElementById('qscGamerName');
+                const lvEl = document.getElementById('qscLevel');
+                const emEl = document.getElementById('qscEmail');
+                const glEl = document.getElementById('qscGameLogo');
+                const gnEl = document.getElementById('qscGameName');
+                if (avEl) avEl.src = gAvatar;
+                if (nmEl) nmEl.textContent = gName;
+                if (lvEl) lvEl.textContent = 'LVL ' + gLevel;
+                if (emEl) emEl.textContent = acc.email || 'Google Account';
+                if (glEl) glEl.src = curLogo;
+                if (gnEl) gnEl.textContent = curGame;
 
-            resetQuestSlideConfirm();
-            setupQuestSlideEvents();
+                resetQuestSlideConfirm();
+                setupQuestSlideEvents();
 
-            const m = document.getElementById('questSlideConfirmModal');
-            const card = document.getElementById('questSlideConfirmCard');
-            if (m) {
-                m.style.display = 'flex';
-                m.style.opacity = '0';
-                if (card) card.style.transform = 'scale(0.95) translateY(8px)';
-                requestAnimationFrame(() => {
+                const m = document.getElementById('questSlideConfirmModal');
+                const card = document.getElementById('questSlideConfirmCard');
+                if (m) {
+                    m.style.display = 'flex';
                     m.style.opacity = '1';
+                    m.style.pointerEvents = 'auto';
                     if (card) card.style.transform = 'scale(1) translateY(0)';
-                });
+                } else if (typeof executeServerQuestUnlock === 'function') {
+                    executeServerQuestUnlock();
+                }
+                if (window.lucide) try { lucide.createIcons(); } catch (e) {}
+            } catch (modalErr) {
+                console.error('openQuestSlideConfirmModal error:', modalErr);
+                toast('⚠️ পপআপ খুলতে সমস্যা হয়েছে, সরাসরি আনলক শুরু হচ্ছে...');
+                if (typeof executeServerQuestUnlock === 'function') executeServerQuestUnlock();
             }
-            if (window.lucide) try { lucide.createIcons(); } catch (e) {}
         }
         window.openQuestSlideConfirmModal = openQuestSlideConfirmModal;
 
@@ -10273,6 +10315,7 @@ async function executeServerQuestUnlock() {
 
             // ১. গ্লোবাল ও অ্যাকাউন্ট কনকারেন্সি লক সক্রিয় করা — একই সময়ে এক অ্যাকাউন্টে কখনো ২টি রিকোয়েস্ট হতে পারবে না
             window._isOrderExecuting = true;
+            window._orderExecStartedAt = Date.now();
             window._activeAccountLock = accLockKey;
             showQuestUnlockLoadingAnim(srv.title || curGame || 'Quest', window._payGameLogo || srv.icon || srv.icon_url || '');
 
@@ -10716,6 +10759,7 @@ async function executeServerQuestUnlock() {
                 if (window.lucide) lucide.createIcons();
             } finally {
                 window._isOrderExecuting = false;
+                window._orderExecStartedAt = 0;
                 window._activeAccountLock = null;
             }
         }
