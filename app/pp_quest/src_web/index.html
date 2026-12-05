@@ -9798,11 +9798,15 @@
         // ==================== QUEST SLIDE-TO-CONFIRM POPUP & SHADOW-FADE LOADING ENGINE ====================
         window._questSlideDone = false;
         window._questAnimStepTimers = [];
+        window._questSlideResetHook = null;
 
         function resetQuestSlideConfirm() {
             const thumb = document.getElementById('questSlideThumb');
             const fill = document.getElementById('questSlideFill');
             const label = document.getElementById('questSlideLabel');
+            if (typeof window._questSlideResetHook === 'function') {
+                try { window._questSlideResetHook(); } catch (_) {}
+            }
             if (thumb) {
                 thumb.style.transition = 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)';
                 thumb.style.transform = 'translateX(0px)';
@@ -9831,26 +9835,50 @@
             track._questSlideReady = true;
 
             let dragging = false;
+            let activeType = '';
             let startX = 0;
             let curX = 0;
+            let hasRealMove = false;
 
-            const getClientX = (e) => (e.touches && e.touches[0]) ? e.touches[0].clientX : ((e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : e.clientX);
+            window._questSlideResetHook = () => {
+                dragging = false;
+                activeType = '';
+                startX = 0;
+                curX = 0;
+                hasRealMove = false;
+            };
+
+            const getClientX = (e) => {
+                if (e.touches && e.touches.length > 0) return e.touches[0].clientX;
+                if (e.changedTouches && e.changedTouches.length > 0) return e.changedTouches[0].clientX;
+                return typeof e.clientX === 'number' ? e.clientX : NaN;
+            };
 
             const onStart = (e) => {
                 if (window._questSlideDone) return;
+                const evType = e.type && e.type.startsWith('touch') ? 'touch' : 'mouse';
+                if (activeType && activeType !== evType) return;
+                const sx = getClientX(e);
+                if (typeof sx !== 'number' || isNaN(sx)) return;
                 dragging = true;
-                startX = getClientX(e) || 0;
+                activeType = evType;
+                startX = sx;
+                curX = 0;
+                hasRealMove = false;
                 thumb.style.transition = 'none';
                 if (fill) fill.style.transition = 'none';
             };
 
             const onMove = (e) => {
                 if (!dragging || window._questSlideDone) return;
+                const evType = e.type && e.type.startsWith('touch') ? 'touch' : 'mouse';
+                if (activeType && evType !== activeType) return;
                 if (e.cancelable) { try { e.preventDefault(); } catch (_) {} }
                 const cx = getClientX(e);
                 if (typeof cx !== 'number' || isNaN(cx)) return;
                 const maxSlide = Math.max(100, (track.offsetWidth || 280) - (thumb.offsetWidth || 48) - 8);
                 const diff = Math.max(0, Math.min(cx - startX, maxSlide));
+                if (diff > 6) hasRealMove = true;
                 curX = diff;
                 thumb.style.transform = `translateX(${diff}px)`;
                 if (fill) fill.style.width = `${diff + (thumb.offsetWidth || 48) + 4}px`;
@@ -9859,11 +9887,14 @@
                 }
             };
 
-            const onEnd = () => {
+            const onEnd = (e) => {
                 if (!dragging || window._questSlideDone) return;
+                const evType = e && e.type && e.type.startsWith('touch') ? 'touch' : 'mouse';
+                if (activeType && evType !== activeType) return;
                 dragging = false;
+                activeType = '';
                 const maxSlide = Math.max(100, (track.offsetWidth || 280) - (thumb.offsetWidth || 48) - 8);
-                if (maxSlide > 0 && curX >= maxSlide * 0.72) {
+                if (hasRealMove && maxSlide > 0 && curX >= maxSlide * 0.82) {
                     window._questSlideDone = true;
                     thumb.style.transition = 'transform 0.16s ease';
                     thumb.style.transform = `translateX(${maxSlide}px)`;
@@ -9876,7 +9907,7 @@
                         label.style.opacity = '1';
                         label.innerHTML = '<span class="text-emerald-800 font-black">✓ Confirmed!</span>';
                     }
-                    if (window.lucide) try { lucide.createIcons(); } catch (e) {}
+                    if (window.lucide) try { lucide.createIcons(); } catch (err) {}
                     setTimeout(() => {
                         closeQuestSlideConfirmModal(true);
                         executeServerQuestUnlock();
@@ -9885,12 +9916,15 @@
                     resetQuestSlideConfirm();
                 }
                 curX = 0;
+                hasRealMove = false;
             };
 
             const onCancel = () => {
                 if (!dragging || window._questSlideDone) return;
                 dragging = false;
+                activeType = '';
                 curX = 0;
+                hasRealMove = false;
                 resetQuestSlideConfirm();
             };
 
@@ -9951,6 +9985,7 @@
                 if (glEl) glEl.src = curLogo;
                 if (gnEl) gnEl.textContent = curGame;
 
+                window._questSlideDone = false;
                 resetQuestSlideConfirm();
                 setupQuestSlideEvents();
 
@@ -9961,14 +9996,14 @@
                     m.style.opacity = '1';
                     m.style.pointerEvents = 'auto';
                     if (card) card.style.transform = 'scale(1) translateY(0)';
-                } else if (typeof executeServerQuestUnlock === 'function') {
-                    executeServerQuestUnlock();
+                } else {
+                    toast('⚠️ কনফার্মেশন পপআপ পাওয়া যায়নি।');
                 }
                 if (window.lucide) try { lucide.createIcons(); } catch (e) {}
             } catch (modalErr) {
                 console.error('openQuestSlideConfirmModal error:', modalErr);
-                toast('⚠️ পপআপ খুলতে সমস্যা হয়েছে, সরাসরি আনলক শুরু হচ্ছে...');
-                if (typeof executeServerQuestUnlock === 'function') executeServerQuestUnlock();
+                window._questSlideDone = false;
+                toast('⚠️ পপআপ খুলতে সমস্যা হয়েছে, অনুগ্রহ করে পুনরায় Confirm চাপুন।');
             }
         }
         window.openQuestSlideConfirmModal = openQuestSlideConfirmModal;
@@ -10099,6 +10134,15 @@
             }
         }
 
+        function getPlayPointsLogoSvg(sizeClass = 'w-6 h-6') {
+            return `<svg class="${sizeClass} flex-shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Play Points">
+                <path d="M24 4.5C25.5 4.5 27 5.1 28.1 6.2L37.4 15.5L30.2 22.7L24 16.5L17.8 22.7L10.6 15.5L19.9 6.2C21 5.1 22.5 4.5 24 4.5Z" fill="#00D95F"/>
+                <path d="M43.5 24C43.5 25.5 42.9 27 41.8 28.1L32.5 37.4L25.3 30.2L31.5 24L25.3 17.8L32.5 10.6L41.8 19.9C42.9 21 43.5 22.5 43.5 24Z" fill="#FFC107"/>
+                <path d="M24 43.5C22.5 43.5 21 42.9 19.9 41.8L10.6 32.5L17.8 25.3L24 31.5L30.2 25.3L37.4 32.5L28.1 41.8C27 42.9 25.5 43.5 24 43.5Z" fill="#FF3B30"/>
+                <path d="M4.5 24C4.5 22.5 5.1 21 6.2 19.9L15.5 10.6L22.7 17.8L16.5 24L22.7 30.2L15.5 37.4L6.2 28.1C5.1 27 4.5 25.5 4.5 24Z" fill="#2BB8FF"/>
+            </svg>`;
+        }
+
         function renderReceiptQuestBoxCard(boxRes) {
             const card = document.getElementById('receiptQuestBoxCard');
             if (!card) return;
@@ -10110,29 +10154,41 @@
             card.classList.remove('hidden');
             if (boxRes.claimed) {
                 const pts = Number(boxRes.points_earned || 0);
-                const totPts = boxRes.total_points !== null && boxRes.total_points !== undefined ? Number(boxRes.total_points) : null;
-                card.className = 'rounded-2xl p-3.5 text-left border border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50 shadow-xs transition-all';
+                const totPts = (boxRes.total_points !== null && boxRes.total_points !== undefined && !isNaN(Number(boxRes.total_points)))
+                    ? Number(boxRes.total_points)
+                    : null;
+                const rawTitle = String(boxRes.quest_title || '').trim();
+                const cleanedTitle = rawTitle.replace(/^[a-z0-9._-]+\s*[•\-:]\s*/i, '').trim() || rawTitle || (window._lastCompletedOrder && window._lastCompletedOrder.game) || 'Play Store Reward Box';
+                card.className = 'rounded-2xl p-3.5 text-left border border-amber-300 bg-gradient-to-br from-amber-50 via-yellow-50/90 to-emerald-50/90 shadow-xs transition-all space-y-2.5';
                 card.innerHTML = `
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
                             <div class="relative w-12 h-12 rounded-xl bg-white border border-amber-200 flex items-center justify-center flex-shrink-0 shadow-2xs overflow-hidden">
                                 <img src="box_open.png" class="w-10 h-10 object-contain pp-box-open-pop" alt="Box Open">
                             </div>
-                            <div class="min-w-0">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] font-black uppercase tracking-wider">
+                            <div class="min-w-0 flex-1">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/80 text-[9.5px] font-black uppercase tracking-wider">
                                     ✓ Box Claimed
                                 </span>
-                                <p class="text-xs font-extrabold text-slate-800 mt-1 truncate">${boxRes.quest_title || 'Play Store Quest Box'}</p>
-                                ${totPts !== null ? `<p class="text-[10.5px] font-bold text-slate-500">মোট ব্যালেন্স: ${totPts} PP</p>` : `<p class="text-[10.5px] font-bold text-emerald-700">বক্স সফলভাবে ক্লেইম হয়েছে!</p>`}
+                                <p class="text-xs font-extrabold text-slate-800 mt-1 leading-snug line-clamp-2">${escH(cleanedTitle)}</p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 bg-white border border-amber-200/90 rounded-xl px-2.5 py-2 shadow-2xs flex-shrink-0">
-                            <img src="PPCOIN.png" class="w-6 h-6 object-contain" alt="Play Points">
+                        <div class="flex items-center gap-2 bg-white border border-amber-200/90 rounded-xl px-2.5 py-2 shadow-2xs flex-shrink-0">
+                            ${getPlayPointsLogoSvg('w-6 h-6')}
                             <div class="text-right leading-tight">
-                                <div class="text-sm font-black text-amber-600 tabular-nums">${pts > 0 ? `+${pts}` : '✓'}</div>
-                                <div class="text-[9px] font-extrabold text-slate-500 uppercase">Play Points</div>
+                                <div class="text-sm font-black text-emerald-600 tabular-nums">${pts > 0 ? `+${pts}` : '✓'}</div>
+                                <div class="text-[9px] font-extrabold text-slate-500 uppercase tracking-tight">Play Points</div>
                             </div>
                         </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/90 border border-amber-200/80 shadow-2xs">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            ${getPlayPointsLogoSvg('w-4 h-4')}
+                            <span class="text-[11px] font-extrabold text-slate-700">মোট Play Points ব্যালেন্স</span>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-700 tabular-nums">
+                            ${totPts !== null ? `${totPts.toLocaleString('en-US')} Points` : 'ক্লেইম সম্পন্ন ✓'}
+                        </span>
                     </div>
                 `;
             } else {
@@ -10144,7 +10200,7 @@
                         </div>
                         <div class="min-w-0 flex-1">
                             <p class="text-xs font-extrabold text-amber-900">বক্স খুঁজতে ব্যর্থ হয়েছে</p>
-                            <p class="text-[11px] font-semibold text-amber-800/90 leading-snug mt-0.5">${boxRes.message || 'আপনি Play Store চেক করে ক্লেইম করে নিন।'}</p>
+                            <p class="text-[11px] font-semibold text-amber-800/90 leading-snug mt-0.5">${escH(boxRes.message || 'আপনি Play Store চেক করে ক্লেইম করে নিন।')}</p>
                         </div>
                     </div>
                 `;
@@ -10282,6 +10338,12 @@
         }
 
 async function executeServerQuestUnlock() {
+            if (!window._questSlideDone) {
+                console.warn('[UnlockGuard] Blocked unlock before swipe confirmation.');
+                toast('দয়া করে স্লাইডার ডানে টেনে আনলক কনফার্ম করুন।');
+                if (typeof openQuestSlideConfirmModal === 'function') openQuestSlideConfirmModal();
+                return;
+            }
             if (window._isOrderExecuting) {
                 console.warn('[UnlockLock] আনলক প্রসেস অলরেডি রানিং আছে। ডুপ্লিকেট ক্লিক অগ্রাহ্য করা হয়েছে।');
                 return;
@@ -10486,7 +10548,7 @@ async function executeServerQuestUnlock() {
                                     <span class="text-xs font-black">কোয়েস্ট আনলক সম্পন্ন করা যায়নি!</span>
                                 </div>
                                 <div class="bg-white/90 p-3 rounded-xl border border-rose-200 text-xs font-semibold text-rose-950 space-y-1.5 leading-relaxed">
-                                    <p>⚠️ <b>${escapeHtml(cleanErrMsg)}</b></p>
+                                    <p>⚠️ <b>${escH(cleanErrMsg)}</b></p>
                                     <p class="text-emerald-800 font-bold">✅ আপনার ব্যালেন্স সুরক্ষিত আছে — কাটা কয়েন সম্পূর্ণ ওয়ালেটে ফেরত (Auto-Refund) দেওয়া হয়েছে।</p>
                                     <p class="text-slate-700">অনুগ্রহ করে আপনার গুগল অ্যাকাউন্টটি পুনরায় কানেক্ট করে চেষ্টা করুন অথবা প্রয়োজনে এডমিন সাপোর্টে যোগাযোগ করুন।</p>
                                 </div>
@@ -10674,7 +10736,7 @@ async function executeServerQuestUnlock() {
 
                 try {
                     if (typeof renderReceiptQuestBoxCard === 'function') renderReceiptQuestBoxCard(null);
-                    fillReceipt({
+                    const baseReceiptObj = {
                         title: 'Success! Quest Unlocked 🎉',
                         msg: 'অভিনন্দন! আপনার অ্যাকাউন্টের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। Google Play Store-এ গিয়ে চেক করুন।',
                         adminMsg: successMsg,
@@ -10690,20 +10752,54 @@ async function executeServerQuestUnlock() {
                         syncCode: isOneTimeAcc ? '' : (acc.code || ''),
                         retryCount: 1,
                         timeElapsed: 1
-                    });
-                } catch (recErr) {
-                    console.warn('fillReceipt non-fatal warn:', recErr);
-                }
+                    };
 
-                try {
                     if (typeof runAutoBoxCheckAndClaimAnim === 'function') {
                         await runAutoBoxCheckAndClaimAnim(acc, srv, data, (boxRes) => {
+                            const claimedOk = Boolean(boxRes && boxRes.claimed);
+                            if (claimedOk) {
+                                const pts = Number(boxRes.points_earned || 0);
+                                const totPts = (boxRes.total_points !== null && boxRes.total_points !== undefined && !isNaN(Number(boxRes.total_points)))
+                                    ? Number(boxRes.total_points)
+                                    : null;
+                                const boxClaimedMsg = `🎁 অভিনন্দন! আপনার "${finalGameTitle}" গেমের কোয়েস্ট সফলভাবে আনলক হয়েছে এবং Play Store-এর রিওয়ার্ড বক্স ওপেন করে ${pts > 0 ? `+${pts} Play Points ` : ''}ক্লেইম সম্পন্ন হয়েছে!${totPts !== null ? ` (মোট ব্যালেন্স: ${totPts.toLocaleString('en-US')} Points)` : ''}`;
+                                baseReceiptObj.title = pts > 0 ? `Success! +${pts} Play Points Claimed 🎉` : 'Success! Quest & Box Claimed 🎉';
+                                baseReceiptObj.adminMsg = boxClaimedMsg;
+                                baseReceiptObj.boxClaimed = true;
+                                baseReceiptObj.msg = '';
+                                if (orderId) {
+                                    if (window._histItems && window._histItems[orderId]) {
+                                        window._histItems[orderId].adminMsg = boxClaimedMsg;
+                                        window._histItems[orderId].boxClaimed = true;
+                                    }
+                                    if (window._histItemsArr) {
+                                        const hItem = window._histItemsArr.find(x => x.id === orderId);
+                                        if (hItem) {
+                                            hItem.adminMsg = boxClaimedMsg;
+                                            hItem.boxClaimed = true;
+                                        }
+                                    }
+                                    try { if (typeof rebuildHist === 'function') rebuildHist(); } catch (_) {}
+                                    fetch(`${CF_API}/api/orders/update`, {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ orderId: orderId, status: 'completed', adminMsg: boxClaimedMsg })
+                                    }).catch(() => {});
+                                    try {
+                                        if (window.FB && window.FB.db) {
+                                            window.FB.setDoc(window.FB.doc(window.FB.db, 'orders', orderId), { adminMsg: boxClaimedMsg, boxClaimed: true }, { merge: true }).catch(() => {});
+                                        }
+                                    } catch (_) {}
+                                }
+                            }
+                            try { fillReceipt(baseReceiptObj); } catch (e) {}
                             try { if (typeof renderReceiptQuestBoxCard === 'function') renderReceiptQuestBoxCard(boxRes); } catch (e) {}
                             if (window.fireConfetti) { try { window.fireConfetti(); } catch (e) {} }
                             if (window.playChime) { try { window.playChime(); } catch (e) {} }
                             showScreen('screenSuccess');
                         });
                     } else {
+                        fillReceipt(baseReceiptObj);
                         finishQuestUnlockAnimWithShadowFade(true, () => {
                             if (window.fireConfetti) { try { window.fireConfetti(); } catch (e) {} }
                             if (window.playChime) { try { window.playChime(); } catch (e) {} }
@@ -10761,6 +10857,7 @@ async function executeServerQuestUnlock() {
                 window._isOrderExecuting = false;
                 window._orderExecStartedAt = 0;
                 window._activeAccountLock = null;
+                window._questSlideDone = false;
             }
         }
         window.executeServerQuestUnlock = executeServerQuestUnlock;
@@ -10893,6 +10990,9 @@ async function executeServerQuestUnlock() {
         function formatUserFriendlyQuestMessage(rawMsg, gameTitle) {
             if (!rawMsg) return '';
             let msg = String(rawMsg);
+            if (/রিওয়ার্ড বক্স|বক্স.*ক্লেইম|box.*claimed|play points ক্লেইম/i.test(msg)) {
+                return msg;
+            }
             if (/achievements?|অ্যাচিভমেন্ট|\+?\d+[\s,]*xp|সফলভাবে আনলক/i.test(msg)) {
                 const game = gameTitle || 'গেম';
                 return `🎉 অভিনন্দন! আপনার "${game}" গেমের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। Google Play Store-এ গিয়ে পয়েন্ট ক্লেইম করে নিন!`;
@@ -11010,14 +11110,18 @@ async function executeServerQuestUnlock() {
 
                     if (isCompleted) {
                         const doneGame = ord.game || ord.title || 'গেম';
+                        const isBoxClaimedOrder = Boolean(ord.boxClaimed || /রিওয়ার্ড বক্স|বক্স.*ক্লেইম|box.*claimed|play points ক্লেইম/i.test(cleanTxt || ''));
+                        const displayDoneMsg = isBoxClaimedOrder
+                            ? cleanTxt
+                            : `অভিনন্দন! আপনার "${escH(doneGame)}" গেমের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। আপনার অ্যাকাউন্টটি Google Play Store-এ গিয়ে চেক করুন এবং পয়েন্ট ক্লেইম করে নিন!`;
                         msgBox.innerHTML = `
                             <div class="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300 rounded-2xl text-left space-y-2 shadow-xs">
                                 <div class="flex items-center gap-2 text-emerald-800 pb-1.5 border-b border-emerald-200">
-                                    <span class="text-lg">🎉</span>
-                                    <span class="text-xs font-black uppercase tracking-wider">কোয়েস্ট সফলভাবে আনলক হয়েছে!</span>
+                                    <span class="text-lg">${isBoxClaimedOrder ? '🎁' : '🎉'}</span>
+                                    <span class="text-xs font-black uppercase tracking-wider">${isBoxClaimedOrder ? 'কোয়েস্ট আনলক ও বক্স ক্লেইম সম্পন্ন!' : 'কোয়েস্ট সফলভাবে আনলক হয়েছে!'}</span>
                                 </div>
                                 <p class="text-xs font-bold text-emerald-950 leading-relaxed">
-                                    অভিনন্দন! আপনার "${escH(doneGame)}" গেমের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। আপনার অ্যাকাউন্টটি Google Play Store-এ গিয়ে চেক করুন এবং পয়েন্ট ক্লেইম করে নিন!
+                                    ${isBoxClaimedOrder ? escH(displayDoneMsg) : displayDoneMsg}
                                 </p>
                             </div>`;
                     } else if (promptNum) {
@@ -11277,14 +11381,19 @@ async function executeServerQuestUnlock() {
             if (msgBox) {
                 if (o.status === 'completed') {
                     const gameName = o.game || 'গেম';
+                    const rawAdminStr = String(o.adminMsg || '');
+                    const isBoxClaimedDone = Boolean(o.boxClaimed || /রিওয়ার্ড বক্স|বক্স.*ক্লেইম|box.*claimed|play points ক্লেইম/i.test(rawAdminStr));
+                    const doneBodyText = isBoxClaimedDone
+                        ? rawAdminStr
+                        : `🎉 অভিনন্দন! আপনার "${escH(gameName)}" গেমের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। আপনার অ্যাকাউন্টটি Google Play Store-এ গিয়ে চেক করুন এবং পয়েন্ট ক্লেইম করে নিন!`;
                     msgBox.innerHTML = `
                         <div class="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300 rounded-2xl text-left space-y-2 shadow-xs">
                             <div class="flex items-center gap-2 text-emerald-800 pb-1.5 border-b border-emerald-200">
-                                <span class="text-lg">🎉</span>
-                                <span class="text-xs font-black uppercase tracking-wider">কোয়েস্ট সফলভাবে আনলক হয়েছে!</span>
+                                <span class="text-lg">${isBoxClaimedDone ? '🎁' : '🎉'}</span>
+                                <span class="text-xs font-black uppercase tracking-wider">${isBoxClaimedDone ? 'কোয়েস্ট আনলক ও বক্স ক্লেইম সম্পন্ন!' : 'কোয়েস্ট সফলভাবে আনলক হয়েছে!'}</span>
                             </div>
                             <p class="text-xs font-bold text-emerald-950 leading-relaxed">
-                                🎉 অভিনন্দন! আপনার "${escH(gameName)}" গেমের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। আপনার অ্যাকাউন্টটি Google Play Store-এ গিয়ে চেক করুন এবং পয়েন্ট ক্লেইম করে নিন!
+                                ${isBoxClaimedDone ? escH(doneBodyText) : doneBodyText}
                             </p>
                         </div>`;
                 } else if (o.adminMsg) {
