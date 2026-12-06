@@ -2868,97 +2868,223 @@
 
             <!-- VIEW 4B: PP LHP V1 License & Game Access Manager -->
             <section id="viewLhpLicenses" class="admin-view-panel hidden">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                <style>
+                    .lhp-card {
+                        background: var(--bg-card);
+                        border: 1px solid var(--border-color);
+                        border-radius: 14px;
+                        padding: 20px;
+                        box-shadow: var(--shadow-card);
+                    }
+                    .lhp-stat {
+                        background: var(--bg-card);
+                        border: 1px solid var(--border-color);
+                        border-radius: 12px;
+                        padding: 14px 16px;
+                        box-shadow: var(--shadow-card);
+                    }
+                    .lhp-btn-primary {
+                        background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+                        color: #ffffff;
+                        border: none;
+                        border-radius: 8px;
+                        padding: 9px 16px;
+                        font-size: 12.5px;
+                        font-weight: 800;
+                        cursor: pointer;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 6px;
+                        text-decoration: none;
+                        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+                    }
+                    .lhp-btn-primary:hover { filter: brightness(1.08); }
+                    .lhp-btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+                    .lhp-btn-ghost {
+                        background: var(--bg-card-subtle);
+                        color: var(--text-primary);
+                        border: 1px solid var(--border-color);
+                        border-radius: 8px;
+                        padding: 7px 12px;
+                        font-size: 12px;
+                        font-weight: 700;
+                        cursor: pointer;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 5px;
+                    }
+                    .lhp-btn-ghost:hover {
+                        background: var(--bg-card-hover);
+                        border-color: var(--accent-cyan);
+                    }
+                    .lhp-chip-btn {
+                        background: var(--bg-card-subtle);
+                        color: var(--text-secondary);
+                        border: 1px solid var(--border-color);
+                        border-radius: 6px;
+                        padding: 5px 10px;
+                        font-size: 11px;
+                        font-weight: 700;
+                        cursor: pointer;
+                    }
+                    .lhp-chip-btn:hover {
+                        color: var(--text-primary);
+                        border-color: var(--accent-cyan);
+                        background: var(--bg-card-hover);
+                    }
+                    .lhp-game-pill-label {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        padding: 6px 11px;
+                        border-radius: 8px;
+                        border: 1px solid var(--border-color);
+                        background: var(--bg-card-subtle);
+                        color: var(--text-primary);
+                        font-size: 12px;
+                        font-weight: 700;
+                        cursor: pointer;
+                        user-select: none;
+                    }
+                    .lhp-game-pill-label:hover { border-color: var(--accent-purple); }
+                    .lhp-lic-row {
+                        padding: 14px 16px;
+                        border-radius: 12px;
+                        border: 1px solid var(--border-color);
+                        background: var(--bg-card-subtle);
+                    }
+                    .lhp-dev-chip {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 8px;
+                        padding: 6px 10px;
+                        border-radius: 8px;
+                        background: var(--bg-card);
+                        border: 1px solid var(--border-color);
+                        font-size: 11.5px;
+                        color: var(--text-primary);
+                    }
+                </style>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
                     <div>
-                        <h3 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:0;">🔑 PP LHP V1 • License &amp; Game Access Control</h3>
-                        <p style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">Create, edit &amp; revoke license keys, control 1-device / multi-device limits, manage permitted games, and unbind devices.</p>
+                        <h3 style="font-size:19px; font-weight:800; color:var(--text-primary); margin:0;">🔑 PP LHP V1 • License &amp; Game Access Control</h3>
+                        <p style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">Random / custom key generator, 1-device or multi-device limits, per-game access rules, device unbind &amp; live revoke.</p>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <a href="/download/PP_LHP_V1.apk" class="btn-primary" style="text-decoration:none; padding:9px 16px; font-weight:800; font-size:12.5px;" download>⬇️ Download PP_LHP_V1.apk</a>
-                        <button type="button" class="btn-secondary" onclick="loadLhpLicenses(true)" style="padding:9px 14px; font-weight:700; font-size:12.5px;">🔄 Sync Cloud</button>
+                        <a href="/download/PP_LHP_V1.apk" class="lhp-btn-primary" download>⬇️ Download PP_LHP_V1.apk</a>
+                        <button type="button" class="lhp-btn-ghost" onclick="loadLhpLicenses(true)">🔄 Sync Cloud</button>
                     </div>
                 </div>
 
                 <!-- Summary Stats -->
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:16px;">
-                    <div class="card" style="padding:14px; border-radius:var(--radius-lg); border:1px solid var(--border-color); background:var(--bg-card);">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">TOTAL LICENSES</div>
-                        <div id="lhpStatTotal" style="font-size:24px; font-weight:900; color:var(--text-primary); margin-top:4px;">0</div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:18px;">
+                    <div class="lhp-stat">
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700; letter-spacing:0.4px;">TOTAL LICENSES</div>
+                        <div id="lhpStatTotal" style="font-size:26px; font-weight:900; color:var(--text-primary); margin-top:4px;">0</div>
                     </div>
-                    <div class="card" style="padding:14px; border-radius:var(--radius-lg); border:1px solid rgba(16,185,129,0.3); background:var(--bg-card);">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">ACTIVE KEYS</div>
-                        <div id="lhpStatActive" style="font-size:24px; font-weight:900; color:#10b981; margin-top:4px;">0</div>
+                    <div class="lhp-stat" style="border-color:rgba(16,185,129,0.35);">
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700; letter-spacing:0.4px;">ACTIVE KEYS</div>
+                        <div id="lhpStatActive" style="font-size:26px; font-weight:900; color:#10b981; margin-top:4px;">0</div>
                     </div>
-                    <div class="card" style="padding:14px; border-radius:var(--radius-lg); border:1px solid rgba(56,189,248,0.3); background:var(--bg-card);">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">BOUND DEVICES</div>
-                        <div id="lhpStatDevices" style="font-size:24px; font-weight:900; color:#38bdf8; margin-top:4px;">0</div>
+                    <div class="lhp-stat" style="border-color:rgba(56,189,248,0.35);">
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700; letter-spacing:0.4px;">BOUND DEVICES</div>
+                        <div id="lhpStatDevices" style="font-size:26px; font-weight:900; color:#0ea5e9; margin-top:4px;">0</div>
                     </div>
-                    <div class="card" style="padding:14px; border-radius:var(--radius-lg); border:1px solid rgba(168,85,247,0.3); background:var(--bg-card);">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">REGISTERED GAMES</div>
-                        <div id="lhpStatGames" style="font-size:24px; font-weight:900; color:#a855f7; margin-top:4px;">1</div>
+                    <div class="lhp-stat" style="border-color:rgba(168,85,247,0.35);">
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700; letter-spacing:0.4px;">REGISTERED GAMES</div>
+                        <div id="lhpStatGames" style="font-size:26px; font-weight:900; color:#8b5cf6; margin-top:4px;">1</div>
                     </div>
                 </div>
 
                 <!-- Create License + Games Catalog Grid -->
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px; margin-bottom:18px;">
-                    <div class="card" style="padding:20px; border-radius:var(--radius-xl); border:1px solid rgba(56,189,248,0.28); background:var(--bg-card);">
-                        <h4 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0 0 12px 0;">➕ Generate / Create License Key</h4>
-                        <div style="display:grid; grid-template-columns:1fr 110px; gap:10px; margin-bottom:10px;">
-                            <div>
-                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Custom Key (Blank = Auto Generate)</label>
-                                <input id="lhpNewKey" type="text" class="form-input-element" placeholder="e.g. PPLHP-VIP1-2026 (optional)" style="height:38px; font-family:'JetBrains Mono'; font-size:12.5px; text-transform:uppercase;">
-                            </div>
-                            <div>
-                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Max Devices</label>
-                                <input id="lhpNewMaxDev" type="number" min="1" max="100" value="1" class="form-input-element" style="height:38px; font-weight:800; font-size:13px;">
-                            </div>
-                        </div>
-
-                        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-                            <button type="button" class="btn-secondary" onclick="document.getElementById('lhpNewMaxDev').value=1" style="padding:4px 10px; font-size:11px; font-weight:700;">1 Device</button>
-                            <button type="button" class="btn-secondary" onclick="document.getElementById('lhpNewMaxDev').value=2" style="padding:4px 10px; font-size:11px; font-weight:700;">2 Devices</button>
-                            <button type="button" class="btn-secondary" onclick="document.getElementById('lhpNewMaxDev').value=3" style="padding:4px 10px; font-size:11px; font-weight:700;">3 Devices</button>
-                            <button type="button" class="btn-secondary" onclick="document.getElementById('lhpNewMaxDev').value=5" style="padding:4px 10px; font-size:11px; font-weight:700;">5 Devices</button>
-                        </div>
-
-                        <div style="display:grid; grid-template-columns:130px 1fr; gap:10px; margin-bottom:10px;">
-                            <div>
-                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Validity (Days, 0=Lifetime)</label>
-                                <input id="lhpNewDays" type="number" min="0" value="0" class="form-input-element" style="height:38px; font-weight:700; font-size:12.5px;">
-                            </div>
-                            <div>
-                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Customer Name / Note</label>
-                                <input id="lhpNewNote" type="text" class="form-input-element" placeholder="e.g. Rahim VIP • Paid" style="height:38px; font-size:12.5px;">
-                            </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(330px, 1fr)); gap:16px; margin-bottom:18px;">
+                    <!-- Create License Card -->
+                    <div class="lhp-card" style="border-color:rgba(56,189,248,0.32);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px;">
+                            <h4 style="font-size:15.5px; font-weight:800; color:var(--text-primary); margin:0;">➕ Create / Generate License Key</h4>
+                            <button type="button" class="lhp-btn-ghost" onclick="generateRandomLhpKey()" style="padding:5px 10px; font-size:11.5px; color:#0ea5e9; border-color:rgba(14,165,233,0.4);">🎲 Random Key</button>
                         </div>
 
                         <div style="margin-bottom:12px;">
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:5px;">License Key (Auto-generated if blank)</label>
+                            <div style="display:flex; gap:8px;">
+                                <input id="lhpNewKey" type="text" class="form-input-element" placeholder="Click '🎲 Random Key' or type custom key" style="flex:1; height:40px; font-family:'JetBrains Mono'; font-size:13px; font-weight:700; text-transform:uppercase;">
+                                <button type="button" class="lhp-btn-ghost" onclick="generateRandomLhpKey()" title="Generate Random Key" style="height:40px; padding:0 12px;">🎲</button>
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:10px;">
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:5px;">Max Devices</label>
+                                <input id="lhpNewMaxDev" type="number" min="1" max="100" value="1" class="form-input-element" style="width:100%; height:38px; font-weight:800; font-size:13px;">
+                                <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:6px;">
+                                    <button type="button" class="lhp-chip-btn" onclick="document.getElementById('lhpNewMaxDev').value=1">1 Dev</button>
+                                    <button type="button" class="lhp-chip-btn" onclick="document.getElementById('lhpNewMaxDev').value=2">2 Dev</button>
+                                    <button type="button" class="lhp-chip-btn" onclick="document.getElementById('lhpNewMaxDev').value=3">3 Dev</button>
+                                    <button type="button" class="lhp-chip-btn" onclick="document.getElementById('lhpNewMaxDev').value=5">5 Dev</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:5px;">Validity Days (0 = Lifetime)</label>
+                                <input id="lhpNewDays" type="number" min="0" value="0" class="form-input-element" style="width:100%; height:38px; font-weight:800; font-size:13px;">
+                                <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:6px;">
+                                    <button type="button" class="lhp-chip-btn" onclick="document.getElementById('lhpNewDays').value=0">Lifetime</button>
+                                    <button type="button" class="lhp-chip-btn" onclick="document.getElementById('lhpNewDays').value=7">7d</button>
+                                    <button type="button" class="lhp-chip-btn" onclick="document.getElementById('lhpNewDays').value=30">30d</button>
+                                    <button type="button" class="lhp-chip-btn" onclick="document.getElementById('lhpNewDays').value=365">1yr</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:1fr 105px; gap:10px; margin-bottom:12px;">
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:5px;">Customer Name / Note</label>
+                                <input id="lhpNewNote" type="text" class="form-input-element" placeholder="e.g. Rahim VIP • 2 Dev" style="width:100%; height:38px; font-size:12.5px;">
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:5px;">Batch Qty</label>
+                                <select id="lhpNewBatchQty" class="form-input-element" style="width:100%; height:38px; font-weight:700; font-size:12.5px;">
+                                    <option value="1">1 Key</option>
+                                    <option value="3">3 Keys</option>
+                                    <option value="5">5 Keys</option>
+                                    <option value="10">10 Keys</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:14px;">
                             <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:6px;">Permitted Games</label>
                             <div id="lhpNewGamesPicker" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
                         </div>
 
-                        <button type="button" class="btn-primary" onclick="createLhpLicense()" style="width:100%; height:40px; font-weight:800; font-size:13px;">🔑 Create License Key</button>
+                        <button id="lhpCreateBtn" type="button" class="lhp-btn-primary" onclick="createLhpLicense()" style="width:100%; height:42px; font-size:13.5px;">🔑 Create &amp; Copy License Key</button>
+                        <div id="lhpCreateResult" style="display:none; margin-top:10px; padding:10px 12px; border-radius:8px; font-size:12px; font-weight:700;"></div>
                     </div>
 
-                    <div class="card" style="padding:20px; border-radius:var(--radius-xl); border:1px solid rgba(168,85,247,0.28); background:var(--bg-card);">
-                        <h4 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0 0 10px 0;">🎮 Managed LHP Games Catalog</h4>
+                    <!-- Registered LHP Games Card -->
+                    <div class="lhp-card" style="border-color:rgba(168,85,247,0.32); display:flex; flex-direction:column;">
+                        <h4 style="font-size:15.5px; font-weight:800; color:var(--text-primary); margin:0 0 12px 0;">🎮 Managed LHP Games Catalog</h4>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-                            <input id="lhpGameIdInput" type="text" class="form-input-element" placeholder="Game ID (e.g. gossipharbor)" style="height:36px; font-size:12px;">
-                            <input id="lhpGameTitleInput" type="text" class="form-input-element" placeholder="Game Name (e.g. Gossip Harbor)" style="height:36px; font-size:12px;">
+                            <input id="lhpGameIdInput" type="text" class="form-input-element" placeholder="Game ID (e.g. gossipharbor)" style="width:100%; height:38px; font-size:12px;">
+                            <input id="lhpGameTitleInput" type="text" class="form-input-element" placeholder="Game Name (e.g. Gossip Harbor)" style="width:100%; height:38px; font-size:12px;">
                         </div>
-                        <div style="display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:12px;">
-                            <input id="lhpGamePkgInput" type="text" class="form-input-element" placeholder="Package (com.mergegames.gossipharbor)" style="height:36px; font-size:12px; font-family:'JetBrains Mono';">
-                            <button type="button" class="btn-primary" onclick="saveLhpGame()" style="height:36px; padding:0 14px; font-weight:800; font-size:12px;">+ Save Game</button>
+                        <div style="display:flex; gap:8px; margin-bottom:12px;">
+                            <input id="lhpGamePkgInput" type="text" class="form-input-element" placeholder="Package (com.mergegames.gossipharbor)" style="flex:1; height:38px; font-size:12px; font-family:'JetBrains Mono';">
+                            <button type="button" class="lhp-btn-primary" onclick="saveLhpGame()" style="height:38px; padding:0 16px;">+ Save Game</button>
                         </div>
-                        <div id="lhpGamesList" style="display:flex; flex-direction:column; gap:8px; max-height:190px; overflow-y:auto;"></div>
+                        <div id="lhpGamesList" style="display:flex; flex-direction:column; gap:8px; flex:1; max-height:240px; overflow-y:auto;"></div>
                     </div>
                 </div>
 
                 <!-- License Keys List -->
-                <div class="card" style="padding:18px; border-radius:var(--radius-xl); border:1px solid var(--border-color); background:var(--bg-card);">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-                        <h4 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0;">📋 Active &amp; Issued License Keys</h4>
-                        <input id="lhpSearchInput" type="text" oninput="renderLhpLicenses()" class="form-input-element" placeholder="Search key, note, device ID, game..." style="width:260px; max-width:100%; height:36px; font-size:12px;">
+                <div class="lhp-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                        <h4 style="font-size:15.5px; font-weight:800; color:var(--text-primary); margin:0;">📋 Issued License Keys</h4>
+                        <input id="lhpSearchInput" type="text" oninput="renderLhpLicenses()" class="form-input-element" placeholder="Search key, customer, device ID, game..." style="width:280px; max-width:100%; height:38px; font-size:12.5px;">
                     </div>
                     <div id="lhpLicensesList" style="display:flex; flex-direction:column; gap:10px;">
                         <div style="color:var(--text-muted); font-size:12.5px;">Loading licenses...</div>
@@ -2967,37 +3093,37 @@
 
                 <!-- Edit License Modal -->
                 <div id="lhpEditModal" style="position:fixed; inset:0; background:rgba(2,6,23,0.72); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px;">
-                    <div class="card" style="width:100%; max-width:460px; padding:20px; border-radius:var(--radius-xl); border:1px solid var(--border-color); background:var(--bg-card); box-shadow:0 20px 50px rgba(0,0,0,0.45);">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                            <h4 style="margin:0; font-size:16px; font-weight:800; color:var(--text-primary);">✏️ Edit License: <span id="lhpEditKeyTitle" style="font-family:'JetBrains Mono'; color:#38bdf8;"></span></h4>
-                            <button type="button" onclick="closeLhpEditModal()" style="background:none; border:none; color:var(--text-muted); font-size:18px; cursor:pointer;">✕</button>
+                    <div class="lhp-card" style="width:100%; max-width:460px; box-shadow:0 20px 50px rgba(0,0,0,0.45);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                            <h4 style="margin:0; font-size:16px; font-weight:800; color:var(--text-primary);">✏️ Edit License: <span id="lhpEditKeyTitle" style="font-family:'JetBrains Mono'; color:#0ea5e9;"></span></h4>
+                            <button type="button" onclick="closeLhpEditModal()" style="background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer; line-height:1;">✕</button>
                         </div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
                             <div>
                                 <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Max Devices</label>
-                                <input id="lhpEditMaxDev" type="number" min="1" max="100" class="form-input-element" style="height:38px; font-weight:800;">
+                                <input id="lhpEditMaxDev" type="number" min="1" max="100" class="form-input-element" style="width:100%; height:38px; font-weight:800;">
                             </div>
                             <div>
-                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Reset Expiry (Days, blank=keep, 0=Lifetime)</label>
-                                <input id="lhpEditDays" type="number" min="0" placeholder="Keep current" class="form-input-element" style="height:38px;">
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Reset Expiry Days (0=Life)</label>
+                                <input id="lhpEditDays" type="number" min="0" placeholder="Keep current" class="form-input-element" style="width:100%; height:38px;">
                             </div>
                         </div>
-                        <div style="margin-bottom:10px;">
+                        <div style="margin-bottom:12px;">
                             <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Note / Customer</label>
-                            <input id="lhpEditNote" type="text" class="form-input-element" style="height:38px;">
+                            <input id="lhpEditNote" type="text" class="form-input-element" style="width:100%; height:38px;">
                         </div>
                         <div style="margin-bottom:12px;">
                             <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:6px;">Allowed Games</label>
                             <div id="lhpEditGamesPicker" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
                         </div>
-                        <div style="margin-bottom:14px;">
+                        <div style="margin-bottom:16px;">
                             <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:var(--text-primary); cursor:pointer;">
                                 <input id="lhpEditActive" type="checkbox"> License Active (uncheck to revoke/block)
                             </label>
                         </div>
                         <div style="display:flex; gap:10px; justify-content:flex-end;">
-                            <button type="button" class="btn-secondary" onclick="closeLhpEditModal()" style="padding:9px 16px;">Cancel</button>
-                            <button type="button" class="btn-primary" onclick="submitLhpEdit()" style="padding:9px 20px; font-weight:800;">💾 Save Changes</button>
+                            <button type="button" class="lhp-btn-ghost" onclick="closeLhpEditModal()" style="padding:9px 16px;">Cancel</button>
+                            <button type="button" class="lhp-btn-primary" onclick="submitLhpEdit()" style="padding:9px 20px;">💾 Save Changes</button>
                         </div>
                     </div>
                 </div>
@@ -9133,19 +9259,43 @@
         let _lhpGamesCache = [{ id: "gossipharbor", title: "Gossip Harbor", package: "com.mergegames.gossipharbor", enabled: true }];
         let _lhpEditTargetKey = "";
 
+        function generateRandomLhpKey() {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            const seg = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+            const k = `PPLHP-${seg()}-${seg()}-${seg()}`;
+            const el = document.getElementById("lhpNewKey");
+            if (el) {
+                el.value = k;
+                el.focus();
+            }
+            return k;
+        }
+
+        function onLhpGameCheckboxChanged(containerId, changedVal, checked) {
+            const box = document.getElementById(containerId);
+            if (!box) return;
+            const cbs = Array.from(box.querySelectorAll("input.lhp-gp-cb"));
+            if (changedVal === "all" && checked) {
+                cbs.forEach(cb => { if (cb.value !== "all") cb.checked = false; });
+            } else if (changedVal !== "all" && checked) {
+                const allCb = cbs.find(cb => cb.value === "all");
+                if (allCb) allCb.checked = false;
+            }
+        }
+
         function renderGamePickerChips(containerId, selectedList) {
             const box = document.getElementById(containerId);
             if (!box) return;
             const sel = new Set((selectedList || ["gossipharbor"]).map(x => String(x || "").toLowerCase()));
             const isAll = sel.has("all") || sel.has("*");
-            let html = `<label style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-secondary, rgba(148,163,184,0.08)); font-size:12px; font-weight:700; cursor:pointer;">
-                <input type="checkbox" class="lhp-gp-cb" value="all" ${isAll ? "checked" : ""}> 🌐 All Games (*)
+            let html = `<label class="lhp-game-pill-label">
+                <input type="checkbox" class="lhp-gp-cb" value="all" ${isAll ? "checked" : ""} onchange="onLhpGameCheckboxChanged('${containerId}', 'all', this.checked)"> 🌐 All Games (*)
             </label>`;
             for (const g of _lhpGamesCache) {
                 const gid = String(g.id || "").toLowerCase();
                 if (!gid) continue;
-                html += `<label style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-secondary, rgba(148,163,184,0.08)); font-size:12px; font-weight:700; cursor:pointer;">
-                    <input type="checkbox" class="lhp-gp-cb" value="${escapeHtml(gid)}" ${!isAll && sel.has(gid) ? "checked" : ""}> 🎮 ${escapeHtml(g.title || gid)}
+                html += `<label class="lhp-game-pill-label">
+                    <input type="checkbox" class="lhp-gp-cb" value="${escapeHtml(gid)}" ${!isAll && sel.has(gid) ? "checked" : ""} onchange="onLhpGameCheckboxChanged('${containerId}', '${escapeHtml(gid)}', this.checked)"> 🎮 ${escapeHtml(g.title || gid)}
                 </label>`;
             }
             box.innerHTML = html;
@@ -9185,14 +9335,14 @@
             if (!box) return;
             box.innerHTML = _lhpGamesCache.map(g => {
                 const enabled = g.enabled !== false;
-                return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-secondary, rgba(148,163,184,0.06));">
+                return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 11px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-card-subtle);">
                     <div style="min-width:0;">
                         <div style="font-size:12.5px; font-weight:800; color:var(--text-primary);">${escapeHtml(g.title || g.id)} <span style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-muted);">(${escapeHtml(g.id)})</span></div>
                         <div style="font-size:11px; color:var(--text-muted); font-family:'JetBrains Mono'; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(g.package || "No package set")}</div>
                     </div>
                     <div style="display:flex; gap:6px; flex-shrink:0;">
-                        <button type="button" onclick="toggleLhpGame('${escapeHtml(g.id)}', ${!enabled})" class="btn-secondary" style="padding:4px 8px; font-size:11px; color:${enabled ? '#10b981' : '#ef4444'};">${enabled ? "Active" : "Disabled"}</button>
-                        <button type="button" onclick="deleteLhpGame('${escapeHtml(g.id)}')" class="btn-secondary" style="padding:4px 8px; font-size:11px; color:#ef4444;">🗑️</button>
+                        <button type="button" onclick="toggleLhpGame('${escapeHtml(g.id)}', ${!enabled})" class="lhp-btn-ghost" style="padding:4px 9px; font-size:11px; color:${enabled ? '#10b981' : '#ef4444'};">${enabled ? "Active" : "Disabled"}</button>
+                        <button type="button" onclick="deleteLhpGame('${escapeHtml(g.id)}')" class="lhp-btn-ghost" style="padding:4px 9px; font-size:11px; color:#ef4444;">🗑️</button>
                     </div>
                 </div>`;
             }).join("");
@@ -9220,38 +9370,38 @@
                 const exp = Number(lic.expires_at || 0);
                 const expText = exp > 0 ? new Date(exp * 1000).toLocaleDateString() : "Lifetime";
                 const statusBadge = !lic.active
-                    ? `<span style="padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(239,68,68,0.16); color:#ef4444;">REVOKED</span>`
+                    ? `<span style="padding:3px 9px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(239,68,68,0.16); color:#ef4444;">REVOKED</span>`
                     : (lic.is_expired
-                        ? `<span style="padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(245,158,11,0.16); color:#f59e0b;">EXPIRED</span>`
-                        : `<span style="padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(16,185,129,0.16); color:#10b981;">ACTIVE</span>`);
+                        ? `<span style="padding:3px 9px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(245,158,11,0.16); color:#f59e0b;">EXPIRED</span>`
+                        : `<span style="padding:3px 9px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(16,185,129,0.16); color:#10b981;">ACTIVE</span>`);
                 const gamePills = (lic.allowed_games || ["all"]).map(g =>
-                    `<span style="padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700; background:rgba(168,85,247,0.14); color:#c084fc;">${g === "all" ? "🌐 All Games" : "🎮 " + escapeHtml(g)}</span>`
+                    `<span style="padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; background:rgba(168,85,247,0.14); color:#8b5cf6;">${g === "all" ? "🌐 All Games" : "🎮 " + escapeHtml(g)}</span>`
                 ).join(" ");
                 const devChips = devs.length ? devs.map(d =>
-                    `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 8px; border-radius:8px; background:var(--bg-secondary, rgba(148,163,184,0.08)); font-size:11px;">
+                    `<div class="lhp-dev-chip">
                         <span>📱 <b>${escapeHtml(d.model || "Device")}</b> • <code style="font-size:10.5px;">${escapeHtml(d.device_id)}</code></span>
-                        <button type="button" onclick="unbindLhpDevice('${escapeHtml(lic.key)}', '${escapeHtml(d.device_id)}')" style="background:rgba(239,68,68,0.15); border:none; color:#ef4444; border-radius:6px; padding:2px 8px; font-weight:800; cursor:pointer;">Unbind</button>
+                        <button type="button" onclick="unbindLhpDevice('${escapeHtml(lic.key)}', '${escapeHtml(d.device_id)}')" style="background:rgba(239,68,68,0.15); border:none; color:#ef4444; border-radius:6px; padding:3px 9px; font-weight:800; font-size:11px; cursor:pointer;">Unbind</button>
                     </div>`
-                ).join("") : `<div style="font-size:11.5px; color:var(--text-muted);">No devices bound yet (0/${maxDev} used).</div>`;
+                ).join("") : `<div style="font-size:11.5px; color:var(--text-muted);">No devices bound yet (0/${maxDev} slots used).</div>`;
 
-                return `<div style="padding:14px; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-secondary, rgba(15,23,42,0.04));">
+                return `<div class="lhp-lic-row">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
                         <div>
                             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                <code style="font-size:14px; font-weight:900; color:#38bdf8; letter-spacing:0.4px;">${escapeHtml(lic.key)}</code>
-                                <button type="button" onclick="copyTextToClipboard('${escapeHtml(lic.key)}', 'License Key')" class="btn-secondary" style="padding:2px 8px; font-size:11px;">📋 Copy</button>
+                                <code style="font-size:14.5px; font-weight:900; color:#0ea5e9; letter-spacing:0.4px;">${escapeHtml(lic.key)}</code>
+                                <button type="button" onclick="copyTextToClipboard('${escapeHtml(lic.key)}', 'License Key')" class="lhp-chip-btn">📋 Copy</button>
                                 ${statusBadge}
-                                <span style="padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(56,189,248,0.15); color:#38bdf8;">${devs.length} / ${maxDev} Devices</span>
+                                <span style="padding:3px 9px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(14,165,233,0.15); color:#0ea5e9;">${devs.length} / ${maxDev} Devices</span>
                                 <span style="font-size:11px; color:var(--text-muted);">⏳ ${expText}</span>
                             </div>
-                            ${lic.note ? `<div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">👤 ${escapeHtml(lic.note)}</div>` : ""}
-                            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${gamePills}</div>
+                            ${lic.note ? `<div style="font-size:12px; color:var(--text-secondary); margin-top:5px;">👤 ${escapeHtml(lic.note)}</div>` : ""}
+                            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:7px;">${gamePills}</div>
                         </div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <button type="button" onclick="openLhpEditModal('${escapeHtml(lic.key)}')" class="btn-secondary" style="padding:6px 10px; font-size:11.5px; font-weight:700;">✏️ Edit</button>
-                            <button type="button" onclick="toggleLhpLicenseActive('${escapeHtml(lic.key)}', ${!lic.active})" class="btn-secondary" style="padding:6px 10px; font-size:11.5px; font-weight:700;">${lic.active ? "🚫 Revoke" : "✅ Activate"}</button>
-                            ${devs.length ? `<button type="button" onclick="unbindLhpDevice('${escapeHtml(lic.key)}', '', true)" class="btn-secondary" style="padding:6px 10px; font-size:11.5px; font-weight:700; color:#f59e0b;">🔓 Reset Devices</button>` : ""}
-                            <button type="button" onclick="deleteLhpLicense('${escapeHtml(lic.key)}')" class="btn-secondary" style="padding:6px 10px; font-size:11.5px; font-weight:700; color:#ef4444;">🗑️ Delete</button>
+                            <button type="button" onclick="openLhpEditModal('${escapeHtml(lic.key)}')" class="lhp-btn-ghost" style="padding:6px 10px; font-size:11.5px;">✏️ Edit</button>
+                            <button type="button" onclick="toggleLhpLicenseActive('${escapeHtml(lic.key)}', ${!lic.active})" class="lhp-btn-ghost" style="padding:6px 10px; font-size:11.5px; color:${lic.active ? '#ef4444' : '#10b981'};">${lic.active ? "🚫 Revoke" : "✅ Activate"}</button>
+                            ${devs.length ? `<button type="button" onclick="unbindLhpDevice('${escapeHtml(lic.key)}', '', true)" class="lhp-btn-ghost" style="padding:6px 10px; font-size:11.5px; color:#d97706;">🔓 Reset Devices</button>` : ""}
+                            <button type="button" onclick="deleteLhpLicense('${escapeHtml(lic.key)}')" class="lhp-btn-ghost" style="padding:6px 10px; font-size:11.5px; color:#ef4444;">🗑️ Delete</button>
                         </div>
                     </div>
                     <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px; padding-top:8px; border-top:1px dashed var(--border-color);">${devChips}</div>
@@ -9260,25 +9410,53 @@
         }
 
         async function createLhpLicense() {
-            const key = (document.getElementById("lhpNewKey")?.value || "").trim().toUpperCase();
-            const maxDev = Number(document.getElementById("lhpNewMaxDev")?.value || 1);
-            const days = Number(document.getElementById("lhpNewDays")?.value || 0);
+            const btn = document.getElementById("lhpCreateBtn");
+            const resBox = document.getElementById("lhpCreateResult");
+            const customKey = (document.getElementById("lhpNewKey")?.value || "").trim().toUpperCase();
+            const maxDev = Math.max(1, Number(document.getElementById("lhpNewMaxDev")?.value || 1));
+            const days = Math.max(0, Number(document.getElementById("lhpNewDays")?.value || 0));
             const note = (document.getElementById("lhpNewNote")?.value || "").trim();
             const allowed = readSelectedGamesPicker("lhpNewGamesPicker");
+            const batchQty = customKey ? 1 : Math.max(1, Math.min(20, Number(document.getElementById("lhpNewBatchQty")?.value || 1)));
+
+            if (btn) { btn.disabled = true; btn.innerText = "⏳ Creating..."; }
+            if (resBox) resBox.style.display = "none";
+
             try {
-                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/create`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ key, max_devices: maxDev, days, note, allowed_games: allowed })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || "Create failed");
+                const createdKeys = [];
+                for (let i = 0; i < batchQty; i++) {
+                    const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/create`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ key: i === 0 ? customKey : "", max_devices: maxDev, days, note, allowed_games: allowed })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error(data.error || "Create failed");
+                    createdKeys.push(data.license.key);
+                }
                 document.getElementById("lhpNewKey").value = "";
                 document.getElementById("lhpNewNote").value = "";
-                if (typeof showToast === "function") showToast("🔑 Created: " + data.license.key, "success");
+                const joined = createdKeys.join("\n");
+                if (typeof copyTextToClipboard === "function") copyTextToClipboard(joined, batchQty > 1 ? "Keys" : "License Key");
+                if (resBox) {
+                    resBox.style.display = "block";
+                    resBox.style.background = "rgba(16,185,129,0.14)";
+                    resBox.style.color = "#10b981";
+                    resBox.style.border = "1px solid rgba(16,185,129,0.3)";
+                    resBox.innerHTML = `✅ Created &amp; Copied: <code style="font-family:'JetBrains Mono';">${escapeHtml(createdKeys.join(", "))}</code>`;
+                }
+                if (typeof showToast === "function") showToast("🔑 Created " + createdKeys[0], "success");
                 await loadLhpLicenses();
             } catch (e) {
-                alert("Error: " + e.message);
+                if (resBox) {
+                    resBox.style.display = "block";
+                    resBox.style.background = "rgba(239,68,68,0.14)";
+                    resBox.style.color = "#ef4444";
+                    resBox.style.border = "1px solid rgba(239,68,68,0.3)";
+                    resBox.innerText = "⚠️ " + e.message;
+                }
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = "🔑 Create & Copy License Key"; }
             }
         }
 
