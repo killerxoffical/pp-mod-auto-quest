@@ -9262,9 +9262,10 @@ def _default_lhp_app_update():
         "latest_version_code": 1,
         "latest_version_name": "1.0",
         "min_required_version_code": 1,
-        "download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_LHP_V1.apk",
+        "latest_build_id": "4630B1EAAC40",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.0_b1_4630B1EAAC40.apk",
         "release_notes": "PP LHP V1 • Online Game Hub, 8-Layer Security & License Protection.",
-        "is_force_update": False,
+        "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_message": "PP LHP V1 is currently under maintenance. Please try again shortly."
     }
@@ -9733,6 +9734,8 @@ def admin_update_lhp_app():
 
     if "latest_version_name" in data and str(data["latest_version_name"]).strip():
         cfg["latest_version_name"] = str(data["latest_version_name"]).strip().lstrip("vV")[:24]
+    if "latest_build_id" in data:
+        cfg["latest_build_id"] = re.sub(r"[^A-Z0-9_-]", "", str(data.get("latest_build_id") or "").strip().upper())[:24]
     if "latest_version_code" in data and data.get("latest_version_code") is not None:
         try:
             cfg["latest_version_code"] = max(1, int(data["latest_version_code"]))

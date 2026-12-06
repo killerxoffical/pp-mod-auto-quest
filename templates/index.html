@@ -2975,7 +2975,7 @@
                         <p style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">Random / custom key generator, 1-device or multi-device limits, per-game access rules, device unbind &amp; live revoke.</p>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <a href="/download/PP_LHP_V1.apk" class="lhp-btn-primary" download>⬇️ Download PP_LHP_V1.apk</a>
+                        <a id="lhpHeaderDownloadLink" href="https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.0_b1_4630B1EAAC40.apk" target="_blank" rel="noopener" class="lhp-btn-primary">⬇️ Download R2 APK</a>
                         <button type="button" class="lhp-btn-ghost" onclick="loadLhpLicenses(true)">🔄 Sync Cloud</button>
                     </div>
                 </div>
@@ -3095,17 +3095,42 @@
                     </div>
                 </div>
 
-                <!-- OTA APK Update & Maintenance Card -->
-                <div class="lhp-card" style="border-color:rgba(245,158,11,0.32);">
+                <!-- OTA APK Update & Cloudflare R2 Upload Card -->
+                <div class="lhp-card" style="border-color:rgba(245,158,11,0.35);">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
                         <div>
-                            <h4 style="font-size:15.5px; font-weight:800; color:var(--text-primary); margin:0;">🚀 PP LHP V1 • OTA APK Update &amp; Maintenance</h4>
-                            <p style="font-size:12px; color:var(--text-secondary); margin-top:3px;">Users on older APK builds see an instant in-app Update Popup when tapping new games or when Force Update is enabled.</p>
+                            <h4 style="font-size:15.5px; font-weight:800; color:var(--text-primary); margin:0;">🚀 PP LHP V1 • Cloudflare R2 &amp; Strict OTA Update</h4>
+                            <p style="font-size:12px; color:var(--text-secondary); margin-top:3px;">Upload APK to Cloudflare R2 (<code style="font-family:'JetBrains Mono';">pp_lhp_apk/</code>) &amp; push updates. Even without changing version number, updating Build ID forces an instant mandatory update popup.</p>
+                        </div>
+                        <button type="button" class="lhp-chip-btn" onclick="bumpLhpOtaVersion()" style="color:#0ea5e9; border-color:rgba(14,165,233,0.4);">⬆️ +0.1 Version Bump</button>
+                    </div>
+
+                    <!-- Cloudflare R2 Direct Upload Box -->
+                    <div style="padding:12px; border-radius:10px; border:1px dashed rgba(14,165,233,0.45); background:var(--bg-card-subtle); margin-bottom:14px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div style="min-width:200px; flex:1;">
+                                <div style="font-size:12.5px; font-weight:800; color:var(--text-primary);">☁️ Upload APK to Cloudflare R2 (<span style="color:#0ea5e9; font-family:'JetBrains Mono';">pp_lhp_apk</span>)</div>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Creates direct <code style="font-family:'JetBrains Mono';">r2.dev</code> CDN link automatically (zero Render server exposure).</div>
+                            </div>
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <input id="lhpR2ApkFile" type="file" accept=".apk" style="font-size:11.5px; max-width:220px; color:var(--text-primary);">
+                                <button id="lhpR2UploadBtn" type="button" class="lhp-btn-primary" onclick="uploadLhpApkToR2()" style="padding:8px 14px;">☁️ Upload to R2</button>
+                            </div>
+                        </div>
+                        <div id="lhpR2ProgressWrap" style="display:none; margin-top:10px;">
+                            <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:#0ea5e9; margin-bottom:4px;">
+                                <span id="lhpR2StatusTxt">Uploading to R2...</span>
+                                <span id="lhpR2PctTxt">0%</span>
+                            </div>
+                            <div style="height:6px; border-radius:999px; background:var(--border-color); overflow:hidden;">
+                                <div id="lhpR2ProgBar" style="height:100%; width:0%; background:linear-gradient(90deg,#0ea5e9,#8b5cf6);"></div>
+                            </div>
                         </div>
                     </div>
+
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:10px;">
                         <div>
-                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Latest Version Name</label>
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Latest Version (e.g. 1.1)</label>
                             <input id="lhpOtaVerName" type="text" value="1.0" class="form-input-element" style="width:100%; height:38px; font-weight:800;">
                         </div>
                         <div>
@@ -3116,15 +3141,22 @@
                             <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Min Required Build</label>
                             <input id="lhpOtaMinCode" type="number" min="1" value="1" class="form-input-element" style="width:100%; height:38px; font-weight:800;">
                         </div>
+                        <div>
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Active Build ID (Silent Update)</label>
+                            <div style="display:flex; gap:5px;">
+                                <input id="lhpOtaBuildId" type="text" placeholder="Auto on build" class="form-input-element" style="flex:1; height:38px; font-family:'JetBrains Mono'; font-size:11.5px; text-transform:uppercase;">
+                                <button type="button" class="lhp-chip-btn" onclick="genRandomLhpBuildId()" title="Generate New Build ID">🎲</button>
+                            </div>
+                        </div>
                     </div>
                     <div style="margin-bottom:10px;">
-                        <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">APK Download URL (Direct .apk link)</label>
-                        <input id="lhpOtaDownloadUrl" type="url" value="https://pp-mod-auto-quest.onrender.com/download/PP_LHP_V1.apk" class="form-input-element" style="width:100%; height:38px; font-family:'JetBrains Mono'; font-size:12px;">
+                        <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Cloudflare R2 Download URL (.apk)</label>
+                        <input id="lhpOtaDownloadUrl" type="url" value="https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.0_b1_4630B1EAAC40.apk" class="form-input-element" style="width:100%; height:38px; font-family:'JetBrains Mono'; font-size:12px;">
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
                         <div>
                             <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Release Notes</label>
-                            <input id="lhpOtaNotes" type="text" placeholder="Added new games & security upgrades" class="form-input-element" style="width:100%; height:38px; font-size:12px;">
+                            <input id="lhpOtaNotes" type="text" placeholder="New games added & security upgrade" class="form-input-element" style="width:100%; height:38px; font-size:12px;">
                         </div>
                         <div>
                             <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Maintenance Message</label>
@@ -3134,13 +3166,13 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                         <div style="display:flex; gap:16px; flex-wrap:wrap;">
                             <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--text-primary); cursor:pointer;">
-                                <input id="lhpOtaForce" type="checkbox"> Force Update All Older Builds
+                                <input id="lhpOtaForce" type="checkbox" checked> Strict Mandatory Update Lock
                             </label>
                             <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#ef4444; cursor:pointer;">
                                 <input id="lhpOtaMaint" type="checkbox"> Maintenance Lock Mode
                             </label>
                         </div>
-                        <button type="button" class="lhp-btn-primary" onclick="saveLhpAppUpdate()" style="padding:10px 20px;">💾 Save OTA &amp; Push</button>
+                        <button type="button" class="lhp-btn-primary" onclick="saveLhpAppUpdate()" style="padding:10px 20px;">💾 Save R2 OTA &amp; Push</button>
                     </div>
                 </div>
 
@@ -8516,6 +8548,131 @@
                 if (data.ok) {
                     const unlockedNum = data.newly_unlocked_count || 0;
                     const xp = (data.total_xp_earned || 0).toLocaleString();
+                    showToast(`🎉 ${data.message} (+${xp} XP)`, "success");
+                } else {
+                    showToast(`Service Test: ${data.error || 'Failed'}`, "error");
+                }
+            } catch (e) {
+                showToast(`Test error: ${e.message}`, "error");
+            }
+        }
+
+        // ==============================================================================
+        // SMART QUEST AUTO-DETECT & QUICK TEXT PARSER LOGIC
+        // ==============================================================================
+
+        function normalizeSearchText(s) {
+            if (!s) return "";
+            return s.toLowerCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/[®™©•\-\*#]/g, " ")
+                .replace(/[^\w\s]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function loadSampleSmartText() {
+            const input = document.getElementById("smartQuestTextInput");
+            if (input) {
+                input.value = "Pokémon Masters EX\nComplete the designated area 2\nComplete the designated area 3";
+                showToast("Sample text loaded! Click '✨ Auto-Detect & Open Config'", "info");
+            }
+        }
+
+        function clearSmartPasteBox() {
+            const input = document.getElementById("smartQuestTextInput");
+            if (input) input.value = "";
+        }
+
+        function focusSmartPasteBox() {
+            const box = document.getElementById("smartQuestAutoBox");
+            const input = document.getElementById("smartQuestTextInput");
+            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (input) {
+                input.focus();
+                input.style.borderColor = "var(--accent-cyan)";
+            }
+        }
+
+        function loadModalSampleText() {
+            const input = document.getElementById("modalSmartTextInput");
+            if (input) {
+                input.value = "Pokémon Masters EX\nComplete the designated area 2\nComplete the designated area 3";
+            }
+        }
+
+        async function runModalSmartDetect() {
+            const input = document.getElementById("modalSmartTextInput");
+            const text = (input ? input.value : "").trim();
+            if (!text) {
+                showToast("Please enter or paste game and quest text first.", "error");
+                return;
+            }
+            const btn = document.getElementById("btnModalSmartDetect");
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = "⏳...";
+            }
+            try {
+                await runSmartQuestAutoDetect(text);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = "Match ➔";
+                }
+            }
+        }
+
+        async function runSmartQuestAutoDetect(customText = null) {
+            const rawText = (customText !== null)
+                ? customText.trim()
+                : (document.getElementById("smartQuestTextInput")?.value || "").trim();
+
+            if (!rawText) {
+                showToast("Please paste quest or game text first.", "error");
+                return;
+            }
+
+            const btn = document.getElementById("btnSmartAutoMatch");
+            if (btn && !customText) {
+                btn.disabled = true;
+                btn.innerHTML = `<span>⏳ Searching Quests &amp; Catalog...</span>`;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/api/portal/smart-detect`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: rawText })
+                });
+                const data = await res.json();
+                if (data.ok && data.game_id) {
+                    await openPortalServiceModal(data.game_id, data.matched_quest_ids || []);
+                    if (data.matched_count > 0) {
+                        showToast(`🎯 ${data.reason}: "${data.title}" (${data.matched_count} quest objectives auto-matched)! Review & Save.`, "success");
+                    } else {
+                        showToast(`🎮 Found "${data.title}"! Please select desired quests and click Save.`, "info");
+                    }
+                } else {
+                    showToast(data.error || "Could not detect game or quests. Opening game picker...", "error");
+                    openPortalServiceModal();
+                }
+            } catch (e) {
+                showToast("Auto-detect error: " + e.message, "error");
+                openPortalServiceModal();
+            } finally {
+                if (btn && !customText) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<span>✨ Auto-Detect &amp; Open Config</span>`;
+                }
+            }
+        }
+
+        // ================= SERVICED ACCOUNTS AUDIT & HISTORY (CACHED & LIVE) =================
+        let allServicedLogs = [];
+
+        function renderServicedHistoryStats(data) {
+            if (!data) return;
             const statTotal = document.getElementById("statTotalCompletedAllTime");
             if (statTotal) statTotal.innerText = (data.total_completed || 0).toLocaleString();
             const statWeb = document.getElementById("statWebRequestsCount");
@@ -9256,10 +9413,12 @@
                     if (document.getElementById("lhpOtaVerName")) document.getElementById("lhpOtaVerName").value = au.latest_version_name || "1.0";
                     if (document.getElementById("lhpOtaVerCode")) document.getElementById("lhpOtaVerCode").value = au.latest_version_code || 1;
                     if (document.getElementById("lhpOtaMinCode")) document.getElementById("lhpOtaMinCode").value = au.min_required_version_code || 1;
+                    if (document.getElementById("lhpOtaBuildId")) document.getElementById("lhpOtaBuildId").value = au.latest_build_id || "";
                     if (document.getElementById("lhpOtaDownloadUrl")) document.getElementById("lhpOtaDownloadUrl").value = au.download_url || "";
+                    if (document.getElementById("lhpHeaderDownloadLink") && au.download_url) document.getElementById("lhpHeaderDownloadLink").href = au.download_url;
                     if (document.getElementById("lhpOtaNotes")) document.getElementById("lhpOtaNotes").value = au.release_notes || "";
                     if (document.getElementById("lhpOtaMaintMsg")) document.getElementById("lhpOtaMaintMsg").value = au.maintenance_message || "";
-                    if (document.getElementById("lhpOtaForce")) document.getElementById("lhpOtaForce").checked = Boolean(au.is_force_update);
+                    if (document.getElementById("lhpOtaForce")) document.getElementById("lhpOtaForce").checked = au.is_force_update !== false;
                     if (document.getElementById("lhpOtaMaint")) document.getElementById("lhpOtaMaint").checked = Boolean(au.maintenance_mode);
                 }
                 renderLhpGames();
@@ -9522,11 +9681,109 @@
             } catch (e) { alert("Error: " + e.message); }
         }
 
+        const LHP_R2_WORKER = "https://file-uploader.lizanislamlemon.workers.dev";
+        const LHP_R2_PUBLIC = "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev";
+        const LHP_R2_FOLDER = "pp_lhp_apk";
+
+        function genRandomLhpBuildId() {
+            const hex = "0123456789ABCDEF";
+            let out = "";
+            for (let i = 0; i < 12; i++) out += hex[Math.floor(Math.random() * 16)];
+            if (document.getElementById("lhpOtaBuildId")) document.getElementById("lhpOtaBuildId").value = out;
+            return out;
+        }
+
+        function bumpLhpOtaVersion() {
+            const vnEl = document.getElementById("lhpOtaVerName");
+            const vcEl = document.getElementById("lhpOtaVerCode");
+            const mcEl = document.getElementById("lhpOtaMinCode");
+            const curName = (vnEl?.value || "1.0").trim().replace(/^[vV]/, "");
+            const parts = curName.split(".");
+            let nextName = curName;
+            if (parts.length >= 2 && /^\d+$/.test(parts[parts.length - 1])) {
+                parts[parts.length - 1] = String(Number(parts[parts.length - 1]) + 1);
+                nextName = parts.join(".");
+            } else {
+                nextName = curName + ".1";
+            }
+            const nextCode = Math.max(1, Number(vcEl?.value || 1) + 1);
+            if (vnEl) vnEl.value = nextName;
+            if (vcEl) vcEl.value = nextCode;
+            if (mcEl) mcEl.value = nextCode;
+            genRandomLhpBuildId();
+            if (typeof showToast === "function") showToast(`⬆️ Bumped to v${nextName} (Build ${nextCode})`, "info");
+        }
+
+        async function uploadLhpApkToR2() {
+            const fileInput = document.getElementById("lhpR2ApkFile");
+            const btn = document.getElementById("lhpR2UploadBtn");
+            const wrap = document.getElementById("lhpR2ProgressWrap");
+            const bar = document.getElementById("lhpR2ProgBar");
+            const stTxt = document.getElementById("lhpR2StatusTxt");
+            const pctTxt = document.getElementById("lhpR2PctTxt");
+            const file = fileInput?.files?.[0];
+            if (!file) { alert("Please select a .apk file first!"); return; }
+            if (!file.name.toLowerCase().endsWith(".apk")) { alert("Please choose a valid .apk file!"); return; }
+
+            if (btn) { btn.disabled = true; btn.innerText = "⏳ Uploading..."; }
+            if (wrap) wrap.style.display = "block";
+            if (bar) bar.style.width = "0%";
+            if (pctTxt) pctTxt.innerText = "0%";
+            if (stTxt) stTxt.innerText = "Preparing Cloudflare R2 folder...";
+
+            try {
+                try {
+                    const cfgRes = await fetch(`${LHP_R2_WORKER}/config`);
+                    const cfg = await cfgRes.json();
+                    const folders = Array.isArray(cfg.folders) ? cfg.folders : [];
+                    if (!folders.some(f => f && (f.path === LHP_R2_FOLDER || f.name === LHP_R2_FOLDER))) {
+                        folders.push({ path: LHP_R2_FOLDER, pinned: true });
+                        await fetch(`${LHP_R2_WORKER}/config`, { method: "POST", body: JSON.stringify({ ...cfg, folders }) });
+                    }
+                } catch (e) {}
+
+                const ver = (document.getElementById("lhpOtaVerName")?.value || "1.0").trim().replace(/[^0-9A-Za-z._-]/g, "");
+                const code = Math.max(1, Number(document.getElementById("lhpOtaVerCode")?.value || 1));
+                const bId = (document.getElementById("lhpOtaBuildId")?.value || "").trim().toUpperCase() || genRandomLhpBuildId();
+                const safeFilename = `PP_LHP_V1_v${ver}_b${code}_${bId}.apk`;
+
+                if (stTxt) stTxt.innerText = `Uploading ${safeFilename} to R2...`;
+                await new Promise((resolve, reject) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open("PUT", `${LHP_R2_WORKER}/upload?filename=${encodeURIComponent(safeFilename)}`);
+                    xhr.setRequestHeader("X-Folder", LHP_R2_FOLDER);
+                    xhr.setRequestHeader("Content-Type", "application/vnd.android.package-archive");
+                    xhr.upload.onprogress = ev => {
+                        if (ev.lengthComputable) {
+                            const pct = Math.round((ev.loaded / ev.total) * 100);
+                            if (bar) bar.style.width = pct + "%";
+                            if (pctTxt) pctTxt.innerText = pct + "%";
+                        }
+                    };
+                    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve() : reject(new Error(`HTTP ${xhr.status}`));
+                    xhr.onerror = () => reject(new Error("R2 upload network/CORS error"));
+                    xhr.send(file);
+                });
+
+                const r2Link = `${LHP_R2_PUBLIC}/${LHP_R2_FOLDER}/${safeFilename}`;
+                if (document.getElementById("lhpOtaDownloadUrl")) document.getElementById("lhpOtaDownloadUrl").value = r2Link;
+                if (document.getElementById("lhpHeaderDownloadLink")) document.getElementById("lhpHeaderDownloadLink").href = r2Link;
+                if (stTxt) stTxt.innerText = "✅ Uploaded to R2! Now click Save R2 OTA & Push.";
+                if (typeof showToast === "function") showToast("☁️ APK uploaded to Cloudflare R2!", "success");
+            } catch (e) {
+                if (stTxt) stTxt.innerText = "⚠️ " + e.message;
+                alert("R2 Upload Error: " + e.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = "☁️ Upload to R2"; }
+            }
+        }
+
         async function saveLhpAppUpdate() {
             const payload = {
                 latest_version_name: (document.getElementById("lhpOtaVerName")?.value || "1.0").trim(),
                 latest_version_code: Math.max(1, Number(document.getElementById("lhpOtaVerCode")?.value || 1)),
                 min_required_version_code: Math.max(1, Number(document.getElementById("lhpOtaMinCode")?.value || 1)),
+                latest_build_id: (document.getElementById("lhpOtaBuildId")?.value || "").trim().toUpperCase(),
                 download_url: (document.getElementById("lhpOtaDownloadUrl")?.value || "").trim(),
                 release_notes: (document.getElementById("lhpOtaNotes")?.value || "").trim(),
                 maintenance_message: (document.getElementById("lhpOtaMaintMsg")?.value || "").trim(),
@@ -9541,7 +9798,7 @@
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Save failed");
-                if (typeof showToast === "function") showToast("🚀 LHP OTA Update config saved!", "success");
+                if (typeof showToast === "function") showToast("🚀 Cloudflare R2 OTA pushed to all users!", "success");
                 await loadLhpLicenses();
             } catch (e) { alert("Error: " + e.message); }
         }

@@ -449,6 +449,12 @@ public final class Guard {
         return sVaultConfig;
     }
 
+    public static String getLocalBuildId(Context ctx) {
+        JSONObject cfg = getVaultConfig(ctx);
+        if (cfg == null) return "";
+        return cfg.optString("build_id", "");
+    }
+
     @SuppressLint("HardwareIds")
     public static String getDeviceId(Context ctx) {
         try {

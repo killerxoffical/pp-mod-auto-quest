@@ -85,13 +85,14 @@ public final class MainActivity extends Activity {
     private int otaLatestVerCode = 1;
     private String otaLatestVerName = "1.0";
     private int otaMinReqCode = 1;
+    private String otaLatestBuildId = "";
     private String otaDownloadUrl = "";
     private String otaReleaseNotes = "";
-    private boolean otaForceUpdate = false;
+    private boolean otaForceUpdate = true;
     private boolean otaMaintMode = false;
     private String otaMaintMsg = "";
-    private boolean otaDialogShown = false;
     private boolean maintDialogShown = false;
+    private AlertDialog activeUpdateDlg = null;
 
     private LinearLayout bannerToast;
     private TextView tvBannerToast;
@@ -150,6 +151,7 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshChecks();
+        checkPendingOtaPopups();
     }
 
     private void buildRootUi() {
@@ -410,7 +412,6 @@ public final class MainActivity extends Activity {
         moreCard.addView(mSoon);
         moreCard.setOnClickListener(v -> {
             showToastPill("🔄 Syncing online games...");
-            otaDialogShown = false;
             syncOnlineCatalog();
         });
         listSec.addView(moreCard);
@@ -694,11 +695,12 @@ public final class MainActivity extends Activity {
                     otaLatestVerCode = au.optInt("latest_version_code", 1);
                     otaLatestVerName = au.optString("latest_version_name", "1.0");
                     otaMinReqCode = au.optInt("min_required_version_code", 1);
-                    otaDownloadUrl = au.optString("download_url", "");
-                    otaReleaseNotes = au.optString("release_notes", "");
-                    otaForceUpdate = au.optBoolean("is_force_update", false);
+                    otaLatestBuildId = au.optString("latest_build_id", "").trim();
+                    otaDownloadUrl = au.optString("download_url", "").trim();
+                    otaReleaseNotes = au.optString("release_notes", "").trim();
+                    otaForceUpdate = au.optBoolean("is_force_update", true);
                     otaMaintMode = au.optBoolean("maintenance_mode", false);
-                    otaMaintMsg = au.optString("maintenance_message", "");
+                    otaMaintMsg = au.optString("maintenance_message", "").trim();
                 }
                 ui.post(() -> {
                     renderGameCatalogCards();
@@ -787,10 +789,31 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private boolean isUpdateRequired() {
+        int myVer = getAppVersionCode();
+        if (myVer < otaLatestVerCode || myVer < otaMinReqCode) return true;
+        String localBid = Guard.getLocalBuildId(this);
+        if (!otaLatestBuildId.isEmpty() && !localBid.isEmpty() && !otaLatestBuildId.equalsIgnoreCase(localBid)) {
+            return true;
+        }
+        for (GameEntry g : catalogGames) {
+            if (g.enabled && myVer < g.minVer) return true;
+        }
+        return false;
+    }
+
+    private String getAppVersionName() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi != null && pi.versionName != null) return pi.versionName;
+        } catch (Throwable ignored) {}
+        return "1.0";
+    }
+
     private void onGameCardTapped(GameEntry g) {
         if (g == null) return;
-        if (getAppVersionCode() < g.minVer) {
-            showUpdateDialog(g.title + " requires PP LHP Update (Build v" + g.minVer + "+).", false);
+        if (isUpdateRequired() || getAppVersionCode() < g.minVer) {
+            checkPendingOtaPopups();
             return;
         }
         selectedGameId = g.id;
@@ -814,15 +837,27 @@ public final class MainActivity extends Activity {
     }
 
     private void checkPendingOtaPopups() {
-        if (isFinishing() || dashboardView == null || dashboardView.getVisibility() != View.VISIBLE) return;
+        if (isFinishing() || splashView == null || splashView.getVisibility() == View.VISIBLE) return;
         if (otaMaintMode && !maintDialogShown) {
             maintDialogShown = true;
+            if (dashboardView != null) dashboardView.setVisibility(View.INVISIBLE);
             showMaintenanceDialog();
             return;
         }
-        if (otaForceUpdate && getAppVersionCode() < otaMinReqCode && !otaDialogShown) {
-            otaDialogShown = true;
-            showUpdateDialog("Required update v" + otaLatestVerName + " is available.", true);
+        if (isUpdateRequired()) {
+            if (dashboardView != null) dashboardView.setVisibility(View.INVISIBLE);
+            if (activeUpdateDlg == null || !activeUpdateDlg.isShowing()) {
+                String headline = "A new update is required to continue using PP LHP V1.";
+                for (GameEntry g : catalogGames) {
+                    if (g.enabled && getAppVersionCode() < g.minVer) {
+                        headline = "New game '" + g.title + "' & engine updates are ready!";
+                        break;
+                    }
+                }
+                showUpdateDialog(headline, true);
+            }
+        } else {
+            if (dashboardView != null && !otaMaintMode) dashboardView.setVisibility(View.VISIBLE);
         }
     }
 
@@ -853,25 +888,105 @@ public final class MainActivity extends Activity {
 
     private void showUpdateDialog(String headline, boolean forceBlocking) {
         if (isFinishing()) return;
+        if (activeUpdateDlg != null && activeUpdateDlg.isShowing()) return;
+
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(20), dp(18), dp(20), dp(16));
-        box.setBackground(cardBg(0xFFFFFFFF, 18, 0xFFC7D2FE, 1));
+        box.setPadding(dp(20), dp(20), dp(20), dp(18));
+        box.setBackground(cardBg(0xFFFFFFFF, 22, 0xFFE0E7FF, 1));
+        box.setElevation(dp(12));
 
+        // Top pill badge
+        TextView topPill = new TextView(this);
+        topPill.setText("✨ MANDATORY UPDATE");
+        topPill.setTextColor(0xFF4F46E5);
+        topPill.setTextSize(10.5f);
+        topPill.setTypeface(Typeface.DEFAULT_BOLD);
+        topPill.setPadding(dp(10), dp(4), dp(10), dp(4));
+        topPill.setBackground(cardBg(0xFFEEF2FF, 12, 0xFFC7D2FE, 1));
+        LinearLayout.LayoutParams tpLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        topPill.setLayoutParams(tpLp);
+        box.addView(topPill);
+        box.addView(space(12));
+
+        // Logo + Title row
+        LinearLayout headRow = new LinearLayout(this);
+        headRow.setOrientation(LinearLayout.HORIZONTAL);
+        headRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView uLogo = new ImageView(this);
+        uLogo.setImageResource(R.drawable.app_icon);
+        uLogo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        LinearLayout.LayoutParams ulLp = new LinearLayout.LayoutParams(dp(50), dp(50));
+        ulLp.setMarginEnd(dp(12));
+        uLogo.setLayoutParams(ulLp);
+        clipRounded(uLogo, 12);
+
+        LinearLayout hTxt = new LinearLayout(this);
+        hTxt.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(this);
-        t.setText("🚀 App Update Required");
+        t.setText("New Update Ready!");
         t.setTextColor(0xFF0F172A);
-        t.setTextSize(17);
+        t.setTextSize(18.5f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        box.addView(t);
+        TextView sub = new TextView(this);
+        sub.setText(headline);
+        sub.setTextColor(0xFF64748B);
+        sub.setTextSize(12);
+        hTxt.addView(t);
+        hTxt.addView(sub);
+        headRow.addView(uLogo);
+        headRow.addView(hTxt);
+        box.addView(headRow);
+        box.addView(space(12));
 
-        TextView msg = new TextView(this);
-        String notes = otaReleaseNotes.isEmpty() ? "" : ("\n\n" + otaReleaseNotes);
-        msg.setText(headline + notes);
-        msg.setTextColor(0xFF475569);
-        msg.setTextSize(12.5f);
-        msg.setPadding(0, dp(6), 0, dp(10));
-        box.addView(msg);
+        // Version comparison pill strip
+        String curVer = getAppVersionName();
+        String curBid = Guard.getLocalBuildId(this);
+        String newVer = otaLatestVerName.isEmpty() ? curVer : otaLatestVerName;
+        String verDiffText = !curVer.equals(newVer)
+                ? ("v" + curVer + "   ➔   v" + newVer + " (Build " + otaLatestVerCode + ")")
+                : ("v" + newVer + " • New Patch" + (otaLatestBuildId.isEmpty() ? "" : " #" + otaLatestBuildId));
+        TextView tvVerStrip = new TextView(this);
+        tvVerStrip.setText("🚀  " + verDiffText);
+        tvVerStrip.setTextColor(0xFF059669);
+        tvVerStrip.setTextSize(12);
+        tvVerStrip.setTypeface(Typeface.DEFAULT_BOLD);
+        tvVerStrip.setGravity(Gravity.CENTER);
+        tvVerStrip.setPadding(dp(12), dp(8), dp(12), dp(8));
+        tvVerStrip.setBackground(cardBg(0xFFECFDF5, 10, 0xFFA7F3D0, 1));
+        box.addView(tvVerStrip);
+        box.addView(space(10));
+
+        // What's new card
+        LinearLayout notesCard = new LinearLayout(this);
+        notesCard.setOrientation(LinearLayout.VERTICAL);
+        notesCard.setPadding(dp(12), dp(10), dp(12), dp(10));
+        notesCard.setBackground(cardBg(0xFFF8FAFC, 12, 0xFFE2E8F0, 1));
+        TextView nHdr = new TextView(this);
+        nHdr.setText("📌 What's New in This Update");
+        nHdr.setTextColor(0xFF334155);
+        nHdr.setTextSize(12);
+        nHdr.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView nBody = new TextView(this);
+        StringBuilder nb = new StringBuilder();
+        if (!otaReleaseNotes.isEmpty()) nb.append(otaReleaseNotes);
+        else nb.append("Latest games, improvements & security updates included.");
+        for (GameEntry g : catalogGames) {
+            if (g.enabled && g.minVer > getAppVersionCode()) {
+                nb.append("\n• New Game: ").append(g.title);
+            }
+        }
+        nBody.setText(nb.toString());
+        nBody.setTextColor(0xFF475569);
+        nBody.setTextSize(12);
+        nBody.setLineSpacing(dp(2), 1.0f);
+        nBody.setPadding(0, dp(4), 0, 0);
+        notesCard.addView(nHdr);
+        notesCard.addView(nBody);
+        box.addView(notesCard);
+        box.addView(space(12));
 
         final ProgressBar pb = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         pb.setMax(100);
@@ -880,41 +995,34 @@ public final class MainActivity extends Activity {
 
         final TextView tvProg = new TextView(this);
         tvProg.setTextColor(0xFF4F46E5);
-        tvProg.setTextSize(11.5f);
-        tvProg.setPadding(0, dp(4), 0, dp(8));
+        tvProg.setTextSize(12);
+        tvProg.setTypeface(Typeface.DEFAULT_BOLD);
+        tvProg.setGravity(Gravity.CENTER);
+        tvProg.setPadding(0, dp(5), 0, dp(10));
         tvProg.setVisibility(View.GONE);
         box.addView(tvProg);
 
-        final AlertDialog dlg = new AlertDialog.Builder(this).setView(box).setCancelable(!forceBlocking).create();
+        final AlertDialog dlg = new AlertDialog.Builder(this).setView(box).setCancelable(false).create();
+        dlg.setCanceledOnTouchOutside(false);
+        dlg.setOnKeyListener((d, keyCode, event) -> keyCode == android.view.KeyEvent.KEYCODE_BACK);
         if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        if (!forceBlocking) {
-            Button btnLater = new Button(this);
-            btnLater.setText("Later");
-            btnLater.setTextColor(0xFF475569);
-            btnLater.setAllCaps(false);
-            btnLater.setBackground(cardBg(0xFFF1F5F9, 10, 0xFFE2E8F0, 1));
-            btnLater.setPadding(dp(14), dp(8), dp(14), dp(8));
-            btnLater.setOnClickListener(v -> dlg.dismiss());
-            row.addView(btnLater);
-            row.addView(spaceW(10));
-        }
-
-        final Button btnUpd = makeGradBtn("⬇️ Download & Update APK", 0xFF4F46E5, 0xFF7C3AED, null);
+        final Button btnUpd = makeGradBtn("⬇️  Download & Install Update", 0xFF4F46E5, 0xFF7C3AED, null);
         btnUpd.setOnClickListener(v -> {
             String url = otaDownloadUrl;
             if (url == null || url.trim().isEmpty()) {
                 JSONObject cfg = Guard.getVaultConfig(this);
-                if (cfg != null) url = cfg.optString("u1", "") + "/download/PP_LHP_V1.apk";
+                if (cfg != null) {
+                    String r2 = cfg.optString("r2_pub", "");
+                    if (!r2.isEmpty()) url = r2 + "/pp_lhp_apk/PP_LHP_V1.apk";
+                }
             }
             pb.setVisibility(View.VISIBLE);
             tvProg.setVisibility(View.VISIBLE);
             ApkUpdateTask.startDownloadAndInstall(this, url, pb, tvProg, btnUpd);
         });
-        row.addView(btnUpd, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        box.addView(row);
+        box.addView(btnUpd);
+        activeUpdateDlg = dlg;
         dlg.show();
     }
 

@@ -8,6 +8,9 @@ import zipfile
 import hashlib
 import json
 import subprocess
+import argparse
+import urllib.parse
+import requests
 
 INJ_DIR = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.dirname(INJ_DIR)
@@ -45,6 +48,11 @@ KEYSTORE_PATH = os.path.join(INJ_DIR, "release.keystore")
 KEY_ALIAS = "ghinjector"
 KEY_PASS = "ghinj_2026_sec"
 PACKAGE_NAME = "com.pp.gossiphub"
+VERSION_FILE = os.path.join(INJ_DIR, "version.json")
+R2_WORKER_URL = "https://file-uploader.lizanislamlemon.workers.dev"
+R2_PUBLIC_URL = "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev"
+R2_FOLDER = "pp_lhp_apk"
+PORTAL_OTA_API = "https://pp-mod-auto-quest.onrender.com/api/admin/lhp/app/update"
 
 SRC_JAVA_DIR = os.path.join(INJ_DIR, "src")
 RES_DIR = os.path.join(INJ_DIR, "res")
@@ -498,9 +506,115 @@ def ensure_keystore():
     ])
 
 
-def build():
+def load_or_update_version(bump=False, set_ver=None):
+    info = {"version_code": 1, "version_name": "1.0", "build_id": "", "r2_url": ""}
+    if os.path.exists(VERSION_FILE):
+        try:
+            with open(VERSION_FILE, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+                if isinstance(raw, dict):
+                    info.update(raw)
+        except Exception:
+            pass
+    v_code = max(1, int(info.get("version_code", 1) or 1))
+    v_name = str(info.get("version_name") or "1.0").strip().lstrip("vV")
+    if set_ver:
+        v_name = str(set_ver).strip().lstrip("vV")
+        nums = re.findall(r"\d+", v_name)
+        v_code = (int(nums[0]) * 10 + int(nums[1]) - 9) if len(nums) >= 2 else (v_code + 1)
+        v_code = max(1, v_code)
+    elif bump:
+        v_code += 1
+        parts = v_name.split(".")
+        if len(parts) >= 2 and parts[-1].isdigit():
+            parts[-1] = str(int(parts[-1]) + 1)
+            v_name = ".".join(parts)
+        else:
+            v_name = f"{v_name}.1"
+    info["version_code"] = v_code
+    info["version_name"] = v_name
+    return info
+
+
+def apply_manifest_version(v_code, v_name):
+    with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
+        xml = f.read()
+    xml = re.sub(r'android:versionCode="\d+"', f'android:versionCode="{v_code}"', xml, count=1)
+    xml = re.sub(r'android:versionName="[^"]+"', f'android:versionName="{v_name}"', xml, count=1)
+    with open(MANIFEST_PATH, "w", encoding="utf-8") as f:
+        f.write(xml)
+
+
+def upload_apk_to_r2(apk_path, v_name, v_code, build_id):
+    headers_ua = {"User-Agent": "PPLHP-Builder/1.0"}
+    # 1. Ensure R2 folder exists in config
+    try:
+        cfg_res = requests.get(f"{R2_WORKER_URL}/config", headers=headers_ua, timeout=12)
+        if cfg_res.status_code == 200:
+            cfg = cfg_res.json()
+            folders = cfg.get("folders") if isinstance(cfg.get("folders"), list) else []
+            if not any(isinstance(f, dict) and f.get("path") == R2_FOLDER for f in folders):
+                folders.append({"path": R2_FOLDER, "pinned": True})
+                cfg["folders"] = folders
+                requests.post(f"{R2_WORKER_URL}/config", json=cfg, headers=headers_ua, timeout=12)
+    except Exception as e:
+        print(f"[!] R2 folder registration warning: {e}")
+
+    # 2. Upload APK to dedicated R2 folder
+    safe_ver = re.sub(r"[^0-9A-Za-z._-]", "", str(v_name))
+    filename = f"PP_LHP_V1_v{safe_ver}_b{v_code}_{build_id}.apk"
+    up_url = f"{R2_WORKER_URL}/upload?filename={urllib.parse.quote(filename)}"
+    raw_bytes = open(apk_path, "rb").read()
+    resp = requests.put(
+        up_url,
+        data=raw_bytes,
+        headers={
+            "X-Folder": R2_FOLDER,
+            "Content-Type": "application/vnd.android.package-archive",
+            "User-Agent": "PPLHP-Builder/1.0",
+        },
+        timeout=60,
+    )
+    if resp.status_code < 200 or resp.status_code >= 300:
+        raise RuntimeError(f"R2 upload failed ({resp.status_code}): {resp.text[:200]}")
+    r2_public = f"{R2_PUBLIC_URL}/{R2_FOLDER}/{filename}"
+    print(f">>> [R2 UPLOAD OK] Folder: {R2_FOLDER} | URL: {r2_public}")
+    return r2_public
+
+
+def push_ota_to_portal(v_name, v_code, build_id, r2_url, notes=""):
+    payload = {
+        "latest_version_name": str(v_name),
+        "latest_version_code": int(v_code),
+        "min_required_version_code": int(v_code),
+        "latest_build_id": str(build_id),
+        "download_url": str(r2_url),
+        "release_notes": notes or f"PP LHP V1 v{v_name} (Build #{build_id}) • Security & Game Update",
+        "is_force_update": True,
+        "maintenance_mode": False,
+    }
+    resp = requests.post(
+        PORTAL_OTA_API,
+        json=payload,
+        headers={"User-Agent": "PPLHP-Builder/1.0"},
+        timeout=20,
+    )
+    res = resp.json()
+    if not res.get("ok"):
+        raise RuntimeError(f"OTA push failed: {res}")
+    print(f">>> [PORTAL OTA PUSHED] v{v_name} (b{v_code}, id={build_id})")
+
+
+def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes=""):
+    ver_info = load_or_update_version(bump=bump, set_ver=set_ver)
+    v_code = ver_info["version_code"]
+    v_name = ver_info["version_name"]
+    build_id = secrets.token_hex(6).upper()
+    ver_info["build_id"] = build_id
+    apply_manifest_version(v_code, v_name)
+
     print("================================================================")
-    print(">>> PROTECTED BUILD: GH ENERGY INJECTOR (com.pp.gossiphub)")
+    print(f">>> PROTECTED BUILD: PP LHP V1 v{v_name} (Build {v_code} | ID {build_id})")
     print("================================================================")
     ensure_keystore()
 
@@ -558,7 +672,9 @@ def build():
         "u1": "https://pp-mod-auto-quest.onrender.com",
         "u2": "https://ppmod-api.tredarskvt.workers.dev/render",
         "p_v": "/api/lhp/license/verify",
-        "p_g": "/api/lhp/games"
+        "p_g": "/api/lhp/games",
+        "build_id": build_id,
+        "r2_pub": R2_PUBLIC_URL
     }
     with open(os.path.join(src_vault, "config.json"), "w", encoding="utf-8") as f:
         json.dump(vault_cfg, f, separators=(",", ":"))
@@ -686,7 +802,7 @@ def build():
     forbidden = [
         b"com.mergegames", b"gossipharbor", b"RootMemWorker",
         b"/proc/", b"app_process", b"frida", b"XposedBridge", b"libil2cpp",
-        b"onrender.com", b"workers.dev", b"/api/lhp", b"http://", b"https://"
+        b"onrender.com", b"workers.dev", b"r2.dev", b"/download/", b"/api/lhp", b"http://", b"https://"
     ]
     leaked = [pat.decode() for pat in forbidden if pat in dex_bytes]
     if leaked:
@@ -707,12 +823,25 @@ def build():
 
     root_copy = os.path.join(ROOT_DIR, "PP_LHP_V1.apk")
     shutil.copy2(final_apk, root_copy)
-    static_copy = os.path.join(ROOT_DIR, "achievement_unlocker", "static", "PP_LHP_V1.apk")
-    os.makedirs(os.path.dirname(static_copy), exist_ok=True)
-    shutil.copy2(final_apk, static_copy)
     print(f"    - Root copy    : {root_copy}")
-    print(f"    - Portal copy  : {static_copy}")
+
+    if upload_r2:
+        r2_url = upload_apk_to_r2(final_apk, v_name, v_code, build_id)
+        ver_info["r2_url"] = r2_url
+        if push_ota:
+            push_ota_to_portal(v_name, v_code, build_id, r2_url, notes=notes)
+
+    with open(VERSION_FILE, "w", encoding="utf-8") as vf:
+        json.dump(ver_info, vf, indent=2)
+    print(f"    - Version Info : v{v_name} (code={v_code}, build_id={build_id})")
 
 
 if __name__ == "__main__":
-    build()
+    ap = argparse.ArgumentParser(description="Build protected PP_LHP_V1.apk")
+    ap.add_argument("--bump", action="store_true", help="Bump minor version (v1.0 -> v1.1 -> v1.2)")
+    ap.add_argument("--set-version", default=None, help="Set explicit version name (e.g. 1.2)")
+    ap.add_argument("--upload-r2", action="store_true", help="Upload built APK directly to Cloudflare R2")
+    ap.add_argument("--push-ota", action="store_true", help="Push R2 URL + build_id + version to Server Portal OTA")
+    ap.add_argument("--notes", default="", help="Release notes for OTA update")
+    args = ap.parse_args()
+    build(bump=args.bump, set_ver=args.set_version, upload_r2=args.upload_r2, push_ota=args.push_ota, notes=args.notes)

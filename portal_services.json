@@ -25904,11 +25904,25 @@
   },
   "__fcm_registry_v1__": {
     "dev:b50031d6de55d8b0": {
-      "fcm_token": "cH5b0hKuTV-7wycREfJQmN:APA91bGLuH8ma234-c_ed5DsZXCqMJXvtRdExzfm9VhoVQC83mwaeWdqSDnTA_-Opz1c7p0deNPV8vDRGLttsFh6veeGM702UVgJfGGw4Csf-6phb0YgKts",
-      "app": "pp_quest",
+      "fcm_token": "eg-58NRVSoW4NhwJkdE6dl:APA91bEb4wyZoMdbgWxywnGCoIvdkuKcT7FcyWLyXL2p8cp7kTvimvuqj457OIdjfuZ7dMQoa4tFYiWYzxdVnCL14uW3UEY7nw1DZqH6lnDb8oPJsy8B0us",
+      "app": "pp_cloud",
       "uid": "6gIkjLQOb2W3Ob2WSkvodgXnq2p1",
       "device_id": "b50031d6de55d8b0",
-      "updated_at": 1796553541
+      "updated_at": 1796565223
+    },
+    "dev:pp_cloud:b50031d6de55d8b0": {
+      "fcm_token": "eg-58NRVSoW4NhwJkdE6dl:APA91bEb4wyZoMdbgWxywnGCoIvdkuKcT7FcyWLyXL2p8cp7kTvimvuqj457OIdjfuZ7dMQoa4tFYiWYzxdVnCL14uW3UEY7nw1DZqH6lnDb8oPJsy8B0us",
+      "app": "pp_cloud",
+      "uid": "6gIkjLQOb2W3Ob2WSkvodgXnq2p1",
+      "device_id": "b50031d6de55d8b0",
+      "updated_at": 1796565223
+    },
+    "uid:pp_cloud:6gIkjLQOb2W3Ob2WSkvodgXnq2p1": {
+      "fcm_token": "eg-58NRVSoW4NhwJkdE6dl:APA91bEb4wyZoMdbgWxywnGCoIvdkuKcT7FcyWLyXL2p8cp7kTvimvuqj457OIdjfuZ7dMQoa4tFYiWYzxdVnCL14uW3UEY7nw1DZqH6lnDb8oPJsy8B0us",
+      "app": "pp_cloud",
+      "uid": "6gIkjLQOb2W3Ob2WSkvodgXnq2p1",
+      "device_id": "b50031d6de55d8b0",
+      "updated_at": 1796565223
     },
     "dev:pp_quest:b50031d6de55d8b0": {
       "fcm_token": "cH5b0hKuTV-7wycREfJQmN:APA91bGLuH8ma234-c_ed5DsZXCqMJXvtRdExzfm9VhoVQC83mwaeWdqSDnTA_-Opz1c7p0deNPV8vDRGLttsFh6veeGM702UVgJfGGw4Csf-6phb0YgKts",
@@ -26190,20 +26204,6 @@
       "device_id": "7835975ee57ff8e0",
       "updated_at": 1796475009
     },
-    "dev:pp_cloud:b50031d6de55d8b0": {
-      "fcm_token": "eg-58NRVSoW4NhwJkdE6dl:APA91bEb4wyZoMdbgWxywnGCoIvdkuKcT7FcyWLyXL2p8cp7kTvimvuqj457OIdjfuZ7dMQoa4tFYiWYzxdVnCL14uW3UEY7nw1DZqH6lnDb8oPJsy8B0us",
-      "app": "pp_cloud",
-      "uid": "6gIkjLQOb2W3Ob2WSkvodgXnq2p1",
-      "device_id": "b50031d6de55d8b0",
-      "updated_at": 1796457081
-    },
-    "uid:pp_cloud:6gIkjLQOb2W3Ob2WSkvodgXnq2p1": {
-      "fcm_token": "eg-58NRVSoW4NhwJkdE6dl:APA91bEb4wyZoMdbgWxywnGCoIvdkuKcT7FcyWLyXL2p8cp7kTvimvuqj457OIdjfuZ7dMQoa4tFYiWYzxdVnCL14uW3UEY7nw1DZqH6lnDb8oPJsy8B0us",
-      "app": "pp_cloud",
-      "uid": "6gIkjLQOb2W3Ob2WSkvodgXnq2p1",
-      "device_id": "b50031d6de55d8b0",
-      "updated_at": 1796457081
-    },
     "dev:pp_quest:e0750380d04dc53c": {
       "fcm_token": "cTI8TS6CS9mCLYpStPuXPD:APA91bHwzNpGZ7lXd-__1zCExHPZdnQvcA97EwxeCyiCpGHLWu1-686BKmrSx0H3xk0VXo23FCbBDxi9RZs75q6HLd4Z5nbEYJF0L-K75cFilvM7blJnCJ0",
       "app": "pp_quest",
@@ -26436,7 +26436,7 @@
     "quest_download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk"
   },
   "__lhp_licenses__": {
-    "updated_at": 1796564806,
+    "updated_at": 1796566189,
     "games": [
       {
         "id": "gossipharbor",
@@ -26451,9 +26451,10 @@
       "latest_version_code": 1,
       "latest_version_name": "1.0",
       "min_required_version_code": 1,
-      "download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_LHP_V1.apk",
-      "release_notes": "PP LHP V1 • Online Game Hub, 8-Layer Security & License Protection.",
-      "is_force_update": false,
+      "latest_build_id": "4630B1EAAC40",
+      "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.0_b1_4630B1EAAC40.apk",
+      "release_notes": "PP LHP V1 • Online Game Hub, 8-Layer Security & Cloudflare R2 Updates.",
+      "is_force_update": true,
       "maintenance_mode": false,
       "maintenance_message": "PP LHP V1 is currently under maintenance. Please try again shortly."
     },
