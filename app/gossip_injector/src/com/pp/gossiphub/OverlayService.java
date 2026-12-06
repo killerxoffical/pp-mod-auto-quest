@@ -1,0 +1,1245 @@
+package com.pp.gossiphub;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewOutlineProvider;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+
+public final class OverlayService extends Service {
+    public static volatile boolean isRunning = false;
+
+    private WindowManager wm;
+    private WindowManager.LayoutParams lp;
+    private FrameLayout rootContainer;
+    private View bubbleView;
+    private View bubbleDot;
+    private View panelView;
+
+    // Draggable Target Crosshair for Auto Play
+    private WindowManager.LayoutParams lpTarget;
+    private FrameLayout targetView;
+    private boolean targetVisible = false;
+    private boolean isAutoPlaying = false;
+
+    // Custom Branded Floating Pill Toast (Replaces Android/GG-style System Toast)
+    private WindowManager.LayoutParams lpToast;
+    private LinearLayout toastPill;
+    private TextView tvToastPill;
+    private final Runnable hideToastTask = () -> {
+        if (toastPill != null) toastPill.setVisibility(View.GONE);
+    };
+
+    private TextView tvConnBadge;
+    private TextView tvStatus;
+    private TextView lblTarget;
+    private TextView tvValue;
+    private TextView tvInfo;
+    private Button btnAutoSync;
+    private Button btnApply;
+    private Button btnLock;
+    private Button btnAutoPlay;
+    private Button btnTarget;
+    private Button tabEnergy, tabCoins, tabGems;
+
+    private String activeKind = "ENERGY";
+    private String energyDigits = "999";
+    private String goldDigits = "10000";
+    private String gemDigits = "10000";
+    private String inputDigits = "999";
+    private boolean energyLocked = false;
+    private boolean goldLocked = false;
+    private boolean gemLocked = false;
+    private boolean hasSync = false;
+    private boolean isSyncing = false;
+    private int attachRetries = 0;
+    private String pendingAfterSync = null;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Process coreProc;
+    private Thread directWorkerThread;
+    private BufferedWriter coreOut;
+    private final Object pipeLock = new Object();
+    private volatile String pendingAfterReconnect = null;
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    private boolean hasValidRecentLicense() {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("pp_lhp_lic", MODE_PRIVATE);
+            String key = sp.getString("license_key", "");
+            long vAt = sp.getLong("verified_at", 0L);
+            if (key == null || key.trim().isEmpty()) return false;
+            return (System.currentTimeMillis() - vAt) < 300_000L;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private void verifyLicensePeriodic() {
+        new Thread(() -> {
+            while (isRunning) {
+                try { Thread.sleep(180_000L); } catch (InterruptedException e) { break; }
+                if (!isRunning) break;
+                try {
+                    if (!Guard.verify(OverlayService.this)) {
+                        ui.post(() -> stopSelf());
+                        break;
+                    }
+                    android.content.SharedPreferences sp = getSharedPreferences("pp_lhp_lic", MODE_PRIVATE);
+                    String key = sp.getString("license_key", "");
+                    String gameId = sp.getString("verified_game", "gossipharbor");
+                    Guard.LicenseResult res = Guard.verifyLicenseWithServer(OverlayService.this, key, gameId);
+                    if (!res.ok && !"NET_ERR".equals(res.code)) {
+                        sp.edit().putLong("verified_at", 0L).apply();
+                        ui.post(() -> {
+                            showCustomPillToast("License invalid/revoked: " + res.error);
+                            stopSelf();
+                        });
+                        break;
+                    } else if (res.ok) {
+                        sp.edit().putLong("verified_at", System.currentTimeMillis()).apply();
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }).start();
+    }
+
+    public void onCreate() {
+        super.onCreate();
+        if (!Guard.verify(this) || !hasValidRecentLicense()) {
+            stopSelf();
+            return;
+        }
+        isRunning = true;
+        startForegroundSafe();
+        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        buildOverlayUi();
+        buildTargetCrosshair();
+        buildCustomToastPill();
+        startCoreDaemon();
+        verifyLicensePeriodic();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if ((intent != null && "STOP".equals(intent.getAction())) || !Guard.verify(this) || !hasValidRecentLicense()) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        isRunning = false;
+        stopCoreDaemon();
+        try { if (wm != null && rootContainer != null) wm.removeView(rootContainer); } catch (Throwable ignored) {}
+        try { if (wm != null && targetView != null) wm.removeView(targetView); } catch (Throwable ignored) {}
+        try { if (wm != null && toastPill != null) wm.removeView(toastPill); } catch (Throwable ignored) {}
+        super.onDestroy();
+    }
+
+    private void startForegroundSafe() {
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    NotificationChannel ch = new NotificationChannel("gh_inj", "PP LHP Service", NotificationManager.IMPORTANCE_LOW);
+                    nm.createNotificationChannel(ch);
+                }
+                Notification n = new Notification.Builder(this, "gh_inj")
+                        .setContentTitle("PP LHP V1")
+                        .setContentText("Gossip Harbor • Ready")
+                        .setSmallIcon(android.R.drawable.ic_menu_manage)
+                        .build();
+                startForeground(701, n);
+            } else {
+                Notification n = new Notification.Builder(this)
+                        .setContentTitle("PP LHP V1")
+                        .setContentText("Gossip Harbor • Ready")
+                        .setSmallIcon(android.R.drawable.ic_menu_manage)
+                        .build();
+                startForeground(701, n);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private int dp(int v) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
+    }
+
+    private GradientDrawable bg(int fill, int radiusDp, int strokeColor, int strokeDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(dp(radiusDp));
+        if (strokeDp > 0) d.setStroke(dp(strokeDp), strokeColor);
+        return d;
+    }
+
+    private GradientDrawable gradBg(int c1, int c2, int radiusDp) {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { c1, c2 });
+        d.setCornerRadius(dp(radiusDp));
+        return d;
+    }
+
+    private void clipRounded(View v, final int radiusDp) {
+        v.setClipToOutline(true);
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(radiusDp));
+            }
+        });
+    }
+
+    private int overlayWindowType() {
+        return (Build.VERSION.SDK_INT >= 26)
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                : WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
+    }
+
+    private void buildCustomToastPill() {
+        lpToast = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                overlayWindowType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT
+        );
+        lpToast.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        lpToast.y = dp(48);
+
+        toastPill = new LinearLayout(this);
+        toastPill.setOrientation(LinearLayout.HORIZONTAL);
+        toastPill.setGravity(Gravity.CENTER_VERTICAL);
+        toastPill.setPadding(dp(12), dp(8), dp(14), dp(8));
+        toastPill.setBackground(bg(0xFFFFFFFF, 24, 0xFFC7D2FE, 1));
+        toastPill.setElevation(dp(8));
+        toastPill.setVisibility(View.GONE);
+
+        ImageView tImg = new ImageView(this);
+        tImg.setImageResource(R.drawable.app_icon);
+        tImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        LinearLayout.LayoutParams tiLp = new LinearLayout.LayoutParams(dp(20), dp(20));
+        tiLp.setMarginEnd(dp(8));
+        tImg.setLayoutParams(tiLp);
+        clipRounded(tImg, 6);
+
+        tvToastPill = new TextView(this);
+        tvToastPill.setTextColor(0xFF0F172A);
+        tvToastPill.setTextSize(12f);
+        tvToastPill.setTypeface(Typeface.DEFAULT_BOLD);
+
+        toastPill.addView(tImg);
+        toastPill.addView(tvToastPill);
+        wm.addView(toastPill, lpToast);
+    }
+
+    private void showCustomPillToast(final String msg) {
+        ui.post(() -> {
+            if (toastPill == null || tvToastPill == null) return;
+            tvToastPill.setText(msg);
+            toastPill.setVisibility(View.VISIBLE);
+            try { wm.updateViewLayout(toastPill, lpToast); } catch (Throwable ignored) {}
+            ui.removeCallbacks(hideToastTask);
+            ui.postDelayed(hideToastTask, 2100L);
+        });
+    }
+
+    private void buildTargetCrosshair() {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        lpTarget = new WindowManager.LayoutParams(
+                dp(46),
+                dp(46),
+                overlayWindowType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT
+        );
+        double gw = Math.min(dm.widthPixels, dm.heightPixels * 9.0 / 16.0);
+        double gh = gw * 16.0 / 9.0;
+        double gx0 = (dm.widthPixels - gw) * 0.5;
+        double gy0 = (dm.heightPixels - gh) * 0.5;
+        lpTarget.gravity = Gravity.TOP | Gravity.START;
+        lpTarget.x = (int) Math.round(gx0 + gw * 0.374) - dp(23);
+        lpTarget.y = (int) Math.round(gy0 + gh * 0.521) - dp(23);
+
+        targetView = new FrameLayout(this);
+        targetView.setBackground(bg(0x334F46E5, 23, 0xFF4F46E5, 2));
+        targetView.setElevation(dp(6));
+
+        TextView bull = new TextView(this);
+        bull.setText("🎯");
+        bull.setTextSize(17);
+        bull.setGravity(Gravity.CENTER);
+        bull.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        targetView.addView(bull);
+
+        targetView.setOnTouchListener(new View.OnTouchListener() {
+            int ix, iy;
+            float tx, ty;
+            long lastU;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        ix = lpTarget.x;
+                        iy = lpTarget.y;
+                        tx = e.getRawX();
+                        ty = e.getRawY();
+                        lastU = 0;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        long now = System.currentTimeMillis();
+                        if (now - lastU >= 16) {
+                            lastU = now;
+                            lpTarget.x = ix + Math.round(e.getRawX() - tx);
+                            lpTarget.y = iy + Math.round(e.getRawY() - ty);
+                            try { wm.updateViewLayout(targetView, lpTarget); } catch (Throwable ignored) {}
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (isAutoPlaying) {
+                            sendAutoTapCoords();
+                        }
+                        return true;
+                }
+                return false;
+            }
+        });
+
+        targetView.setVisibility(View.GONE);
+        wm.addView(targetView, lpTarget);
+    }
+
+    private void buildOverlayUi() {
+        lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                overlayWindowType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT
+        );
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = dp(16);
+        lp.y = dp(76);
+
+        rootContainer = new FrameLayout(this);
+
+        // 1. Floating Draggable PP MOD Logo Bubble with Live Status Dot
+        FrameLayout bWrap = new FrameLayout(this);
+        bWrap.setLayoutParams(new FrameLayout.LayoutParams(dp(50), dp(50)));
+
+        FrameLayout ring = new FrameLayout(this);
+        ring.setLayoutParams(new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER));
+        ring.setPadding(dp(2), dp(2), dp(2), dp(2));
+        ring.setBackground(bg(0xFFFFFFFF, 14, 0xFF4F46E5, 2));
+        ring.setElevation(dp(6));
+
+        ImageView bImg = new ImageView(this);
+        bImg.setImageResource(R.drawable.app_icon);
+        bImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        bImg.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        clipRounded(bImg, 12);
+        ring.addView(bImg);
+
+        View dot = new View(this);
+        dot.setLayoutParams(new FrameLayout.LayoutParams(dp(11), dp(11), Gravity.BOTTOM | Gravity.END));
+        dot.setBackground(bg(0xFFF59E0B, 6, 0xFFFFFFFF, 2));
+        dot.setElevation(dp(7));
+        bubbleDot = dot;
+
+        bWrap.addView(ring);
+        bWrap.addView(dot);
+        attachDragTouch(bWrap, () -> toggleExpanded(true));
+        bubbleView = bWrap;
+
+        // 2. Expanded Compact Light Professional Panel
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(12), dp(10), dp(12), dp(10));
+        panel.setBackground(bg(0xFAFFFFFF, 16, 0xFFCBD5E1, 1));
+        panel.setElevation(dp(8));
+        panel.setLayoutParams(new FrameLayout.LayoutParams(dp(276), LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // Header Bar: Dual Logo + PP LHP V1 + Gossip Harbor + READY + Controls
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(2), dp(1), dp(2), dp(7));
+
+        FrameLayout dualLogo = new FrameLayout(this);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(40), dp(30));
+        dlp.setMarginEnd(dp(7));
+        dualLogo.setLayoutParams(dlp);
+
+        ImageView ivPp = new ImageView(this);
+        ivPp.setImageResource(R.drawable.app_icon);
+        ivPp.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ivPp.setLayoutParams(new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.START | Gravity.CENTER_VERTICAL));
+        clipRounded(ivPp, 8);
+        dualLogo.addView(ivPp);
+
+        Drawable gameIcon = null;
+        try {
+            gameIcon = getPackageManager().getApplicationIcon("com.mergegames.gossipharbor");
+        } catch (Throwable ignored) {}
+
+        FrameLayout gameBadge = new FrameLayout(this);
+        gameBadge.setLayoutParams(new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.END | Gravity.BOTTOM));
+        gameBadge.setPadding(dp(1), dp(1), dp(1), dp(1));
+        gameBadge.setBackground(bg(0xFFFFFFFF, 6, 0xFFCBD5E1, 1));
+        if (gameIcon != null) {
+            ImageView ivGame = new ImageView(this);
+            ivGame.setImageDrawable(gameIcon);
+            ivGame.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            ivGame.setLayoutParams(new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+            ));
+            clipRounded(ivGame, 5);
+            gameBadge.addView(ivGame);
+        }
+        dualLogo.addView(gameBadge);
+
+        LinearLayout nameCol = new LinearLayout(this);
+        nameCol.setOrientation(LinearLayout.VERTICAL);
+        nameCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView title = new TextView(this);
+        title.setText("PP LHP V1");
+        title.setTextColor(0xFF0F172A);
+        title.setTextSize(13f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+
+        TextView subTitle = new TextView(this);
+        subTitle.setText("Gossip Harbor");
+        subTitle.setTextColor(0xFF64748B);
+        subTitle.setTextSize(9.5f);
+        subTitle.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+
+        nameCol.addView(title);
+        nameCol.addView(subTitle);
+
+        tvConnBadge = new TextView(this);
+        setConnBadge("SYNC...", 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
+
+        Button btnRefresh = miniHeaderBtn("↻", 0xFFF1F5F9, 0xFFCBD5E1, 0xFF2563EB, v -> sendCmd("ATTACH"));
+        Button btnMin = miniHeaderBtn("—", 0xFFF1F5F9, 0xFFCBD5E1, 0xFF475569, v -> toggleExpanded(false));
+        Button btnClose = miniHeaderBtn("✕", 0xFFFEF2F2, 0xFFFECACA, 0xFFDC2626, v -> stopSelf());
+
+        header.addView(dualLogo);
+        header.addView(nameCol);
+        header.addView(tvConnBadge);
+        header.addView(spaceW(4));
+        header.addView(btnRefresh);
+        header.addView(spaceW(3));
+        header.addView(btnMin);
+        header.addView(spaceW(3));
+        header.addView(btnClose);
+        attachDragTouch(header, null);
+        panel.addView(header);
+
+        // Status Card
+        tvStatus = new TextView(this);
+        tvStatus.setText("Connecting to Gossip Harbor...");
+        tvStatus.setTextColor(0xFF334155);
+        tvStatus.setTextSize(10.5f);
+        tvStatus.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        tvStatus.setPadding(dp(10), dp(6), dp(10), dp(6));
+        tvStatus.setBackground(bg(0xFFF1F5F9, 9, 0xFFE2E8F0, 1));
+        panel.addView(tvStatus);
+        panel.addView(spaceH(6));
+
+        // Primary Sync CTA
+        btnAutoSync = new Button(this);
+        btnAutoSync.setText("⚡  Auto Sync All");
+        btnAutoSync.setTextColor(Color.WHITE);
+        btnAutoSync.setTextSize(11.5f);
+        btnAutoSync.setAllCaps(false);
+        btnAutoSync.setTypeface(Typeface.DEFAULT_BOLD);
+        btnAutoSync.setPadding(dp(10), 0, dp(10), 0);
+        btnAutoSync.setMinHeight(0);
+        btnAutoSync.setMinimumHeight(dp(32));
+        btnAutoSync.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 10));
+        btnAutoSync.setElevation(dp(2));
+        btnAutoSync.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(32)));
+        btnAutoSync.setOnClickListener(v -> triggerAutoSync(null));
+        panel.addView(btnAutoSync);
+        panel.addView(spaceH(5));
+
+        // 3-Tab Resource Selector: Energy | Coins | Gems
+        LinearLayout tabRow = new LinearLayout(this);
+        tabRow.setOrientation(LinearLayout.HORIZONTAL);
+        tabRow.setPadding(dp(3), dp(3), dp(3), dp(3));
+        tabRow.setBackground(bg(0xFFF1F5F9, 9, 0xFFE2E8F0, 1));
+        tabEnergy = tabBtn("⚡ Energy", v -> selectResourceTab("ENERGY"));
+        tabCoins = tabBtn("💰 Coins", v -> selectResourceTab("GOLD"));
+        tabGems = tabBtn("💎 Gems", v -> selectResourceTab("GEM"));
+        tabRow.addView(tabEnergy);
+        tabRow.addView(spaceW(3));
+        tabRow.addView(tabCoins);
+        tabRow.addView(spaceW(3));
+        tabRow.addView(tabGems);
+        panel.addView(tabRow);
+        panel.addView(spaceH(5));
+
+        // Target Value Box
+        LinearLayout valRow = new LinearLayout(this);
+        valRow.setOrientation(LinearLayout.HORIZONTAL);
+        valRow.setGravity(Gravity.CENTER_VERTICAL);
+        valRow.setPadding(dp(10), dp(4), dp(10), dp(4));
+        valRow.setBackground(bg(0xFFFFFFFF, 10, 0xFFCBD5E1, 1));
+
+        lblTarget = new TextView(this);
+        lblTarget.setText("ENERGY");
+        lblTarget.setTextColor(0xFF64748B);
+        lblTarget.setTextSize(10);
+        lblTarget.setTypeface(Typeface.DEFAULT_BOLD);
+        lblTarget.setLetterSpacing(0.06f);
+
+        tvValue = new TextView(this);
+        tvValue.setText(inputDigits);
+        tvValue.setTextColor(0xFF0F172A);
+        tvValue.setTextSize(17.5f);
+        tvValue.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvValue.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        tvValue.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        valRow.addView(lblTarget);
+        valRow.addView(tvValue);
+        panel.addView(valRow);
+        panel.addView(spaceH(5));
+
+        // Presets
+        LinearLayout presetRow = new LinearLayout(this);
+        presetRow.setOrientation(LinearLayout.HORIZONTAL);
+        String[] presets = { "100", "500", "999", "2500", "5000", "10000" };
+        for (int idx = 0; idx < presets.length; idx++) {
+            final String pVal = presets[idx];
+            if (idx > 0) presetRow.addView(spaceW(3));
+            presetRow.addView(chipBtn(pVal, v -> setDigits(pVal)));
+        }
+        panel.addView(presetRow);
+        panel.addView(spaceH(5));
+
+        // Tactile Numpad
+        LinearLayout pad1 = new LinearLayout(this);
+        pad1.setOrientation(LinearLayout.HORIZONTAL);
+        for (int n = 1; n <= 5; n++) {
+            final String s = String.valueOf(n);
+            pad1.addView(padBtn(s, false, v -> appendDigit(s)));
+            pad1.addView(spaceW(3));
+        }
+        pad1.addView(padBtn("⌫", true, v -> backspaceDigit()));
+        panel.addView(pad1);
+        panel.addView(spaceH(3));
+
+        LinearLayout pad2 = new LinearLayout(this);
+        pad2.setOrientation(LinearLayout.HORIZONTAL);
+        for (int n = 6; n <= 9; n++) {
+            final String s = String.valueOf(n);
+            pad2.addView(padBtn(s, false, v -> appendDigit(s)));
+            pad2.addView(spaceW(3));
+        }
+        pad2.addView(padBtn("0", false, v -> appendDigit("0")));
+        pad2.addView(spaceW(3));
+        pad2.addView(padBtn("C", true, v -> setDigits("0")));
+        panel.addView(pad2);
+        panel.addView(spaceH(6));
+
+        // Action Row 1: Apply Resource | Unlimited Lock
+        LinearLayout actRow = new LinearLayout(this);
+        actRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        btnApply = new Button(this);
+        btnApply.setText("⚡ Apply Energy");
+        btnApply.setTextColor(Color.WHITE);
+        btnApply.setTextSize(11f);
+        btnApply.setAllCaps(false);
+        btnApply.setTypeface(Typeface.DEFAULT_BOLD);
+        btnApply.setPadding(dp(4), 0, dp(4), 0);
+        btnApply.setMinWidth(0);
+        btnApply.setMinimumWidth(0);
+        btnApply.setMinHeight(0);
+        btnApply.setMinimumHeight(dp(34));
+        btnApply.setLayoutParams(new LinearLayout.LayoutParams(0, dp(34), 1f));
+        btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 10));
+        btnApply.setElevation(dp(2));
+        btnApply.setOnClickListener(v -> {
+            String cmd = "SET|" + inputDigits + "|1|" + activeKind;
+            if (!hasSync) triggerAutoSync(cmd);
+            else sendCmd(cmd);
+        });
+
+        btnLock = actionBtn("🔓 Lock OFF", 0xFFF1F5F9, 0xFF334155, 0xFFCBD5E1, v -> {
+            if (isActiveLocked()) {
+                sendCmd("FREEZE|" + inputDigits + "|0|" + activeKind);
+            } else {
+                String cmd = "FREEZE|" + inputDigits + "|1|" + activeKind;
+                if (!hasSync) triggerAutoSync(cmd);
+                else sendCmd(cmd);
+            }
+        });
+
+        actRow.addView(btnApply);
+        actRow.addView(spaceW(5));
+        actRow.addView(btnLock);
+        panel.addView(actRow);
+        panel.addView(spaceH(5));
+
+        // Action Row 2: Auto Play Target | Smart AI Toggle
+        LinearLayout autoRow = new LinearLayout(this);
+        autoRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        btnTarget = actionBtn("🎯 Target", 0xFFEEF2FF, 0xFF4F46E5, 0xFFC7D2FE, v -> toggleTargetCrosshair());
+        btnAutoPlay = actionBtn("🤖 Smart AI OFF", 0xFFF1F5F9, 0xFF334155, 0xFFCBD5E1, v -> toggleAutoPlay());
+
+        autoRow.addView(btnTarget);
+        autoRow.addView(spaceW(5));
+        autoRow.addView(btnAutoPlay);
+        panel.addView(autoRow);
+
+        tvInfo = new TextView(this);
+        tvInfo.setTextColor(0xFF059669);
+        tvInfo.setTextSize(10f);
+        tvInfo.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        tvInfo.setGravity(Gravity.CENTER);
+        tvInfo.setPadding(dp(4), dp(5), dp(4), dp(1));
+        tvInfo.setVisibility(View.GONE);
+        panel.addView(tvInfo);
+
+        selectResourceTab("ENERGY");
+        panel.setVisibility(View.GONE);
+        panelView = panel;
+
+        rootContainer.addView(bubbleView);
+        rootContainer.addView(panelView);
+        wm.addView(rootContainer, lp);
+    }
+
+    private void toggleTargetCrosshair() {
+        targetVisible = !targetVisible;
+        if (targetView != null) {
+            targetView.setVisibility(targetVisible ? View.VISIBLE : View.GONE);
+            try { wm.updateViewLayout(targetView, lpTarget); } catch (Throwable ignored) {}
+        }
+        if (targetVisible) {
+            btnTarget.setText("🎯 Hide Target");
+            showCustomPillToast("🎯 Drag target onto any generator!");
+        } else {
+            btnTarget.setText("🎯 Target");
+        }
+    }
+
+    private void toggleAutoPlay() {
+        if (isAutoPlaying) {
+            isAutoPlaying = false;
+            updateAutoPlayBtn();
+            setTargetTouchable(true);
+            sendCmd("STOP_AUTOTAP");
+            showCustomPillToast("🤖 Smart AI stopped");
+            return;
+        }
+        isAutoPlaying = true;
+        updateAutoPlayBtn();
+        setTargetTouchable(false);
+        toggleExpanded(false);
+        ui.postDelayed(() -> {
+            if (isAutoPlaying) {
+                sendPopupBounds();
+                sendAutoTapCoords();
+            }
+        }, 120);
+        showCustomPillToast("🤖 Smart AI ON • Tap bubble to stop");
+    }
+
+    private void setTargetTouchable(boolean touchable) {
+        if (targetView == null || lpTarget == null) return;
+        if (touchable) {
+            lpTarget.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+            targetView.setAlpha(1.0f);
+        } else {
+            lpTarget.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+            targetView.setAlpha(0.55f);
+        }
+        try { wm.updateViewLayout(targetView, lpTarget); } catch (Throwable ignored) {}
+    }
+
+    private void sendAutoTapCoords() {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int cx = lpTarget.x + dp(23);
+        int cy = lpTarget.y + dp(23);
+        if (targetView != null && targetView.getWidth() > 0 && targetView.isShown()) {
+            int[] loc = new int[2];
+            targetView.getLocationOnScreen(loc);
+            if (loc[0] >= 0 && loc[1] >= 0) {
+                cx = loc[0] + (targetView.getWidth() / 2);
+                cy = loc[1] + (targetView.getHeight() / 2);
+            }
+        }
+        sendCmd("AUTOTAP|" + cx + "|" + cy + "|" + dm.widthPixels + "|" + dm.heightPixels + "|420");
+    }
+
+    private void updateAutoPlayBtn() {
+        if (isAutoPlaying) {
+            btnAutoPlay.setText("🤖 Smart AI ON");
+            btnAutoPlay.setTextColor(Color.WHITE);
+            btnAutoPlay.setBackground(bg(0xFF4F46E5, 10, 0xFF4F46E5, 1));
+        } else {
+            btnAutoPlay.setText("🤖 Smart AI OFF");
+            btnAutoPlay.setTextColor(0xFF334155);
+            btnAutoPlay.setBackground(bg(0xFFF1F5F9, 10, 0xFFCBD5E1, 1));
+        }
+    }
+
+    private void sendPopupBounds() {
+        if (panelView == null || panelView.getVisibility() != View.VISIBLE || panelView.getWidth() <= 0) {
+            sendCmd("POPUP|0|0|0|0");
+            return;
+        }
+        int[] loc = new int[2];
+        panelView.getLocationOnScreen(loc);
+        sendCmd("POPUP|" + loc[0] + "|" + loc[1] + "|" + (loc[0] + panelView.getWidth()) + "|" + (loc[1] + panelView.getHeight()));
+    }
+
+    private void triggerAutoSync(String thenCmd) {
+        pendingAfterSync = thenCmd;
+        if (isSyncing) return;
+        isSyncing = true;
+        tvStatus.setText("Syncing live game data...");
+        tvInfo.setVisibility(View.GONE);
+        sendCmd("AUTO_FIND");
+    }
+
+    private void setConnBadge(String txt, int textColor, int fill, int stroke) {
+        if (tvConnBadge == null) return;
+        tvConnBadge.setText(txt);
+        tvConnBadge.setTextColor(textColor);
+        tvConnBadge.setTextSize(9.5f);
+        tvConnBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        tvConnBadge.setPadding(dp(7), dp(3), dp(7), dp(3));
+        tvConnBadge.setBackground(bg(fill, 7, stroke, 1));
+    }
+
+    private View spaceW(int w) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(w), 1));
+        return v;
+    }
+
+    private View spaceH(int h) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h)));
+        return v;
+    }
+
+    private Button miniHeaderBtn(String txt, int fill, int stroke, int textColor, View.OnClickListener oc) {
+        Button b = new Button(this);
+        b.setText(txt);
+        b.setTextColor(textColor);
+        b.setTextSize(11);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(dp(24));
+        b.setMinHeight(0);
+        b.setMinimumHeight(dp(24));
+        b.setLayoutParams(new LinearLayout.LayoutParams(dp(24), dp(24)));
+        b.setBackground(bg(fill, 7, stroke, 1));
+        b.setOnClickListener(oc);
+        return b;
+    }
+
+    private Button tabBtn(String txt, View.OnClickListener oc) {
+        Button b = new Button(this);
+        b.setText(txt);
+        b.setTextSize(10.5f);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(dp(26));
+        b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(26), 1f));
+        b.setOnClickListener(oc);
+        return b;
+    }
+
+    private void selectResourceTab(String kind) {
+        if ("GOLD".equals(activeKind)) goldDigits = inputDigits;
+        else if ("GEM".equals(activeKind)) gemDigits = inputDigits;
+        else energyDigits = inputDigits;
+
+        activeKind = kind;
+        if ("GOLD".equals(kind)) inputDigits = goldDigits;
+        else if ("GEM".equals(kind)) inputDigits = gemDigits;
+        else inputDigits = energyDigits;
+
+        tvValue.setText(inputDigits);
+        if ("GOLD".equals(kind)) {
+            lblTarget.setText("COINS");
+            btnApply.setText("💰 Apply Coins");
+            btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 10));
+        } else if ("GEM".equals(kind)) {
+            lblTarget.setText("GEMS");
+            btnApply.setText("💎 Apply Gems");
+            btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 10));
+        } else {
+            lblTarget.setText("ENERGY");
+            btnApply.setText("⚡ Apply Energy");
+            btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 10));
+        }
+        styleTab(tabEnergy, "ENERGY".equals(kind), 0xFFEA580C);
+        styleTab(tabCoins, "GOLD".equals(kind), 0xFFD97706);
+        styleTab(tabGems, "GEM".equals(kind), 0xFFE11D48);
+        if (btnLock != null) updateLockBtn();
+    }
+
+    private void styleTab(Button b, boolean sel, int activeColor) {
+        if (sel) {
+            b.setTextColor(activeColor);
+            b.setBackground(bg(0xFFFFFFFF, 7, 0xFFCBD5E1, 1));
+            b.setElevation(dp(1));
+        } else {
+            b.setTextColor(0xFF64748B);
+            b.setBackground(bg(Color.TRANSPARENT, 7, Color.TRANSPARENT, 0));
+            b.setElevation(0);
+        }
+    }
+
+    private Button chipBtn(String txt, View.OnClickListener oc) {
+        Button b = new Button(this);
+        b.setText(txt);
+        b.setTextColor(0xFF334155);
+        b.setTextSize(10);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(dp(24));
+        b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(24), 1f));
+        b.setBackground(bg(0xFFF8FAFC, 7, 0xFFCBD5E1, 1));
+        b.setOnClickListener(oc);
+        return b;
+    }
+
+    private Button padBtn(String txt, boolean accent, View.OnClickListener oc) {
+        Button b = new Button(this);
+        b.setText(txt);
+        b.setTextColor(accent ? 0xFFBE123C : 0xFF0F172A);
+        b.setTextSize(11.5f);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(dp(26));
+        b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(26), 1f));
+        b.setBackground(bg(accent ? 0xFFFFF1F2 : 0xFFFFFFFF, 8, accent ? 0xFFFECDD3 : 0xFFCBD5E1, 1));
+        b.setOnClickListener(oc);
+        return b;
+    }
+
+    private Button actionBtn(String txt, int fill, int textColor, int stroke, View.OnClickListener oc) {
+        Button b = new Button(this);
+        b.setText(txt);
+        b.setTextColor(textColor);
+        b.setTextSize(11f);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setPadding(dp(4), 0, dp(4), 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(dp(34));
+        b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(34), 1f));
+        b.setBackground(bg(fill, 10, stroke, 1));
+        b.setOnClickListener(oc);
+        return b;
+    }
+
+    private void attachDragTouch(View v, final Runnable onTap) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            int initX, initY;
+            float touchX, touchY;
+            boolean moved;
+            long lastUpdate;
+
+            @Override
+            public boolean onTouch(View view, MotionEvent e) {
+                switch (e.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        initX = lp.x;
+                        initY = lp.y;
+                        touchX = e.getRawX();
+                        touchY = e.getRawY();
+                        moved = false;
+                        lastUpdate = 0;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        int dx = Math.round(e.getRawX() - touchX);
+                        int dy = Math.round(e.getRawY() - touchY);
+                        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+                        long now = System.currentTimeMillis();
+                        if (moved && now - lastUpdate >= 16) {
+                            lastUpdate = now;
+                            lp.x = initX + dx;
+                            lp.y = initY + dy;
+                            try { wm.updateViewLayout(rootContainer, lp); } catch (Throwable ignored) {}
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (!moved && onTap != null) onTap.run();
+                        else if (moved) ui.postDelayed(() -> sendPopupBounds(), 50);
+                        return true;
+                }
+                return false;
+            }
+        });
+    }
+
+    private void toggleExpanded(boolean open) {
+        bubbleView.setVisibility(open ? View.GONE : View.VISIBLE);
+        panelView.setVisibility(open ? View.VISIBLE : View.GONE);
+        try { wm.updateViewLayout(rootContainer, lp); } catch (Throwable ignored) {}
+        ui.postDelayed(() -> sendPopupBounds(), 60);
+    }
+
+    private void appendDigit(String d) {
+        if ("0".equals(inputDigits)) inputDigits = d;
+        else if (inputDigits.length() < 9) inputDigits += d;
+        saveActiveDigits();
+        tvValue.setText(inputDigits);
+    }
+
+    private void backspaceDigit() {
+        if (inputDigits.length() <= 1) inputDigits = "0";
+        else inputDigits = inputDigits.substring(0, inputDigits.length() - 1);
+        saveActiveDigits();
+        tvValue.setText(inputDigits);
+    }
+
+    private void setDigits(String val) {
+        inputDigits = val;
+        saveActiveDigits();
+        tvValue.setText(inputDigits);
+    }
+
+    private void saveActiveDigits() {
+        if ("GOLD".equals(activeKind)) goldDigits = inputDigits;
+        else if ("GEM".equals(activeKind)) gemDigits = inputDigits;
+        else energyDigits = inputDigits;
+    }
+
+    private boolean isActiveLocked() {
+        if ("GOLD".equals(activeKind)) return goldLocked;
+        if ("GEM".equals(activeKind)) return gemLocked;
+        return energyLocked;
+    }
+
+    private void updateLockBtn() {
+        if (isActiveLocked()) {
+            btnLock.setText("🔒 Lock ON");
+            btnLock.setTextColor(Color.WHITE);
+            btnLock.setBackground(bg(0xFF059669, 10, 0xFF059669, 1));
+        } else {
+            btnLock.setText("🔓 Lock OFF");
+            btnLock.setTextColor(0xFF334155);
+            btnLock.setBackground(bg(0xFFF1F5F9, 10, 0xFFCBD5E1, 1));
+        }
+    }
+
+    private void setDotColor(int fill) {
+        if (bubbleDot != null) {
+            bubbleDot.setBackground(bg(fill, 6, 0xFFFFFFFF, 2));
+        }
+    }
+
+    private static String findSuBinary() {
+        String[] paths = {
+            "/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su",
+            "/vendor/bin/su", "/data/adb/ksu/bin/su", "/data/adb/ap/bin/su"
+        };
+        for (String p : paths) {
+            try {
+                if (new java.io.File(p).exists()) return p;
+            } catch (Throwable ignored) {}
+        }
+        return "su";
+    }
+
+    private void startCoreDaemon() {
+        new Thread(() -> {
+            boolean gotReply = false;
+            try {
+                String suBin = findSuBinary();
+                String apkPath = getPackageCodePath();
+                String workerCls = RootMemWorker.class.getName();
+                String launchCmd = "CLASSPATH=" + apkPath + " /system/bin/app_process /system/bin " + workerCls + " " + apkPath + "\n";
+                Process p = new ProcessBuilder(suBin).redirectErrorStream(true).start();
+                synchronized (pipeLock) {
+                    coreProc = p;
+                    coreOut = new BufferedWriter(new OutputStreamWriter(p.getOutputStream(), "UTF-8"));
+                    coreOut.write(launchCmd);
+                    coreOut.write("ATTACH\n");
+                    String pending = pendingAfterReconnect;
+                    pendingAfterReconnect = null;
+                    if (pending != null && !"ATTACH".equals(pending)) {
+                        coreOut.write(pending + "\n");
+                    }
+                    coreOut.flush();
+                }
+
+                BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream(), "UTF-8"));
+                String line;
+                while ((line = br.readLine()) != null) {
+                    final String resp = line.trim();
+                    if (resp.length() == 0) continue;
+                    gotReply = true;
+                    ui.post(() -> handleWorkerLine(resp));
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                synchronized (pipeLock) {
+                    coreOut = null;
+                    coreProc = null;
+                }
+            }
+            // Fallback for Virtual Spaces (Parallel Space / Dual Space / Same-UID cloner without su)
+            if (isRunning && !gotReply) {
+                try {
+                    java.io.PipedOutputStream cmdSink = new java.io.PipedOutputStream();
+                    java.io.PipedInputStream cmdSrc = new java.io.PipedInputStream(cmdSink, 8192);
+                    java.io.PipedOutputStream respSink = new java.io.PipedOutputStream();
+                    java.io.PipedInputStream respSrc = new java.io.PipedInputStream(respSink, 16384);
+                    java.io.PrintStream ps = new java.io.PrintStream(respSink, true, "UTF-8");
+
+                    Thread wt = new Thread(() -> RootMemWorker.runDirectPipe(cmdSrc, ps));
+                    wt.setDaemon(true);
+                    wt.start();
+
+                    synchronized (pipeLock) {
+                        directWorkerThread = wt;
+                        coreOut = new BufferedWriter(new OutputStreamWriter(cmdSink, "UTF-8"));
+                        coreOut.write("ATTACH\n");
+                        String pending = pendingAfterReconnect;
+                        pendingAfterReconnect = null;
+                        if (pending != null && !"ATTACH".equals(pending)) {
+                            coreOut.write(pending + "\n");
+                        }
+                        coreOut.flush();
+                    }
+
+                    BufferedReader br = new BufferedReader(new InputStreamReader(respSrc, "UTF-8"));
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        final String resp = line.trim();
+                        if (resp.length() == 0) continue;
+                        gotReply = true;
+                        ui.post(() -> handleWorkerLine(resp));
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    synchronized (pipeLock) {
+                        coreOut = null;
+                        directWorkerThread = null;
+                    }
+                }
+            }
+            if (isRunning && !gotReply) {
+                ui.post(() -> tvStatus.setText("❌ Need Root or Virtual Master/VMOS (Root ON)."));
+            }
+        }).start();
+    }
+
+    private void stopCoreDaemon() {
+        new Thread(() -> {
+            synchronized (pipeLock) {
+                try {
+                    if (coreOut != null) {
+                        coreOut.write("QUIT\n");
+                        coreOut.flush();
+                        coreOut.close();
+                    }
+                } catch (Throwable ignored) {}
+                try {
+                    if (coreProc != null) coreProc.destroy();
+                } catch (Throwable ignored) {}
+                try {
+                    if (directWorkerThread != null) directWorkerThread.interrupt();
+                } catch (Throwable ignored) {}
+                coreOut = null;
+                coreProc = null;
+                directWorkerThread = null;
+            }
+        }).start();
+    }
+
+    private void sendCmd(final String cmd) {
+        new Thread(() -> {
+            boolean needRestart = false;
+            synchronized (pipeLock) {
+                try {
+                    if (coreOut == null) {
+                        needRestart = true;
+                    } else {
+                        coreOut.write(cmd + "\n");
+                        coreOut.flush();
+                    }
+                } catch (Throwable t) {
+                    coreOut = null;
+                    coreProc = null;
+                    needRestart = true;
+                }
+            }
+            if (needRestart) {
+                pendingAfterReconnect = cmd;
+                ui.post(() -> tvStatus.setText("Reconnecting..."));
+                startCoreDaemon();
+            }
+        }).start();
+    }
+
+    private void handleWorkerLine(String line) {
+        String[] parts = line.split("\\|", -1);
+        String tag = parts[0];
+        if ("P".equals(tag) && parts.length >= 2) {
+            String proc = parts.length >= 3 ? parts[2] : "";
+            if (!proc.endsWith(":Game") && attachRetries < 5) {
+                attachRetries++;
+                setConnBadge("WAIT", 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
+                tvStatus.setText("Waiting for Gossip Harbor to finish loading...");
+                setDotColor(0xFFF59E0B);
+                ui.postDelayed(() -> {
+                    if (isRunning) sendCmd("ATTACH");
+                }, 1800L);
+            } else {
+                attachRetries = 0;
+                hasSync = false;
+                setConnBadge("READY", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+                tvStatus.setText("Connected • Tap ⚡ Auto Sync All first.");
+                setDotColor(0xFF10B981);
+            }
+        } else if ("AF".equals(tag) && parts.length >= 6) {
+            isSyncing = false;
+            int hits = 0, gdHits = 0, gmHits = 0;
+            try { hits = Integer.parseInt(parts[1]); } catch (Throwable ignored) {}
+            if (parts.length >= 8) {
+                try { gdHits = Integer.parseInt(parts[6]); } catch (Throwable ignored) {}
+                try { gmHits = Integer.parseInt(parts[7]); } catch (Throwable ignored) {}
+            }
+            String en = parts[3];
+            String cn = parts[4];
+            String gm = parts[5];
+            if (hits <= 0 && gdHits <= 0 && gmHits <= 0) {
+                hasSync = false;
+                pendingAfterSync = null;
+                tvStatus.setText("Enter game board first, then tap ⚡ Auto Sync.");
+                tvInfo.setVisibility(View.GONE);
+            } else {
+                hasSync = true;
+                energyLocked = false;
+                goldLocked = false;
+                gemLocked = false;
+                updateLockBtn();
+                tvStatus.setText("Synced!  ⚡" + en + "  |  💰" + cn + "  |  💎" + gm);
+                tvInfo.setText("✨ Ready • Pick Energy/Coins/Gems & tap Apply!");
+                tvInfo.setVisibility(View.VISIBLE);
+                showCustomPillToast("✅ Synced (⚡" + en + " • 💰" + cn + " • 💎" + gm + ")");
+                if (pendingAfterSync != null) {
+                    String next = pendingAfterSync;
+                    pendingAfterSync = null;
+                    sendCmd(next);
+                }
+            }
+        } else if ("W".equals(tag) && parts.length >= 3) {
+            String wk = parts.length >= 4 ? parts[3] : "ENERGY";
+            if ("GEM".equals(wk)) {
+                tvStatus.setText("💎 Gems set to " + parts[2] + "!");
+                tvInfo.setText("✨ Applied! Spend 1 Gem or reopen Shop to sync HUD.");
+                showCustomPillToast("💎 Gems boosted to " + parts[2] + "!");
+            } else if ("GOLD".equals(wk)) {
+                tvStatus.setText("💰 Coins set to " + parts[2] + "!");
+                tvInfo.setText("✨ Applied! Collect or spend 1 Coin to sync HUD.");
+                showCustomPillToast("💰 Coins boosted to " + parts[2] + "!");
+            } else {
+                tvStatus.setText("⚡ Energy set to " + parts[2] + "!");
+                tvInfo.setText("✨ Applied! Spend 1 energy in game to refresh.");
+                showCustomPillToast("⚡ Energy boosted to " + parts[2] + "!");
+            }
+            tvInfo.setVisibility(View.VISIBLE);
+        } else if ("F".equals(tag) && parts.length >= 3) {
+            boolean lockedNow = "1".equals(parts[1]);
+            String fk = parts.length >= 4 ? parts[3] : "ENERGY";
+            if ("GOLD".equals(fk)) goldLocked = lockedNow;
+            else if ("GEM".equals(fk)) gemLocked = lockedNow;
+            else energyLocked = lockedNow;
+            updateLockBtn();
+            String fName = "GEM".equals(fk) ? "Gems" : ("GOLD".equals(fk) ? "Coins" : "Energy");
+            if (lockedNow) {
+                tvStatus.setText("🔒 " + fName + " Locked @ " + parts[2]);
+                tvInfo.setText("✨ Active • " + fName + " stays full while playing!");
+                tvInfo.setVisibility(View.VISIBLE);
+                showCustomPillToast("🔒 " + fName + " Locked @ " + parts[2]);
+            } else {
+                tvStatus.setText("🔓 " + fName + " Lock OFF.");
+                showCustomPillToast("🔓 " + fName + " Lock OFF");
+            }
+        } else if ("AT".equals(tag) && parts.length >= 2) {
+            isAutoPlaying = "1".equals(parts[1]);
+            updateAutoPlayBtn();
+        } else if ("E".equals(tag) && parts.length >= 2) {
+            isSyncing = false;
+            pendingAfterSync = null;
+            tvStatus.setText("⚠️ " + parts[1]);
+            showCustomPillToast("⚠️ " + parts[1]);
+            if (parts[1].contains("not running")) {
+                hasSync = false;
+                setConnBadge("OFFLINE", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
+                setDotColor(0xFFEF4444);
+            }
+        }
+    }
+}

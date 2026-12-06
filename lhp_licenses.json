@@ -1,0 +1,13 @@
+{
+  "updated_at": 1796559912,
+  "games": [
+    {
+      "id": "gossipharbor",
+      "title": "Gossip Harbor",
+      "package": "com.mergegames.gossipharbor",
+      "subtitle": "Energy • Coins • Gems • Smart AI",
+      "enabled": true
+    }
+  ],
+  "licenses": {}
+}

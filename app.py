@@ -69,6 +69,13 @@ def _do_sync_portal_services():
         for k, cf_entry in cf_data.items():
             if not isinstance(cf_entry, dict):
                 continue
+            if str(k).startswith("__"):
+                cf_ts = int(cf_entry.get("updated_at", 0) or 0)
+                loc_obj = local_data.get(k)
+                loc_ts = int(loc_obj.get("updated_at", 0) or 0) if isinstance(loc_obj, dict) else 0
+                if k not in local_data or cf_ts >= loc_ts:
+                    local_data[k] = cf_entry
+                continue
             if k in local_data:
                 # Apply dynamic admin state overrides
                 if "enabled" in cf_entry:
@@ -9232,6 +9239,456 @@ def execute_level_up_boost():
         "player": updated_profile,
         "achievements": total_unlocked_now
     }), 200
+
+# ==============================================================================
+# PP LHP V1 — SERVER-MANAGED LICENSE & MULTI-GAME REGISTRY
+# ==============================================================================
+LHP_LICENSES_FILE = os.path.join(DATA_DIR, "lhp_licenses.json")
+LHP_LOCK = threading.Lock()
+LHP_DEFAULT_GAMES = [
+    {
+        "id": "gossipharbor",
+        "title": "Gossip Harbor",
+        "package": "com.mergegames.gossipharbor",
+        "subtitle": "Energy • Coins • Gems • Smart AI",
+        "enabled": True
+    }
+]
+
+
+def _default_lhp_store():
+    return {
+        "updated_at": 0,
+        "games": [dict(g) for g in LHP_DEFAULT_GAMES],
+        "licenses": {}
+    }
+
+
+def _normalize_lhp_game_id(gid):
+    return re.sub(r"[^a-z0-9_-]", "", str(gid or "").strip().lower())
+
+
+def _normalize_lhp_key(raw_key):
+    return re.sub(r"[^A-Z0-9_-]", "", str(raw_key or "").strip().upper())
+
+
+def load_lhp_store(force_refresh=False):
+    with LHP_LOCK:
+        store = _default_lhp_store()
+        if os.path.exists(LHP_LICENSES_FILE):
+            try:
+                with open(LHP_LICENSES_FILE, "r", encoding="utf-8") as f:
+                    raw = json.load(f)
+                    if isinstance(raw, dict):
+                        if isinstance(raw.get("games"), list) and raw["games"]:
+                            store["games"] = raw["games"]
+                        if isinstance(raw.get("licenses"), dict):
+                            store["licenses"] = raw["licenses"]
+                        store["updated_at"] = int(raw.get("updated_at", 0) or 0)
+            except Exception as e:
+                print(f"[-] Error reading local lhp_licenses.json: {e}")
+
+        # Merge newer Cloudflare D1 state from portal_services.__lhp_licenses__
+        try:
+            ps = load_portal_services(force_refresh=force_refresh)
+            cf_lhp = ps.get("__lhp_licenses__") if isinstance(ps, dict) else None
+            if isinstance(cf_lhp, dict):
+                cf_ts = int(cf_lhp.get("updated_at", 0) or 0)
+                if cf_ts > int(store.get("updated_at", 0) or 0) or (not store["licenses"] and cf_lhp.get("licenses")):
+                    if isinstance(cf_lhp.get("games"), list) and cf_lhp["games"]:
+                        store["games"] = cf_lhp["games"]
+                    if isinstance(cf_lhp.get("licenses"), dict):
+                        store["licenses"] = cf_lhp["licenses"]
+                    store["updated_at"] = cf_ts
+        except Exception as e:
+            print(f"[-] LHP cloud store merge warning: {e}")
+
+        if not isinstance(store.get("games"), list) or not store["games"]:
+            store["games"] = [dict(g) for g in LHP_DEFAULT_GAMES]
+        if not isinstance(store.get("licenses"), dict):
+            store["licenses"] = {}
+        return store
+
+
+def save_lhp_store(store):
+    with LHP_LOCK:
+        now_ts = int(time.time())
+        clean = {
+            "updated_at": now_ts,
+            "games": store.get("games") or [dict(g) for g in LHP_DEFAULT_GAMES],
+            "licenses": store.get("licenses") or {}
+        }
+        try:
+            with open(LHP_LICENSES_FILE, "w", encoding="utf-8") as f:
+                json.dump(clean, f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            print(f"[-] Error saving lhp_licenses.json: {e}")
+
+        try:
+            ps = load_portal_services(force_refresh=False)
+            if isinstance(ps, dict):
+                ps["__lhp_licenses__"] = clean
+                save_portal_services(ps)
+        except Exception as e:
+            print(f"[-] Error syncing LHP store to Cloudflare D1: {e}")
+        return clean
+
+
+def _generate_lhp_license_key(existing_keys):
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    for _ in range(40):
+        parts = ["".join(random.choice(alphabet) for _ in range(4)) for _ in range(3)]
+        cand = "PPLHP-" + "-".join(parts)
+        if cand not in existing_keys:
+            return cand
+    return "PPLHP-" + uuid.uuid4().hex[:12].upper()
+
+
+def _sanitize_allowed_games(raw_games, available_games):
+    valid_ids = {str(g.get("id", "")).strip().lower() for g in (available_games or []) if isinstance(g, dict) and g.get("id")}
+    if isinstance(raw_games, str):
+        parts = [p.strip().lower() for p in re.split(r"[,\s]+", raw_games) if p.strip()]
+    elif isinstance(raw_games, list):
+        parts = [str(p or "").strip().lower() for p in raw_games if str(p or "").strip()]
+    else:
+        parts = []
+    if not parts or "all" in parts or "*" in parts:
+        return ["all"]
+    out = []
+    for p in parts:
+        np = _normalize_lhp_game_id(p)
+        if np and (np in valid_ids or np not in out):
+            if np not in out:
+                out.append(np)
+    return out or ["gossipharbor"]
+
+
+@app.route("/api/lhp/games", methods=["GET"])
+def get_lhp_games():
+    store = load_lhp_store(force_refresh=request.args.get("refresh") == "1")
+    return jsonify({
+        "ok": True,
+        "games": store.get("games", []),
+        "updated_at": store.get("updated_at", 0)
+    }), 200
+
+
+@app.route("/api/lhp/license/verify", methods=["POST"])
+def verify_lhp_license():
+    data = request.get_json(silent=True) or {}
+    key = _normalize_lhp_key(data.get("license_key") or data.get("key") or "")
+    device_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(data.get("device_id") or "").strip())[:96]
+    game_id = _normalize_lhp_game_id(data.get("game_id") or "")
+    device_model = str(data.get("device_model") or data.get("model") or "Android Device").strip()[:80]
+    app_ver = str(data.get("app_version") or "1.0").strip()[:32]
+
+    if not key:
+        return jsonify({"ok": False, "code": "KEY_REQUIRED", "error": "Please enter a valid license key."}), 400
+    if not device_id or len(device_id) < 6:
+        return jsonify({"ok": False, "code": "DEVICE_ID_INVALID", "error": "Invalid hardware device ID."}), 400
+
+    store = load_lhp_store(force_refresh=False)
+    licenses = store.get("licenses") or {}
+    lic = licenses.get(key)
+    if not isinstance(lic, dict):
+        # Retry with fresh cloud read once in case key was just created on another worker/admin session
+        store = load_lhp_store(force_refresh=True)
+        licenses = store.get("licenses") or {}
+        lic = licenses.get(key)
+    if not isinstance(lic, dict):
+        return jsonify({"ok": False, "code": "KEY_NOT_FOUND", "error": "License key not found. Check key or contact admin."}), 404
+
+    if not bool(lic.get("active", True)):
+        return jsonify({"ok": False, "code": "KEY_REVOKED", "error": "This license key has been disabled by admin."}), 403
+
+    now_ts = int(time.time())
+    exp_ts = int(lic.get("expires_at", 0) or 0)
+    if exp_ts > 0 and now_ts > exp_ts:
+        return jsonify({"ok": False, "code": "KEY_EXPIRED", "error": "This license key has expired."}), 403
+
+    allowed_games = lic.get("allowed_games") or ["all"]
+    if game_id and ("all" not in allowed_games and "*" not in allowed_games and game_id not in allowed_games):
+        allowed_label = ", ".join(allowed_games)
+        return jsonify({
+            "ok": False,
+            "code": "GAME_NOT_ALLOWED",
+            "allowed_games": allowed_games,
+            "error": f"This license does not include '{game_id}'. Allowed: {allowed_label}."
+        }), 403
+
+    max_devices = max(1, min(100, int(lic.get("max_devices", 1) or 1)))
+    devices = lic.get("devices")
+    if not isinstance(devices, list):
+        devices = []
+
+    matched = None
+    for d in devices:
+        if isinstance(d, dict) and str(d.get("device_id", "")).strip() == device_id:
+            matched = d
+            break
+
+    changed = False
+    if matched is not None:
+        matched["last_seen"] = now_ts
+        if device_model:
+            matched["model"] = device_model
+        if app_ver:
+            matched["app_version"] = app_ver
+        changed = True
+    else:
+        if len(devices) >= max_devices:
+            return jsonify({
+                "ok": False,
+                "code": "MAX_DEVICES_REACHED",
+                "max_devices": max_devices,
+                "devices_used": len(devices),
+                "error": f"Device limit reached ({len(devices)}/{max_devices} devices already active on this key)."
+            }), 403
+        devices.append({
+            "device_id": device_id,
+            "model": device_model,
+            "app_version": app_ver,
+            "bound_at": now_ts,
+            "last_seen": now_ts
+        })
+        changed = True
+
+    lic["devices"] = devices
+    lic["max_devices"] = max_devices
+    lic["updated_at"] = now_ts
+    licenses[key] = lic
+    store["licenses"] = licenses
+    if changed:
+        save_lhp_store(store)
+
+    return jsonify({
+        "ok": True,
+        "valid": True,
+        "license_key": key,
+        "max_devices": max_devices,
+        "devices_used": len(devices),
+        "allowed_games": allowed_games,
+        "expires_at": exp_ts,
+        "note": lic.get("note", ""),
+        "games": store.get("games", []),
+        "server_time": now_ts
+    }), 200
+
+
+@app.route("/api/admin/lhp/licenses", methods=["GET"])
+def admin_list_lhp_licenses():
+    store = load_lhp_store(force_refresh=request.args.get("refresh") == "1")
+    licenses_dict = store.get("licenses") or {}
+    now_ts = int(time.time())
+    items = []
+    total_bound = 0
+    active_count = 0
+    for k, lic in licenses_dict.items():
+        if not isinstance(lic, dict):
+            continue
+        devs = lic.get("devices") if isinstance(lic.get("devices"), list) else []
+        exp_ts = int(lic.get("expires_at", 0) or 0)
+        is_expired = exp_ts > 0 and now_ts > exp_ts
+        is_active = bool(lic.get("active", True)) and not is_expired
+        if is_active:
+            active_count += 1
+        total_bound += len(devs)
+        entry = dict(lic)
+        entry["key"] = k
+        entry["devices"] = devs
+        entry["devices_used"] = len(devs)
+        entry["is_expired"] = is_expired
+        items.append(entry)
+    items.sort(key=lambda x: int(x.get("updated_at", x.get("created_at", 0)) or 0), reverse=True)
+    return jsonify({
+        "ok": True,
+        "licenses": items,
+        "games": store.get("games", []),
+        "stats": {
+            "total_licenses": len(items),
+            "active_licenses": active_count,
+            "bound_devices": total_bound,
+            "total_games": len(store.get("games", []))
+        }
+    }), 200
+
+
+@app.route("/api/admin/lhp/licenses/create", methods=["POST"])
+def admin_create_lhp_license():
+    data = request.get_json(silent=True) or {}
+    store = load_lhp_store(force_refresh=False)
+    licenses = store.get("licenses") or {}
+
+    raw_key = _normalize_lhp_key(data.get("key") or data.get("license_key") or "")
+    key = raw_key if raw_key else _generate_lhp_license_key(licenses)
+    if len(key) < 4:
+        return jsonify({"ok": False, "error": "License key must be at least 4 characters."}), 400
+    if key in licenses:
+        return jsonify({"ok": False, "error": f"License key '{key}' already exists."}), 409
+
+    try:
+        max_devices = max(1, min(100, int(data.get("max_devices", 1) or 1)))
+    except Exception:
+        max_devices = 1
+
+    try:
+        days = max(0, int(data.get("days", 0) or 0))
+    except Exception:
+        days = 0
+
+    now_ts = int(time.time())
+    expires_at = (now_ts + days * 86400) if days > 0 else 0
+    allowed_games = _sanitize_allowed_games(data.get("allowed_games"), store.get("games", []))
+    note = str(data.get("note") or "").strip()[:120]
+
+    licenses[key] = {
+        "key": key,
+        "max_devices": max_devices,
+        "allowed_games": allowed_games,
+        "active": bool(data.get("active", True)),
+        "expires_at": expires_at,
+        "note": note,
+        "devices": [],
+        "created_at": now_ts,
+        "updated_at": now_ts
+    }
+    store["licenses"] = licenses
+    save_lhp_store(store)
+    return jsonify({"ok": True, "license": licenses[key], "message": f"Created license {key}"}), 200
+
+
+@app.route("/api/admin/lhp/licenses/update", methods=["POST"])
+def admin_update_lhp_license():
+    data = request.get_json(silent=True) or {}
+    key = _normalize_lhp_key(data.get("key") or data.get("license_key") or "")
+    if not key:
+        return jsonify({"ok": False, "error": "Missing license key."}), 400
+
+    store = load_lhp_store(force_refresh=False)
+    licenses = store.get("licenses") or {}
+    lic = licenses.get(key)
+    if not isinstance(lic, dict):
+        return jsonify({"ok": False, "error": f"License '{key}' not found."}), 404
+
+    now_ts = int(time.time())
+    if "max_devices" in data and data.get("max_devices") is not None:
+        try:
+            lic["max_devices"] = max(1, min(100, int(data["max_devices"])))
+        except Exception:
+            pass
+    if "allowed_games" in data:
+        lic["allowed_games"] = _sanitize_allowed_games(data.get("allowed_games"), store.get("games", []))
+    if "active" in data:
+        lic["active"] = bool(data.get("active"))
+    if "note" in data:
+        lic["note"] = str(data.get("note") or "").strip()[:120]
+    if "days" in data and data.get("days") is not None and str(data.get("days")).strip() != "":
+        try:
+            days = int(data["days"])
+            lic["expires_at"] = (now_ts + days * 86400) if days > 0 else 0
+        except Exception:
+            pass
+    elif "expires_at" in data and data.get("expires_at") is not None:
+        try:
+            lic["expires_at"] = max(0, int(data["expires_at"]))
+        except Exception:
+            pass
+
+    lic["updated_at"] = now_ts
+    licenses[key] = lic
+    store["licenses"] = licenses
+    save_lhp_store(store)
+    return jsonify({"ok": True, "license": lic, "message": f"Updated license {key}"}), 200
+
+
+@app.route("/api/admin/lhp/licenses/unbind", methods=["POST"])
+def admin_unbind_lhp_device():
+    data = request.get_json(silent=True) or {}
+    key = _normalize_lhp_key(data.get("key") or data.get("license_key") or "")
+    device_id = str(data.get("device_id") or "").strip()
+    unbind_all = bool(data.get("unbind_all", False))
+
+    store = load_lhp_store(force_refresh=False)
+    licenses = store.get("licenses") or {}
+    lic = licenses.get(key)
+    if not isinstance(lic, dict):
+        return jsonify({"ok": False, "error": f"License '{key}' not found."}), 404
+
+    devs = lic.get("devices") if isinstance(lic.get("devices"), list) else []
+    if unbind_all:
+        lic["devices"] = []
+    elif device_id:
+        lic["devices"] = [d for d in devs if not (isinstance(d, dict) and str(d.get("device_id", "")).strip() == device_id)]
+    else:
+        return jsonify({"ok": False, "error": "Specify device_id or unbind_all=true."}), 400
+
+    lic["updated_at"] = int(time.time())
+    licenses[key] = lic
+    store["licenses"] = licenses
+    save_lhp_store(store)
+    return jsonify({"ok": True, "license": lic, "message": "Device slot(s) released."}), 200
+
+
+@app.route("/api/admin/lhp/licenses/delete", methods=["POST"])
+def admin_delete_lhp_license():
+    data = request.get_json(silent=True) or {}
+    key = _normalize_lhp_key(data.get("key") or data.get("license_key") or "")
+    store = load_lhp_store(force_refresh=False)
+    licenses = store.get("licenses") or {}
+    if key not in licenses:
+        return jsonify({"ok": False, "error": f"License '{key}' not found."}), 404
+    licenses.pop(key, None)
+    store["licenses"] = licenses
+    save_lhp_store(store)
+    return jsonify({"ok": True, "message": f"Deleted license {key}."}), 200
+
+
+@app.route("/api/admin/lhp/games/save", methods=["POST"])
+def admin_save_lhp_game():
+    data = request.get_json(silent=True) or {}
+    action = str(data.get("action") or "upsert").strip().lower()
+    gid = _normalize_lhp_game_id(data.get("id") or data.get("game_id") or "")
+    if not gid:
+        return jsonify({"ok": False, "error": "Game ID (e.g. gossipharbor) is required."}), 400
+
+    store = load_lhp_store(force_refresh=False)
+    games = [g for g in (store.get("games") or []) if isinstance(g, dict)]
+
+    if action == "delete":
+        games = [g for g in games if str(g.get("id", "")).strip().lower() != gid]
+        if not games:
+            games = [dict(g) for g in LHP_DEFAULT_GAMES]
+        store["games"] = games
+        save_lhp_store(store)
+        return jsonify({"ok": True, "games": games, "message": f"Removed game '{gid}'."}), 200
+
+    title = str(data.get("title") or gid).strip()[:64]
+    package = str(data.get("package") or "").strip()[:128]
+    subtitle = str(data.get("subtitle") or "Mod Boost • Auto Play").strip()[:96]
+    enabled = bool(data.get("enabled", True))
+
+    updated = False
+    for g in games:
+        if str(g.get("id", "")).strip().lower() == gid:
+            g["title"] = title or g.get("title", gid)
+            if package:
+                g["package"] = package
+            g["subtitle"] = subtitle
+            g["enabled"] = enabled
+            updated = True
+            break
+    if not updated:
+        games.append({
+            "id": gid,
+            "title": title,
+            "package": package,
+            "subtitle": subtitle,
+            "enabled": enabled
+        })
+    store["games"] = games
+    save_lhp_store(store)
+    return jsonify({"ok": True, "games": games, "message": f"Saved LHP game '{title}'."}), 200
+
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))

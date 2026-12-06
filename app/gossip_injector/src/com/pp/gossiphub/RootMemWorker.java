@@ -1,0 +1,2324 @@
+package com.pp.gossiphub;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileReader;
+import java.io.InputStreamReader;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.channels.FileChannel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public final class RootMemWorker {
+    private static final byte TYPE_INT = 1;
+    private static final byte TYPE_DBL = 2;
+    private static final byte TYPE_I64 = 3;
+    private static final byte TYPE_DB_NODE = 4;
+    private static final byte TYPE_DB_BUY_NODE = 5;
+    private static final int MAX_HITS = 150000;
+
+    private static volatile long cachedPtrZero = 0L;
+    private static volatile long cachedStrPtr = 0L;
+    private static volatile long cachedStrVal = -1L;
+
+    private static volatile int targetPid = -1;
+    private static volatile String targetProcName = "";
+    private static long[] hitAddrs = new long[0];
+    private static byte[] hitTypes = new byte[0];
+    private static int hitCount = 0;
+
+    private static long[] goldAddrs = new long[0];
+    private static byte[] goldTypes = new byte[0];
+    private static int goldCount = 0;
+    private static long[] gemAddrs = new long[0];
+    private static byte[] gemTypes = new byte[0];
+    private static int gemCount = 0;
+
+    private static volatile boolean freezeEnOn = false;
+    private static volatile double freezeEnVal = 999.0;
+    private static volatile boolean freezeGoldOn = false;
+    private static volatile double freezeGoldVal = 10000.0;
+    private static volatile boolean freezeGemOn = false;
+    private static volatile double freezeGemVal = 10000.0;
+    private static Thread freezeThread = null;
+    private static volatile java.io.PrintStream outPipe = System.out;
+    private static volatile boolean autoTapping = false;
+    private static volatile int tapX = 560;
+    private static volatile int tapY = 825;
+    private static volatile int screenW = 900;
+    private static volatile int screenH = 1600;
+    private static volatile int tapMs = 420;
+    private static volatile int popL = 0, popT = 0, popR = 0, popB = 0;
+    private static Thread tapThread = null;
+    private static volatile int cachedBoardPid = -1;
+    private static volatile long cachedMapItemsPtr = 0;
+    private static volatile long cachedOrdersPtr = 0;
+    private static List<long[]> cachedBoardRanges = null;
+    private static java.util.HashSet<Long> cSCode, cSPos, cSX, cSY, cSComp;
+    private static java.util.HashSet<Long> cSReqs, cSFills, cSState, cSWP, cSCodeKey, cSRest;
+
+    private static void emit(String msg) {
+        java.io.PrintStream p = outPipe;
+        if (p != null) {
+            p.println(msg);
+            p.flush();
+        }
+    }
+
+    public static void main(String[] args) {
+        if (args == null || args.length == 0 || !Guard.verifyCli(args[0])) {
+            emit("E|Guard check failed");
+            return;
+        }
+        runPipe(System.in, System.out);
+    }
+
+    public static void runDirectPipe(java.io.InputStream inStream, java.io.PrintStream outStream) {
+        runPipe(inStream, outStream);
+    }
+
+    private static void runPipe(java.io.InputStream inStream, java.io.PrintStream outStream) {
+        outPipe = (outStream != null) ? outStream : System.out;
+        try {
+            BufferedReader in = new BufferedReader(new InputStreamReader(inStream, "UTF-8"));
+            String line;
+            while ((line = in.readLine()) != null) {
+                line = line.trim();
+                if (line.length() == 0) continue;
+                String[] parts = line.split("\\|", -1);
+                String cmd = parts[0];
+                if ("QUIT".equals(cmd)) {
+                    stopFreeze();
+                    stopAutoTap();
+                    break;
+                } else if ("ATTACH".equals(cmd)) {
+                    handleAttach();
+                } else if ("AUTO_FIND".equals(cmd)) {
+                    handleAutoFind();
+                } else if ("RESET".equals(cmd)) {
+                    stopFreeze();
+                    hitCount = 0;
+                    hitAddrs = new long[0];
+                    hitTypes = new byte[0];
+                    goldCount = 0;
+                    goldAddrs = new long[0];
+                    goldTypes = new byte[0];
+                    gemCount = 0;
+                    gemAddrs = new long[0];
+                    gemTypes = new byte[0];
+                    emit("K|RESET");
+                } else if ("SCAN".equals(cmd) && parts.length >= 3) {
+                    handleScan(parts[1], parts[2]);
+                } else if ("REFINE".equals(cmd) && parts.length >= 2) {
+                    handleRefine(parts[1]);
+                } else if ("SET".equals(cmd) && parts.length >= 2) {
+                    boolean force = parts.length >= 3 && "1".equals(parts[2]);
+                    String kind = parts.length >= 4 ? parts[3] : "ENERGY";
+                    handleSet(parts[1], force, kind);
+                } else if ("FREEZE".equals(cmd) && parts.length >= 3) {
+                    boolean on = "1".equals(parts[2]);
+                    String kind = parts.length >= 4 ? parts[3] : "ENERGY";
+                    handleFreeze(parts[1], on, kind);
+                } else if ("POPUP".equals(cmd) && parts.length >= 5) {
+                    try {
+                        popL = Integer.parseInt(parts[1].trim());
+                        popT = Integer.parseInt(parts[2].trim());
+                        popR = Integer.parseInt(parts[3].trim());
+                        popB = Integer.parseInt(parts[4].trim());
+                    } catch (Throwable ignored) {}
+                } else if ("AUTOTAP".equals(cmd) && parts.length >= 6) {
+                    handleAutoTap(parts[1], parts[2], parts[3], parts[4], parts[5]);
+                } else if ("AUTOTAP".equals(cmd) && parts.length >= 4) {
+                    handleAutoTap(parts[1], parts[2], "900", "1600", parts[3]);
+                } else if ("STOP_AUTOTAP".equals(cmd)) {
+                    stopAutoTap();
+                    emit("AT|0");
+                } else {
+                    emit("E|Unknown command");
+                }
+            }
+        } catch (Throwable t) {
+            emit("E|" + t.getMessage());
+        }
+    }
+
+    private static String readCmdline(File f) {
+        FileInputStream fis = null;
+        try {
+            fis = new FileInputStream(f);
+            byte[] b = new byte[256];
+            int n = fis.read(b);
+            if (n <= 0) return "";
+            int end = n;
+            for (int i = 0; i < n; i++) {
+                if (b[i] == 0) {
+                    end = i;
+                    break;
+                }
+            }
+            return new String(b, 0, end, "UTF-8").trim();
+        } catch (Throwable ignored) {
+            return "";
+        } finally {
+            if (fis != null) try { fis.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static boolean findTargetProcess() {
+        File procDir = new File("/proc");
+        File[] entries = procDir.listFiles();
+        if (entries == null) return false;
+        int mainPid = -1;
+        String mainName = "";
+        int gamePid = -1;
+        String gameName = "";
+        for (File e : entries) {
+            String name = e.getName();
+            if (name.length() == 0 || name.charAt(0) < '0' || name.charAt(0) > '9') continue;
+            File cmdFile = new File(e, "cmdline");
+            if (!cmdFile.exists()) continue;
+            String cmd = readCmdline(cmdFile);
+            if ("com.mergegames.gossipharbor:Game".equals(cmd)
+                    || (cmd.contains("gossipharbor") && cmd.contains(":Game"))) {
+                try {
+                    gamePid = Integer.parseInt(name);
+                    gameName = cmd;
+                    break;
+                } catch (Throwable ignored) {}
+            } else if ("com.mergegames.gossipharbor".equals(cmd) || cmd.contains("gossipharbor")) {
+                try {
+                    mainPid = Integer.parseInt(name);
+                    mainName = cmd;
+                } catch (Throwable ignored) {}
+            }
+        }
+        if (gamePid > 0) {
+            targetPid = gamePid;
+            targetProcName = gameName;
+            return true;
+        }
+        if (mainPid > 0) {
+            targetPid = mainPid;
+            targetProcName = mainName;
+            return true;
+        }
+        targetPid = -1;
+        targetProcName = "";
+        return false;
+    }
+
+    private static void handleAttach() {
+        stopFreeze();
+        for (int attempt = 0; attempt < 5; attempt++) {
+            if (!findTargetProcess()) {
+                if (attempt == 0) {
+                    try { Thread.sleep(250); } catch (InterruptedException ignored) { break; }
+                    continue;
+                }
+                System.out.println("E|Gossip Harbor is not running");
+                return;
+            }
+            if (targetProcName.endsWith(":Game") || attempt == 4) {
+                break;
+            }
+            try { Thread.sleep(350); } catch (InterruptedException ignored) { break; }
+        }
+        emit("P|" + targetPid + "|" + targetProcName);
+    }
+
+    private static boolean ensureAttached() {
+        if (targetPid > 0 && targetProcName.endsWith(":Game") && new File("/proc/" + targetPid + "/maps").exists()) {
+            return true;
+        }
+        int prevPid = targetPid;
+        boolean ok = findTargetProcess();
+        if (ok && targetPid != prevPid) {
+            emit("P|" + targetPid + "|" + targetProcName);
+        }
+        return ok;
+    }
+
+    private static List<long[]> readWritableRanges(int pid, boolean strictHeapOnly) throws Exception {
+        List<long[]> out = new ArrayList<>();
+        List<long[]> anonFallback = new ArrayList<>();
+        BufferedReader br = new BufferedReader(new FileReader("/proc/" + pid + "/maps"));
+        String line;
+        while ((line = br.readLine()) != null) {
+            if (!line.contains(" rw-p ")) continue;
+            if (line.contains("/dev/") || line.contains("/system/") || line.contains("/vendor/")
+                    || line.contains("dalvik-") || line.contains(".apk") || line.contains(".odex")
+                    || line.contains(".art") || line.contains(".ttf") || line.contains("ashmem")
+                    || line.contains("kgsl") || line.contains("libmonochrome") || line.contains("[stack")) {
+                continue;
+            }
+            boolean isNamedLuaHeap = line.contains("[anon:libc_malloc]")
+                    || line.contains("[anon:Mem_")
+                    || line.contains("[anon:scudo")
+                    || line.contains("[anon:jemalloc");
+            if (!isNamedLuaHeap) {
+                String[] toks = line.trim().split("\\s+", 6);
+                boolean isBareAnon = (toks.length < 6 || toks[5].trim().length() == 0);
+                if (!isBareAnon && strictHeapOnly) continue;
+                int sp = line.indexOf(' ');
+                int dash = line.indexOf('-');
+                if (dash <= 0 || sp <= dash) continue;
+                long s = Long.parseLong(line.substring(0, dash), 16);
+                long e = Long.parseLong(line.substring(dash + 1, sp), 16);
+                long len = e - s;
+                if (len > 0 && len <= 64L * 1024L * 1024L) {
+                    if (strictHeapOnly && isBareAnon) {
+                        anonFallback.add(new long[] { s, len });
+                    } else if (!strictHeapOnly) {
+                        out.add(new long[] { s, len });
+                    }
+                }
+                continue;
+            }
+            int sp = line.indexOf(' ');
+            int dash = line.indexOf('-');
+            if (dash <= 0 || sp <= dash) continue;
+            long s = Long.parseLong(line.substring(0, dash), 16);
+            long e = Long.parseLong(line.substring(dash + 1, sp), 16);
+            long len = e - s;
+            if (len > 0 && len <= 64L * 1024L * 1024L) {
+                out.add(new long[] { s, len });
+            }
+        }
+        br.close();
+        if (out.size() < 4 && !anonFallback.isEmpty()) {
+            out.addAll(anonFallback);
+        }
+        return out;
+    }
+
+    private static boolean matchCStr(byte[] buf, int off, int n, byte[] pat) {
+        if (off + pat.length >= n) return false;
+        for (int k = 0; k < pat.length; k++) {
+            if (buf[off + k] != pat[k]) return false;
+        }
+        return buf[off + pat.length] == 0;
+    }
+
+    // Zero-input structural + dynamic xLua finder for Gossip Harbor (:Game).
+    // Scans [anon:libc_malloc] + [anon:Mem_*] at MIN_PRIORITY so the game stays lag-free.
+    private static void handleAutoFind() {
+        stopFreeze();
+        if (!ensureAttached()) {
+            emit("E|Gossip Harbor is not running");
+            return;
+        }
+        long t0 = System.currentTimeMillis();
+        try {
+            final int pid = targetPid;
+            RandomAccessFile memProbe = null;
+            try {
+                memProbe = new RandomAccessFile("/proc/" + pid + "/mem", "rw");
+            } catch (Throwable permEx) {
+                emit("E|Root/VM Root required (turn Root ON in VM Settings)");
+                return;
+            } finally {
+                if (memProbe != null) try { memProbe.close(); } catch (Throwable ignored) {}
+            }
+            final List<long[]> ranges = readWritableRanges(pid, true);
+            if (ranges.isEmpty()) {
+                emit("E|No readable memory yet");
+                return;
+            }
+
+            final byte[] bEnergy = "energy".getBytes("ASCII");
+            final byte[] bEnergyVal = "energyValue".getBytes("ASCII");
+            final byte[] bLastEnergy = "m_lastEnergy".getBytes("ASCII");
+            final byte[] bMValue = "m_value".getBytes("ASCII");
+            final byte[] bAnimTo = "m_iTextAnimationTo".getBytes("ASCII");
+            final byte[] bPropType = "ePropertyType".getBytes("ASCII");
+            final byte[] bGold = "gold".getBytes("ASCII");
+            final byte[] bGd = "gd".getBytes("ASCII");
+            final byte[] bGem = "gem".getBytes("ASCII");
+            final byte[] bFgem = "fgem".getBytes("ASCII");
+            final byte[] bGemGive = "gem_Give".getBytes("ASCII");
+            final byte[] bGemBuy = "gem_Buy".getBytes("ASCII");
+            final byte[] bGoldGive = "gold_Give".getBytes("ASCII");
+            final byte[] bGoldBuy = "gold_Buy".getBytes("ASCII");
+            final byte[] bValueKey = "value".getBytes("ASCII");
+
+            // Pass 1: collect candidate xLua TString bases dynamically without lock contention
+            final java.util.HashSet<Long> sEnergy = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sEnergyVal = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sLastEnergy = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sMValue = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sAnimTo = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sPropType = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sGold = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sGd = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sGem = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sFgem = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sGemGive = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sGemBuy = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sGoldGive = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sGoldBuy = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sValueKey = new java.util.HashSet<>();
+            final java.util.concurrent.atomic.AtomicLong foundZeroPtr = new java.util.concurrent.atomic.AtomicLong(0L);
+
+            final int threads = 2;
+            final AtomicInteger idx1 = new AtomicInteger(0);
+            ExecutorService pool1 = Executors.newFixedThreadPool(threads);
+            List<Future<java.util.HashSet<Long>[]>> f1 = new ArrayList<>();
+            for (int t = 0; t < threads; t++) {
+                f1.add(pool1.submit(() -> {
+                    Thread.currentThread().setPriority(Thread.NORM_PRIORITY);
+                    @SuppressWarnings("unchecked")
+                    java.util.HashSet<Long>[] loc = new java.util.HashSet[15];
+                    for (int k = 0; k < 15; k++) loc[k] = new java.util.HashSet<>();
+                    RandomAccessFile raf = null;
+                    try {
+                        raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
+                        FileChannel ch = raf.getChannel();
+                        byte[] buf = new byte[1048576];
+                        ByteBuffer bb = ByteBuffer.wrap(buf);
+                        while (true) {
+                            int idx = idx1.getAndIncrement();
+                            if (idx >= ranges.size()) break;
+                            long[] r = ranges.get(idx);
+                            long off = 0;
+                            while (off < r[1]) {
+                                int c = (int) Math.min(buf.length, r[1] - off);
+                                bb.clear();
+                                bb.limit(c);
+                                int n;
+                                try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                                if (n <= 0) break;
+                                int lim = n - 16;
+                                for (int i = 24; i < lim; i += 8) {
+                                    byte b0 = buf[i];
+                                    if (b0 == 'e') {
+                                        if (matchCStr(buf, i, n, bEnergy)) {
+                                            loc[0].add(r[0] + off + i - 16); loc[0].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bEnergyVal)) {
+                                            loc[1].add(r[0] + off + i - 16); loc[1].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bPropType)) {
+                                            loc[5].add(r[0] + off + i - 16); loc[5].add(r[0] + off + i - 24);
+                                        }
+                                    } else if (b0 == 'm' && buf[i + 1] == '_') {
+                                        if (matchCStr(buf, i, n, bMValue)) {
+                                            loc[3].add(r[0] + off + i - 16); loc[3].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bLastEnergy)) {
+                                            loc[2].add(r[0] + off + i - 16); loc[2].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bAnimTo)) {
+                                            loc[4].add(r[0] + off + i - 16); loc[4].add(r[0] + off + i - 24);
+                                        }
+                                    } else if (b0 == 'g') {
+                                        if (matchCStr(buf, i, n, bGold)) {
+                                            loc[6].add(r[0] + off + i - 16); loc[6].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bGd)) {
+                                            loc[7].add(r[0] + off + i - 16); loc[7].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bGem)) {
+                                            loc[8].add(r[0] + off + i - 16); loc[8].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bGemGive)) {
+                                            loc[10].add(r[0] + off + i - 16); loc[10].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bGemBuy)) {
+                                            loc[11].add(r[0] + off + i - 16); loc[11].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bGoldGive)) {
+                                            loc[12].add(r[0] + off + i - 16); loc[12].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bGoldBuy)) {
+                                            loc[13].add(r[0] + off + i - 16); loc[13].add(r[0] + off + i - 24);
+                                        }
+                                    } else if (b0 == 'f' && matchCStr(buf, i, n, bFgem)) {
+                                        loc[9].add(r[0] + off + i - 16); loc[9].add(r[0] + off + i - 24);
+                                    } else if (b0 == 'v' && matchCStr(buf, i, n, bValueKey)) {
+                                        loc[14].add(r[0] + off + i - 16); loc[14].add(r[0] + off + i - 24);
+                                    } else if (b0 == '0' && buf[i + 1] == 0) {
+                                        if ((buf[i - 12] & 0x0f) == 4 && (buf[i - 9] & 0xff) == 1) {
+                                            foundZeroPtr.compareAndSet(0L, r[0] + off + i - 16);
+                                        } else if (i >= 24 && (buf[i - 16] & 0x0f) == 4 && (buf[i - 13] & 0xff) == 1) {
+                                            foundZeroPtr.compareAndSet(0L, r[0] + off + i - 24);
+                                        }
+                                    }
+                                }
+                                off += n;
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (raf != null) try { raf.close(); } catch (Throwable ignored) {}
+                    }
+                    return loc;
+                }));
+            }
+            for (Future<java.util.HashSet<Long>[]> f : f1) {
+                java.util.HashSet<Long>[] loc = f.get();
+                sEnergy.addAll(loc[0]); sEnergyVal.addAll(loc[1]); sLastEnergy.addAll(loc[2]);
+                sMValue.addAll(loc[3]); sAnimTo.addAll(loc[4]); sPropType.addAll(loc[5]);
+                sGold.addAll(loc[6]); sGd.addAll(loc[7]); sGem.addAll(loc[8]); sFgem.addAll(loc[9]);
+                sGemGive.addAll(loc[10]); sGemBuy.addAll(loc[11]);
+                sGoldGive.addAll(loc[12]); sGoldBuy.addAll(loc[13]); sValueKey.addAll(loc[14]);
+            }
+            pool1.shutdown();
+            cachedPtrZero = foundZeroPtr.get();
+
+            // Pass 2: match property cluster + energyValue/generateTime + HUD cells (zero lock contention)
+            final AtomicInteger idx2 = new AtomicInteger(0);
+            ExecutorService pool2 = Executors.newFixedThreadPool(threads);
+            List<Future<AutoHitList>> futures = new ArrayList<>();
+            for (int t = 0; t < threads; t++) {
+                futures.add(pool2.submit(() -> {
+                    Thread.currentThread().setPriority(Thread.NORM_PRIORITY);
+                    AutoHitList res = new AutoHitList();
+                    RandomAccessFile raf = null;
+                    try {
+                        raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
+                        FileChannel ch = raf.getChannel();
+                        byte[] buf = new byte[1048576];
+                        ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
+                        while (true) {
+                            int idx = idx2.getAndIncrement();
+                            if (idx >= ranges.size()) break;
+                            long[] r = ranges.get(idx);
+                            long off = 0;
+                            while (off < r[1]) {
+                                int c = (int) Math.min(buf.length, r[1] - off);
+                                bb.clear();
+                                bb.limit(c);
+                                int n;
+                                try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                                if (n <= 0) break;
+                                int lim = n - 144;
+                                for (int i = 0; i <= lim; i += 8) {
+                                    int tt = bb.getInt(i + 8);
+                                    long kp64 = bb.getLong(i + 16);
+                                    long kp32 = bb.getInt(i + 16) & 0xffffffffL;
+                                    // Pattern 1: xLua Property TValue[7] array: [Energy, Level, Exp, 0, Gems, 0, Coins]
+                                    if (tt == 19 && bb.getInt(i + 24) == 19 && bb.getInt(i + 40) == 19
+                                            && bb.getInt(i + 56) == 19 && bb.getInt(i + 72) == 19
+                                            && bb.getInt(i + 88) == 19 && bb.getInt(i + 104) == 19
+                                            && bb.getLong(i + 48) == 0L && bb.getLong(i + 80) == 0L) {
+                                        long en = bb.getLong(i);
+                                        long lv = bb.getLong(i + 16);
+                                        long gm = bb.getLong(i + 64);
+                                        long gd = bb.getLong(i + 96);
+                                        if (en >= 0 && en <= 9999999L && lv >= 1 && lv <= 500L
+                                                && gm >= 0 && gm <= 99999999L && gd >= 0 && gd <= 99999999L
+                                                && (en > 0 || gd > 0 || gm > 0)) {
+                                            res.add(r[0] + off + i, TYPE_I64, 1, en, gd, gm);
+                                        }
+                                    }
+                                    // Pattern 2: energyValue (authoritative live Energy in EnergyModel.m_dbTable) + m_lastEnergy
+                                    if (tt == 19 && (bb.getInt(i + 24) & 0x0f) == 4) {
+                                        boolean isEvKey = sEnergyVal.contains(kp64) || sEnergyVal.contains(kp32);
+                                        boolean isLeKey = sLastEnergy.contains(kp64) || sLastEnergy.contains(kp32);
+                                        if (isEvKey) {
+                                            long en = bb.getLong(i);
+                                            if (en >= 0 && en <= 9999999L) {
+                                                res.add(r[0] + off + i, TYPE_I64, 3, en, -1, -1);
+                                            }
+                                        } else if (isLeKey) {
+                                            long en = bb.getLong(i);
+                                            if (en >= 0 && en <= 9999999L) {
+                                                res.add(r[0] + off + i, TYPE_I64, 2, en, -1, -1);
+                                            }
+                                        } else if (bb.getInt(i + 40) == 19) {
+                                            long ts = bb.getLong(i + 32);
+                                            long en = bb.getLong(i);
+                                            if (bb.getInt(i + 12) == 2 && en >= 0 && en <= 9999999L
+                                                    && ts >= 1500000000L && ts <= 2500000000L) {
+                                                res.add(r[0] + off + i, TYPE_I64, 3, en, -1, -1);
+                                            }
+                                        }
+                                    }
+                                    // Pattern 2b: Coins (gold/gd) & Gems (gem/fgem) in UserData/SyncData clusters
+                                    if (tt == 19 && (bb.getInt(i + 24) & 0x0f) == 4) {
+                                        boolean isGoldKey = sGold.contains(kp64) || sGold.contains(kp32);
+                                        boolean isGdKey = sGd.contains(kp64) || sGd.contains(kp32);
+                                        boolean isGemKey = sGem.contains(kp64) || sGem.contains(kp32);
+                                        boolean isFgemKey = sFgem.contains(kp64) || sFgem.contains(kp32);
+                                        if (isGoldKey || isGdKey || isGemKey || isFgemKey) {
+                                            long val = bb.getLong(i);
+                                            if (val >= 0 && val <= 99999999L) {
+                                                boolean hasSib = false;
+                                                int sj = Math.max(0, i - 256);
+                                                int ej = Math.min(n - 32, i + 256);
+                                                for (int j = sj; j <= ej; j += 8) {
+                                                    if (j == i || (bb.getInt(j + 24) & 0x0f) != 4) continue;
+                                                    long jkp64 = bb.getLong(j + 16);
+                                                    long jkp32 = bb.getInt(j + 16) & 0xffffffffL;
+                                                    if ((isGoldKey || isGdKey) && (sGem.contains(jkp64) || sGem.contains(jkp32) || sFgem.contains(jkp64) || sFgem.contains(jkp32))) {
+                                                        hasSib = true; break;
+                                                    }
+                                                    if ((isGemKey || isFgemKey) && (sGold.contains(jkp64) || sGold.contains(jkp32) || sGd.contains(jkp64) || sGd.contains(jkp32))) {
+                                                        hasSib = true; break;
+                                                    }
+                                                }
+                                                if (hasSib) {
+                                                    if (isGoldKey) res.add(r[0] + off + i, TYPE_I64, 10, val, val, -1);
+                                                    else if (isGdKey) res.add(r[0] + off + i, TYPE_I64, 11, val, val, -1);
+                                                    else if (isGemKey) res.add(r[0] + off + i, TYPE_I64, isGemKey && sGold.size() > 0 ? 20 : 21, val, -1, val);
+                                                    else res.add(r[0] + off + i, TYPE_I64, 21, val, -1, val);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    // Pattern 2c: UserModel.m_syncDBTable rows ("gem_Give"/"gem_Buy"/"gold_Give"/"gold_Buy")
+                                    if ((tt & 0x0f) == 5 && (bb.getInt(i + 24) & 0x0f) == 4) {
+                                        boolean isGmGive = sGemGive.contains(kp64) || sGemGive.contains(kp32);
+                                        boolean isGmBuy = sGemBuy.contains(kp64) || sGemBuy.contains(kp32);
+                                        boolean isGdGive = sGoldGive.contains(kp64) || sGoldGive.contains(kp32);
+                                        boolean isGdBuy = sGoldBuy.contains(kp64) || sGoldBuy.contains(kp32);
+                                        if (isGmGive || isGmBuy || isGdGive || isGdBuy) {
+                                            long rowTbl = resolveLuaPtr(ranges, bb.getLong(i), bb.getInt(i));
+                                            long[] dbRes = readDbRowValueNode(raf, ranges, rowTbl, sValueKey);
+                                            if (dbRes != null) {
+                                                if (isGmGive) res.add(dbRes[0], TYPE_DB_NODE, 22, -1, -1, dbRes[1]);
+                                                else if (isGmBuy) res.add(dbRes[0], TYPE_DB_BUY_NODE, 23, -1, -1, dbRes[1]);
+                                                else if (isGdGive) res.add(dbRes[0], TYPE_DB_NODE, 12, -1, dbRes[1], -1);
+                                                else res.add(dbRes[0], TYPE_DB_BUY_NODE, 13, -1, dbRes[1], -1);
+                                            }
+                                        }
+                                    }
+                                    // Pattern 3: HudPropertyCell ("ePropertyType" == "energy"/"gold"/"gem") m_value & m_iTextAnimationTo
+                                    if ((tt == 3 || tt == 19) && (bb.getInt(i + 24) & 0x0f) == 4
+                                            && (sMValue.contains(kp64) || sMValue.contains(kp32)
+                                                || sAnimTo.contains(kp64) || sAnimTo.contains(kp32))) {
+                                        int propKind = 0; // 1=energy, 2=gold, 3=gem
+                                        int sj = Math.max(0, i - 512);
+                                        int ej = Math.min(n - 32, i + 512);
+                                        for (int j = sj; j <= ej; j += 8) {
+                                            if ((bb.getInt(j + 8) & 0x0f) == 4 && (bb.getInt(j + 24) & 0x0f) == 4) {
+                                                long vp64 = bb.getLong(j);
+                                                long vp32 = bb.getInt(j) & 0xffffffffL;
+                                                long vkp64 = bb.getLong(j + 16);
+                                                long vkp32 = bb.getInt(j + 16) & 0xffffffffL;
+                                                if (sPropType.contains(vkp64) || sPropType.contains(vkp32)) {
+                                                    if (sEnergy.contains(vp64) || sEnergy.contains(vp32)) { propKind = 1; break; }
+                                                    if (sGold.contains(vp64) || sGold.contains(vp32)) { propKind = 2; break; }
+                                                    if (sGem.contains(vp64) || sGem.contains(vp32)) { propKind = 3; break; }
+                                                }
+                                            }
+                                        }
+                                        if (propKind != 0) {
+                                            double val = (tt == 19) ? (double) bb.getLong(i) : bb.getDouble(i);
+                                            byte tp = (tt == 19) ? TYPE_I64 : TYPE_DBL;
+                                            if (!Double.isNaN(val) && val >= 0 && val <= 99999999.0) {
+                                                if (propKind == 1) res.add(r[0] + off + i, tp, 4, val, -1, -1);
+                                                else if (propKind == 2) res.add(r[0] + off + i, tp, 14, val, val, -1);
+                                                else res.add(r[0] + off + i, tp, 24, val, -1, val);
+                                            }
+                                        }
+                                    }
+                                    // Pattern 4: Legacy tt=4 resource struct fallback
+                                    if (tt == 4 && bb.getInt(i + 12) == 0
+                                            && bb.getInt(i + 24) == 3 && bb.getInt(i + 28) == 0
+                                            && bb.getInt(i + 56) == 4 && bb.getInt(i + 60) == 0
+                                            && bb.getInt(i + 80) == 16 && bb.getInt(i + 84) == 1
+                                            && bb.getInt(i + 136) == 4 && bb.getInt(i + 140) == 0) {
+                                        double en = bb.getDouble(i);
+                                        double coins = bb.getDouble(i + 48);
+                                        double gems = bb.getDouble(i + 128);
+                                        if (!Double.isNaN(en) && en >= 0 && en <= 9999999.0
+                                                && !Double.isNaN(coins) && coins >= 0 && coins <= 99999999.0
+                                                && !Double.isNaN(gems) && gems >= 0 && gems <= 99999999.0) {
+                                            res.add(r[0] + off + i, TYPE_DBL, 3, en, coins, gems);
+                                        }
+                                    }
+                                }
+                                off += n;
+                                Thread.yield();
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (raf != null) try { raf.close(); } catch (Throwable ignored) {}
+                    }
+                    return res;
+                }));
+            }
+
+            List<AutoHit> all = new ArrayList<>();
+            for (Future<AutoHitList> f : futures) {
+                all.addAll(f.get().items);
+            }
+            pool2.shutdown();
+
+            // Prefer authoritative energyValue (kind=3) + UserModel DB rows (12/13, 22/23) + HUD (14, 24)
+            AutoHit authEn = null;
+            AutoHit authGold = null;
+            AutoHit authGem = null;
+            AutoHit statsHit = null;
+            double dbGoldGive = -1, dbGoldBuy = -1, dbGemGive = -1, dbGemBuy = -1;
+            for (AutoHit h : all) {
+                if (h.kind == 3 && authEn == null) authEn = h;
+                if (h.kind == 12 && dbGoldGive < 0) dbGoldGive = h.coins;
+                if (h.kind == 13 && dbGoldBuy < 0) dbGoldBuy = h.coins;
+                if (h.kind == 22 && dbGemGive < 0) dbGemGive = h.gems;
+                if (h.kind == 23 && dbGemBuy < 0) dbGemBuy = h.gems;
+                if (h.kind == 10 && authGold == null) authGold = h;
+                if (h.kind == 20 && authGem == null) authGem = h;
+                if (h.kind == 1 && h.coins >= 0 && h.gems >= 0 && statsHit == null) statsHit = h;
+            }
+            if (authGold == null) {
+                for (AutoHit h : all) if (h.kind == 14 || h.kind == 11) { authGold = h; break; }
+            }
+            if (authGem == null) {
+                for (AutoHit h : all) if (h.kind == 24 || h.kind == 21) { authGem = h; break; }
+            }
+            AutoHit refHit = (authEn != null) ? authEn : (statsHit != null ? statsHit : null);
+            long refEn = (refHit != null) ? Math.round(refHit.en) : -1;
+            long refGold = (dbGoldGive >= 0) ? Math.round(dbGoldGive + Math.max(0, dbGoldBuy))
+                    : ((authGold != null) ? Math.round(authGold.coins)
+                    : ((statsHit != null && statsHit.coins >= 0) ? Math.round(statsHit.coins) : -1));
+            long refGem = (dbGemGive >= 0) ? Math.round(dbGemGive + Math.max(0, dbGemBuy))
+                    : ((authGem != null) ? Math.round(authGem.gems)
+                    : ((statsHit != null && statsHit.gems >= 0) ? Math.round(statsHit.gems) : -1));
+
+            java.util.Set<Long> seenEn = new java.util.HashSet<>();
+            java.util.Set<Long> seenGd = new java.util.HashSet<>();
+            java.util.Set<Long> seenGm = new java.util.HashSet<>();
+            List<AutoHit> enList = new ArrayList<>();
+            List<AutoHit> gdList = new ArrayList<>();
+            List<AutoHit> gmList = new ArrayList<>();
+
+            for (AutoHit h : all) {
+                if (h.kind >= 1 && h.kind <= 4) {
+                    if (seenEn.add(h.addr) && (h.kind >= 3 || h.coins >= 0 || refEn < 0 || Math.round(h.en) == refEn)) {
+                        enList.add(h);
+                    }
+                    if (h.kind == 1 && h.coins >= 0) {
+                        if (seenGd.add(h.addr + 96)) gdList.add(new AutoHit(h.addr + 96, TYPE_I64, 10, -1, h.coins, -1));
+                        if (seenGm.add(h.addr + 64)) gmList.add(new AutoHit(h.addr + 64, TYPE_I64, 20, -1, -1, h.gems));
+                    }
+                } else if (h.kind >= 10 && h.kind <= 14) {
+                    if (seenGd.add(h.addr) && (h.kind >= 12 || h.kind == 10 || refGold < 0 || Math.round(h.coins) == refGold)) {
+                        gdList.add(h);
+                    }
+                } else if (h.kind >= 20 && h.kind <= 24) {
+                    if (seenGm.add(h.addr) && (h.kind >= 22 || h.kind == 20 || refGem < 0 || Math.round(h.gems) == refGem)) {
+                        gmList.add(h);
+                    }
+                }
+            }
+
+            long ms = System.currentTimeMillis() - t0;
+            if (enList.isEmpty() && gdList.isEmpty() && gmList.isEmpty()) {
+                emit("AF|0|" + ms + "|0|0|0|0|0");
+                return;
+            }
+            hitCount = enList.size();
+            hitAddrs = new long[hitCount];
+            hitTypes = new byte[hitCount];
+            for (int i = 0; i < hitCount; i++) {
+                hitAddrs[i] = enList.get(i).addr;
+                hitTypes[i] = enList.get(i).type;
+            }
+            goldCount = gdList.size();
+            goldAddrs = new long[goldCount];
+            goldTypes = new byte[goldCount];
+            for (int i = 0; i < goldCount; i++) {
+                goldAddrs[i] = gdList.get(i).addr;
+                goldTypes[i] = gdList.get(i).type;
+            }
+            gemCount = gmList.size();
+            gemAddrs = new long[gemCount];
+            gemTypes = new byte[gemCount];
+            for (int i = 0; i < gemCount; i++) {
+                gemAddrs[i] = gmList.get(i).addr;
+                gemTypes[i] = gmList.get(i).type;
+            }
+            String enStr = (refEn >= 0) ? String.valueOf(refEn) : "0";
+            String coinsStr = (refGold >= 0) ? String.valueOf(refGold) : "--";
+            String gemsStr = (refGem >= 0) ? String.valueOf(refGem) : "--";
+            emit("AF|" + hitCount + "|" + ms + "|" + enStr + "|" + coinsStr + "|" + gemsStr + "|" + goldCount + "|" + gemCount);
+        } catch (Throwable t) {
+            emit("E|" + t.getMessage());
+        }
+    }
+
+    private static void handleScan(String valStr, String mode) {
+        stopFreeze();
+        if (!ensureAttached()) {
+            emit("E|Gossip Harbor is not running");
+            return;
+        }
+        final double dTarget;
+        try {
+            dTarget = Double.parseDouble(valStr.trim());
+        } catch (Throwable t) {
+            emit("E|Invalid number");
+            return;
+        }
+        if (Math.abs(dTarget) < 0.0001) {
+            emit("E|Enter non-zero value (>= 1) for Scan");
+            return;
+        }
+
+        final boolean isXlua = "XLUA".equals(mode);
+        final boolean scanInt = "AUTO".equals(mode) || "INT".equals(mode);
+        final boolean scanDbl = isXlua || "AUTO".equals(mode) || "DBL".equals(mode);
+        final int iTarget = (int) Math.round(dTarget);
+        final boolean isWholeInt = Math.abs(dTarget - iTarget) < 0.0001;
+        final long dTargetBits = Double.doubleToRawLongBits(dTarget);
+
+        long t0 = System.currentTimeMillis();
+        try {
+            final int pid = targetPid;
+            final List<long[]> ranges = readWritableRanges(pid, isXlua || "DBL".equals(mode));
+            if (ranges.isEmpty()) {
+                emit("E|No readable game memory (wait 5s in game)");
+                return;
+            }
+
+            // Use max 2 low-priority threads so BlueStacks 5 game stays lag-free
+            final int threads = 2;
+            final int step = (scanInt) ? 4 : 8;
+            final AtomicInteger nextIdx = new AtomicInteger(0);
+            final AtomicInteger globalCap = new AtomicInteger(0);
+            ExecutorService pool = Executors.newFixedThreadPool(threads);
+            List<Future<LocalHits>> futures = new ArrayList<>();
+
+            for (int t = 0; t < threads; t++) {
+                futures.add(pool.submit(() -> {
+                    Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
+                    LocalHits lh = new LocalHits(1024);
+                    RandomAccessFile raf = null;
+                    try {
+                        raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
+                        FileChannel ch = raf.getChannel();
+                        byte[] bufArr = new byte[1048576];
+                        ByteBuffer bb = ByteBuffer.wrap(bufArr).order(ByteOrder.LITTLE_ENDIAN);
+                        while (globalCap.get() < MAX_HITS) {
+                            int idx = nextIdx.getAndIncrement();
+                            if (idx >= ranges.size()) break;
+                            long[] r = ranges.get(idx);
+                            long off = 0;
+                            while (off < r[1] && globalCap.get() < MAX_HITS) {
+                                int chunk = (int) Math.min(bufArr.length, r[1] - off);
+                                bb.clear();
+                                bb.limit(chunk);
+                                int n;
+                                try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                                if (n <= 0) break;
+                                int limit = n - (scanDbl && !scanInt ? 12 : 4);
+                                for (int i = 0; i <= limit; i += step) {
+                                    int iv = bb.getInt(i);
+                                    if (scanInt && isWholeInt && iv == iTarget) {
+                                        lh.add(r[0] + off + i, TYPE_INT);
+                                        if (globalCap.incrementAndGet() >= MAX_HITS) break;
+                                    }
+                                    if (scanDbl && (i & 7) == 0 && i + 12 <= n) {
+                                        long lv = bb.getLong(i);
+                                        int tag = bb.getInt(i + 8);
+                                        if (isXlua) {
+                                            if ((tag == 3 || tag == 4) && lv == dTargetBits) {
+                                                lh.add(r[0] + off + i, TYPE_DBL);
+                                                if (globalCap.incrementAndGet() >= MAX_HITS) break;
+                                            } else if (isWholeInt && tag == 19 && lv == (long) iTarget) {
+                                                lh.add(r[0] + off + i, TYPE_I64);
+                                                if (globalCap.incrementAndGet() >= MAX_HITS) break;
+                                            }
+                                        } else {
+                                            if (lv == dTargetBits) {
+                                                lh.add(r[0] + off + i, TYPE_DBL);
+                                                if (globalCap.incrementAndGet() >= MAX_HITS) break;
+                                            } else if (isWholeInt && tag == 19 && lv == (long) iTarget) {
+                                                lh.add(r[0] + off + i, TYPE_I64);
+                                                if (globalCap.incrementAndGet() >= MAX_HITS) break;
+                                            }
+                                        }
+                                    }
+                                }
+                                off += n;
+                                Thread.yield();
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (raf != null) try { raf.close(); } catch (Throwable ignored) {}
+                    }
+                    return lh;
+                }));
+            }
+
+            int total = 0;
+            List<LocalHits> doneList = new ArrayList<>();
+            for (Future<LocalHits> f : futures) {
+                LocalHits lh = f.get();
+                doneList.add(lh);
+                total += lh.size;
+            }
+            pool.shutdown();
+
+            long[] outAddrs = new long[total];
+            byte[] outTypes = new byte[total];
+            int pos = 0;
+            for (LocalHits lh : doneList) {
+                if (lh.size > 0) {
+                    System.arraycopy(lh.addrs, 0, outAddrs, pos, lh.size);
+                    System.arraycopy(lh.types, 0, outTypes, pos, lh.size);
+                    pos += lh.size;
+                }
+            }
+            hitAddrs = outAddrs;
+            hitTypes = outTypes;
+            hitCount = total;
+
+            long ms = System.currentTimeMillis() - t0;
+            emit("R|" + hitCount + "|" + ms + "|" + buildPreview(valStr));
+        } catch (Throwable t) {
+            emit("E|" + t.getMessage());
+        }
+    }
+
+    private static void handleRefine(String valStr) {
+        if (!ensureAttached()) {
+            emit("E|Gossip Harbor is not running");
+            return;
+        }
+        if (hitCount <= 0) {
+            emit("E|No scan hits to refine");
+            return;
+        }
+        final double dTarget;
+        try {
+            dTarget = Double.parseDouble(valStr.trim());
+        } catch (Throwable t) {
+            emit("E|Invalid number");
+            return;
+        }
+        final int iTarget = (int) Math.round(dTarget);
+        final boolean isWholeInt = Math.abs(dTarget - iTarget) < 0.0001;
+
+        long t0 = System.currentTimeMillis();
+        RandomAccessFile raf = null;
+        try {
+            raf = new RandomAccessFile("/proc/" + targetPid + "/mem", "r");
+            FileChannel ch = raf.getChannel();
+            byte[] b8 = new byte[8];
+            ByteBuffer bb = ByteBuffer.wrap(b8).order(ByteOrder.LITTLE_ENDIAN);
+
+            int keep = 0;
+            for (int i = 0; i < hitCount; i++) {
+                long addr = hitAddrs[i];
+                byte tp = hitTypes[i];
+                int need = (tp == TYPE_DBL || tp == TYPE_I64) ? 8 : 4;
+                bb.clear();
+                bb.limit(need);
+                int n;
+                try { n = ch.read(bb, addr); } catch (Throwable ex) { continue; }
+                if (n < need) continue;
+                bb.flip();
+                boolean matched = false;
+                if (tp == TYPE_INT && isWholeInt) {
+                    matched = (bb.getInt(0) == iTarget);
+                } else if (tp == TYPE_I64 && isWholeInt) {
+                    matched = (bb.getLong(0) == (long) iTarget);
+                } else if (tp == TYPE_DBL) {
+                    double dv = bb.getDouble(0);
+                    matched = !Double.isNaN(dv) && Math.abs(dv - dTarget) < 0.001;
+                }
+                if (matched) {
+                    hitAddrs[keep] = addr;
+                    hitTypes[keep] = tp;
+                    keep++;
+                }
+            }
+            hitCount = keep;
+            long ms = System.currentTimeMillis() - t0;
+            emit("R|" + hitCount + "|" + ms + "|" + buildPreview(valStr));
+        } catch (Throwable t) {
+            emit("E|" + t.getMessage());
+        } finally {
+            if (raf != null) try { raf.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static void handleSet(String valStr, boolean force, String kind) {
+        if (!ensureAttached()) {
+            emit("E|Gossip Harbor is not running");
+            return;
+        }
+        String k = (kind == null) ? "ENERGY" : kind.trim().toUpperCase();
+        int cnt = "GOLD".equals(k) ? goldCount : ("GEM".equals(k) ? gemCount : hitCount);
+        if (cnt <= 0) {
+            emit("E|Tap Auto Sync first");
+            return;
+        }
+        if (cnt > 150 && !force) {
+            emit("NEED_SYNC|" + cnt);
+            return;
+        }
+        double dVal;
+        try {
+            dVal = Double.parseDouble(valStr.trim());
+        } catch (Throwable t) {
+            emit("E|Invalid number");
+            return;
+        }
+        if ("GOLD".equals(k) || "GEM".equals(k)) {
+            refreshCachedNumTStr(Math.round(dVal));
+        }
+        int wrote = writeHitsForKind(dVal, k);
+        if ("GOLD".equals(k) && freezeGoldOn) freezeGoldVal = dVal;
+        else if ("GEM".equals(k) && freezeGemOn) freezeGemVal = dVal;
+        else if ("ENERGY".equals(k) && freezeEnOn) freezeEnVal = dVal;
+        emit("W|" + wrote + "|" + formatNum(dVal) + "|" + k);
+    }
+
+    private static void handleFreeze(String valStr, boolean on, String kind) {
+        String k = (kind == null) ? "ENERGY" : kind.trim().toUpperCase();
+        if (!on) {
+            if ("GOLD".equals(k)) freezeGoldOn = false;
+            else if ("GEM".equals(k)) freezeGemOn = false;
+            else freezeEnOn = false;
+            if (!freezeEnOn && !freezeGoldOn && !freezeGemOn) stopFreeze();
+            emit("F|0|0|" + k);
+            return;
+        }
+        if (!ensureAttached()) {
+            emit("E|Gossip Harbor is not running");
+            return;
+        }
+        int cnt = "GOLD".equals(k) ? goldCount : ("GEM".equals(k) ? gemCount : hitCount);
+        if (cnt <= 0) {
+            emit("E|Tap Auto Sync first");
+            return;
+        }
+        if (cnt > 150) {
+            emit("NEED_SYNC|" + cnt);
+            return;
+        }
+        double fv;
+        try { fv = Double.parseDouble(valStr.trim()); } catch (Throwable t) { fv = 999.0; }
+        if ("GOLD".equals(k) || "GEM".equals(k)) {
+            refreshCachedNumTStr(Math.round(fv));
+        }
+        if ("GOLD".equals(k)) {
+            freezeGoldVal = fv;
+            freezeGoldOn = true;
+        } else if ("GEM".equals(k)) {
+            freezeGemVal = fv;
+            freezeGemOn = true;
+        } else {
+            freezeEnVal = fv;
+            freezeEnOn = true;
+        }
+        writeHitsForKind(fv, k);
+        if (freezeThread == null || !freezeThread.isAlive()) {
+            freezeThread = new Thread(() -> {
+                Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
+                while (freezeEnOn || freezeGoldOn || freezeGemOn) {
+                    try {
+                        if (targetPid <= 0 || !new File("/proc/" + targetPid + "/mem").exists()) {
+                            freezeEnOn = false; freezeGoldOn = false; freezeGemOn = false;
+                            break;
+                        }
+                        if (freezeEnOn) writeHitsForKind(freezeEnVal, "ENERGY");
+                        if (freezeGoldOn) writeHitsForKind(freezeGoldVal, "GOLD");
+                        if (freezeGemOn) writeHitsForKind(freezeGemVal, "GEM");
+                        Thread.sleep(150);
+                    } catch (Throwable ex) {
+                        freezeEnOn = false; freezeGoldOn = false; freezeGemOn = false;
+                        break;
+                    }
+                }
+            });
+            freezeThread.setDaemon(true);
+            freezeThread.start();
+        }
+        emit("F|1|" + formatNum(fv) + "|" + k);
+    }
+
+    private static void stopFreeze() {
+        freezeEnOn = false;
+        freezeGoldOn = false;
+        freezeGemOn = false;
+        if (freezeThread != null) {
+            try { freezeThread.interrupt(); } catch (Throwable ignored) {}
+            freezeThread = null;
+        }
+    }
+
+    private static void handleAutoTap(String sx, String sy, String sw, String sh, String sms) {
+        try {
+            tapX = Integer.parseInt(sx.trim());
+            tapY = Integer.parseInt(sy.trim());
+            screenW = Math.max(200, Integer.parseInt(sw.trim()));
+            screenH = Math.max(200, Integer.parseInt(sh.trim()));
+            tapMs = Math.max(250, Math.min(3000, Integer.parseInt(sms.trim())));
+        } catch (Throwable ignored) {}
+        autoTapping = true;
+        if (tapThread == null || !tapThread.isAlive()) {
+            tapThread = new Thread(() -> {
+                Thread.currentThread().setPriority(Thread.NORM_PRIORITY);
+                Process shProc = null;
+                java.io.OutputStream os = null;
+                try {
+                    shProc = Runtime.getRuntime().exec(new String[] { "sh" });
+                    os = shProc.getOutputStream();
+                    while (autoTapping) {
+                        boolean didAction = false;
+                        List<BoardItem> items = scanBoardItems();
+                        if (!items.isEmpty()) {
+                            List<OrderInfo> orders = scanActiveOrders();
+                            didAction = runSmartBoardCycle(os, items, orders);
+                        }
+                        if (!didAction && autoTapping) {
+                            String c = "input tap " + tapX + " " + tapY + "\n";
+                            os.write(c.getBytes("ASCII"));
+                            os.flush();
+                            Thread.sleep(tapMs);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    autoTapping = false;
+                    if (os != null) try { os.close(); } catch (Throwable ignored) {}
+                    if (shProc != null) try { shProc.destroy(); } catch (Throwable ignored) {}
+                }
+            });
+            tapThread.setDaemon(true);
+            tapThread.start();
+        }
+        emit("AT|1|" + tapX + "|" + tapY);
+    }
+
+    private static boolean runSmartBoardCycle(java.io.OutputStream os, List<BoardItem> items, List<OrderInfo> orders) {
+        try {
+            double gw = Math.min(screenW, screenH * 9.0 / 16.0);
+            double gh = gw * 16.0 / 9.0;
+            double gx0 = (screenW - gw) * 0.5;
+            double gy0 = (screenH - gh) * 0.5;
+            double bLeft = gx0 + gw * 0.060;
+            double bRight = gx0 + gw * 0.940;
+            double bTop = gy0 + gh * 0.2744;
+            double bBot = gy0 + gh * 0.90875;
+            double cellW = (bRight - bLeft) / 7.0;
+            double cellH = (bBot - bTop) / 9.0;
+
+            // 1. Count free items on board
+            java.util.HashMap<String, Integer> freeCounts = new java.util.HashMap<>();
+            for (BoardItem it : items) {
+                if (!it.locked && !it.generator) {
+                    Integer c = freeCounts.get(it.code);
+                    freeCounts.put(it.code, c == null ? 1 : c + 1);
+                }
+            }
+
+            // 2. Check if any customer order is 100% ready to serve!
+            boolean hasReadyOrder = false;
+            for (OrderInfo ord : orders) {
+                if (ord.reqs.isEmpty()) continue;
+                java.util.HashMap<String, Integer> temp = new java.util.HashMap<>(freeCounts);
+                boolean allOk = true;
+                for (String req : ord.reqs) {
+                    Integer av = temp.get(req);
+                    if (av != null && av > 0) {
+                        temp.put(req, av - 1);
+                    } else {
+                        allOk = false;
+                        break;
+                    }
+                }
+                if (allOk) {
+                    hasReadyOrder = true;
+                    break;
+                }
+            }
+            if (hasReadyOrder && autoTapping) {
+                Thread.sleep(300);
+                int sy = (int) Math.round(gy0 + gh * 0.192);
+                double[] slotRatios = { 0.32, 0.56, 0.82, 0.18 };
+                boolean servedTap = false;
+                for (double xr : slotRatios) {
+                    if (!autoTapping) break;
+                    int sx = (int) Math.round(gx0 + gw * xr);
+                    boolean insidePopup = (popR > popL && popB > popT)
+                            && (sx >= popL - 12 && sx <= popR + 12 && sy >= popT - 12 && sy <= popB + 12);
+                    if (insidePopup) continue;
+                    String cmd = "input tap " + sx + " " + sy + "\n";
+                    os.write(cmd.getBytes("ASCII"));
+                    os.flush();
+                    servedTap = true;
+                    Thread.sleep(260);
+                }
+                if (servedTap) {
+                    Thread.sleep(450);
+                    return true;
+                }
+            }
+
+            // 3. Build reservation counts (protect items customers already want) & find missing reqs
+            java.util.HashMap<String, Integer> reserveCounts = new java.util.HashMap<>();
+            List<String> missingReqs = new ArrayList<>();
+            java.util.HashMap<String, Integer> availForReq = new java.util.HashMap<>(freeCounts);
+            java.util.HashMap<String, Integer> maxNeedLevelByChain = new java.util.HashMap<>();
+
+            for (OrderInfo ord : orders) {
+                for (String req : ord.reqs) {
+                    Integer rc = reserveCounts.get(req);
+                    reserveCounts.put(req, rc == null ? 1 : rc + 1);
+                    String ch = chainPrefix(req);
+                    int lv = codeLevel(req);
+                    Integer curMax = maxNeedLevelByChain.get(ch);
+                    if (curMax == null || lv > curMax) maxNeedLevelByChain.put(ch, lv);
+
+                    Integer av = availForReq.get(req);
+                    if (av != null && av > 0) {
+                        availForReq.put(req, av - 1);
+                    } else {
+                        missingReqs.add(req);
+                    }
+                }
+            }
+            java.util.Collections.sort(missingReqs, (a, b) -> Integer.compare(codeLevel(a), codeLevel(b)));
+
+            // Count how many free copies exist above reserve threshold so we only merge extras
+            java.util.HashMap<String, Integer> mergeBudget = new java.util.HashMap<>();
+            for (java.util.Map.Entry<String, Integer> e : freeCounts.entrySet()) {
+                int res = reserveCounts.containsKey(e.getKey()) ? reserveCounts.get(e.getKey()) : 0;
+                mergeBudget.put(e.getKey(), Math.max(0, e.getValue() - res));
+            }
+
+            boolean[] used = new boolean[items.size()];
+            int merges = 0;
+
+            // Priority 1: Unlock cobwebbed c# items (prioritizing needed chains)
+            for (int pass = 0; pass < 2 && autoTapping && merges < 4; pass++) {
+                boolean neededOnly = (pass == 0 && !maxNeedLevelByChain.isEmpty());
+                for (int i = 0; i < items.size() && autoTapping && merges < 4; i++) {
+                    BoardItem a = items.get(i);
+                    if (used[i] || a.locked || a.generator) continue;
+                    Integer bg = mergeBudget.get(a.code);
+                    if (bg == null || bg < 1) continue;
+                    if (neededOnly && !maxNeedLevelByChain.containsKey(chainPrefix(a.code))) continue;
+                    for (int j = 0; j < items.size(); j++) {
+                        if (i == j || used[j]) continue;
+                        BoardItem b = items.get(j);
+                        if (b.code.equals("c#" + a.code)) {
+                            used[i] = true;
+                            used[j] = true;
+                            mergeBudget.put(a.code, bg - 1);
+                            doSwipeCells(os, bLeft, bTop, cellW, cellH, a, b);
+                            merges++;
+                            Thread.sleep(230);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Priority 2: Merge pairs in needed order chains (1-away direct completions first, then lowest level)
+            if (!maxNeedLevelByChain.isEmpty() && merges < 4) {
+                java.util.HashSet<String> oneAwayMergeCodes = new java.util.HashSet<>();
+                for (String req : missingReqs) {
+                    int lv = codeLevel(req);
+                    if (lv >= 2) {
+                        String pfx = chainPrefix(req);
+                        String prevCode = pfx + String.format(java.util.Locale.US, "%02d", lv - 1);
+                        oneAwayMergeCodes.add(prevCode);
+                    }
+                }
+                List<int[]> pairs = new ArrayList<>();
+                for (int i = 0; i < items.size(); i++) {
+                    BoardItem a = items.get(i);
+                    if (used[i] || a.locked || a.generator) continue;
+                    String ch = chainPrefix(a.code);
+                    Integer maxLv = maxNeedLevelByChain.get(ch);
+                    if (maxLv == null || codeLevel(a.code) >= maxLv) continue;
+                    Integer bg = mergeBudget.get(a.code);
+                    if (bg == null || bg < 2) continue;
+                    for (int j = i + 1; j < items.size(); j++) {
+                        if (used[j]) continue;
+                        BoardItem b = items.get(j);
+                        if (!b.locked && !b.generator && a.code.equals(b.code)) {
+                            int prio = oneAwayMergeCodes.contains(a.code) ? 0 : (10 + codeLevel(a.code));
+                            pairs.add(new int[] { i, j, prio });
+                            break;
+                        }
+                    }
+                }
+                java.util.Collections.sort(pairs, (p1, p2) -> Integer.compare(p1[2], p2[2]));
+                for (int[] pr : pairs) {
+                    if (!autoTapping || merges >= 4) break;
+                    int i = pr[0], j = pr[1];
+                    if (used[i] || used[j]) continue;
+                    BoardItem a = items.get(i), b = items.get(j);
+                    Integer bg = mergeBudget.get(a.code);
+                    if (bg == null || bg < 2) continue;
+                    used[i] = true;
+                    used[j] = true;
+                    mergeBudget.put(a.code, bg - 2);
+                    doSwipeCells(os, bLeft, bTop, cellW, cellH, a, b);
+                    merges++;
+                    Thread.sleep(230);
+                }
+            }
+
+            // Priority 3: Space-clearing fallback merges when board gets crowded or no order matched
+            if ((items.size() >= 53 || maxNeedLevelByChain.isEmpty()) && merges < 4) {
+                for (int i = 0; i < items.size() && autoTapping && merges < 4; i++) {
+                    BoardItem a = items.get(i);
+                    if (used[i] || a.locked || a.generator) continue;
+                    Integer bg = mergeBudget.get(a.code);
+                    if (bg == null || bg < 2) continue;
+                    for (int j = i + 1; j < items.size(); j++) {
+                        if (used[j]) continue;
+                        BoardItem b = items.get(j);
+                        if (!b.locked && !b.generator && a.code.equals(b.code)) {
+                            used[i] = true;
+                            used[j] = true;
+                            mergeBudget.put(a.code, bg - 2);
+                            doSwipeCells(os, bLeft, bTop, cellW, cellH, a, b);
+                            merges++;
+                            Thread.sleep(230);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // 4. Smart Generator selection: tap generator that produces what customer needs!
+            int emptyEst = Math.max(0, 63 - items.size() + merges);
+            int taps = emptyEst >= 6 ? 3 : (emptyEst >= 2 ? 2 : 0);
+            if (taps > 0 && autoTapping) {
+                BoardItem chosenGen = null;
+                for (String req : missingReqs) {
+                    String wantCh = chainPrefix(req);
+                    for (BoardItem it : items) {
+                        if (it.generator && !it.locked && it.restCount != 0 && it.spawnPrefixes.contains(wantCh)) {
+                            chosenGen = it;
+                            break;
+                        }
+                    }
+                    if (chosenGen != null) break;
+                }
+                int tx = tapX, ty = tapY;
+                if (chosenGen != null) {
+                    tx = (int) Math.round(bLeft + (chosenGen.col - 0.5) * cellW);
+                    ty = (int) Math.round(bTop + (chosenGen.row - 0.5) * cellH);
+                }
+                for (int t = 0; t < taps && autoTapping; t++) {
+                    String cmd = "input tap " + tx + " " + ty + "\n";
+                    os.write(cmd.getBytes("ASCII"));
+                    os.flush();
+                    Thread.sleep(300);
+                }
+            }
+            if (merges == 0 && taps == 0 && autoTapping) {
+                Thread.sleep(600);
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void doSwipeCells(java.io.OutputStream os, double bLeft, double bTop,
+            double cellW, double cellH, BoardItem a, BoardItem b) throws Exception {
+        int x1 = (int) Math.round(bLeft + (a.col - 0.5) * cellW);
+        int y1 = (int) Math.round(bTop + (a.row - 0.5) * cellH);
+        int x2 = (int) Math.round(bLeft + (b.col - 0.5) * cellW);
+        int y2 = (int) Math.round(bTop + (b.row - 0.5) * cellH);
+        String cmd = "input swipe " + x1 + " " + y1 + " " + x2 + " " + y2 + " 190\n";
+        os.write(cmd.getBytes("ASCII"));
+        os.flush();
+    }
+
+    private static String chainPrefix(String code) {
+        if (code == null || code.length() <= 2) return code == null ? "" : code;
+        return code.substring(0, code.length() - 2);
+    }
+
+    private static int codeLevel(String code) {
+        if (code == null || code.length() < 2) return 0;
+        try {
+            return Integer.parseInt(code.substring(code.length() - 2));
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static List<OrderInfo> scanActiveOrders() {
+        List<OrderInfo> out = new ArrayList<>();
+        if (cachedOrdersPtr == 0 || cachedBoardRanges == null || targetPid <= 0) return out;
+        RandomAccessFile raf = null;
+        try {
+            raf = new RandomAccessFile("/proc/" + targetPid + "/mem", "r");
+            byte[] tb = new byte[48];
+            long[] arrHdr = readLuaArrayHeader(raf, cachedBoardRanges, cachedOrdersPtr, tb);
+            if (arrHdr == null || arrHdr[1] <= 0 || arrHdr[1] > 16) return out;
+            int arrSz = (int) arrHdr[1];
+            long ap = arrHdr[0];
+
+            byte[] ab = new byte[arrSz * 16];
+            raf.seek(ap);
+            if (raf.read(ab, 0, ab.length) < ab.length) return out;
+            ByteBuffer abb = ByteBuffer.wrap(ab).order(ByteOrder.LITTLE_ENDIAN);
+            byte[] hdr = new byte[64];
+            byte[] ordNodes = new byte[32 * 32];
+            byte[] subArr = new byte[16 * 16];
+
+            for (int k = 0; k < arrSz; k++) {
+                if ((abb.getInt(k * 16 + 8) & 0x0f) != 5) continue;
+                long ordTbl = resolveLuaPtr(cachedBoardRanges, abb.getLong(k * 16), abb.getInt(k * 16));
+                long[] nh = readLuaNodeHeader(raf, cachedBoardRanges, ordTbl, hdr, 5);
+                if (nh == null) continue;
+                int need = Math.min(ordNodes.length, (int) nh[1] * 32);
+                raf.seek(nh[0]);
+                int nr = raf.read(ordNodes, 0, need);
+                if (nr < 32) continue;
+                ByteBuffer nbb = ByteBuffer.wrap(ordNodes, 0, nr).order(ByteOrder.LITTLE_ENDIAN);
+
+                long reqsTbl = 0;
+                int state = 0;
+                for (int m = 0; m < nr / 32; m++) {
+                    int o = m * 32;
+                    if ((nbb.getInt(o + 24) & 0x0f) != 4) continue;
+                    long kp64 = nbb.getLong(o + 16), kp32 = nbb.getInt(o + 16) & 0xffffffffL;
+                    int vtt = nbb.getInt(o + 8) & 0x0f;
+                    if (vtt == 5 && (cSReqs.contains(kp64) || cSReqs.contains(kp32))) {
+                        reqsTbl = resolveLuaPtr(cachedBoardRanges, nbb.getLong(o), nbb.getInt(o));
+                    } else if (nbb.getInt(o + 8) == 19 && (cSState.contains(kp64) || cSState.contains(kp32))) {
+                        state = (int) nbb.getLong(o);
+                    }
+                }
+                if (reqsTbl == 0) continue;
+                List<String> reqs = readStringArrayTable(raf, cachedBoardRanges, reqsTbl, hdr, subArr);
+                if (!reqs.isEmpty()) out.add(new OrderInfo(state, reqs));
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (raf != null) try { raf.close(); } catch (Throwable ignored) {}
+        }
+        return out;
+    }
+
+    private static List<String> readStringArrayTable(RandomAccessFile raf, List<long[]> ranges,
+            long tbl, byte[] hdr, byte[] arrBuf) {
+        List<String> res = new ArrayList<>();
+        try {
+            long[] arrHdr = readLuaArrayHeader(raf, ranges, tbl, hdr);
+            if (arrHdr == null || arrHdr[1] <= 0 || arrHdr[1] > 12) return res;
+            int arrSz = (int) arrHdr[1];
+            int need = arrSz * 16;
+            raf.seek(arrHdr[0]);
+            if (raf.read(arrBuf, 0, need) < need) return res;
+            ByteBuffer abb = ByteBuffer.wrap(arrBuf, 0, need).order(ByteOrder.LITTLE_ENDIAN);
+            for (int i = 0; i < arrSz; i++) {
+                if ((abb.getInt(i * 16 + 8) & 0x0f) == 4) {
+                    long sp = resolveLuaPtr(ranges, abb.getLong(i * 16), abb.getInt(i * 16));
+                    String s = readLuaShortString(raf, sp, hdr);
+                    if (s != null) res.add(s);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return res;
+    }
+
+    private static List<BoardItem> scanBoardItems() {
+        List<BoardItem> list = new ArrayList<>();
+        if (!ensureAttached()) return list;
+        RandomAccessFile raf = null;
+        try {
+            int pid = targetPid;
+            raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
+            if (pid != cachedBoardPid || cachedMapItemsPtr == 0 || cachedBoardRanges == null) {
+                cachedOrdersPtr = 0;
+                cachedMapItemsPtr = locateMapItemsTable(raf, pid);
+                cachedBoardPid = pid;
+            }
+            if (cachedMapItemsPtr == 0) return list;
+
+            list = readItemsFromMapTable(raf, cachedBoardRanges, cachedMapItemsPtr);
+            if (list.isEmpty()) {
+                cachedMapItemsPtr = 0;
+            }
+        } catch (Throwable ignored) {
+            cachedMapItemsPtr = 0;
+        } finally {
+            if (raf != null) try { raf.close(); } catch (Throwable ignored) {}
+        }
+        return list;
+    }
+
+    private static long locateMapItemsTable(RandomAccessFile raf, int pid) throws Exception {
+        final List<long[]> ranges = readWritableRanges(pid, true);
+        if (ranges.isEmpty()) return 0;
+        cachedBoardRanges = ranges;
+
+        final byte[] bMapItems = "m_mapItems".getBytes("ASCII");
+        final byte[] bItems = "m_items".getBytes("ASCII");
+        final byte[] bEmpty = "m_emptyCount".getBytes("ASCII");
+        final byte[] bCode = "m_code".getBytes("ASCII");
+        final byte[] bPos = "m_position".getBytes("ASCII");
+        final byte[] bX = "m_x".getBytes("ASCII");
+        final byte[] bY = "m_y".getBytes("ASCII");
+        final byte[] bComp = "m_components".getBytes("ASCII");
+        final byte[] bOrders = "m_orders".getBytes("ASCII");
+        final byte[] bSlotCount = "m_slotCount".getBytes("ASCII");
+        final byte[] bReqs = "m_requirements".getBytes("ASCII");
+        final byte[] bState = "m_state".getBytes("ASCII");
+        final byte[] bWP = "m_codeWeightPairs".getBytes("ASCII");
+        final byte[] bCodeKey = "Code".getBytes("ASCII");
+        final byte[] bRest = "m_itemRestNumber".getBytes("ASCII");
+
+        final java.util.Set<Long> sMap = java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
+        final java.util.Set<Long> sItems = java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
+        final java.util.Set<Long> sEmpty = java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
+        final java.util.Set<Long> sOrders = java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
+        final java.util.Set<Long> sSlotCount = java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
+        cSCode = new java.util.HashSet<>();
+        cSPos = new java.util.HashSet<>();
+        cSX = new java.util.HashSet<>();
+        cSY = new java.util.HashSet<>();
+        cSComp = new java.util.HashSet<>();
+        cSReqs = new java.util.HashSet<>();
+        cSState = new java.util.HashSet<>();
+        cSWP = new java.util.HashSet<>();
+        cSCodeKey = new java.util.HashSet<>();
+        cSRest = new java.util.HashSet<>();
+        final java.util.Set<Long> synCode = java.util.Collections.synchronizedSet(cSCode);
+        final java.util.Set<Long> synPos = java.util.Collections.synchronizedSet(cSPos);
+        final java.util.Set<Long> synX = java.util.Collections.synchronizedSet(cSX);
+        final java.util.Set<Long> synY = java.util.Collections.synchronizedSet(cSY);
+        final java.util.Set<Long> synComp = java.util.Collections.synchronizedSet(cSComp);
+        final java.util.Set<Long> synReqs = java.util.Collections.synchronizedSet(cSReqs);
+        final java.util.Set<Long> synState = java.util.Collections.synchronizedSet(cSState);
+        final java.util.Set<Long> synWP = java.util.Collections.synchronizedSet(cSWP);
+        final java.util.Set<Long> synCodeKey = java.util.Collections.synchronizedSet(cSCodeKey);
+        final java.util.Set<Long> synRest = java.util.Collections.synchronizedSet(cSRest);
+
+        final int threads = 2;
+        final AtomicInteger idx1 = new AtomicInteger(0);
+        ExecutorService pool1 = Executors.newFixedThreadPool(threads);
+        List<Future<?>> f1 = new ArrayList<>();
+        for (int t = 0; t < threads; t++) {
+            f1.add(pool1.submit(() -> {
+                RandomAccessFile localRaf = null;
+                try {
+                    localRaf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
+                    FileChannel ch = localRaf.getChannel();
+                    byte[] buf = new byte[1048576];
+                    ByteBuffer bb = ByteBuffer.wrap(buf);
+                    while (autoTapping) {
+                        int idx = idx1.getAndIncrement();
+                        if (idx >= ranges.size()) break;
+                        long[] r = ranges.get(idx);
+                        long off = 0;
+                        while (off < r[1] && autoTapping) {
+                            int c = (int) Math.min(buf.length, r[1] - off);
+                            bb.clear();
+                            bb.limit(c);
+                            int n;
+                            try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                            if (n <= 0) break;
+                            int lim = n - 16;
+                            for (int i = 24; i < lim; i += 8) {
+                                if (buf[i] == 'm' && buf[i + 1] == '_') {
+                                    if (matchCStr(buf, i, n, bMapItems)) {
+                                        sMap.add(r[0] + off + i - 16);
+                                        sMap.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bItems)) {
+                                        sItems.add(r[0] + off + i - 16);
+                                        sItems.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bEmpty)) {
+                                        sEmpty.add(r[0] + off + i - 16);
+                                        sEmpty.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bCode)) {
+                                        synCode.add(r[0] + off + i - 16);
+                                        synCode.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bPos)) {
+                                        synPos.add(r[0] + off + i - 16);
+                                        synPos.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bX)) {
+                                        synX.add(r[0] + off + i - 16);
+                                        synX.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bY)) {
+                                        synY.add(r[0] + off + i - 16);
+                                        synY.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bComp)) {
+                                        synComp.add(r[0] + off + i - 16);
+                                        synComp.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bOrders)) {
+                                        sOrders.add(r[0] + off + i - 16);
+                                        sOrders.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bSlotCount)) {
+                                        sSlotCount.add(r[0] + off + i - 16);
+                                        sSlotCount.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bReqs)) {
+                                        synReqs.add(r[0] + off + i - 16);
+                                        synReqs.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bState)) {
+                                        synState.add(r[0] + off + i - 16);
+                                        synState.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bWP)) {
+                                        synWP.add(r[0] + off + i - 16);
+                                        synWP.add(r[0] + off + i - 24);
+                                    } else if (matchCStr(buf, i, n, bRest)) {
+                                        synRest.add(r[0] + off + i - 16);
+                                        synRest.add(r[0] + off + i - 24);
+                                    }
+                                } else if (buf[i] == 'C' && matchCStr(buf, i, n, bCodeKey)) {
+                                    synCodeKey.add(r[0] + off + i - 16);
+                                    synCodeKey.add(r[0] + off + i - 24);
+                                }
+                            }
+                            off += n;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    if (localRaf != null) try { localRaf.close(); } catch (Throwable ignored) {}
+                }
+            }));
+        }
+        for (Future<?> f : f1) f.get();
+        pool1.shutdown();
+
+        if (!autoTapping || sMap.isEmpty() || cSCode.isEmpty() || cSPos.isEmpty() || cSX.isEmpty() || cSY.isEmpty()) {
+            return 0;
+        }
+
+        final AtomicInteger idx2 = new AtomicInteger(0);
+        final java.util.concurrent.atomic.AtomicLong bestTblAtom = new java.util.concurrent.atomic.AtomicLong(0);
+        final AtomicInteger bestCountAtom = new AtomicInteger(0);
+        final java.util.concurrent.atomic.AtomicLong bestOrdersAtom = new java.util.concurrent.atomic.AtomicLong(0);
+        final AtomicInteger bestOrderCountAtom = new AtomicInteger(0);
+        ExecutorService pool2 = Executors.newFixedThreadPool(threads);
+        List<Future<?>> f2 = new ArrayList<>();
+        for (int t = 0; t < threads; t++) {
+            f2.add(pool2.submit(() -> {
+                RandomAccessFile localRaf = null;
+                try {
+                    localRaf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
+                    FileChannel ch = localRaf.getChannel();
+                    byte[] buf = new byte[1048576];
+                    ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
+                    while (autoTapping && (bestCountAtom.get() < 5 || bestOrdersAtom.get() == 0)) {
+                        int idx = idx2.getAndIncrement();
+                        if (idx >= ranges.size()) break;
+                        long[] r = ranges.get(idx);
+                        long off = 0;
+                        while (off < r[1] && autoTapping && (bestCountAtom.get() < 5 || bestOrdersAtom.get() == 0)) {
+                            int c = (int) Math.min(buf.length, r[1] - off);
+                            bb.clear();
+                            bb.limit(c);
+                            int n;
+                            try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                            if (n <= 0) break;
+                            int lim = n - 32;
+                            for (int i = 0; i <= lim; i += 8) {
+                                if ((bb.getInt(i + 8) & 0x0f) != 5 || (bb.getInt(i + 24) & 0x0f) != 4) continue;
+                                long kp64 = bb.getLong(i + 16);
+                                long kp32 = bb.getInt(i + 16) & 0xffffffffL;
+                                if (sMap.contains(kp64) || sMap.contains(kp32)) {
+                                    boolean hasItems = false, hasEmpty = false;
+                                    int sj = Math.max(0, i - 256);
+                                    int ej = Math.min(lim, i + 256);
+                                    for (int j = sj; j <= ej; j += 8) {
+                                        if ((bb.getInt(j + 24) & 0x0f) != 4) continue;
+                                        long jkp64 = bb.getLong(j + 16);
+                                        long jkp32 = bb.getInt(j + 16) & 0xffffffffL;
+                                        if (sItems.contains(jkp64) || sItems.contains(jkp32)) hasItems = true;
+                                        else if (sEmpty.contains(jkp64) || sEmpty.contains(jkp32)) hasEmpty = true;
+                                    }
+                                    if (!hasItems || !hasEmpty) continue;
+                                    long tbl = resolveLuaPtr(ranges, bb.getLong(i), bb.getInt(i));
+                                    if (tbl == 0) continue;
+                                    List<BoardItem> test = readItemsFromMapTable(localRaf, ranges, tbl);
+                                    synchronized (bestTblAtom) {
+                                        if (test.size() > bestCountAtom.get()) {
+                                            bestCountAtom.set(test.size());
+                                            bestTblAtom.set(tbl);
+                                        }
+                                    }
+                                } else if (sOrders.contains(kp64) || sOrders.contains(kp32)) {
+                                    boolean hasSlot = false;
+                                    int sj = Math.max(0, i - 512);
+                                    int ej = Math.min(lim, i + 512);
+                                    for (int j = sj; j <= ej; j += 8) {
+                                        if ((bb.getInt(j + 24) & 0x0f) != 4) continue;
+                                        long jkp64 = bb.getLong(j + 16);
+                                        long jkp32 = bb.getInt(j + 16) & 0xffffffffL;
+                                        if (sSlotCount.contains(jkp64) || sSlotCount.contains(jkp32)) {
+                                            hasSlot = true; break;
+                                        }
+                                    }
+                                    if (!hasSlot) continue;
+                                    long ordTbl = resolveLuaPtr(ranges, bb.getLong(i), bb.getInt(i));
+                                    if (ordTbl != 0) {
+                                        byte[] tb = new byte[48];
+                                        long[] arrHdr = readLuaArrayHeader(localRaf, ranges, ordTbl, tb);
+                                        if (arrHdr != null) {
+                                            int arrSz = (int) arrHdr[1];
+                                            if (arrSz > bestOrderCountAtom.get() && arrSz <= 16) {
+                                                bestOrderCountAtom.set(arrSz);
+                                                bestOrdersAtom.set(ordTbl);
+                                            }
+                                        }
+                                    }
+                                }
+                                if (bestCountAtom.get() >= 5 && bestOrdersAtom.get() != 0) break;
+                            }
+                            off += n;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    if (localRaf != null) try { localRaf.close(); } catch (Throwable ignored) {}
+                }
+            }));
+        }
+        for (Future<?> f : f2) f.get();
+        pool2.shutdown();
+        cachedOrdersPtr = bestOrdersAtom.get();
+        return bestCountAtom.get() >= 2 ? bestTblAtom.get() : 0;
+    }
+
+    private static List<BoardItem> readItemsFromMapTable(RandomAccessFile raf, List<long[]> ranges, long mapTbl) {
+        List<BoardItem> list = new ArrayList<>();
+        try {
+            byte[] tb = new byte[48];
+            long[] nh = readLuaNodeHeader(raf, ranges, mapTbl, tb, 8);
+            if (nh == null) return list;
+            int cap = (int) nh[1];
+            long np = nh[0];
+
+            byte[] nb = new byte[cap * 32];
+            raf.seek(np);
+            int nr = raf.read(nb, 0, nb.length);
+            if (nr < 32) return list;
+            ByteBuffer nbb = ByteBuffer.wrap(nb, 0, nr).order(ByteOrder.LITTLE_ENDIAN);
+
+            boolean[][] seen = new boolean[8][10];
+            byte[] small = new byte[64];
+            byte[] itemNodes = new byte[32 * 32];
+            byte[] posNodes = new byte[32 * 8];
+
+            int slots = nr / 32;
+            for (int m = 0; m < slots; m++) {
+                int o = m * 32;
+                if ((nbb.getInt(o + 24) & 0x0f) != 5 || (nbb.getInt(o + 8) & 0x0f) == 0) continue;
+                long itemTbl = resolveLuaPtr(ranges, nbb.getLong(o + 16), nbb.getInt(o + 16));
+                if (itemTbl == 0) continue;
+                BoardItem it = readSingleItem(raf, ranges, itemTbl, small, itemNodes, posNodes);
+                if (it != null && !seen[it.col][it.row]) {
+                    seen[it.col][it.row] = true;
+                    list.add(it);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return list;
+    }
+
+    private static BoardItem readSingleItem(RandomAccessFile raf, List<long[]> ranges, long itemTbl,
+            byte[] hdr, byte[] itemNodes, byte[] posNodes) {
+        try {
+            long[] nh = readLuaNodeHeader(raf, ranges, itemTbl, hdr, 5);
+            if (nh == null) return null;
+            int icap = (int) nh[1];
+            long inp = nh[0];
+
+            int need = Math.min(itemNodes.length, icap * 32);
+            raf.seek(inp);
+            int nr = raf.read(itemNodes, 0, need);
+            if (nr < 32) return null;
+            ByteBuffer inbb = ByteBuffer.wrap(itemNodes, 0, nr).order(ByteOrder.LITTLE_ENDIAN);
+
+            String code = null;
+            long posTbl = 0;
+            long compTbl = 0;
+            int cnt = nr / 32;
+            for (int q = 0; q < cnt; q++) {
+                int qo = q * 32;
+                if ((inbb.getInt(qo + 24) & 0x0f) != 4) continue;
+                long kp64 = inbb.getLong(qo + 16);
+                long kp32 = inbb.getInt(qo + 16) & 0xffffffffL;
+                int vtt = inbb.getInt(qo + 8) & 0x0f;
+                if (vtt == 4 && (cSCode.contains(kp64) || cSCode.contains(kp32))) {
+                    long cp = resolveLuaPtr(ranges, inbb.getLong(qo), inbb.getInt(qo));
+                    code = readLuaShortString(raf, cp, hdr);
+                } else if (vtt == 5 && (cSPos.contains(kp64) || cSPos.contains(kp32))) {
+                    posTbl = resolveLuaPtr(ranges, inbb.getLong(qo), inbb.getInt(qo));
+                } else if (vtt == 5 && (cSComp.contains(kp64) || cSComp.contains(kp32))) {
+                    compTbl = resolveLuaPtr(ranges, inbb.getLong(qo), inbb.getInt(qo));
+                }
+            }
+            if (code == null || posTbl == 0) return null;
+            int[] xy = readBoardXY(raf, ranges, posTbl, cSX, cSY, hdr, posNodes);
+            if (xy == null) return null;
+            boolean locked = code.indexOf('#') >= 0;
+            boolean hasComp = false;
+            int restCount = -1;
+            java.util.HashSet<String> spawns = new java.util.HashSet<>();
+            if (compTbl != 0 && hasNonEmptyNodeTable(raf, ranges, compTbl, hdr, posNodes)) {
+                hasComp = true;
+                restCount = extractGeneratorInfo(raf, ranges, compTbl, hdr, posNodes, spawns);
+            }
+            return new BoardItem(xy[0], xy[1], code, locked, hasComp, restCount, spawns);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static int extractGeneratorInfo(RandomAccessFile raf, List<long[]> ranges, long compTbl,
+            byte[] hdr, byte[] nodesBuf, java.util.HashSet<String> spawns) {
+        int rest = -1;
+        try {
+            long[] nh = readLuaNodeHeader(raf, ranges, compTbl, hdr, 4);
+            if (nh == null) return rest;
+            int cap = (int) nh[1];
+            long np = nh[0];
+            int need = Math.min(nodesBuf.length, cap * 32);
+            raf.seek(np);
+            int nr = raf.read(nodesBuf, 0, need);
+            if (nr < 32) return rest;
+            byte[] compNodes = new byte[32 * 32];
+            byte[] wpArr = new byte[12 * 16];
+            byte[] wpNodes = new byte[8 * 32];
+            ByteBuffer nbb = ByteBuffer.wrap(nodesBuf, 0, nr).order(ByteOrder.LITTLE_ENDIAN);
+            for (int m = 0; m < nr / 32; m++) {
+                int o = m * 32;
+                if ((nbb.getInt(o + 24) & 0x0f) == 0 || (nbb.getInt(o + 8) & 0x0f) != 5) continue;
+                long subTbl = resolveLuaPtr(ranges, nbb.getLong(o), nbb.getInt(o));
+                long[] snh = readLuaNodeHeader(raf, ranges, subTbl, hdr, 5);
+                if (snh == null) continue;
+                int sneed = Math.min(compNodes.length, (int) snh[1] * 32);
+                raf.seek(snh[0]);
+                int snr = raf.read(compNodes, 0, sneed);
+                ByteBuffer sbb = ByteBuffer.wrap(compNodes, 0, Math.max(0, snr)).order(ByteOrder.LITTLE_ENDIAN);
+                for (int q = 0; q < snr / 32; q++) {
+                    int qo = q * 32;
+                    if ((sbb.getInt(qo + 24) & 0x0f) != 4) continue;
+                    long kp64 = sbb.getLong(qo + 16), kp32 = sbb.getInt(qo + 16) & 0xffffffffL;
+                    if (cSRest.contains(kp64) || cSRest.contains(kp32)) {
+                        if (sbb.getInt(qo + 8) == 19) rest = (int) sbb.getLong(qo);
+                    } else if ((sbb.getInt(qo + 8) & 0x0f) == 5 && (cSWP.contains(kp64) || cSWP.contains(kp32))) {
+                        long wpTbl = resolveLuaPtr(ranges, sbb.getLong(qo), sbb.getInt(qo));
+                        readWeightPairs(raf, ranges, wpTbl, hdr, wpArr, wpNodes, spawns);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return rest;
+    }
+
+    private static void readWeightPairs(RandomAccessFile raf, List<long[]> ranges, long wpTbl,
+            byte[] hdr, byte[] arrBuf, byte[] wpNodes, java.util.HashSet<String> spawns) {
+        try {
+            long[] arrHdr = readLuaArrayHeader(raf, ranges, wpTbl, hdr);
+            if (arrHdr == null || arrHdr[1] <= 0) return;
+            int arrSz = Math.min(12, (int) arrHdr[1]);
+            long ap = arrHdr[0];
+            raf.seek(ap);
+            int ar = raf.read(arrBuf, 0, arrSz * 16);
+            ByteBuffer abb = ByteBuffer.wrap(arrBuf, 0, Math.max(0, ar)).order(ByteOrder.LITTLE_ENDIAN);
+            for (int x = 0; x < ar / 16; x++) {
+                if ((abb.getInt(x * 16 + 8) & 0x0f) != 5) continue;
+                long pt = resolveLuaPtr(ranges, abb.getLong(x * 16), abb.getInt(x * 16));
+                long[] pnh = readLuaNodeHeader(raf, ranges, pt, hdr, 3);
+                if (pnh == null) continue;
+                raf.seek(pnh[0]);
+                int pnr = raf.read(wpNodes, 0, Math.min(wpNodes.length, (int) pnh[1] * 32));
+                ByteBuffer pbb = ByteBuffer.wrap(wpNodes, 0, Math.max(0, pnr)).order(ByteOrder.LITTLE_ENDIAN);
+                for (int k = 0; k < pnr / 32; k++) {
+                    int ko = k * 32;
+                    if ((pbb.getInt(ko + 24) & 0x0f) == 4 && (pbb.getInt(ko + 8) & 0x0f) == 4) {
+                        long mk64 = pbb.getLong(ko + 16), mk32 = pbb.getInt(ko + 16) & 0xffffffffL;
+                        if (cSCodeKey.contains(mk64) || cSCodeKey.contains(mk32)) {
+                            long cp = resolveLuaPtr(ranges, pbb.getLong(ko), pbb.getInt(ko));
+                            String sc = readLuaShortString(raf, cp, hdr);
+                            if (sc != null) spawns.add(chainPrefix(sc));
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static boolean hasNonEmptyNodeTable(RandomAccessFile raf, List<long[]> ranges, long tblPtr,
+            byte[] hdr, byte[] nodesBuf) {
+        try {
+            long[] nh = readLuaNodeHeader(raf, ranges, tblPtr, hdr, 4);
+            if (nh == null) return false;
+            int need = Math.min(nodesBuf.length, (int) nh[1] * 32);
+            raf.seek(nh[0]);
+            int nr = raf.read(nodesBuf, 0, need);
+            ByteBuffer nbb = ByteBuffer.wrap(nodesBuf, 0, Math.max(0, nr)).order(ByteOrder.LITTLE_ENDIAN);
+            int cnt = nr / 32;
+            for (int m = 0; m < cnt; m++) {
+                int o = m * 32;
+                if ((nbb.getInt(o + 24) & 0x0f) != 0 && (nbb.getInt(o + 8) & 0x0f) == 5) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static boolean is64BitRanges(List<long[]> ranges) {
+        for (long[] r : ranges) {
+            if (r[0] + r[1] > 0x100000000L) return true;
+        }
+        return false;
+    }
+
+    private static long[] readLuaNodeHeader(RandomAccessFile raf, List<long[]> ranges, long tblPtr,
+            byte[] hdr, int maxLsz) {
+        if (tblPtr == 0) return null;
+        try {
+            raf.seek(tblPtr);
+            if (raf.read(hdr, 0, 40) < 24) return null;
+            ByteBuffer hbb = ByteBuffer.wrap(hdr).order(ByteOrder.LITTLE_ENDIAN);
+            boolean p64 = is64BitRanges(ranges);
+            if (p64 && (hdr[8] & 0x0f) == 5) {
+                int lsz = hdr[11] & 0xff;
+                if (lsz <= maxLsz) {
+                    long np = resolveLuaPtr(ranges, hbb.getLong(24), hbb.getInt(24));
+                    if (np != 0) return new long[] { np, 1L << lsz };
+                }
+            }
+            if ((hdr[4] & 0x0f) == 5) {
+                int lsz = hdr[7] & 0xff;
+                if (lsz <= maxLsz) {
+                    long np = resolveLuaPtr(ranges, hbb.getLong(16), hbb.getInt(16));
+                    if (np != 0) return new long[] { np, 1L << lsz };
+                }
+            }
+            if (!p64 && (hdr[8] & 0x0f) == 5) {
+                int lsz = hdr[11] & 0xff;
+                if (lsz <= maxLsz) {
+                    long np = resolveLuaPtr(ranges, hbb.getLong(24), hbb.getInt(24));
+                    if (np != 0) return new long[] { np, 1L << lsz };
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static long[] readLuaArrayHeader(RandomAccessFile raf, List<long[]> ranges, long tblPtr,
+            byte[] hdr) {
+        if (tblPtr == 0) return null;
+        try {
+            raf.seek(tblPtr);
+            if (raf.read(hdr, 0, 40) < 24) return null;
+            ByteBuffer hbb = ByteBuffer.wrap(hdr).order(ByteOrder.LITTLE_ENDIAN);
+            boolean p64 = is64BitRanges(ranges);
+            if (p64 && (hdr[8] & 0x0f) == 5) {
+                int sz = hbb.getInt(12);
+                if (sz > 0 && sz <= 256) {
+                    long ap = resolveLuaPtr(ranges, hbb.getLong(16), hbb.getInt(16));
+                    if (ap != 0) return new long[] { ap, sz };
+                }
+            }
+            if ((hdr[4] & 0x0f) == 5) {
+                int sz = hbb.getInt(8);
+                if (sz > 0 && sz <= 256) {
+                    long ap = resolveLuaPtr(ranges, hbb.getLong(12), hbb.getInt(12));
+                    if (ap != 0) return new long[] { ap, sz };
+                }
+            }
+            if (!p64 && (hdr[8] & 0x0f) == 5) {
+                int sz = hbb.getInt(12);
+                if (sz > 0 && sz <= 256) {
+                    long ap = resolveLuaPtr(ranges, hbb.getLong(16), hbb.getInt(16));
+                    if (ap != 0) return new long[] { ap, sz };
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static long resolveLuaPtr(List<long[]> ranges, long p64, int p32raw) {
+        long p48 = p64 & 0x0000FFFFFFFFFFFFL;
+        if (inRanges(ranges, p48)) return p48;
+        long p32 = p32raw & 0xffffffffL;
+        if (inRanges(ranges, p32)) return p32;
+        return 0;
+    }
+
+    private static boolean inRanges(List<long[]> ranges, long addr) {
+        if (addr < 0x10000L) return false;
+        for (long[] r : ranges) {
+            if (addr >= r[0] && addr < r[0] + r[1]) return true;
+        }
+        return false;
+    }
+
+    private static String readLuaShortString(RandomAccessFile raf, long ptr, byte[] buf) {
+        if (ptr == 0) return null;
+        try {
+            raf.seek(ptr);
+            int nr = raf.read(buf, 0, 48);
+            if (nr >= 20 && (buf[4] & 0x0f) == 4) {
+                int len = buf[7] & 0xff;
+                if (len >= 2 && len <= 18) {
+                    String s = extractCodeAscii(buf, 16, Math.min(nr, 16 + len + 1));
+                    if (s != null && s.length() == len) return s;
+                }
+            }
+            if (nr >= 26 && (buf[8] & 0x0f) == 4) {
+                String s = extractCodeAscii(buf, 24, nr);
+                if (s != null) return s;
+            }
+            return null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String extractCodeAscii(byte[] buf, int start, int nr) {
+        int len = 0;
+        while (start + len < nr && len < 18) {
+            byte b = buf[start + len];
+            if (b == 0) break;
+            boolean ok = (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z')
+                    || (b >= 'A' && b <= 'Z') || b == '_' || b == '#';
+            if (!ok) return null;
+            len++;
+        }
+        if (len < 2 || start + len >= nr || buf[start + len] != 0) return null;
+        return new String(buf, start, len, java.nio.charset.StandardCharsets.US_ASCII);
+    }
+
+    private static int[] readBoardXY(RandomAccessFile raf, List<long[]> ranges, long posTbl,
+            java.util.HashSet<Long> sX, java.util.HashSet<Long> sY, byte[] hdr, byte[] nodesBuf) {
+        try {
+            long[] nh = readLuaNodeHeader(raf, ranges, posTbl, hdr, 4);
+            if (nh == null) return null;
+            int need = Math.min(nodesBuf.length, (int) nh[1] * 32);
+            raf.seek(nh[0]);
+            int nr = raf.read(nodesBuf, 0, need);
+            if (nr < 64) return null;
+            ByteBuffer nbb = ByteBuffer.wrap(nodesBuf, 0, nr).order(ByteOrder.LITTLE_ENDIAN);
+            int cnt = nr / 32;
+            int cx = -1, cy = -1;
+            for (int m = 0; m < cnt; m++) {
+                int off = m * 32;
+                if ((nbb.getInt(off + 24) & 0x0f) != 4) continue;
+                int vtt = nbb.getInt(off + 8);
+                int val = -1;
+                if (vtt == 19) {
+                    val = (int) nbb.getLong(off);
+                } else if (vtt == 3) {
+                    double d = nbb.getDouble(off);
+                    if (!Double.isNaN(d) && Math.abs(d - Math.round(d)) < 0.001) val = (int) Math.round(d);
+                } else {
+                    continue;
+                }
+                long kp64 = nbb.getLong(off + 16);
+                long kp32 = nbb.getInt(off + 16) & 0xffffffffL;
+                if (sX.contains(kp64) || sX.contains(kp32)) cx = val;
+                else if (sY.contains(kp64) || sY.contains(kp32)) cy = val;
+            }
+            if (cx >= 1 && cx <= 7 && cy >= 1 && cy <= 9) return new int[] { cx, cy };
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static boolean tableContainsKey(RandomAccessFile raf, List<long[]> ranges, long tblPtr,
+            java.util.HashSet<Long> keys, byte[] hdr, byte[] nodesBuf) {
+        try {
+            long[] nh = readLuaNodeHeader(raf, ranges, tblPtr, hdr, 6);
+            if (nh == null) return false;
+            raf.seek(nh[0]);
+            int nr = raf.read(nodesBuf, 0, Math.min(nodesBuf.length, (int) nh[1] * 32));
+            if (nr < 32) return false;
+            ByteBuffer nbb = ByteBuffer.wrap(nodesBuf, 0, nr).order(ByteOrder.LITTLE_ENDIAN);
+            int cnt = nr / 32;
+            for (int m = 0; m < cnt; m++) {
+                int off = m * 32;
+                if ((nbb.getInt(off + 24) & 0x0f) != 4) continue;
+                long kp64 = nbb.getLong(off + 16);
+                long kp32 = nbb.getInt(off + 16) & 0xffffffffL;
+                if (keys.contains(kp64) || keys.contains(kp32)) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static final class BoardItem {
+        final int col, row;
+        final String code;
+        final boolean locked, generator;
+        final int restCount;
+        final java.util.HashSet<String> spawnPrefixes;
+        BoardItem(int c, int r, String cd, boolean lk, boolean gen, int rest, java.util.HashSet<String> sp) {
+            col = c; row = r; code = cd; locked = lk; generator = gen;
+            restCount = rest; spawnPrefixes = sp;
+        }
+    }
+
+    private static final class OrderInfo {
+        final int state;
+        final List<String> reqs;
+        OrderInfo(int st, List<String> r) {
+            state = st; reqs = r;
+        }
+    }
+
+    private static void stopAutoTap() {
+        autoTapping = false;
+        if (tapThread != null) {
+            try { tapThread.interrupt(); } catch (Throwable ignored) {}
+            tapThread = null;
+        }
+    }
+
+    private static long[] readDbRowValueNode(RandomAccessFile raf, List<long[]> ranges, long rowTbl,
+            java.util.HashSet<Long> valueKeys) {
+        if (rowTbl == 0) return null;
+        try {
+            byte[] hdr = new byte[48];
+            long[] nh = readLuaNodeHeader(raf, ranges, rowTbl, hdr, 5);
+            if (nh == null) return null;
+            byte[] nb = new byte[(int) nh[1] * 32];
+            raf.seek(nh[0]);
+            int nr = raf.read(nb, 0, nb.length);
+            if (nr < 32) return null;
+            ByteBuffer nbb = ByteBuffer.wrap(nb, 0, nr).order(ByteOrder.LITTLE_ENDIAN);
+            for (int m = 0; m < nr / 32; m++) {
+                int o = m * 32;
+                if ((nbb.getInt(o + 24) & 0x0f) != 4) continue;
+                long kp64 = nbb.getLong(o + 16), kp32 = nbb.getInt(o + 16) & 0xffffffffL;
+                if (!valueKeys.contains(kp64) && !valueKeys.contains(kp32)) continue;
+                int vt = nbb.getInt(o + 8);
+                long val = -1;
+                if ((vt & 0x0f) == 4) {
+                    long sp = resolveLuaPtr(ranges, nbb.getLong(o), nbb.getInt(o));
+                    String s = readLuaNumString(raf, sp);
+                    if (s != null) {
+                        try { val = Long.parseLong(s); } catch (Throwable ignored) {}
+                    }
+                } else if (vt == 19) {
+                    val = nbb.getLong(o);
+                } else if ((vt & 0x0f) == 3) {
+                    val = Math.round(nbb.getDouble(o));
+                }
+                if (val >= 0 && val <= 999999999L) {
+                    return new long[] { nh[0] + o, val };
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static String readLuaNumString(RandomAccessFile raf, long ptr) {
+        if (ptr == 0) return null;
+        try {
+            byte[] b = new byte[48];
+            raf.seek(ptr);
+            int nr = raf.read(b, 0, 48);
+            if (nr >= 18 && (b[4] & 0x0f) == 4) {
+                int len = b[7] & 0xff;
+                if (len >= 1 && len <= 16 && 16 + len < nr && b[16 + len] == 0) {
+                    boolean ok = true;
+                    for (int k = 0; k < len; k++) {
+                        if (b[16 + k] < '0' || b[16 + k] > '9') { ok = false; break; }
+                    }
+                    if (ok) return new String(b, 16, len, java.nio.charset.StandardCharsets.US_ASCII);
+                }
+            }
+            if (nr >= 26 && (b[8] & 0x0f) == 4) {
+                int len = b[11] & 0xff;
+                if (len >= 1 && len <= 16 && 24 + len < nr && b[24 + len] == 0) {
+                    boolean ok = true;
+                    for (int k = 0; k < len; k++) {
+                        if (b[24 + k] < '0' || b[24 + k] > '9') { ok = false; break; }
+                    }
+                    if (ok) return new String(b, 24, len, java.nio.charset.StandardCharsets.US_ASCII);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static void refreshCachedNumTStr(long val) {
+        if (cachedStrVal == val && cachedStrPtr != 0) return;
+        cachedStrVal = val;
+        cachedStrPtr = 0L;
+        if (targetPid <= 0 || val < 0) return;
+        try {
+            byte[] pat = String.valueOf(val).getBytes("ASCII");
+            List<long[]> ranges = readWritableRanges(targetPid, true);
+            RandomAccessFile raf = new RandomAccessFile("/proc/" + targetPid + "/mem", "r");
+            FileChannel ch = raf.getChannel();
+            byte[] buf = new byte[1048576];
+            ByteBuffer bb = ByteBuffer.wrap(buf);
+            for (long[] r : ranges) {
+                long off = 0;
+                while (off < r[1]) {
+                    int c = (int) Math.min(buf.length, r[1] - off);
+                    bb.clear(); bb.limit(c);
+                    int n; try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                    if (n <= 0) break;
+                    int lim = n - pat.length - 1;
+                    for (int i = 24; i < lim; i += 8) {
+                        if ((buf[i - 12] & 0x0f) == 4 && (buf[i - 9] & 0xff) == pat.length
+                                && matchCStr(buf, i, n, pat)) {
+                            cachedStrPtr = r[0] + off + i - 16;
+                            raf.close();
+                            return;
+                        }
+                        if ((buf[i - 16] & 0x0f) == 4 && (buf[i - 13] & 0xff) == pat.length
+                                && matchCStr(buf, i, n, pat)) {
+                            cachedStrPtr = r[0] + off + i - 24;
+                            raf.close();
+                            return;
+                        }
+                    }
+                    off += n;
+                }
+            }
+            raf.close();
+        } catch (Throwable ignored) {}
+    }
+
+    private static int writeAllHits(double dVal) {
+        return writeHitsForKind(dVal, "ENERGY");
+    }
+
+    private static int writeHitsForKind(double dVal, String kind) {
+        int pid = targetPid;
+        long[] addrs = "GOLD".equals(kind) ? goldAddrs : ("GEM".equals(kind) ? gemAddrs : hitAddrs);
+        byte[] types = "GOLD".equals(kind) ? goldTypes : ("GEM".equals(kind) ? gemTypes : hitTypes);
+        int cnt = "GOLD".equals(kind) ? goldCount : ("GEM".equals(kind) ? gemCount : hitCount);
+        if (pid <= 0 || cnt <= 0 || addrs == null || types == null) return 0;
+        long lVal = Math.round(dVal);
+        int iVal = (int) lVal;
+        int wrote = 0;
+        RandomAccessFile raf = null;
+        try {
+            raf = new RandomAccessFile("/proc/" + pid + "/mem", "rw");
+            FileChannel ch = raf.getChannel();
+            byte[] b4 = new byte[4];
+            byte[] b8 = new byte[8];
+            byte[] b12 = new byte[12];
+            ByteBuffer bb4 = ByteBuffer.wrap(b4).order(ByteOrder.LITTLE_ENDIAN);
+            ByteBuffer bb8 = ByteBuffer.wrap(b8).order(ByteOrder.LITTLE_ENDIAN);
+            ByteBuffer bb12 = ByteBuffer.wrap(b12).order(ByteOrder.LITTLE_ENDIAN);
+            int cap = Math.min(cnt, 1000);
+            for (int i = 0; i < cap; i++) {
+                long addr = addrs[i];
+                byte tp = types[i];
+                try {
+                    if (tp == TYPE_DB_NODE) {
+                        bb12.clear();
+                        if (cachedStrVal == lVal && cachedStrPtr != 0) {
+                            bb12.putLong(cachedStrPtr);
+                            bb12.putInt(68);
+                        } else {
+                            bb12.putLong(lVal);
+                            bb12.putInt(19);
+                        }
+                        bb12.flip();
+                        ch.write(bb12, addr);
+                    } else if (tp == TYPE_DB_BUY_NODE) {
+                        bb12.clear();
+                        if (cachedPtrZero != 0) {
+                            bb12.putLong(cachedPtrZero);
+                            bb12.putInt(68);
+                        } else {
+                            bb12.putLong(0L);
+                            bb12.putInt(19);
+                        }
+                        bb12.flip();
+                        ch.write(bb12, addr);
+                    } else if (tp == TYPE_DBL) {
+                        bb8.clear();
+                        bb8.putDouble(dVal);
+                        bb8.flip();
+                        ch.write(bb8, addr);
+                    } else if (tp == TYPE_I64) {
+                        bb8.clear();
+                        bb8.putLong(lVal);
+                        bb8.flip();
+                        ch.write(bb8, addr);
+                    } else {
+                        bb4.clear();
+                        bb4.putInt(iVal);
+                        bb4.flip();
+                        ch.write(bb4, addr);
+                    }
+                    wrote++;
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (raf != null) try { raf.close(); } catch (Throwable ignored) {}
+        }
+        return wrote;
+    }
+
+    private static String buildPreview(String valStr) {
+        return "ok";
+    }
+
+    private static String formatNum(double v) {
+        long r = Math.round(v);
+        if (Math.abs(v - r) < 0.0001) return String.valueOf(r);
+        return String.valueOf(v);
+    }
+
+    private static final class AutoHit {
+        final long addr;
+        final byte type;
+        final int kind;
+        final double en, coins, gems;
+        AutoHit(long a, byte tp, int k, double e, double c, double g) {
+            addr = a; type = tp; kind = k; en = e; coins = c; gems = g;
+        }
+    }
+
+    private static final class AutoHitList {
+        final List<AutoHit> items = new ArrayList<>();
+        int enCnt = 0, gdCnt = 0, gmCnt = 0;
+        void add(long a, byte tp, int k, double e, double c, double g) {
+            if (k >= 1 && k <= 4) {
+                if (k >= 3 || k == 1 || enCnt < 96) {
+                    items.add(new AutoHit(a, tp, k, e, c, g));
+                    enCnt++;
+                }
+            } else if (k >= 10 && k <= 14) {
+                if (k == 12 || k == 13 || gdCnt < 96) {
+                    items.add(new AutoHit(a, tp, k, e, c, g));
+                    gdCnt++;
+                }
+            } else if (k >= 20 && k <= 24) {
+                if (k == 22 || k == 23 || gmCnt < 96) {
+                    items.add(new AutoHit(a, tp, k, e, c, g));
+                    gmCnt++;
+                }
+            }
+        }
+    }
+
+    private static final class LocalHits {
+        long[] addrs;
+        byte[] types;
+        int size = 0;
+
+        LocalHits(int cap) {
+            addrs = new long[cap];
+            types = new byte[cap];
+        }
+
+        void add(long addr, byte type) {
+            if (size >= addrs.length) {
+                int nc = addrs.length * 2;
+                long[] na = new long[nc];
+                byte[] nt = new byte[nc];
+                System.arraycopy(addrs, 0, na, 0, size);
+                System.arraycopy(types, 0, nt, 0, size);
+                addrs = na;
+                types = nt;
+            }
+            addrs[size] = addr;
+            types[size] = type;
+            size++;
+        }
+    }
+}

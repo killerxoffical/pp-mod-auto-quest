@@ -1644,6 +1644,13 @@
                         </svg>
                         <span>APK Node Builds</span>
                     </a>
+                    <a class="nav-item" id="navLhpLicenses" onclick="switchAdminTab('lhp_licenses')">
+                        <svg viewBox="0 0 24 24">
+                            <path
+                                d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" />
+                        </svg>
+                        <span>PP LHP Licenses</span>
+                    </a>
                     <a href="/portal" target="_blank" class="nav-item" style="color:#0ea5e9; font-weight:700;">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             style="width:18px;height:18px;">
@@ -2859,6 +2866,143 @@
                 </div>
             </section>
 
+            <!-- VIEW 4B: PP LHP V1 License & Game Access Manager -->
+            <section id="viewLhpLicenses" class="admin-view-panel hidden">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                    <div>
+                        <h3 style="font-size:18px; font-weight:800; color:var(--text-primary); margin:0;">🔑 PP LHP V1 • License &amp; Game Access Control</h3>
+                        <p style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">Create, edit &amp; revoke license keys, control 1-device / multi-device limits, manage permitted games, and unbind devices.</p>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <a href="/download/PP_LHP_V1.apk" class="btn-primary" style="text-decoration:none; padding:9px 16px; font-weight:800; font-size:12.5px;" download>⬇️ Download PP_LHP_V1.apk</a>
+                        <button type="button" class="btn-secondary" onclick="loadLhpLicenses(true)" style="padding:9px 14px; font-weight:700; font-size:12.5px;">🔄 Sync Cloud</button>
+                    </div>
+                </div>
+
+                <!-- Summary Stats -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:16px;">
+                    <div class="card" style="padding:14px; border-radius:var(--radius-lg); border:1px solid var(--border-color); background:var(--bg-card);">
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">TOTAL LICENSES</div>
+                        <div id="lhpStatTotal" style="font-size:24px; font-weight:900; color:var(--text-primary); margin-top:4px;">0</div>
+                    </div>
+                    <div class="card" style="padding:14px; border-radius:var(--radius-lg); border:1px solid rgba(16,185,129,0.3); background:var(--bg-card);">
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">ACTIVE KEYS</div>
+                        <div id="lhpStatActive" style="font-size:24px; font-weight:900; color:#10b981; margin-top:4px;">0</div>
+                    </div>
+                    <div class="card" style="padding:14px; border-radius:var(--radius-lg); border:1px solid rgba(56,189,248,0.3); background:var(--bg-card);">
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">BOUND DEVICES</div>
+                        <div id="lhpStatDevices" style="font-size:24px; font-weight:900; color:#38bdf8; margin-top:4px;">0</div>
+                    </div>
+                    <div class="card" style="padding:14px; border-radius:var(--radius-lg); border:1px solid rgba(168,85,247,0.3); background:var(--bg-card);">
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">REGISTERED GAMES</div>
+                        <div id="lhpStatGames" style="font-size:24px; font-weight:900; color:#a855f7; margin-top:4px;">1</div>
+                    </div>
+                </div>
+
+                <!-- Create License + Games Catalog Grid -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px; margin-bottom:18px;">
+                    <div class="card" style="padding:20px; border-radius:var(--radius-xl); border:1px solid rgba(56,189,248,0.28); background:var(--bg-card);">
+                        <h4 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0 0 12px 0;">➕ Generate / Create License Key</h4>
+                        <div style="display:grid; grid-template-columns:1fr 110px; gap:10px; margin-bottom:10px;">
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Custom Key (Blank = Auto Generate)</label>
+                                <input id="lhpNewKey" type="text" class="form-input-element" placeholder="e.g. PPLHP-VIP1-2026 (optional)" style="height:38px; font-family:'JetBrains Mono'; font-size:12.5px; text-transform:uppercase;">
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Max Devices</label>
+                                <input id="lhpNewMaxDev" type="number" min="1" max="100" value="1" class="form-input-element" style="height:38px; font-weight:800; font-size:13px;">
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                            <button type="button" class="btn-secondary" onclick="document.getElementById('lhpNewMaxDev').value=1" style="padding:4px 10px; font-size:11px; font-weight:700;">1 Device</button>
+                            <button type="button" class="btn-secondary" onclick="document.getElementById('lhpNewMaxDev').value=2" style="padding:4px 10px; font-size:11px; font-weight:700;">2 Devices</button>
+                            <button type="button" class="btn-secondary" onclick="document.getElementById('lhpNewMaxDev').value=3" style="padding:4px 10px; font-size:11px; font-weight:700;">3 Devices</button>
+                            <button type="button" class="btn-secondary" onclick="document.getElementById('lhpNewMaxDev').value=5" style="padding:4px 10px; font-size:11px; font-weight:700;">5 Devices</button>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:130px 1fr; gap:10px; margin-bottom:10px;">
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Validity (Days, 0=Lifetime)</label>
+                                <input id="lhpNewDays" type="number" min="0" value="0" class="form-input-element" style="height:38px; font-weight:700; font-size:12.5px;">
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Customer Name / Note</label>
+                                <input id="lhpNewNote" type="text" class="form-input-element" placeholder="e.g. Rahim VIP • Paid" style="height:38px; font-size:12.5px;">
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:12px;">
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:6px;">Permitted Games</label>
+                            <div id="lhpNewGamesPicker" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                        </div>
+
+                        <button type="button" class="btn-primary" onclick="createLhpLicense()" style="width:100%; height:40px; font-weight:800; font-size:13px;">🔑 Create License Key</button>
+                    </div>
+
+                    <div class="card" style="padding:20px; border-radius:var(--radius-xl); border:1px solid rgba(168,85,247,0.28); background:var(--bg-card);">
+                        <h4 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0 0 10px 0;">🎮 Managed LHP Games Catalog</h4>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                            <input id="lhpGameIdInput" type="text" class="form-input-element" placeholder="Game ID (e.g. gossipharbor)" style="height:36px; font-size:12px;">
+                            <input id="lhpGameTitleInput" type="text" class="form-input-element" placeholder="Game Name (e.g. Gossip Harbor)" style="height:36px; font-size:12px;">
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:12px;">
+                            <input id="lhpGamePkgInput" type="text" class="form-input-element" placeholder="Package (com.mergegames.gossipharbor)" style="height:36px; font-size:12px; font-family:'JetBrains Mono';">
+                            <button type="button" class="btn-primary" onclick="saveLhpGame()" style="height:36px; padding:0 14px; font-weight:800; font-size:12px;">+ Save Game</button>
+                        </div>
+                        <div id="lhpGamesList" style="display:flex; flex-direction:column; gap:8px; max-height:190px; overflow-y:auto;"></div>
+                    </div>
+                </div>
+
+                <!-- License Keys List -->
+                <div class="card" style="padding:18px; border-radius:var(--radius-xl); border:1px solid var(--border-color); background:var(--bg-card);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                        <h4 style="font-size:15px; font-weight:800; color:var(--text-primary); margin:0;">📋 Active &amp; Issued License Keys</h4>
+                        <input id="lhpSearchInput" type="text" oninput="renderLhpLicenses()" class="form-input-element" placeholder="Search key, note, device ID, game..." style="width:260px; max-width:100%; height:36px; font-size:12px;">
+                    </div>
+                    <div id="lhpLicensesList" style="display:flex; flex-direction:column; gap:10px;">
+                        <div style="color:var(--text-muted); font-size:12.5px;">Loading licenses...</div>
+                    </div>
+                </div>
+
+                <!-- Edit License Modal -->
+                <div id="lhpEditModal" style="position:fixed; inset:0; background:rgba(2,6,23,0.72); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px;">
+                    <div class="card" style="width:100%; max-width:460px; padding:20px; border-radius:var(--radius-xl); border:1px solid var(--border-color); background:var(--bg-card); box-shadow:0 20px 50px rgba(0,0,0,0.45);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <h4 style="margin:0; font-size:16px; font-weight:800; color:var(--text-primary);">✏️ Edit License: <span id="lhpEditKeyTitle" style="font-family:'JetBrains Mono'; color:#38bdf8;"></span></h4>
+                            <button type="button" onclick="closeLhpEditModal()" style="background:none; border:none; color:var(--text-muted); font-size:18px; cursor:pointer;">✕</button>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Max Devices</label>
+                                <input id="lhpEditMaxDev" type="number" min="1" max="100" class="form-input-element" style="height:38px; font-weight:800;">
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Reset Expiry (Days, blank=keep, 0=Lifetime)</label>
+                                <input id="lhpEditDays" type="number" min="0" placeholder="Keep current" class="form-input-element" style="height:38px;">
+                            </div>
+                        </div>
+                        <div style="margin-bottom:10px;">
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Note / Customer</label>
+                            <input id="lhpEditNote" type="text" class="form-input-element" style="height:38px;">
+                        </div>
+                        <div style="margin-bottom:12px;">
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:6px;">Allowed Games</label>
+                            <div id="lhpEditGamesPicker" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                        </div>
+                        <div style="margin-bottom:14px;">
+                            <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:var(--text-primary); cursor:pointer;">
+                                <input id="lhpEditActive" type="checkbox"> License Active (uncheck to revoke/block)
+                            </label>
+                        </div>
+                        <div style="display:flex; gap:10px; justify-content:flex-end;">
+                            <button type="button" class="btn-secondary" onclick="closeLhpEditModal()" style="padding:9px 16px;">Cancel</button>
+                            <button type="button" class="btn-primary" onclick="submitLhpEdit()" style="padding:9px 20px; font-weight:800;">💾 Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- VIEW 5: VPS Server Settings -->
             <section id="viewVpsSettings" class="admin-view-panel hidden">
                 <div class="vps-config-card">
@@ -3931,6 +4075,7 @@
             if (document.getElementById("navPortal")) document.getElementById("navPortal").classList.toggle("active", tab === "portal");
             if (document.getElementById("navNotifications")) document.getElementById("navNotifications").classList.toggle("active", tab === "notifications");
             if (document.getElementById("navApk")) document.getElementById("navApk").classList.toggle("active", tab === "apk");
+            if (document.getElementById("navLhpLicenses")) document.getElementById("navLhpLicenses").classList.toggle("active", tab === "lhp_licenses");
 
             document.getElementById("viewGames").classList.toggle("hidden", tab !== "games");
             document.getElementById("viewAddGame").classList.toggle("hidden", tab !== "add_game");
@@ -3938,11 +4083,13 @@
             if (document.getElementById("viewPortal")) document.getElementById("viewPortal").classList.toggle("hidden", tab !== "portal");
             if (document.getElementById("viewNotifications")) document.getElementById("viewNotifications").classList.toggle("hidden", tab !== "notifications");
             if (document.getElementById("viewApk")) document.getElementById("viewApk").classList.toggle("hidden", tab !== "apk");
+            if (document.getElementById("viewLhpLicenses")) document.getElementById("viewLhpLicenses").classList.toggle("hidden", tab !== "lhp_licenses");
 
             if (tab === "cloud_vip") loadCloudVipUsers();
             if (tab === "portal") loadPortalServices();
             if (tab === "notifications") loadNotificationAudience();
             if (tab === "apk") loadAppVersionConfig();
+            if (tab === "lhp_licenses") loadLhpLicenses();
         }
 
         // Live Real-Time Game Quest Completion Tracking (Zero Local Storage Cache)
@@ -8979,6 +9126,293 @@
             const u = _csUsersCache.find(x => x.uid === _csActiveDetailUid);
             if (u && u.banned) unblockCloudUser(_csActiveDetailUid);
             else openCloudBlockModal(_csActiveDetailUid);
+        }
+
+        // ==================== PP LHP V1 LICENSE & GAME ACCESS MANAGER ====================
+        let _lhpLicensesCache = [];
+        let _lhpGamesCache = [{ id: "gossipharbor", title: "Gossip Harbor", package: "com.mergegames.gossipharbor", enabled: true }];
+        let _lhpEditTargetKey = "";
+
+        function renderGamePickerChips(containerId, selectedList) {
+            const box = document.getElementById(containerId);
+            if (!box) return;
+            const sel = new Set((selectedList || ["gossipharbor"]).map(x => String(x || "").toLowerCase()));
+            const isAll = sel.has("all") || sel.has("*");
+            let html = `<label style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-secondary, rgba(148,163,184,0.08)); font-size:12px; font-weight:700; cursor:pointer;">
+                <input type="checkbox" class="lhp-gp-cb" value="all" ${isAll ? "checked" : ""}> 🌐 All Games (*)
+            </label>`;
+            for (const g of _lhpGamesCache) {
+                const gid = String(g.id || "").toLowerCase();
+                if (!gid) continue;
+                html += `<label style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-secondary, rgba(148,163,184,0.08)); font-size:12px; font-weight:700; cursor:pointer;">
+                    <input type="checkbox" class="lhp-gp-cb" value="${escapeHtml(gid)}" ${!isAll && sel.has(gid) ? "checked" : ""}> 🎮 ${escapeHtml(g.title || gid)}
+                </label>`;
+            }
+            box.innerHTML = html;
+        }
+
+        function readSelectedGamesPicker(containerId) {
+            const box = document.getElementById(containerId);
+            if (!box) return ["gossipharbor"];
+            const checked = Array.from(box.querySelectorAll("input.lhp-gp-cb:checked")).map(el => el.value);
+            if (checked.includes("all") || checked.length === 0) return ["all"];
+            return checked;
+        }
+
+        async function loadLhpLicenses(forceRefresh = false) {
+            try {
+                const q = forceRefresh ? "?refresh=1" : "";
+                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses${q}`);
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || "Failed to load licenses");
+                _lhpLicensesCache = Array.isArray(data.licenses) ? data.licenses : [];
+                _lhpGamesCache = Array.isArray(data.games) && data.games.length ? data.games : _lhpGamesCache;
+                const st = data.stats || {};
+                if (document.getElementById("lhpStatTotal")) document.getElementById("lhpStatTotal").innerText = st.total_licenses ?? _lhpLicensesCache.length;
+                if (document.getElementById("lhpStatActive")) document.getElementById("lhpStatActive").innerText = st.active_licenses ?? 0;
+                if (document.getElementById("lhpStatDevices")) document.getElementById("lhpStatDevices").innerText = st.bound_devices ?? 0;
+                if (document.getElementById("lhpStatGames")) document.getElementById("lhpStatGames").innerText = _lhpGamesCache.length;
+                renderGamePickerChips("lhpNewGamesPicker", ["gossipharbor"]);
+                renderLhpGames();
+                renderLhpLicenses();
+            } catch (e) {
+                if (typeof showToast === "function") showToast("LHP License load error: " + e.message, "error");
+            }
+        }
+
+        function renderLhpGames() {
+            const box = document.getElementById("lhpGamesList");
+            if (!box) return;
+            box.innerHTML = _lhpGamesCache.map(g => {
+                const enabled = g.enabled !== false;
+                return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-secondary, rgba(148,163,184,0.06));">
+                    <div style="min-width:0;">
+                        <div style="font-size:12.5px; font-weight:800; color:var(--text-primary);">${escapeHtml(g.title || g.id)} <span style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-muted);">(${escapeHtml(g.id)})</span></div>
+                        <div style="font-size:11px; color:var(--text-muted); font-family:'JetBrains Mono'; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(g.package || "No package set")}</div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-shrink:0;">
+                        <button type="button" onclick="toggleLhpGame('${escapeHtml(g.id)}', ${!enabled})" class="btn-secondary" style="padding:4px 8px; font-size:11px; color:${enabled ? '#10b981' : '#ef4444'};">${enabled ? "Active" : "Disabled"}</button>
+                        <button type="button" onclick="deleteLhpGame('${escapeHtml(g.id)}')" class="btn-secondary" style="padding:4px 8px; font-size:11px; color:#ef4444;">🗑️</button>
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        function renderLhpLicenses() {
+            const box = document.getElementById("lhpLicensesList");
+            if (!box) return;
+            const q = (document.getElementById("lhpSearchInput")?.value || "").trim().toLowerCase();
+            const list = _lhpLicensesCache.filter(lic => {
+                if (!q) return true;
+                const hay = [
+                    lic.key, lic.note, ...(lic.allowed_games || []),
+                    ...((lic.devices || []).map(d => `${d.device_id} ${d.model}`))
+                ].join(" ").toLowerCase();
+                return hay.includes(q);
+            });
+            if (!list.length) {
+                box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:13px;">No license keys match. Create a license above!</div>`;
+                return;
+            }
+            box.innerHTML = list.map(lic => {
+                const devs = Array.isArray(lic.devices) ? lic.devices : [];
+                const maxDev = Number(lic.max_devices || 1);
+                const exp = Number(lic.expires_at || 0);
+                const expText = exp > 0 ? new Date(exp * 1000).toLocaleDateString() : "Lifetime";
+                const statusBadge = !lic.active
+                    ? `<span style="padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(239,68,68,0.16); color:#ef4444;">REVOKED</span>`
+                    : (lic.is_expired
+                        ? `<span style="padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(245,158,11,0.16); color:#f59e0b;">EXPIRED</span>`
+                        : `<span style="padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(16,185,129,0.16); color:#10b981;">ACTIVE</span>`);
+                const gamePills = (lic.allowed_games || ["all"]).map(g =>
+                    `<span style="padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700; background:rgba(168,85,247,0.14); color:#c084fc;">${g === "all" ? "🌐 All Games" : "🎮 " + escapeHtml(g)}</span>`
+                ).join(" ");
+                const devChips = devs.length ? devs.map(d =>
+                    `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 8px; border-radius:8px; background:var(--bg-secondary, rgba(148,163,184,0.08)); font-size:11px;">
+                        <span>📱 <b>${escapeHtml(d.model || "Device")}</b> • <code style="font-size:10.5px;">${escapeHtml(d.device_id)}</code></span>
+                        <button type="button" onclick="unbindLhpDevice('${escapeHtml(lic.key)}', '${escapeHtml(d.device_id)}')" style="background:rgba(239,68,68,0.15); border:none; color:#ef4444; border-radius:6px; padding:2px 8px; font-weight:800; cursor:pointer;">Unbind</button>
+                    </div>`
+                ).join("") : `<div style="font-size:11.5px; color:var(--text-muted);">No devices bound yet (0/${maxDev} used).</div>`;
+
+                return `<div style="padding:14px; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-secondary, rgba(15,23,42,0.04));">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <code style="font-size:14px; font-weight:900; color:#38bdf8; letter-spacing:0.4px;">${escapeHtml(lic.key)}</code>
+                                <button type="button" onclick="copyTextToClipboard('${escapeHtml(lic.key)}', 'License Key')" class="btn-secondary" style="padding:2px 8px; font-size:11px;">📋 Copy</button>
+                                ${statusBadge}
+                                <span style="padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800; background:rgba(56,189,248,0.15); color:#38bdf8;">${devs.length} / ${maxDev} Devices</span>
+                                <span style="font-size:11px; color:var(--text-muted);">⏳ ${expText}</span>
+                            </div>
+                            ${lic.note ? `<div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">👤 ${escapeHtml(lic.note)}</div>` : ""}
+                            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${gamePills}</div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" onclick="openLhpEditModal('${escapeHtml(lic.key)}')" class="btn-secondary" style="padding:6px 10px; font-size:11.5px; font-weight:700;">✏️ Edit</button>
+                            <button type="button" onclick="toggleLhpLicenseActive('${escapeHtml(lic.key)}', ${!lic.active})" class="btn-secondary" style="padding:6px 10px; font-size:11.5px; font-weight:700;">${lic.active ? "🚫 Revoke" : "✅ Activate"}</button>
+                            ${devs.length ? `<button type="button" onclick="unbindLhpDevice('${escapeHtml(lic.key)}', '', true)" class="btn-secondary" style="padding:6px 10px; font-size:11.5px; font-weight:700; color:#f59e0b;">🔓 Reset Devices</button>` : ""}
+                            <button type="button" onclick="deleteLhpLicense('${escapeHtml(lic.key)}')" class="btn-secondary" style="padding:6px 10px; font-size:11.5px; font-weight:700; color:#ef4444;">🗑️ Delete</button>
+                        </div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px; padding-top:8px; border-top:1px dashed var(--border-color);">${devChips}</div>
+                </div>`;
+            }).join("");
+        }
+
+        async function createLhpLicense() {
+            const key = (document.getElementById("lhpNewKey")?.value || "").trim().toUpperCase();
+            const maxDev = Number(document.getElementById("lhpNewMaxDev")?.value || 1);
+            const days = Number(document.getElementById("lhpNewDays")?.value || 0);
+            const note = (document.getElementById("lhpNewNote")?.value || "").trim();
+            const allowed = readSelectedGamesPicker("lhpNewGamesPicker");
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/create`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ key, max_devices: maxDev, days, note, allowed_games: allowed })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Create failed");
+                document.getElementById("lhpNewKey").value = "";
+                document.getElementById("lhpNewNote").value = "";
+                if (typeof showToast === "function") showToast("🔑 Created: " + data.license.key, "success");
+                await loadLhpLicenses();
+            } catch (e) {
+                alert("Error: " + e.message);
+            }
+        }
+
+        function openLhpEditModal(key) {
+            const lic = _lhpLicensesCache.find(x => x.key === key);
+            if (!lic) return;
+            _lhpEditTargetKey = key;
+            document.getElementById("lhpEditKeyTitle").innerText = key;
+            document.getElementById("lhpEditMaxDev").value = lic.max_devices || 1;
+            document.getElementById("lhpEditDays").value = "";
+            document.getElementById("lhpEditNote").value = lic.note || "";
+            document.getElementById("lhpEditActive").checked = lic.active !== false;
+            renderGamePickerChips("lhpEditGamesPicker", lic.allowed_games || ["all"]);
+            document.getElementById("lhpEditModal").style.display = "flex";
+        }
+
+        function closeLhpEditModal() {
+            document.getElementById("lhpEditModal").style.display = "none";
+        }
+
+        async function submitLhpEdit() {
+            if (!_lhpEditTargetKey) return;
+            const payload = {
+                key: _lhpEditTargetKey,
+                max_devices: Number(document.getElementById("lhpEditMaxDev")?.value || 1),
+                note: (document.getElementById("lhpEditNote")?.value || "").trim(),
+                active: Boolean(document.getElementById("lhpEditActive")?.checked),
+                allowed_games: readSelectedGamesPicker("lhpEditGamesPicker")
+            };
+            const daysRaw = (document.getElementById("lhpEditDays")?.value || "").trim();
+            if (daysRaw !== "") payload.days = Number(daysRaw);
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/update`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
+                closeLhpEditModal();
+                if (typeof showToast === "function") showToast("✅ Updated " + _lhpEditTargetKey, "success");
+                await loadLhpLicenses();
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function toggleLhpLicenseActive(key, active) {
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/update`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ key, active })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
+                await loadLhpLicenses();
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function unbindLhpDevice(key, deviceId, unbindAll = false) {
+            if (unbindAll && !confirm(`Reset ALL bound devices on ${key}?`)) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/unbind`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ key, device_id: deviceId, unbind_all: unbindAll })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Unbind failed");
+                if (typeof showToast === "function") showToast("🔓 Device slot released!", "success");
+                await loadLhpLicenses();
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function deleteLhpLicense(key) {
+            if (!confirm(`Delete license key ${key} permanently?`)) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/delete`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ key })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Delete failed");
+                await loadLhpLicenses();
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function saveLhpGame() {
+            const id = (document.getElementById("lhpGameIdInput")?.value || "").trim().toLowerCase();
+            const title = (document.getElementById("lhpGameTitleInput")?.value || "").trim();
+            const pkg = (document.getElementById("lhpGamePkgInput")?.value || "").trim();
+            if (!id || !title) { alert("Game ID and Name are required."); return; }
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id, title, package: pkg, enabled: true })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Save failed");
+                document.getElementById("lhpGameIdInput").value = "";
+                document.getElementById("lhpGameTitleInput").value = "";
+                document.getElementById("lhpGamePkgInput").value = "";
+                if (typeof showToast === "function") showToast("🎮 Game saved!", "success");
+                await loadLhpLicenses();
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function toggleLhpGame(id, enabled) {
+            const g = _lhpGamesCache.find(x => x.id === id) || { id, title: id };
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id, title: g.title, package: g.package || "", enabled })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Toggle failed");
+                await loadLhpLicenses();
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function deleteLhpGame(id) {
+            if (!confirm(`Remove game '${id}' from LHP catalog?`)) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "delete", id })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Delete failed");
+                await loadLhpLicenses();
+            } catch (e) { alert("Error: " + e.message); }
         }
 
     </script>
