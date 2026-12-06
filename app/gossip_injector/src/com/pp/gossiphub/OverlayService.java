@@ -58,6 +58,8 @@ public final class OverlayService extends Service {
     };
 
     private TextView tvConnBadge;
+    private TextView tvPanelSub;
+    private ImageView ivGameBadge;
     private TextView tvStatus;
     private TextView lblTarget;
     private TextView tvValue;
@@ -68,6 +70,12 @@ public final class OverlayService extends Service {
     private Button btnAutoPlay;
     private Button btnTarget;
     private Button tabEnergy, tabCoins, tabGems;
+    private final Button[] presetBtns = new Button[6];
+    private LinearLayout rhScanRow;
+
+    private String activeGameId = "gossipharbor";
+    private String activeGameTitle = "Gossip Harbor";
+    private String activeGamePkg = "com.mergegames.gossipharbor";
 
     private String activeKind = "ENERGY";
     private String energyDigits = "999";
@@ -81,6 +89,33 @@ public final class OverlayService extends Service {
     private boolean isSyncing = false;
     private int attachRetries = 0;
     private String pendingAfterSync = null;
+
+    private boolean isRocketHit() {
+        return "rockethit".equalsIgnoreCase(activeGameId) || "com.rocket.hit".equals(activeGamePkg);
+    }
+
+    private void syncGameConfig(Intent intent) {
+        android.content.SharedPreferences sp = getSharedPreferences("pp_lhp_lic", MODE_PRIVATE);
+        String gid = (intent != null && intent.hasExtra("game_id"))
+                ? intent.getStringExtra("game_id")
+                : sp.getString("verified_game", "gossipharbor");
+        if (gid == null || gid.trim().isEmpty()) gid = "gossipharbor";
+        activeGameId = gid.trim().toLowerCase();
+
+        if (intent != null && intent.hasExtra("game_title")) {
+            String gt = intent.getStringExtra("game_title");
+            if (gt != null && !gt.trim().isEmpty()) activeGameTitle = gt.trim();
+        } else {
+            activeGameTitle = isRocketHit() ? "Rocket Hit" : "Gossip Harbor";
+        }
+
+        if (intent != null && intent.hasExtra("game_pkg")) {
+            String gp = intent.getStringExtra("game_pkg");
+            if (gp != null && !gp.trim().isEmpty()) activeGamePkg = gp.trim();
+        } else {
+            activeGamePkg = isRocketHit() ? "com.rocket.hit" : "com.mergegames.gossipharbor";
+        }
+    }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Process coreProc;
@@ -141,6 +176,7 @@ public final class OverlayService extends Service {
             stopSelf();
             return;
         }
+        syncGameConfig(null);
         isRunning = true;
         startForegroundSafe();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -156,6 +192,19 @@ public final class OverlayService extends Service {
         if ((intent != null && "STOP".equals(intent.getAction())) || !Guard.verify(this) || !hasValidRecentLicense()) {
             stopSelf();
             return START_NOT_STICKY;
+        }
+        if (intent != null && intent.hasExtra("game_id")) {
+            String prevId = activeGameId;
+            syncGameConfig(intent);
+            if (!activeGameId.equals(prevId) && panelView != null) {
+                hasSync = false;
+                energyLocked = false;
+                goldLocked = false;
+                gemLocked = false;
+                applyGameUiMode();
+                sendCmd("SETGAME|" + activeGameId + "|" + activeGamePkg);
+                sendCmd("ATTACH");
+            }
         }
         return START_NOT_STICKY;
     }
@@ -180,14 +229,14 @@ public final class OverlayService extends Service {
                 }
                 Notification n = new Notification.Builder(this, "gh_inj")
                         .setContentTitle("PP LHP V1")
-                        .setContentText("Gossip Harbor • Ready")
+                        .setContentText(activeGameTitle + " • Ready")
                         .setSmallIcon(android.R.drawable.ic_menu_manage)
                         .build();
                 startForeground(701, n);
             } else {
                 Notification n = new Notification.Builder(this)
                         .setContentTitle("PP LHP V1")
-                        .setContentText("Gossip Harbor • Ready")
+                        .setContentText(activeGameTitle + " • Ready")
                         .setSmallIcon(android.R.drawable.ic_menu_manage)
                         .build();
                 startForeground(701, n);
@@ -417,26 +466,18 @@ public final class OverlayService extends Service {
         clipRounded(ivPp, 8);
         dualLogo.addView(ivPp);
 
-        Drawable gameIcon = null;
-        try {
-            gameIcon = getPackageManager().getApplicationIcon("com.mergegames.gossipharbor");
-        } catch (Throwable ignored) {}
-
         FrameLayout gameBadge = new FrameLayout(this);
         gameBadge.setLayoutParams(new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.END | Gravity.BOTTOM));
         gameBadge.setPadding(dp(1), dp(1), dp(1), dp(1));
         gameBadge.setBackground(bg(0xFFFFFFFF, 6, 0xFFCBD5E1, 1));
-        if (gameIcon != null) {
-            ImageView ivGame = new ImageView(this);
-            ivGame.setImageDrawable(gameIcon);
-            ivGame.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            ivGame.setLayoutParams(new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-            ));
-            clipRounded(ivGame, 5);
-            gameBadge.addView(ivGame);
-        }
+        ivGameBadge = new ImageView(this);
+        ivGameBadge.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ivGameBadge.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        clipRounded(ivGameBadge, 5);
+        gameBadge.addView(ivGameBadge);
         dualLogo.addView(gameBadge);
 
         LinearLayout nameCol = new LinearLayout(this);
@@ -449,14 +490,14 @@ public final class OverlayService extends Service {
         title.setTextSize(13f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
 
-        TextView subTitle = new TextView(this);
-        subTitle.setText("Gossip Harbor");
-        subTitle.setTextColor(0xFF64748B);
-        subTitle.setTextSize(9.5f);
-        subTitle.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        tvPanelSub = new TextView(this);
+        tvPanelSub.setText(activeGameTitle);
+        tvPanelSub.setTextColor(0xFF64748B);
+        tvPanelSub.setTextSize(9.5f);
+        tvPanelSub.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
 
         nameCol.addView(title);
-        nameCol.addView(subTitle);
+        nameCol.addView(tvPanelSub);
 
         tvConnBadge = new TextView(this);
         setConnBadge("SYNC...", 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
@@ -479,7 +520,7 @@ public final class OverlayService extends Service {
 
         // Status Card
         tvStatus = new TextView(this);
-        tvStatus.setText("Connecting to Gossip Harbor...");
+        tvStatus.setText("Connecting to " + activeGameTitle + "...");
         tvStatus.setTextColor(0xFF334155);
         tvStatus.setTextSize(10.5f);
         tvStatus.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
@@ -505,13 +546,13 @@ public final class OverlayService extends Service {
         panel.addView(btnAutoSync);
         panel.addView(spaceH(5));
 
-        // 3-Tab Resource Selector: Energy | Coins | Gems
+        // 3-Tab Resource Selector: Energy/Coins | Coins/Stage | Gems/Rockets
         LinearLayout tabRow = new LinearLayout(this);
         tabRow.setOrientation(LinearLayout.HORIZONTAL);
         tabRow.setPadding(dp(3), dp(3), dp(3), dp(3));
         tabRow.setBackground(bg(0xFFF1F5F9, 9, 0xFFE2E8F0, 1));
-        tabEnergy = tabBtn("⚡ Energy", v -> selectResourceTab("ENERGY"));
-        tabCoins = tabBtn("💰 Coins", v -> selectResourceTab("GOLD"));
+        tabEnergy = tabBtn("⚡ Energy", v -> selectResourceTab(isRocketHit() ? "GOLD" : "ENERGY"));
+        tabCoins = tabBtn("💰 Coins", v -> selectResourceTab(isRocketHit() ? "ENERGY" : "GOLD"));
         tabGems = tabBtn("💎 Gems", v -> selectResourceTab("GEM"));
         tabRow.addView(tabEnergy);
         tabRow.addView(spaceW(3));
@@ -555,7 +596,9 @@ public final class OverlayService extends Service {
         for (int idx = 0; idx < presets.length; idx++) {
             final String pVal = presets[idx];
             if (idx > 0) presetRow.addView(spaceW(3));
-            presetRow.addView(chipBtn(pVal, v -> setDigits(pVal)));
+            Button pb = chipBtn(pVal, v -> setDigits(v instanceof Button ? ((Button) v).getText().toString() : pVal));
+            presetBtns[idx] = pb;
+            presetRow.addView(pb);
         }
         panel.addView(presetRow);
         panel.addView(spaceH(5));
@@ -637,6 +680,29 @@ public final class OverlayService extends Service {
         autoRow.addView(btnAutoPlay);
         panel.addView(autoRow);
 
+        // Rocket Hit Live Ammo / Value Exact Scanner Row
+        rhScanRow = new LinearLayout(this);
+        rhScanRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rhlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rhlp.topMargin = dp(5);
+        rhScanRow.setLayoutParams(rhlp);
+        Button btnRhScan = actionBtn("🔍 Scan", 0xFFECFDF5, 0xFF047857, 0xFFA7F3D0,
+                v -> {
+                    hasSync = true;
+                    sendCmd("SCAN|" + inputDigits + "|INT|" + activeKind);
+                });
+        Button btnRhRefine = actionBtn("⚡ Refine", 0xFFEFF6FF, 0xFF1D4ED8, 0xFFBFDBFE,
+                v -> sendCmd("REFINE|" + inputDigits + "|" + activeKind));
+        Button btnRhReset = actionBtn("↺ Reset", 0xFFF8FAFC, 0xFF475569, 0xFFCBD5E1,
+                v -> sendCmd("RESET"));
+        rhScanRow.addView(btnRhScan);
+        rhScanRow.addView(spaceW(4));
+        rhScanRow.addView(btnRhRefine);
+        rhScanRow.addView(spaceW(4));
+        rhScanRow.addView(btnRhReset);
+        panel.addView(rhScanRow);
+
         tvInfo = new TextView(this);
         tvInfo.setTextColor(0xFF059669);
         tvInfo.setTextSize(10f);
@@ -646,7 +712,7 @@ public final class OverlayService extends Service {
         tvInfo.setVisibility(View.GONE);
         panel.addView(tvInfo);
 
-        selectResourceTab("ENERGY");
+        applyGameUiMode();
         panel.setVisibility(View.GONE);
         panelView = panel;
 
@@ -719,6 +785,18 @@ public final class OverlayService extends Service {
     }
 
     private void updateAutoPlayBtn() {
+        if (isRocketHit()) {
+            if (isAutoPlaying) {
+                btnAutoPlay.setText("🚀 Auto-Fire ON");
+                btnAutoPlay.setTextColor(Color.WHITE);
+                btnAutoPlay.setBackground(bg(0xFF4F46E5, 10, 0xFF4F46E5, 1));
+            } else {
+                btnAutoPlay.setText("🚀 Auto-Fire OFF");
+                btnAutoPlay.setTextColor(0xFF334155);
+                btnAutoPlay.setBackground(bg(0xFFF1F5F9, 10, 0xFFCBD5E1, 1));
+            }
+            return;
+        }
         if (isAutoPlaying) {
             btnAutoPlay.setText("🤖 Smart AI ON");
             btnAutoPlay.setTextColor(Color.WHITE);
@@ -804,6 +882,51 @@ public final class OverlayService extends Service {
         return b;
     }
 
+    private void applyGameUiMode() {
+        try {
+            Drawable gameIcon = getPackageManager().getApplicationIcon(activeGamePkg);
+            if (ivGameBadge != null && gameIcon != null) ivGameBadge.setImageDrawable(gameIcon);
+        } catch (Throwable ignored) {}
+        if (tvPanelSub != null) tvPanelSub.setText(activeGameTitle);
+        if (isRocketHit()) {
+            energyDigits = "10";
+            goldDigits = "5000";
+            gemDigits = "99";
+            tabEnergy.setText("💰 Coins");
+            tabCoins.setText("🚀 Stage");
+            tabGems.setText("🎯 Rockets");
+            btnAutoSync.setText("🛡️  Safe Sync Game & Prefs");
+            if (rhScanRow != null) rhScanRow.setVisibility(View.VISIBLE);
+            selectResourceTab("GOLD");
+        } else {
+            energyDigits = "999";
+            goldDigits = "10000";
+            gemDigits = "10000";
+            tabEnergy.setText("⚡ Energy");
+            tabCoins.setText("💰 Coins");
+            tabGems.setText("💎 Gems");
+            btnAutoSync.setText("⚡  Auto Sync All");
+            if (rhScanRow != null) rhScanRow.setVisibility(View.GONE);
+            selectResourceTab("ENERGY");
+        }
+        updateAutoPlayBtn();
+        if (tvStatus != null) tvStatus.setText("Connecting to " + activeGameTitle + "...");
+    }
+
+    private void refreshPresetsForTab() {
+        String[] presets;
+        if (isRocketHit()) {
+            if ("GOLD".equals(activeKind)) presets = new String[] { "250", "500", "1000", "2500", "5000", "10000" };
+            else if ("GEM".equals(activeKind)) presets = new String[] { "5", "10", "15", "25", "50", "99" };
+            else presets = new String[] { "5", "10", "25", "50", "100", "250" };
+        } else {
+            presets = new String[] { "100", "500", "999", "2500", "5000", "10000" };
+        }
+        for (int i = 0; i < presetBtns.length && i < presets.length; i++) {
+            if (presetBtns[i] != null) presetBtns[i].setText(presets[i]);
+        }
+    }
+
     private void selectResourceTab(String kind) {
         if ("GOLD".equals(activeKind)) goldDigits = inputDigits;
         else if ("GEM".equals(activeKind)) gemDigits = inputDigits;
@@ -815,22 +938,42 @@ public final class OverlayService extends Service {
         else inputDigits = energyDigits;
 
         tvValue.setText(inputDigits);
-        if ("GOLD".equals(kind)) {
-            lblTarget.setText("COINS");
-            btnApply.setText("💰 Apply Coins");
-            btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 10));
-        } else if ("GEM".equals(kind)) {
-            lblTarget.setText("GEMS");
-            btnApply.setText("💎 Apply Gems");
-            btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 10));
+        if (isRocketHit()) {
+            if ("GOLD".equals(kind)) {
+                lblTarget.setText("COINS (SAFE)");
+                btnApply.setText("💰 Apply Coins");
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 10));
+            } else if ("GEM".equals(kind)) {
+                lblTarget.setText("ROCKETS / AMMO");
+                btnApply.setText("🎯 Apply Rockets");
+                btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 10));
+            } else {
+                lblTarget.setText("STAGE LEVEL");
+                btnApply.setText("🚀 Set Stage");
+                btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 10));
+            }
+            styleTab(tabEnergy, "GOLD".equals(kind), 0xFFD97706);
+            styleTab(tabCoins, "ENERGY".equals(kind), 0xFF4F46E5);
+            styleTab(tabGems, "GEM".equals(kind), 0xFFE11D48);
         } else {
-            lblTarget.setText("ENERGY");
-            btnApply.setText("⚡ Apply Energy");
-            btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 10));
+            if ("GOLD".equals(kind)) {
+                lblTarget.setText("COINS");
+                btnApply.setText("💰 Apply Coins");
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 10));
+            } else if ("GEM".equals(kind)) {
+                lblTarget.setText("GEMS");
+                btnApply.setText("💎 Apply Gems");
+                btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 10));
+            } else {
+                lblTarget.setText("ENERGY");
+                btnApply.setText("⚡ Apply Energy");
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 10));
+            }
+            styleTab(tabEnergy, "ENERGY".equals(kind), 0xFFEA580C);
+            styleTab(tabCoins, "GOLD".equals(kind), 0xFFD97706);
+            styleTab(tabGems, "GEM".equals(kind), 0xFFE11D48);
         }
-        styleTab(tabEnergy, "ENERGY".equals(kind), 0xFFEA580C);
-        styleTab(tabCoins, "GOLD".equals(kind), 0xFFD97706);
-        styleTab(tabGems, "GEM".equals(kind), 0xFFE11D48);
+        refreshPresetsForTab();
         if (btnLock != null) updateLockBtn();
     }
 
@@ -1023,6 +1166,7 @@ public final class OverlayService extends Service {
                     coreProc = p;
                     coreOut = new BufferedWriter(new OutputStreamWriter(p.getOutputStream(), "UTF-8"));
                     coreOut.write(launchCmd);
+                    coreOut.write("SETGAME|" + activeGameId + "|" + activeGamePkg + "\n");
                     coreOut.write("ATTACH\n");
                     String pending = pendingAfterReconnect;
                     pendingAfterReconnect = null;
@@ -1063,6 +1207,7 @@ public final class OverlayService extends Service {
                     synchronized (pipeLock) {
                         directWorkerThread = wt;
                         coreOut = new BufferedWriter(new OutputStreamWriter(cmdSink, "UTF-8"));
+                        coreOut.write("SETGAME|" + activeGameId + "|" + activeGamePkg + "\n");
                         coreOut.write("ATTACH\n");
                         String pending = pendingAfterReconnect;
                         pendingAfterReconnect = null;
@@ -1147,19 +1292,21 @@ public final class OverlayService extends Service {
         String tag = parts[0];
         if ("P".equals(tag) && parts.length >= 2) {
             String proc = parts.length >= 3 ? parts[2] : "";
-            if (!proc.endsWith(":Game") && attachRetries < 5) {
+            if (!isRocketHit() && !proc.endsWith(":Game") && attachRetries < 5) {
                 attachRetries++;
                 setConnBadge("WAIT", 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
-                tvStatus.setText("Waiting for Gossip Harbor to finish loading...");
+                tvStatus.setText("Waiting for " + activeGameTitle + " to finish loading...");
                 setDotColor(0xFFF59E0B);
                 ui.postDelayed(() -> {
                     if (isRunning) sendCmd("ATTACH");
                 }, 1800L);
             } else {
                 attachRetries = 0;
-                hasSync = false;
+                hasSync = isRocketHit();
                 setConnBadge("READY", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
-                tvStatus.setText("Connected • Tap ⚡ Auto Sync All first.");
+                tvStatus.setText(isRocketHit()
+                        ? "Connected • Tap 🛡️ Safe Sync or Scan!"
+                        : "Connected • Tap ⚡ Auto Sync All first.");
                 setDotColor(0xFF10B981);
             }
         } else if ("AF".equals(tag) && parts.length >= 6) {
@@ -1173,7 +1320,7 @@ public final class OverlayService extends Service {
             String en = parts[3];
             String cn = parts[4];
             String gm = parts[5];
-            if (hits <= 0 && gdHits <= 0 && gmHits <= 0) {
+            if (!isRocketHit() && hits <= 0 && gdHits <= 0 && gmHits <= 0) {
                 hasSync = false;
                 pendingAfterSync = null;
                 tvStatus.setText("Enter game board first, then tap ⚡ Auto Sync.");
@@ -1184,19 +1331,53 @@ public final class OverlayService extends Service {
                 goldLocked = false;
                 gemLocked = false;
                 updateLockBtn();
-                tvStatus.setText("Synced!  ⚡" + en + "  |  💰" + cn + "  |  💎" + gm);
-                tvInfo.setText("✨ Ready • Pick Energy/Coins/Gems & tap Apply!");
+                if (isRocketHit()) {
+                    tvStatus.setText("Synced!  💰" + cn + "  |  🚀Lv." + en + "  |  🏆" + gm);
+                    tvInfo.setText("🛡️ Safe Anti-Ban Ready • Set Coins/Stage or Scan Rockets!");
+                    showCustomPillToast("✅ Synced (💰" + cn + " • 🚀Lv." + en + ")");
+                } else {
+                    tvStatus.setText("Synced!  ⚡" + en + "  |  💰" + cn + "  |  💎" + gm);
+                    tvInfo.setText("✨ Ready • Pick Energy/Coins/Gems & tap Apply!");
+                    showCustomPillToast("✅ Synced (⚡" + en + " • 💰" + cn + " • 💎" + gm + ")");
+                }
                 tvInfo.setVisibility(View.VISIBLE);
-                showCustomPillToast("✅ Synced (⚡" + en + " • 💰" + cn + " • 💎" + gm + ")");
                 if (pendingAfterSync != null) {
                     String next = pendingAfterSync;
                     pendingAfterSync = null;
                     sendCmd(next);
                 }
             }
+        } else if ("R".equals(tag) && parts.length >= 3) {
+            String scHits = parts[1];
+            tvStatus.setText("🔍 Scan matches: " + scHits + " (" + parts[2] + "ms)");
+            int hNum = 0;
+            try { hNum = Integer.parseInt(scHits); } catch (Throwable ignored) {}
+            if (hNum > 20) {
+                tvInfo.setText("🎯 Throw 1 rocket, type new number & tap 🧬 Refine!");
+            } else if (hNum > 0) {
+                tvInfo.setText("✅ Locked in (" + scHits + " addr)! Tap Apply or 🔒 Lock!");
+            } else {
+                tvInfo.setText("⚠️ 0 hits • Enter exact value on screen and Scan again.");
+            }
+            tvInfo.setVisibility(View.VISIBLE);
+            showCustomPillToast("🔍 Found " + scHits + " matches");
         } else if ("W".equals(tag) && parts.length >= 3) {
             String wk = parts.length >= 4 ? parts[3] : "ENERGY";
-            if ("GEM".equals(wk)) {
+            if (isRocketHit()) {
+                if ("GEM".equals(wk)) {
+                    tvStatus.setText("🎯 Rockets set to " + parts[2] + "!");
+                    tvInfo.setText("✨ Throw 1 rocket or Lock ON for Infinite Rockets!");
+                    showCustomPillToast("🎯 Rockets boosted to " + parts[2] + "!");
+                } else if ("GOLD".equals(wk)) {
+                    tvStatus.setText("💰 Safe Coins set to " + parts[2] + "!");
+                    tvInfo.setText("🛡️ Anti-Ban Safe Sync • Collect 1 coin / reopen to refresh.");
+                    showCustomPillToast("💰 Safe Coins -> " + parts[2] + "!");
+                } else {
+                    tvStatus.setText("🚀 Stage set to Lv." + parts[2] + "!");
+                    tvInfo.setText("✨ Next stage or restart game updates to Lv." + parts[2] + "!");
+                    showCustomPillToast("🚀 Stage set -> Lv." + parts[2] + "!");
+                }
+            } else if ("GEM".equals(wk)) {
                 tvStatus.setText("💎 Gems set to " + parts[2] + "!");
                 tvInfo.setText("✨ Applied! Spend 1 Gem or reopen Shop to sync HUD.");
                 showCustomPillToast("💎 Gems boosted to " + parts[2] + "!");
@@ -1217,7 +1398,9 @@ public final class OverlayService extends Service {
             else if ("GEM".equals(fk)) gemLocked = lockedNow;
             else energyLocked = lockedNow;
             updateLockBtn();
-            String fName = "GEM".equals(fk) ? "Gems" : ("GOLD".equals(fk) ? "Coins" : "Energy");
+            String fName = isRocketHit()
+                    ? ("GEM".equals(fk) ? "Rockets" : ("GOLD".equals(fk) ? "Coins" : "Stage"))
+                    : ("GEM".equals(fk) ? "Gems" : ("GOLD".equals(fk) ? "Coins" : "Energy"));
             if (lockedNow) {
                 tvStatus.setText("🔒 " + fName + " Locked @ " + parts[2]);
                 tvInfo.setText("✨ Active • " + fName + " stays full while playing!");

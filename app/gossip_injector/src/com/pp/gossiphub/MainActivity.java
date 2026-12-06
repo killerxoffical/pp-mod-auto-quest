@@ -73,6 +73,7 @@ public final class MainActivity extends Activity {
     private Button btnPerm;
     private Button btnCore;
     private Button btnLicenseMgr;
+    private TextView tvChip1, tvChip2, tvChip3, tvGuideBody;
     private volatile boolean verifyingLicense = false;
 
     private final List<GameEntry> catalogGames = new ArrayList<>();
@@ -556,11 +557,14 @@ public final class MainActivity extends Activity {
         // Feature Tags Row
         LinearLayout fRow = new LinearLayout(this);
         fRow.setOrientation(LinearLayout.HORIZONTAL);
-        fRow.addView(featureChip("⚡ Energy", 0xFF4F46E5, 0xFFEEF2FF));
+        tvChip1 = featureChip("⚡ Energy", 0xFF4F46E5, 0xFFEEF2FF);
+        tvChip2 = featureChip("💎 Gems & Coins", 0xFFE11D48, 0xFFFFF1F2);
+        tvChip3 = featureChip("🤖 Smart AI", 0xFFD97706, 0xFFFFFBEB);
+        fRow.addView(tvChip1);
         fRow.addView(spaceW(5));
-        fRow.addView(featureChip("💎 Gems & Coins", 0xFFE11D48, 0xFFFFF1F2));
+        fRow.addView(tvChip2);
         fRow.addView(spaceW(5));
-        fRow.addView(featureChip("🤖 Smart AI", 0xFFD97706, 0xFFFFFBEB));
+        fRow.addView(tvChip3);
         detCard.addView(fRow);
         detSec.addView(detCard);
         detSec.addView(space(14));
@@ -598,18 +602,18 @@ public final class MainActivity extends Activity {
         gT.setTextColor(0xFF0F172A);
         gT.setTextSize(12.5f);
         gT.setTypeface(Typeface.DEFAULT_BOLD);
-        TextView gB = new TextView(this);
-        gB.setText(
+        tvGuideBody = new TextView(this);
+        tvGuideBody.setText(
                 "১. 'Launch Gossip Harbor + Open Panel' চাপলে গেমের ওপর PP লোগো চলে আসবে।\n" +
                 "২. বাবল খুলে '⚡ Auto Sync All' চাপুন -> Energy / Coins / Gems ট্যাব বেছে নিয়ে Apply বা Lock ON দিন।\n" +
                 "৩. '🤖 Smart AI ON' চাপলে কাস্টমারের অর্ডার দেখে অটো আইটেম বানাবে ও সার্ভ করবে!"
         );
-        gB.setTextColor(0xFF475569);
-        gB.setTextSize(11.5f);
-        gB.setLineSpacing(dp(3), 1.0f);
-        gB.setPadding(0, dp(5), 0, 0);
+        tvGuideBody.setTextColor(0xFF475569);
+        tvGuideBody.setTextSize(11.5f);
+        tvGuideBody.setLineSpacing(dp(3), 1.0f);
+        tvGuideBody.setPadding(0, dp(5), 0, 0);
         guide.addView(gT);
-        guide.addView(gB);
+        guide.addView(tvGuideBody);
         detSec.addView(guide);
 
         gameDetailSection = detSec;
@@ -653,6 +657,8 @@ public final class MainActivity extends Activity {
         if (catalogGames.isEmpty()) {
             catalogGames.add(new GameEntry("gossipharbor", "Gossip Harbor", "com.mergegames.gossipharbor",
                     "Energy • Coins • Gems • Smart Order AI", 1, true));
+            catalogGames.add(new GameEntry("rockethit", "Rocket Hit", "com.rocket.hit",
+                    "Coins • Stage • Rockets • Safe Auto-Fire", 2, true));
         }
     }
 
@@ -824,6 +830,20 @@ public final class MainActivity extends Activity {
         if (tvDetName != null) tvDetName.setText(g.title);
         if (tvDetSub != null) tvDetSub.setText(g.subtitle);
         if (btnLaunchGame != null) btnLaunchGame.setText("🚀  Launch " + g.title + " + Open Panel");
+        boolean isRh = "rockethit".equalsIgnoreCase(g.id) || "com.rocket.hit".equals(g.pkg);
+        if (tvChip1 != null) tvChip1.setText(isRh ? "💰 Safe Coins" : "⚡ Energy");
+        if (tvChip2 != null) tvChip2.setText(isRh ? "🚀 Stage & Ammo" : "💎 Gems & Coins");
+        if (tvChip3 != null) tvChip3.setText(isRh ? "🚀 Auto-Fire" : "🤖 Smart AI");
+        if (tvGuideBody != null) {
+            tvGuideBody.setText(isRh
+                    ? "১. 'Launch Rocket Hit + Open Panel' চাপলে গেমের ওপর PP বাবল চলে আসবে।\n" +
+                      "২. '🛡️ Safe Sync Game & Prefs' চেপে Safe Coins বা Stage (Lv.) সেট করুন (ID সেফ)।\n" +
+                      "৩. রকেট আনলিমিটেড করতে স্ক্রিনের রকেট সংখ্যা লিখে 🔍 Scan -> ১টা ছুড়ে ⚡ Refine -> Lock ON দিন!"
+                    : "১. 'Launch Gossip Harbor + Open Panel' চাপলে গেমের ওপর PP লোগো চলে আসবে।\n" +
+                      "২. বাবল খুলে '⚡ Auto Sync All' চাপুন -> Energy / Coins / Gems ট্যাব বেছে নিয়ে Apply বা Lock ON দিন।\n" +
+                      "৩. '🤖 Smart AI ON' চাপলে কাস্টমারের অর্ডার দেখে অটো আইটেম বানাবে ও সার্ভ করবে!"
+            );
+        }
         if (ivDetIcon != null) {
             Drawable icon = null;
             if (!g.pkg.isEmpty()) {
@@ -1157,9 +1177,15 @@ public final class MainActivity extends Activity {
                     break;
                 }
             }
+            String chkPkg = (selectedGamePkg != null && !selectedGamePkg.trim().isEmpty())
+                    ? selectedGamePkg.trim()
+                    : "com.mergegames.gossipharbor";
+            String pidCmd = chkPkg.contains("gossipharbor")
+                    ? ("id; pidof " + chkPkg + ":Game || pidof " + chkPkg)
+                    : ("id; pidof " + chkPkg);
             try {
                 Process p = Runtime.getRuntime().exec(new String[] {
-                    suBin, "-c", "id; pidof com.mergegames.gossipharbor:Game || pidof com.mergegames.gossipharbor"
+                    suBin, "-c", pidCmd
                 });
                 BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()));
                 StringBuilder sb = new StringBuilder();
@@ -1185,7 +1211,7 @@ public final class MainActivity extends Activity {
                             byte[] b = new byte[128];
                             try (java.io.FileInputStream fis = new java.io.FileInputStream(cmdF)) {
                                 int n = fis.read(b);
-                                if (n > 0 && new String(b, 0, n).contains("gossipharbor")) {
+                                if (n > 0 && new String(b, 0, n).contains(chkPkg)) {
                                     gameRunning = true;
                                     try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(memF, "rw")) {
                                         accessOk = true;
@@ -1434,6 +1460,9 @@ public final class MainActivity extends Activity {
 
     private void proceedStartPanel(boolean launchGame) {
         Intent svc = new Intent(this, OverlayService.class);
+        svc.putExtra("game_id", selectedGameId);
+        svc.putExtra("game_title", selectedGameTitle);
+        svc.putExtra("game_pkg", selectedGamePkg);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
         else startService(svc);
 

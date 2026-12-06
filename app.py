@@ -9253,18 +9253,26 @@ LHP_DEFAULT_GAMES = [
         "subtitle": "Energy • Coins • Gems • Smart AI",
         "min_version_code": 1,
         "enabled": True
+    },
+    {
+        "id": "rockethit",
+        "title": "Rocket Hit",
+        "package": "com.rocket.hit",
+        "subtitle": "Safe Coins • Stage • Infinite Rockets • Auto-Fire",
+        "min_version_code": 2,
+        "enabled": True
     }
 ]
 
 
 def _default_lhp_app_update():
     return {
-        "latest_version_code": 1,
-        "latest_version_name": "1.0",
-        "min_required_version_code": 1,
-        "latest_build_id": "4630B1EAAC40",
-        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.0_b1_4630B1EAAC40.apk",
-        "release_notes": "PP LHP V1 • Online Game Hub, 8-Layer Security & License Protection.",
+        "latest_version_code": 2,
+        "latest_version_name": "1.1",
+        "min_required_version_code": 2,
+        "latest_build_id": "BC0FE0F60575",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.1_b2_BC0FE0F60575.apk",
+        "release_notes": "PP LHP V1 v1.1 • Added Rocket Hit (Safe Anti-Ban Coins, Stage Jump, Scan/Infinite Rockets & Auto-Fire) + Cloud R2 OTA.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_message": "PP LHP V1 is currently under maintenance. Please try again shortly."
