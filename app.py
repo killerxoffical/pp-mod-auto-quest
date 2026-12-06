@@ -9251,15 +9251,30 @@ LHP_DEFAULT_GAMES = [
         "title": "Gossip Harbor",
         "package": "com.mergegames.gossipharbor",
         "subtitle": "Energy • Coins • Gems • Smart AI",
+        "min_version_code": 1,
         "enabled": True
     }
 ]
+
+
+def _default_lhp_app_update():
+    return {
+        "latest_version_code": 1,
+        "latest_version_name": "1.0",
+        "min_required_version_code": 1,
+        "download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_LHP_V1.apk",
+        "release_notes": "PP LHP V1 • Online Game Hub, 8-Layer Security & License Protection.",
+        "is_force_update": False,
+        "maintenance_mode": False,
+        "maintenance_message": "PP LHP V1 is currently under maintenance. Please try again shortly."
+    }
 
 
 def _default_lhp_store():
     return {
         "updated_at": 0,
         "games": [dict(g) for g in LHP_DEFAULT_GAMES],
+        "app_update": _default_lhp_app_update(),
         "licenses": {}
     }
 
@@ -9282,6 +9297,8 @@ def load_lhp_store(force_refresh=False):
                     if isinstance(raw, dict):
                         if isinstance(raw.get("games"), list) and raw["games"]:
                             store["games"] = raw["games"]
+                        if isinstance(raw.get("app_update"), dict):
+                            store["app_update"].update(raw["app_update"])
                         if isinstance(raw.get("licenses"), dict):
                             store["licenses"] = raw["licenses"]
                         store["updated_at"] = int(raw.get("updated_at", 0) or 0)
@@ -9297,6 +9314,8 @@ def load_lhp_store(force_refresh=False):
                 if cf_ts > int(store.get("updated_at", 0) or 0) or (not store["licenses"] and cf_lhp.get("licenses")):
                     if isinstance(cf_lhp.get("games"), list) and cf_lhp["games"]:
                         store["games"] = cf_lhp["games"]
+                    if isinstance(cf_lhp.get("app_update"), dict):
+                        store["app_update"].update(cf_lhp["app_update"])
                     if isinstance(cf_lhp.get("licenses"), dict):
                         store["licenses"] = cf_lhp["licenses"]
                     store["updated_at"] = cf_ts
@@ -9305,6 +9324,11 @@ def load_lhp_store(force_refresh=False):
 
         if not isinstance(store.get("games"), list) or not store["games"]:
             store["games"] = [dict(g) for g in LHP_DEFAULT_GAMES]
+        for g in store["games"]:
+            if isinstance(g, dict) and "min_version_code" not in g:
+                g["min_version_code"] = 1
+        if not isinstance(store.get("app_update"), dict):
+            store["app_update"] = _default_lhp_app_update()
         if not isinstance(store.get("licenses"), dict):
             store["licenses"] = {}
         return store
@@ -9316,6 +9340,7 @@ def save_lhp_store(store):
         clean = {
             "updated_at": now_ts,
             "games": store.get("games") or [dict(g) for g in LHP_DEFAULT_GAMES],
+            "app_update": store.get("app_update") or _default_lhp_app_update(),
             "licenses": store.get("licenses") or {}
         }
         try:
@@ -9366,11 +9391,14 @@ def _sanitize_allowed_games(raw_games, available_games):
 @app.route("/api/lhp/games", methods=["GET"])
 def get_lhp_games():
     store = load_lhp_store(force_refresh=request.args.get("refresh") == "1")
-    return jsonify({
+    resp = jsonify({
         "ok": True,
         "games": store.get("games", []),
+        "app_update": store.get("app_update") or _default_lhp_app_update(),
         "updated_at": store.get("updated_at", 0)
-    }), 200
+    })
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+    return resp, 200
 
 
 @app.route("/api/lhp/license/verify", methods=["POST"])
@@ -9504,6 +9532,7 @@ def admin_list_lhp_licenses():
         "ok": True,
         "licenses": items,
         "games": store.get("games", []),
+        "app_update": store.get("app_update") or _default_lhp_app_update(),
         "stats": {
             "total_licenses": len(items),
             "active_licenses": active_count,
@@ -9666,6 +9695,10 @@ def admin_save_lhp_game():
     package = str(data.get("package") or "").strip()[:128]
     subtitle = str(data.get("subtitle") or "Mod Boost • Auto Play").strip()[:96]
     enabled = bool(data.get("enabled", True))
+    try:
+        min_ver = max(1, int(data.get("min_version_code", 1) or 1))
+    except Exception:
+        min_ver = 1
 
     updated = False
     for g in games:
@@ -9674,6 +9707,7 @@ def admin_save_lhp_game():
             if package:
                 g["package"] = package
             g["subtitle"] = subtitle
+            g["min_version_code"] = min_ver
             g["enabled"] = enabled
             updated = True
             break
@@ -9683,11 +9717,46 @@ def admin_save_lhp_game():
             "title": title,
             "package": package,
             "subtitle": subtitle,
+            "min_version_code": min_ver,
             "enabled": enabled
         })
     store["games"] = games
     save_lhp_store(store)
     return jsonify({"ok": True, "games": games, "message": f"Saved LHP game '{title}'."}), 200
+
+
+@app.route("/api/admin/lhp/app/update", methods=["POST"])
+def admin_update_lhp_app():
+    data = request.get_json(silent=True) or {}
+    store = load_lhp_store(force_refresh=False)
+    cfg = dict(store.get("app_update") or _default_lhp_app_update())
+
+    if "latest_version_name" in data and str(data["latest_version_name"]).strip():
+        cfg["latest_version_name"] = str(data["latest_version_name"]).strip().lstrip("vV")[:24]
+    if "latest_version_code" in data and data.get("latest_version_code") is not None:
+        try:
+            cfg["latest_version_code"] = max(1, int(data["latest_version_code"]))
+        except Exception:
+            pass
+    if "min_required_version_code" in data and data.get("min_required_version_code") is not None:
+        try:
+            cfg["min_required_version_code"] = max(1, int(data["min_required_version_code"]))
+        except Exception:
+            pass
+    if "download_url" in data and str(data["download_url"]).strip():
+        cfg["download_url"] = str(data["download_url"]).strip()
+    if "release_notes" in data:
+        cfg["release_notes"] = str(data.get("release_notes") or "").strip()[:400]
+    if "is_force_update" in data:
+        cfg["is_force_update"] = bool(data.get("is_force_update"))
+    if "maintenance_mode" in data:
+        cfg["maintenance_mode"] = bool(data.get("maintenance_mode"))
+    if "maintenance_message" in data and str(data["maintenance_message"]).strip():
+        cfg["maintenance_message"] = str(data["maintenance_message"]).strip()[:300]
+
+    store["app_update"] = cfg
+    save_lhp_store(store)
+    return jsonify({"ok": True, "app_update": cfg, "message": "PP LHP V1 OTA config updated."}), 200
 
 
 if __name__ == "__main__":

@@ -33,16 +33,32 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
+    private static final class GameEntry {
+        final String id, title, pkg, subtitle;
+        final int minVer;
+        final boolean enabled;
+        GameEntry(String id, String title, String pkg, String sub, int mv, boolean en) {
+            this.id = id; this.title = title; this.pkg = pkg; this.subtitle = sub;
+            this.minVer = mv; this.enabled = en;
+        }
+    }
+
     private FrameLayout rootHost;
     private View splashView;
     private View dashboardView;
     private View gameListSection;
     private View gameDetailSection;
+    private LinearLayout gamesContainer;
 
     private TextView tvTopBadge;
     private TextView tvOverlayPill;
@@ -50,10 +66,32 @@ public final class MainActivity extends Activity {
     private TextView tvLicensePill;
     private TextView tvDetailGamePill;
     private TextView tvCardStatusPill;
+    private ImageView ivDetIcon;
+    private TextView tvDetName;
+    private TextView tvDetSub;
+    private Button btnLaunchGame;
     private Button btnPerm;
     private Button btnCore;
     private Button btnLicenseMgr;
     private volatile boolean verifyingLicense = false;
+
+    private final List<GameEntry> catalogGames = new ArrayList<>();
+    private String selectedGameId = "gossipharbor";
+    private String selectedGameTitle = "Gossip Harbor";
+    private String selectedGamePkg = "com.mergegames.gossipharbor";
+    private String selectedGameSub = "PP LHP V1 • Active Mod Panel";
+    private int selectedGameMinVer = 1;
+
+    private int otaLatestVerCode = 1;
+    private String otaLatestVerName = "1.0";
+    private int otaMinReqCode = 1;
+    private String otaDownloadUrl = "";
+    private String otaReleaseNotes = "";
+    private boolean otaForceUpdate = false;
+    private boolean otaMaintMode = false;
+    private String otaMaintMsg = "";
+    private boolean otaDialogShown = false;
+    private boolean maintDialogShown = false;
 
     private LinearLayout bannerToast;
     private TextView tvBannerToast;
@@ -160,6 +198,7 @@ public final class MainActivity extends Activity {
             dashboardView.setVisibility(View.GONE);
             rootHost.addView(dashboardView, 0);
             refreshChecks();
+            syncOnlineCatalog();
         });
     }
 
@@ -226,7 +265,10 @@ public final class MainActivity extends Activity {
             AlphaAnimation fadeOut = new AlphaAnimation(1f, 0f);
             fadeOut.setDuration(350);
             splashView.startAnimation(fadeOut);
-            ui.postDelayed(() -> splashView.setVisibility(View.GONE), 350);
+            ui.postDelayed(() -> {
+                splashView.setVisibility(View.GONE);
+                checkPendingOtaPopups();
+            }, 350);
         }, 1600L);
     }
 
@@ -287,9 +329,14 @@ public final class MainActivity extends Activity {
         root.addView(header);
         root.addView(space(14));
 
-        // Section A: Game Library Grid / Cards
+        // Section A: Dynamic Online Game Library Cards
         LinearLayout listSec = new LinearLayout(this);
         listSec.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout hdrRow = new LinearLayout(this);
+        hdrRow.setOrientation(LinearLayout.HORIZONTAL);
+        hdrRow.setGravity(Gravity.CENTER_VERTICAL);
+        hdrRow.setPadding(dp(4), 0, dp(4), dp(8));
 
         TextView lblGames = new TextView(this);
         lblGames.setText("SELECT GAME");
@@ -297,105 +344,53 @@ public final class MainActivity extends Activity {
         lblGames.setTextSize(10.5f);
         lblGames.setTypeface(Typeface.DEFAULT_BOLD);
         lblGames.setLetterSpacing(0.08f);
-        lblGames.setPadding(dp(4), 0, 0, dp(8));
-        listSec.addView(lblGames);
+        lblGames.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        Drawable ghIcon = null;
-        try {
-            ghIcon = getPackageManager().getApplicationIcon("com.mergegames.gossipharbor");
-        } catch (Throwable ignored) {}
+        TextView lblSync = new TextView(this);
+        lblSync.setText("🌐 Live Catalog");
+        lblSync.setTextColor(0xFF0284C7);
+        lblSync.setTextSize(10);
+        lblSync.setTypeface(Typeface.DEFAULT_BOLD);
+        hdrRow.addView(lblGames);
+        hdrRow.addView(lblSync);
+        listSec.addView(hdrRow);
 
-        // Card 1: Gossip Harbor (Clickable -> Opens Game Panel)
-        LinearLayout ghCard = new LinearLayout(this);
-        ghCard.setOrientation(LinearLayout.HORIZONTAL);
-        ghCard.setGravity(Gravity.CENTER_VERTICAL);
-        ghCard.setPadding(dp(14), dp(14), dp(14), dp(14));
-        ghCard.setBackground(cardBg(0xFFFFFFFF, 16, 0xFFC7D2FE, 1));
-        ghCard.setElevation(dp(3));
+        gamesContainer = new LinearLayout(this);
+        gamesContainer.setOrientation(LinearLayout.VERTICAL);
+        loadDefaultOrCachedCatalog();
+        renderGameCatalogCards();
+        listSec.addView(gamesContainer);
 
-        ImageView ivGh = new ImageView(this);
-        if (ghIcon != null) ivGh.setImageDrawable(ghIcon);
-        else ivGh.setImageResource(R.drawable.app_icon);
-        ivGh.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        LinearLayout.LayoutParams ghLp = new LinearLayout.LayoutParams(dp(56), dp(56));
-        ghLp.setMarginEnd(dp(13));
-        ivGh.setLayoutParams(ghLp);
-        clipRounded(ivGh, 14);
-
-        LinearLayout ghInfo = new LinearLayout(this);
-        ghInfo.setOrientation(LinearLayout.VERTICAL);
-        ghInfo.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView ghTitle = new TextView(this);
-        ghTitle.setText("Gossip Harbor");
-        ghTitle.setTextColor(0xFF0F172A);
-        ghTitle.setTextSize(16);
-        ghTitle.setTypeface(Typeface.DEFAULT_BOLD);
-
-        TextView ghSub = new TextView(this);
-        ghSub.setText("Energy • Coins • Gems • Smart Order AI");
-        ghSub.setTextColor(0xFF64748B);
-        ghSub.setTextSize(11.5f);
-        ghSub.setPadding(0, dp(2), 0, dp(5));
-
-        tvCardStatusPill = new TextView(this);
-        tvCardStatusPill.setText("✓ READY");
-        tvCardStatusPill.setTextColor(0xFF059669);
-        tvCardStatusPill.setTextSize(9.5f);
-        tvCardStatusPill.setTypeface(Typeface.DEFAULT_BOLD);
-        tvCardStatusPill.setPadding(dp(7), dp(2), dp(7), dp(2));
-        tvCardStatusPill.setBackground(cardBg(0xFFECFDF5, 6, 0xFFA7F3D0, 1));
-        tvCardStatusPill.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        ghInfo.addView(ghTitle);
-        ghInfo.addView(ghSub);
-        ghInfo.addView(tvCardStatusPill);
-
-        TextView openBtn = new TextView(this);
-        openBtn.setText("Open ›");
-        openBtn.setTextColor(Color.WHITE);
-        openBtn.setTextSize(12);
-        openBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        openBtn.setPadding(dp(12), dp(7), dp(12), dp(7));
-        openBtn.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 10, 0, 0));
-
-        ghCard.addView(ivGh);
-        ghCard.addView(ghInfo);
-        ghCard.addView(openBtn);
-        ghCard.setOnClickListener(v -> showGamePanel(true));
-        listSec.addView(ghCard);
-        listSec.addView(space(10));
-
-        // Card 2: Expandable Future Games Slot
+        // Card 2: Auto-Sync Notice Slot
         LinearLayout moreCard = new LinearLayout(this);
         moreCard.setOrientation(LinearLayout.HORIZONTAL);
         moreCard.setGravity(Gravity.CENTER_VERTICAL);
-        moreCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+        moreCard.setPadding(dp(14), dp(12), dp(14), dp(12));
         moreCard.setBackground(cardBg(0xFFF8FAFC, 16, 0xFFE2E8F0, 1));
 
         TextView mBadge = new TextView(this);
-        mBadge.setText("+");
+        mBadge.setText("↻");
         mBadge.setTextColor(0xFF4F46E5);
-        mBadge.setTextSize(20);
+        mBadge.setTextSize(18);
         mBadge.setTypeface(Typeface.DEFAULT_BOLD);
         mBadge.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams mbLp = new LinearLayout.LayoutParams(dp(46), dp(46));
+        LinearLayout.LayoutParams mbLp = new LinearLayout.LayoutParams(dp(40), dp(40));
         mbLp.setMarginEnd(dp(12));
         mBadge.setLayoutParams(mbLp);
-        mBadge.setBackground(cardBg(0xFFEEF2FF, 12, 0xFFC7D2FE, 1));
+        mBadge.setBackground(cardBg(0xFFEEF2FF, 10, 0xFFC7D2FE, 1));
 
         LinearLayout mCol = new LinearLayout(this);
         mCol.setOrientation(LinearLayout.VERTICAL);
         mCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView mTitle = new TextView(this);
-        mTitle.setText("More Games Support");
+        mTitle.setText("Sync Online Games");
         mTitle.setTextColor(0xFF334155);
-        mTitle.setTextSize(14);
+        mTitle.setTextSize(13.5f);
         mTitle.setTypeface(Typeface.DEFAULT_BOLD);
 
         TextView mSub = new TextView(this);
-        mSub.setText("New games added automatically in updates");
+        mSub.setText("Tap to refresh new games & APK updates");
         mSub.setTextColor(0xFF94A3B8);
         mSub.setTextSize(11);
 
@@ -403,17 +398,21 @@ public final class MainActivity extends Activity {
         mCol.addView(mSub);
 
         TextView mSoon = new TextView(this);
-        mSoon.setText("SOON");
-        mSoon.setTextColor(0xFF64748B);
+        mSoon.setText("SYNC");
+        mSoon.setTextColor(0xFF4F46E5);
         mSoon.setTextSize(9.5f);
         mSoon.setTypeface(Typeface.DEFAULT_BOLD);
         mSoon.setPadding(dp(8), dp(3), dp(8), dp(3));
-        mSoon.setBackground(cardBg(0xFFE2E8F0, 8, 0, 0));
+        mSoon.setBackground(cardBg(0xFFEEF2FF, 8, 0xFFC7D2FE, 1));
 
         moreCard.addView(mBadge);
         moreCard.addView(mCol);
         moreCard.addView(mSoon);
-        moreCard.setOnClickListener(v -> showToastPill("✨ New games coming in next update!"));
+        moreCard.setOnClickListener(v -> {
+            showToastPill("🔄 Syncing online games...");
+            otaDialogShown = false;
+            syncOnlineCatalog();
+        });
         listSec.addView(moreCard);
         listSec.addView(space(14));
 
@@ -462,7 +461,7 @@ public final class MainActivity extends Activity {
         btnLicenseMgr.setTypeface(Typeface.DEFAULT_BOLD);
         btnLicenseMgr.setPadding(dp(12), dp(8), dp(12), dp(8));
         btnLicenseMgr.setBackground(cardBg(0xFFEEF2FF, 10, 0xFFC7D2FE, 1));
-        btnLicenseMgr.setOnClickListener(v -> showLicenseDialog("gossipharbor", null, false, false));
+        btnLicenseMgr.setOnClickListener(v -> showLicenseDialog(selectedGameId, null, false, false));
 
         setupCard.addView(space(8));
         setupCard.addView(btnPerm);
@@ -504,30 +503,35 @@ public final class MainActivity extends Activity {
         detTop.setOrientation(LinearLayout.HORIZONTAL);
         detTop.setGravity(Gravity.CENTER_VERTICAL);
 
-        ImageView ivDet = new ImageView(this);
-        if (ghIcon != null) ivDet.setImageDrawable(ghIcon);
-        else ivDet.setImageResource(R.drawable.app_icon);
-        ivDet.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        Drawable ghIcon = null;
+        try {
+            ghIcon = getPackageManager().getApplicationIcon(selectedGamePkg);
+        } catch (Throwable ignored) {}
+
+        ivDetIcon = new ImageView(this);
+        if (ghIcon != null) ivDetIcon.setImageDrawable(ghIcon);
+        else ivDetIcon.setImageResource(R.drawable.app_icon);
+        ivDetIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
         LinearLayout.LayoutParams idLp = new LinearLayout.LayoutParams(dp(58), dp(58));
         idLp.setMarginEnd(dp(14));
-        ivDet.setLayoutParams(idLp);
-        clipRounded(ivDet, 14);
+        ivDetIcon.setLayoutParams(idLp);
+        clipRounded(ivDetIcon, 14);
 
         LinearLayout detTxt = new LinearLayout(this);
         detTxt.setOrientation(LinearLayout.VERTICAL);
         detTxt.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView dName = new TextView(this);
-        dName.setText("Gossip Harbor");
-        dName.setTextColor(0xFF0F172A);
-        dName.setTextSize(19);
-        dName.setTypeface(Typeface.DEFAULT_BOLD);
+        tvDetName = new TextView(this);
+        tvDetName.setText(selectedGameTitle);
+        tvDetName.setTextColor(0xFF0F172A);
+        tvDetName.setTextSize(19);
+        tvDetName.setTypeface(Typeface.DEFAULT_BOLD);
 
-        TextView dSub = new TextView(this);
-        dSub.setText("PP LHP V1 • Active Mod Panel");
-        dSub.setTextColor(0xFF64748B);
-        dSub.setTextSize(11.5f);
-        dSub.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        tvDetSub = new TextView(this);
+        tvDetSub.setText(selectedGameSub);
+        tvDetSub.setTextColor(0xFF64748B);
+        tvDetSub.setTextSize(11.5f);
+        tvDetSub.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
 
         tvDetailGamePill = new TextView(this);
         tvDetailGamePill.setText("✓ Installed");
@@ -540,10 +544,10 @@ public final class MainActivity extends Activity {
         dgLp.topMargin = dp(4);
         tvDetailGamePill.setLayoutParams(dgLp);
 
-        detTxt.addView(dName);
-        detTxt.addView(dSub);
+        detTxt.addView(tvDetName);
+        detTxt.addView(tvDetSub);
         detTxt.addView(tvDetailGamePill);
-        detTop.addView(ivDet);
+        detTop.addView(ivDetIcon);
         detTop.addView(detTxt);
         detCard.addView(detTop);
         detCard.addView(space(12));
@@ -560,7 +564,7 @@ public final class MainActivity extends Activity {
         detSec.addView(detCard);
         detSec.addView(space(14));
 
-        Button btnLaunch = makeGradBtn("🚀  Launch Gossip Harbor + Open Panel", 0xFF4F46E5, 0xFF7C3AED, v -> startPanel(true));
+        btnLaunchGame = makeGradBtn("🚀  Launch " + selectedGameTitle + " + Open Panel", 0xFF4F46E5, 0xFF7C3AED, v -> startPanel(true));
         Button btnOpenOnly = makeGradBtn("⚡  Open Floating Panel Now", 0xFF059669, 0xFF10B981, v -> startPanel(false));
 
         Button btnStop = new Button(this);
@@ -577,7 +581,7 @@ public final class MainActivity extends Activity {
             showToastPill("Floating panel closed");
         });
 
-        detSec.addView(btnLaunch);
+        detSec.addView(btnLaunchGame);
         detSec.addView(space(10));
         detSec.addView(btnOpenOnly);
         detSec.addView(space(10));
@@ -617,6 +621,301 @@ public final class MainActivity extends Activity {
     private void showGamePanel(boolean open) {
         gameListSection.setVisibility(open ? View.GONE : View.VISIBLE);
         gameDetailSection.setVisibility(open ? View.VISIBLE : View.GONE);
+    }
+
+    private int getAppVersionCode() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi != null) {
+                return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
+            }
+        } catch (Throwable ignored) {}
+        return 1;
+    }
+
+    private boolean isPkgInstalled(String pkg) {
+        if (pkg == null || pkg.trim().isEmpty()) return false;
+        try {
+            getPackageManager().getPackageInfo(pkg.trim(), 0);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private void loadDefaultOrCachedCatalog() {
+        catalogGames.clear();
+        String cached = licPrefs().getString("cached_games", "");
+        if (cached != null && !cached.trim().isEmpty()) {
+            parseCatalogGamesJson(cached);
+        }
+        if (catalogGames.isEmpty()) {
+            catalogGames.add(new GameEntry("gossipharbor", "Gossip Harbor", "com.mergegames.gossipharbor",
+                    "Energy • Coins • Gems • Smart Order AI", 1, true));
+        }
+    }
+
+    private void parseCatalogGamesJson(String rawArray) {
+        try {
+            JSONArray arr = new JSONArray(rawArray);
+            List<GameEntry> parsed = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                boolean en = o.optBoolean("enabled", true);
+                if (!en) continue;
+                String id = o.optString("id", "").trim();
+                String title = o.optString("title", id).trim();
+                String pkg = o.optString("package", "").trim();
+                String sub = o.optString("subtitle", "Mod Boost • Auto Play").trim();
+                int minV = Math.max(1, o.optInt("min_version_code", 1));
+                if (!id.isEmpty()) parsed.add(new GameEntry(id, title, pkg, sub, minV, true));
+            }
+            if (!parsed.isEmpty()) {
+                catalogGames.clear();
+                catalogGames.addAll(parsed);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void syncOnlineCatalog() {
+        new Thread(() -> {
+            String raw = Guard.fetchGamesAndConfigFromServer(this);
+            if (raw == null || raw.trim().isEmpty()) return;
+            try {
+                JSONObject obj = new JSONObject(raw);
+                JSONArray gArr = obj.optJSONArray("games");
+                if (gArr != null && gArr.length() > 0) {
+                    licPrefs().edit().putString("cached_games", gArr.toString()).apply();
+                    parseCatalogGamesJson(gArr.toString());
+                }
+                JSONObject au = obj.optJSONObject("app_update");
+                if (au != null) {
+                    otaLatestVerCode = au.optInt("latest_version_code", 1);
+                    otaLatestVerName = au.optString("latest_version_name", "1.0");
+                    otaMinReqCode = au.optInt("min_required_version_code", 1);
+                    otaDownloadUrl = au.optString("download_url", "");
+                    otaReleaseNotes = au.optString("release_notes", "");
+                    otaForceUpdate = au.optBoolean("is_force_update", false);
+                    otaMaintMode = au.optBoolean("maintenance_mode", false);
+                    otaMaintMsg = au.optString("maintenance_message", "");
+                }
+                ui.post(() -> {
+                    renderGameCatalogCards();
+                    refreshChecks();
+                    checkPendingOtaPopups();
+                });
+            } catch (Throwable ignored) {}
+        }).start();
+    }
+
+    private void renderGameCatalogCards() {
+        if (gamesContainer == null) return;
+        gamesContainer.removeAllViews();
+        int myVer = getAppVersionCode();
+        for (final GameEntry g : catalogGames) {
+            final boolean needsUpdate = myVer < g.minVer;
+            final boolean installed = isPkgInstalled(g.pkg);
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(14), dp(14), dp(14), dp(14));
+            card.setBackground(cardBg(0xFFFFFFFF, 16, needsUpdate ? 0xFFFDE68A : 0xFFC7D2FE, 1));
+            card.setElevation(dp(3));
+
+            ImageView iv = new ImageView(this);
+            Drawable icon = null;
+            if (!g.pkg.isEmpty()) {
+                try { icon = getPackageManager().getApplicationIcon(g.pkg); } catch (Throwable ignored) {}
+            }
+            if (icon != null) iv.setImageDrawable(icon);
+            else iv.setImageResource(R.drawable.app_icon);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(56), dp(56));
+            iLp.setMarginEnd(dp(13));
+            iv.setLayoutParams(iLp);
+            clipRounded(iv, 14);
+
+            LinearLayout info = new LinearLayout(this);
+            info.setOrientation(LinearLayout.VERTICAL);
+            info.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView tTitle = new TextView(this);
+            tTitle.setText(g.title);
+            tTitle.setTextColor(0xFF0F172A);
+            tTitle.setTextSize(16);
+            tTitle.setTypeface(Typeface.DEFAULT_BOLD);
+
+            TextView tSub = new TextView(this);
+            tSub.setText(g.subtitle);
+            tSub.setTextColor(0xFF64748B);
+            tSub.setTextSize(11.5f);
+            tSub.setPadding(0, dp(2), 0, dp(5));
+
+            TextView tPill = new TextView(this);
+            tPill.setTextSize(9.5f);
+            tPill.setTypeface(Typeface.DEFAULT_BOLD);
+            tPill.setPadding(dp(7), dp(2), dp(7), dp(2));
+            tPill.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            if (needsUpdate) {
+                setPill(tPill, "🔄 Update Needed (v" + g.minVer + ")", 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
+            } else if (installed) {
+                setPill(tPill, "✓ READY", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+            } else {
+                setPill(tPill, "NOT INSTALLED", 0xFF64748B, 0xFFF1F5F9, 0xFFCBD5E1);
+            }
+            if (g.id.equals(selectedGameId)) tvCardStatusPill = tPill;
+
+            info.addView(tTitle);
+            info.addView(tSub);
+            info.addView(tPill);
+
+            TextView btnOpen = new TextView(this);
+            btnOpen.setText(needsUpdate ? "Update ›" : "Open ›");
+            btnOpen.setTextColor(Color.WHITE);
+            btnOpen.setTextSize(12);
+            btnOpen.setTypeface(Typeface.DEFAULT_BOLD);
+            btnOpen.setPadding(dp(12), dp(7), dp(12), dp(7));
+            btnOpen.setBackground(needsUpdate ? gradBg(0xFFF59E0B, 0xFFD97706, 10, 0, 0) : gradBg(0xFF4F46E5, 0xFF7C3AED, 10, 0, 0));
+
+            card.addView(iv);
+            card.addView(info);
+            card.addView(btnOpen);
+            card.setOnClickListener(v -> onGameCardTapped(g));
+            gamesContainer.addView(card);
+            gamesContainer.addView(space(10));
+        }
+    }
+
+    private void onGameCardTapped(GameEntry g) {
+        if (g == null) return;
+        if (getAppVersionCode() < g.minVer) {
+            showUpdateDialog(g.title + " requires PP LHP Update (Build v" + g.minVer + "+).", false);
+            return;
+        }
+        selectedGameId = g.id;
+        selectedGameTitle = g.title;
+        selectedGamePkg = g.pkg;
+        selectedGameSub = g.subtitle;
+        selectedGameMinVer = g.minVer;
+        if (tvDetName != null) tvDetName.setText(g.title);
+        if (tvDetSub != null) tvDetSub.setText(g.subtitle);
+        if (btnLaunchGame != null) btnLaunchGame.setText("🚀  Launch " + g.title + " + Open Panel");
+        if (ivDetIcon != null) {
+            Drawable icon = null;
+            if (!g.pkg.isEmpty()) {
+                try { icon = getPackageManager().getApplicationIcon(g.pkg); } catch (Throwable ignored) {}
+            }
+            if (icon != null) ivDetIcon.setImageDrawable(icon);
+            else ivDetIcon.setImageResource(R.drawable.app_icon);
+        }
+        refreshChecks();
+        showGamePanel(true);
+    }
+
+    private void checkPendingOtaPopups() {
+        if (isFinishing() || dashboardView == null || dashboardView.getVisibility() != View.VISIBLE) return;
+        if (otaMaintMode && !maintDialogShown) {
+            maintDialogShown = true;
+            showMaintenanceDialog();
+            return;
+        }
+        if (otaForceUpdate && getAppVersionCode() < otaMinReqCode && !otaDialogShown) {
+            otaDialogShown = true;
+            showUpdateDialog("Required update v" + otaLatestVerName + " is available.", true);
+        }
+    }
+
+    private void showMaintenanceDialog() {
+        if (isFinishing()) return;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(18), dp(20), dp(18));
+        box.setBackground(cardBg(0xFFFFFFFF, 18, 0xFFFECACA, 1));
+        TextView t = new TextView(this);
+        t.setText("🛠️ Server Maintenance");
+        t.setTextColor(0xFFDC2626);
+        t.setTextSize(17);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView m = new TextView(this);
+        m.setText(otaMaintMsg.isEmpty() ? "App is currently under maintenance. Please check back soon." : otaMaintMsg);
+        m.setTextColor(0xFF475569);
+        m.setTextSize(13);
+        m.setPadding(0, dp(8), 0, dp(14));
+        Button bExit = makeGradBtn("Exit App", 0xFFDC2626, 0xFFB91C1C, v -> finish());
+        box.addView(t);
+        box.addView(m);
+        box.addView(bExit);
+        AlertDialog dlg = new AlertDialog.Builder(this).setView(box).setCancelable(false).create();
+        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dlg.show();
+    }
+
+    private void showUpdateDialog(String headline, boolean forceBlocking) {
+        if (isFinishing()) return;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(18), dp(20), dp(16));
+        box.setBackground(cardBg(0xFFFFFFFF, 18, 0xFFC7D2FE, 1));
+
+        TextView t = new TextView(this);
+        t.setText("🚀 App Update Required");
+        t.setTextColor(0xFF0F172A);
+        t.setTextSize(17);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(t);
+
+        TextView msg = new TextView(this);
+        String notes = otaReleaseNotes.isEmpty() ? "" : ("\n\n" + otaReleaseNotes);
+        msg.setText(headline + notes);
+        msg.setTextColor(0xFF475569);
+        msg.setTextSize(12.5f);
+        msg.setPadding(0, dp(6), 0, dp(10));
+        box.addView(msg);
+
+        final ProgressBar pb = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        pb.setMax(100);
+        pb.setVisibility(View.GONE);
+        box.addView(pb);
+
+        final TextView tvProg = new TextView(this);
+        tvProg.setTextColor(0xFF4F46E5);
+        tvProg.setTextSize(11.5f);
+        tvProg.setPadding(0, dp(4), 0, dp(8));
+        tvProg.setVisibility(View.GONE);
+        box.addView(tvProg);
+
+        final AlertDialog dlg = new AlertDialog.Builder(this).setView(box).setCancelable(!forceBlocking).create();
+        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        if (!forceBlocking) {
+            Button btnLater = new Button(this);
+            btnLater.setText("Later");
+            btnLater.setTextColor(0xFF475569);
+            btnLater.setAllCaps(false);
+            btnLater.setBackground(cardBg(0xFFF1F5F9, 10, 0xFFE2E8F0, 1));
+            btnLater.setPadding(dp(14), dp(8), dp(14), dp(8));
+            btnLater.setOnClickListener(v -> dlg.dismiss());
+            row.addView(btnLater);
+            row.addView(spaceW(10));
+        }
+
+        final Button btnUpd = makeGradBtn("⬇️ Download & Update APK", 0xFF4F46E5, 0xFF7C3AED, null);
+        btnUpd.setOnClickListener(v -> {
+            String url = otaDownloadUrl;
+            if (url == null || url.trim().isEmpty()) {
+                JSONObject cfg = Guard.getVaultConfig(this);
+                if (cfg != null) url = cfg.optString("u1", "") + "/download/PP_LHP_V1.apk";
+            }
+            pb.setVisibility(View.VISIBLE);
+            tvProg.setVisibility(View.VISIBLE);
+            ApkUpdateTask.startDownloadAndInstall(this, url, pb, tvProg, btnUpd);
+        });
+        row.addView(btnUpd, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(row);
+        dlg.show();
     }
 
     private void showToastPill(String msg) {
@@ -720,16 +1019,16 @@ public final class MainActivity extends Activity {
         btnPerm.setVisibility(hasOverlay ? View.GONE : View.VISIBLE);
         refreshLicenseBadge();
 
-        boolean gameInstalled = false;
-        try {
-            getPackageManager().getPackageInfo("com.mergegames.gossipharbor", 0);
-            gameInstalled = true;
-        } catch (Throwable ignored) {}
+        boolean gameInstalled = isPkgInstalled(selectedGamePkg);
         if (gameInstalled) {
-            setPill(tvCardStatusPill, "✓ READY", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+            if (tvCardStatusPill != null && getAppVersionCode() >= selectedGameMinVer) {
+                setPill(tvCardStatusPill, "✓ READY", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+            }
             setPill(tvDetailGamePill, "✓ Installed & Ready", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
         } else {
-            setPill(tvCardStatusPill, "NOT FOUND", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
+            if (tvCardStatusPill != null && getAppVersionCode() >= selectedGameMinVer) {
+                setPill(tvCardStatusPill, "NOT FOUND", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
+            }
             setPill(tvDetailGamePill, "Not Installed", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
         }
     }
@@ -991,13 +1290,17 @@ public final class MainActivity extends Activity {
     }
 
     private void startPanel(final boolean launchGame) {
+        if (getAppVersionCode() < selectedGameMinVer) {
+            showUpdateDialog(selectedGameTitle + " requires PP LHP Update (Build v" + selectedGameMinVer + "+).", false);
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             showToastPill("Enable Floating Display first!");
             Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
             startActivity(i);
             return;
         }
-        final String gameId = "gossipharbor";
+        final String gameId = selectedGameId;
         final String savedKey = licPrefs().getString("license_key", "");
         if (savedKey == null || savedKey.trim().isEmpty()) {
             showLicenseDialog(gameId, null, launchGame, true);
@@ -1027,12 +1330,12 @@ public final class MainActivity extends Activity {
         else startService(svc);
 
         if (launchGame) {
-            Intent gi = getPackageManager().getLaunchIntentForPackage("com.mergegames.gossipharbor");
+            Intent gi = !selectedGamePkg.isEmpty() ? getPackageManager().getLaunchIntentForPackage(selectedGamePkg) : null;
             if (gi != null) {
                 gi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(gi);
             } else {
-                showToastPill("Gossip Harbor not found!");
+                showToastPill(selectedGameTitle + " not found!");
             }
         } else {
             showToastPill("✅ Floating Panel Opened!");

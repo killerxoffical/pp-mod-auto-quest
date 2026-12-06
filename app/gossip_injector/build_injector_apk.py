@@ -618,6 +618,7 @@ def build():
         rf.write(
             "-keep public class com.pp.gossiphub.MainActivity { *; }\n"
             "-keep public class com.pp.gossiphub.OverlayService { *; }\n"
+            "-keep public class com.pp.gossiphub.GenericFileProvider { *; }\n"
             "-keep,allowobfuscation class com.pp.gossiphub.RootMemWorker\n"
             "-keepclassmembers class com.pp.gossiphub.RootMemWorker {\n"
             "    public static void main(java.lang.String[]);\n"

@@ -3072,8 +3072,12 @@
                             <input id="lhpGameIdInput" type="text" class="form-input-element" placeholder="Game ID (e.g. gossipharbor)" style="width:100%; height:38px; font-size:12px;">
                             <input id="lhpGameTitleInput" type="text" class="form-input-element" placeholder="Game Name (e.g. Gossip Harbor)" style="width:100%; height:38px; font-size:12px;">
                         </div>
+                        <div style="display:grid; grid-template-columns:1fr 115px; gap:8px; margin-bottom:8px;">
+                            <input id="lhpGamePkgInput" type="text" class="form-input-element" placeholder="Package (com.mergegames.gossipharbor)" style="width:100%; height:38px; font-size:12px; font-family:'JetBrains Mono';">
+                            <input id="lhpGameMinVerInput" type="number" min="1" value="1" class="form-input-element" placeholder="Min Build" title="Minimum APK versionCode supporting this game" style="width:100%; height:38px; font-size:12px; font-weight:800;">
+                        </div>
                         <div style="display:flex; gap:8px; margin-bottom:12px;">
-                            <input id="lhpGamePkgInput" type="text" class="form-input-element" placeholder="Package (com.mergegames.gossipharbor)" style="flex:1; height:38px; font-size:12px; font-family:'JetBrains Mono';">
+                            <input id="lhpGameSubInput" type="text" class="form-input-element" placeholder="Features (e.g. Energy • Coins • Gems)" style="flex:1; height:38px; font-size:12px;">
                             <button type="button" class="lhp-btn-primary" onclick="saveLhpGame()" style="height:38px; padding:0 16px;">+ Save Game</button>
                         </div>
                         <div id="lhpGamesList" style="display:flex; flex-direction:column; gap:8px; flex:1; max-height:240px; overflow-y:auto;"></div>
@@ -3081,13 +3085,62 @@
                 </div>
 
                 <!-- License Keys List -->
-                <div class="lhp-card">
+                <div class="lhp-card" style="margin-bottom:18px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                         <h4 style="font-size:15.5px; font-weight:800; color:var(--text-primary); margin:0;">📋 Issued License Keys</h4>
                         <input id="lhpSearchInput" type="text" oninput="renderLhpLicenses()" class="form-input-element" placeholder="Search key, customer, device ID, game..." style="width:280px; max-width:100%; height:38px; font-size:12.5px;">
                     </div>
                     <div id="lhpLicensesList" style="display:flex; flex-direction:column; gap:10px;">
                         <div style="color:var(--text-muted); font-size:12.5px;">Loading licenses...</div>
+                    </div>
+                </div>
+
+                <!-- OTA APK Update & Maintenance Card -->
+                <div class="lhp-card" style="border-color:rgba(245,158,11,0.32);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+                        <div>
+                            <h4 style="font-size:15.5px; font-weight:800; color:var(--text-primary); margin:0;">🚀 PP LHP V1 • OTA APK Update &amp; Maintenance</h4>
+                            <p style="font-size:12px; color:var(--text-secondary); margin-top:3px;">Users on older APK builds see an instant in-app Update Popup when tapping new games or when Force Update is enabled.</p>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:10px;">
+                        <div>
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Latest Version Name</label>
+                            <input id="lhpOtaVerName" type="text" value="1.0" class="form-input-element" style="width:100%; height:38px; font-weight:800;">
+                        </div>
+                        <div>
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Latest Build Code</label>
+                            <input id="lhpOtaVerCode" type="number" min="1" value="1" class="form-input-element" style="width:100%; height:38px; font-weight:800;">
+                        </div>
+                        <div>
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Min Required Build</label>
+                            <input id="lhpOtaMinCode" type="number" min="1" value="1" class="form-input-element" style="width:100%; height:38px; font-weight:800;">
+                        </div>
+                    </div>
+                    <div style="margin-bottom:10px;">
+                        <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">APK Download URL (Direct .apk link)</label>
+                        <input id="lhpOtaDownloadUrl" type="url" value="https://pp-mod-auto-quest.onrender.com/download/PP_LHP_V1.apk" class="form-input-element" style="width:100%; height:38px; font-family:'JetBrains Mono'; font-size:12px;">
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                        <div>
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Release Notes</label>
+                            <input id="lhpOtaNotes" type="text" placeholder="Added new games & security upgrades" class="form-input-element" style="width:100%; height:38px; font-size:12px;">
+                        </div>
+                        <div>
+                            <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Maintenance Message</label>
+                            <input id="lhpOtaMaintMsg" type="text" placeholder="Server upgrading..." class="form-input-element" style="width:100%; height:38px; font-size:12px;">
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                        <div style="display:flex; gap:16px; flex-wrap:wrap;">
+                            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--text-primary); cursor:pointer;">
+                                <input id="lhpOtaForce" type="checkbox"> Force Update All Older Builds
+                            </label>
+                            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#ef4444; cursor:pointer;">
+                                <input id="lhpOtaMaint" type="checkbox"> Maintenance Lock Mode
+                            </label>
+                        </div>
+                        <button type="button" class="lhp-btn-primary" onclick="saveLhpAppUpdate()" style="padding:10px 20px;">💾 Save OTA &amp; Push</button>
                     </div>
                 </div>
 
@@ -8463,131 +8516,6 @@
                 if (data.ok) {
                     const unlockedNum = data.newly_unlocked_count || 0;
                     const xp = (data.total_xp_earned || 0).toLocaleString();
-                    showToast(`🎉 ${data.message} (+${xp} XP)`, "success");
-                } else {
-                    showToast(`Service Test: ${data.error || 'Failed'}`, "error");
-                }
-            } catch (e) {
-                showToast(`Test error: ${e.message}`, "error");
-            }
-        }
-
-        // ==============================================================================
-        // SMART QUEST AUTO-DETECT & QUICK TEXT PARSER LOGIC
-        // ==============================================================================
-
-        function normalizeSearchText(s) {
-            if (!s) return "";
-            return s.toLowerCase()
-                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                .replace(/[®™©•\-\*#]/g, " ")
-                .replace(/[^\w\s]/g, " ")
-                .replace(/\s+/g, " ")
-                .trim();
-        }
-
-        function loadSampleSmartText() {
-            const input = document.getElementById("smartQuestTextInput");
-            if (input) {
-                input.value = "Pokémon Masters EX\nComplete the designated area 2\nComplete the designated area 3";
-                showToast("Sample text loaded! Click '✨ Auto-Detect & Open Config'", "info");
-            }
-        }
-
-        function clearSmartPasteBox() {
-            const input = document.getElementById("smartQuestTextInput");
-            if (input) input.value = "";
-        }
-
-        function focusSmartPasteBox() {
-            const box = document.getElementById("smartQuestAutoBox");
-            const input = document.getElementById("smartQuestTextInput");
-            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            if (input) {
-                input.focus();
-                input.style.borderColor = "var(--accent-cyan)";
-            }
-        }
-
-        function loadModalSampleText() {
-            const input = document.getElementById("modalSmartTextInput");
-            if (input) {
-                input.value = "Pokémon Masters EX\nComplete the designated area 2\nComplete the designated area 3";
-            }
-        }
-
-        async function runModalSmartDetect() {
-            const input = document.getElementById("modalSmartTextInput");
-            const text = (input ? input.value : "").trim();
-            if (!text) {
-                showToast("Please enter or paste game and quest text first.", "error");
-                return;
-            }
-            const btn = document.getElementById("btnModalSmartDetect");
-            if (btn) {
-                btn.disabled = true;
-                btn.innerText = "⏳...";
-            }
-            try {
-                await runSmartQuestAutoDetect(text);
-            } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerText = "Match ➔";
-                }
-            }
-        }
-
-        async function runSmartQuestAutoDetect(customText = null) {
-            const rawText = (customText !== null)
-                ? customText.trim()
-                : (document.getElementById("smartQuestTextInput")?.value || "").trim();
-
-            if (!rawText) {
-                showToast("Please paste quest or game text first.", "error");
-                return;
-            }
-
-            const btn = document.getElementById("btnSmartAutoMatch");
-            if (btn && !customText) {
-                btn.disabled = true;
-                btn.innerHTML = `<span>⏳ Searching Quests &amp; Catalog...</span>`;
-            }
-
-            try {
-                const res = await fetch(`${API_BASE}/api/portal/smart-detect`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ text: rawText })
-                });
-                const data = await res.json();
-                if (data.ok && data.game_id) {
-                    await openPortalServiceModal(data.game_id, data.matched_quest_ids || []);
-                    if (data.matched_count > 0) {
-                        showToast(`🎯 ${data.reason}: "${data.title}" (${data.matched_count} quest objectives auto-matched)! Review & Save.`, "success");
-                    } else {
-                        showToast(`🎮 Found "${data.title}"! Please select desired quests and click Save.`, "info");
-                    }
-                } else {
-                    showToast(data.error || "Could not detect game or quests. Opening game picker...", "error");
-                    openPortalServiceModal();
-                }
-            } catch (e) {
-                showToast("Auto-detect error: " + e.message, "error");
-                openPortalServiceModal();
-            } finally {
-                if (btn && !customText) {
-                    btn.disabled = false;
-                    btn.innerHTML = `<span>✨ Auto-Detect &amp; Open Config</span>`;
-                }
-            }
-        }
-
-        // ================= SERVICED ACCOUNTS AUDIT & HISTORY (CACHED & LIVE) =================
-        let allServicedLogs = [];
-
-        function renderServicedHistoryStats(data) {
-            if (!data) return;
             const statTotal = document.getElementById("statTotalCompletedAllTime");
             if (statTotal) statTotal.innerText = (data.total_completed || 0).toLocaleString();
             const statWeb = document.getElementById("statWebRequestsCount");
@@ -9323,6 +9251,17 @@
                 if (document.getElementById("lhpStatDevices")) document.getElementById("lhpStatDevices").innerText = st.bound_devices ?? 0;
                 if (document.getElementById("lhpStatGames")) document.getElementById("lhpStatGames").innerText = _lhpGamesCache.length;
                 renderGamePickerChips("lhpNewGamesPicker", ["gossipharbor"]);
+                if (data.app_update) {
+                    const au = data.app_update;
+                    if (document.getElementById("lhpOtaVerName")) document.getElementById("lhpOtaVerName").value = au.latest_version_name || "1.0";
+                    if (document.getElementById("lhpOtaVerCode")) document.getElementById("lhpOtaVerCode").value = au.latest_version_code || 1;
+                    if (document.getElementById("lhpOtaMinCode")) document.getElementById("lhpOtaMinCode").value = au.min_required_version_code || 1;
+                    if (document.getElementById("lhpOtaDownloadUrl")) document.getElementById("lhpOtaDownloadUrl").value = au.download_url || "";
+                    if (document.getElementById("lhpOtaNotes")) document.getElementById("lhpOtaNotes").value = au.release_notes || "";
+                    if (document.getElementById("lhpOtaMaintMsg")) document.getElementById("lhpOtaMaintMsg").value = au.maintenance_message || "";
+                    if (document.getElementById("lhpOtaForce")) document.getElementById("lhpOtaForce").checked = Boolean(au.is_force_update);
+                    if (document.getElementById("lhpOtaMaint")) document.getElementById("lhpOtaMaint").checked = Boolean(au.maintenance_mode);
+                }
                 renderLhpGames();
                 renderLhpLicenses();
             } catch (e) {
@@ -9335,9 +9274,10 @@
             if (!box) return;
             box.innerHTML = _lhpGamesCache.map(g => {
                 const enabled = g.enabled !== false;
+                const minV = Number(g.min_version_code || 1);
                 return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 11px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-card-subtle);">
                     <div style="min-width:0;">
-                        <div style="font-size:12.5px; font-weight:800; color:var(--text-primary);">${escapeHtml(g.title || g.id)} <span style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-muted);">(${escapeHtml(g.id)})</span></div>
+                        <div style="font-size:12.5px; font-weight:800; color:var(--text-primary);">${escapeHtml(g.title || g.id)} <span style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-muted);">(${escapeHtml(g.id)})</span> <span style="padding:1px 6px; border-radius:5px; font-size:10px; background:rgba(14,165,233,0.14); color:#0ea5e9;">Build v${minV}+</span></div>
                         <div style="font-size:11px; color:var(--text-muted); font-family:'JetBrains Mono'; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(g.package || "No package set")}</div>
                     </div>
                     <div style="display:flex; gap:6px; flex-shrink:0;">
@@ -9548,19 +9488,22 @@
             const id = (document.getElementById("lhpGameIdInput")?.value || "").trim().toLowerCase();
             const title = (document.getElementById("lhpGameTitleInput")?.value || "").trim();
             const pkg = (document.getElementById("lhpGamePkgInput")?.value || "").trim();
+            const subtitle = (document.getElementById("lhpGameSubInput")?.value || "").trim() || "Mod Boost • Auto Play";
+            const minVer = Math.max(1, Number(document.getElementById("lhpGameMinVerInput")?.value || 1));
             if (!id || !title) { alert("Game ID and Name are required."); return; }
             try {
                 const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ id, title, package: pkg, enabled: true })
+                    body: JSON.stringify({ id, title, package: pkg, subtitle, min_version_code: minVer, enabled: true })
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Save failed");
                 document.getElementById("lhpGameIdInput").value = "";
                 document.getElementById("lhpGameTitleInput").value = "";
                 document.getElementById("lhpGamePkgInput").value = "";
-                if (typeof showToast === "function") showToast("🎮 Game saved!", "success");
+                if (document.getElementById("lhpGameSubInput")) document.getElementById("lhpGameSubInput").value = "";
+                if (typeof showToast === "function") showToast("🎮 Game saved! Users will see it live.", "success");
                 await loadLhpLicenses();
             } catch (e) { alert("Error: " + e.message); }
         }
@@ -9571,10 +9514,34 @@
                 const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ id, title: g.title, package: g.package || "", enabled })
+                    body: JSON.stringify({ id, title: g.title, package: g.package || "", subtitle: g.subtitle || "", min_version_code: Number(g.min_version_code || 1), enabled })
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Toggle failed");
+                await loadLhpLicenses();
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function saveLhpAppUpdate() {
+            const payload = {
+                latest_version_name: (document.getElementById("lhpOtaVerName")?.value || "1.0").trim(),
+                latest_version_code: Math.max(1, Number(document.getElementById("lhpOtaVerCode")?.value || 1)),
+                min_required_version_code: Math.max(1, Number(document.getElementById("lhpOtaMinCode")?.value || 1)),
+                download_url: (document.getElementById("lhpOtaDownloadUrl")?.value || "").trim(),
+                release_notes: (document.getElementById("lhpOtaNotes")?.value || "").trim(),
+                maintenance_message: (document.getElementById("lhpOtaMaintMsg")?.value || "").trim(),
+                is_force_update: Boolean(document.getElementById("lhpOtaForce")?.checked),
+                maintenance_mode: Boolean(document.getElementById("lhpOtaMaint")?.checked)
+            };
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/lhp/app/update`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.error || "Save failed");
+                if (typeof showToast === "function") showToast("🚀 LHP OTA Update config saved!", "success");
                 await loadLhpLicenses();
             } catch (e) { alert("Error: " + e.message); }
         }

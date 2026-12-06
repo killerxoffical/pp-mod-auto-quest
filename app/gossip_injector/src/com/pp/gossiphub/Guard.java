@@ -582,7 +582,7 @@ public final class Guard {
         return out;
     }
 
-    public static String fetchGamesFromServer(Context ctx) {
+    public static String fetchGamesAndConfigFromServer(Context ctx) {
         if (!verify(ctx)) return null;
         JSONObject cfg = getVaultConfig(ctx);
         if (cfg == null) return null;
@@ -595,12 +595,20 @@ public final class Guard {
             try {
                 String raw = httpRequestDirect(base + path, "GET", null);
                 JSONObject obj = new JSONObject(raw);
-                if (obj.optBoolean("ok", false)) {
-                    JSONArray arr = obj.optJSONArray("games");
-                    if (arr != null && arr.length() > 0) return arr.toString();
-                }
+                if (obj.optBoolean("ok", false)) return raw;
             } catch (Throwable ignored) {}
         }
+        return null;
+    }
+
+    public static String fetchGamesFromServer(Context ctx) {
+        String raw = fetchGamesAndConfigFromServer(ctx);
+        if (raw == null) return null;
+        try {
+            JSONObject obj = new JSONObject(raw);
+            JSONArray arr = obj.optJSONArray("games");
+            if (arr != null && arr.length() > 0) return arr.toString();
+        } catch (Throwable ignored) {}
         return null;
     }
 }
