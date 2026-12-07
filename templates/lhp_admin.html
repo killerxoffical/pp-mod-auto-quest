@@ -116,13 +116,25 @@
   .metric-num { font-size: 18px; font-weight: 800; color: var(--text); }
   .metric-lbl { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-top: 2px; }
 
-  .key-game-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 14px; }
-  .kg-card {
-    display: flex; align-items: center; gap: 10px; background: var(--sub-bg); border: 1px solid var(--border-strong);
-    border-radius: var(--r-md); padding: 8px 10px; cursor: pointer; transition: all .15s ease;
+  .kg-dd-wrap { position: relative; }
+  .kg-dd-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+    background: var(--sub-bg); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+    padding: 5px 10px; cursor: pointer; min-height: 38px;
   }
-  .kg-card:hover { border-color: var(--accent); background: #fff; }
-  .kg-card.selected { border: 2px solid var(--accent); background: #eef2ff; }
+  .kg-dd-btn:hover { border-color: var(--accent); background: #fff; }
+  .kg-dd-menu {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 200;
+    background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+    box-shadow: 0 12px 28px rgba(15,23,42,0.14); padding: 6px;
+  }
+  .kg-dd-list { max-height: 240px; overflow-y: auto; margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .kg-dd-item {
+    display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: var(--r-sm);
+    cursor: pointer; border: 1px solid transparent;
+  }
+  .kg-dd-item:hover { background: var(--hover-bg); border-color: var(--border); }
+  .kg-dd-item.selected { background: #eef2ff; border-color: var(--accent); }
 
   label { display: block; font-size: 11.5px; color: var(--secondary); font-weight: 700; margin-bottom: 5px; }
   input, select, textarea {
@@ -268,11 +280,23 @@
   <div id="tab-keys" class="hidden">
     <div class="card">
       <h3>➕ Generate Single-Product Redeem Keys</h3>
-      <label style="margin-bottom:6px;">1. Select Product (With Logo)</label>
-      <div id="keyGameVisualPicker" class="key-game-picker"></div>
       <div class="grid-3" style="margin-bottom:12px;">
-        <div class="hidden">
-          <select id="keyGameSelect"></select>
+        <div>
+          <label>Target Product (1 Game Only)</label>
+          <select id="keyGameSelect" class="hidden"></select>
+          <div id="keyGameDropdown" class="kg-dd-wrap">
+            <button type="button" id="keyGameDdBtn" class="kg-dd-btn" onclick="toggleKeyGameDropdown(event)">
+              <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <img id="kgSelImg" class="game-logo-xs" style="width:24px;height:24px;border-radius:3px;" alt="">
+                <span id="kgSelTxt" style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Select Game...</span>
+              </span>
+              <span style="font-size:11px;color:var(--muted);">▼</span>
+            </button>
+            <div id="keyGameDdMenu" class="kg-dd-menu hidden" onclick="event.stopPropagation()">
+              <input id="keyGameDdSearch" type="text" placeholder="Search game..." style="padding:6px 9px;font-size:12px;" oninput="filterKeyGameDropdown()">
+              <div id="keyGameDdList" class="kg-dd-list"></div>
+            </div>
+          </div>
         </div>
         <div>
           <label>Duration Preset</label>
@@ -704,24 +728,63 @@ function refreshUI() {
 }
 
 function renderKeyGamePicker(list, statsMap) {
-  const box = document.getElementById("keyGameVisualPicker");
+  const curVal = document.getElementById("keyGameSelect").value || (list[0] && list[0].id) || "";
+  const curGame = list.find(g => g.id === curVal) || list[0];
+  if (curGame) {
+    document.getElementById("kgSelImg").src = getLogoForGame(curGame.id);
+    const act = (statsMap[curGame.id] && statsMap[curGame.id].activeUsers) || 0;
+    document.getElementById("kgSelTxt").textContent = `${curGame.title} (${act} users)`;
+  }
+  filterKeyGameDropdown();
+}
+
+function filterKeyGameDropdown() {
+  const box = document.getElementById("keyGameDdList");
+  if (!box) return;
+  const list = Object.values(store.games).length ? Object.values(store.games) : Object.values(DEFAULT_GAMES);
+  const statsMap = getGameStatsMap();
   const curVal = document.getElementById("keyGameSelect").value;
-  box.innerHTML = list.map(g => {
+  const q = (document.getElementById("keyGameDdSearch").value || "").trim().toLowerCase();
+  const filtered = q ? list.filter(g => (g.title + " " + g.id + " " + (g.package_name || "")).toLowerCase().includes(q)) : list;
+  if (!filtered.length) {
+    box.innerHTML = `<div style="padding:8px;font-size:12px;color:var(--muted);">No matching games</div>`;
+    return;
+  }
+  box.innerHTML = filtered.map(g => {
     const selCls = g.id === curVal ? "selected" : "";
     const act = (statsMap[g.id] && statsMap[g.id].activeUsers) || 0;
     const rdy = (statsMap[g.id] && statsMap[g.id].readyKeys) || 0;
-    return `<div class="kg-card ${selCls}" onclick="selectKeyGame('${esc(g.id)}')">
-      <img src="${esc(getLogoForGame(g.id))}" class="game-logo-sm" alt="${esc(g.title)}">
+    return `<div class="kg-dd-item ${selCls}" onclick="selectKeyGame('${esc(g.id)}')">
+      <img src="${esc(getLogoForGame(g.id))}" class="game-logo-xs" style="width:28px;height:28px;border-radius:3px;border:1px solid var(--border-strong);" alt="">
       <div style="min-width:0;flex:1;">
-        <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.title)}</div>
-        <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">${act} users • ${rdy} ready</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.title)}</div>
+        <div style="font-size:10.5px;color:var(--muted);">${act} active • ${rdy} ready keys</div>
       </div>
     </div>`;
   }).join("");
 }
 
+function toggleKeyGameDropdown(ev) {
+  if (ev) ev.stopPropagation();
+  const menu = document.getElementById("keyGameDdMenu");
+  const isHid = menu.classList.contains("hidden");
+  menu.classList.toggle("hidden", !isHid);
+  if (isHid) {
+    document.getElementById("keyGameDdSearch").value = "";
+    filterKeyGameDropdown();
+    setTimeout(() => document.getElementById("keyGameDdSearch").focus(), 20);
+  }
+}
+
+document.addEventListener("click", () => {
+  const menu = document.getElementById("keyGameDdMenu");
+  if (menu) menu.classList.add("hidden");
+});
+
 function selectKeyGame(gid) {
   document.getElementById("keyGameSelect").value = gid;
+  const menu = document.getElementById("keyGameDdMenu");
+  if (menu) menu.classList.add("hidden");
   const listForSelect = Object.values(store.games).length ? Object.values(store.games) : Object.values(DEFAULT_GAMES);
   renderKeyGamePicker(listForSelect, getGameStatsMap());
 }
