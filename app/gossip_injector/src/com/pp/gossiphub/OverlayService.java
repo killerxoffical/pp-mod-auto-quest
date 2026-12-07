@@ -55,10 +55,7 @@ public final class OverlayService extends Service {
     private View bubbleDot;
     private View panelView;
 
-    // Draggable Target Crosshair for Auto Play
-    private WindowManager.LayoutParams lpTarget;
-    private FrameLayout targetView;
-    private boolean targetVisible = false;
+    // Auto Play state (Gossip AI Auto Play / Auto-Drive / Auto-Fire / Auto-Tap)
     private boolean isAutoPlaying = false;
 
     // Custom Branded Floating Pill Toast (Replaces Android/GG-style System Toast)
@@ -333,7 +330,6 @@ public final class OverlayService extends Service {
         try {
             buildTopPromoWatermark();
             buildOverlayUi();
-            buildTargetCrosshair();
             buildCustomToastPill();
         } catch (Throwable t) {
             stopSelf();
@@ -383,7 +379,6 @@ public final class OverlayService extends Service {
         stopCoreDaemon();
         try { if (wm != null && topPromoView != null) wm.removeView(topPromoView); } catch (Throwable ignored) {}
         try { if (wm != null && rootContainer != null) wm.removeView(rootContainer); } catch (Throwable ignored) {}
-        try { if (wm != null && targetView != null) wm.removeView(targetView); } catch (Throwable ignored) {}
         try { if (wm != null && toastPill != null) wm.removeView(toastPill); } catch (Throwable ignored) {}
         super.onDestroy();
     }
@@ -528,7 +523,7 @@ public final class OverlayService extends Service {
         try { wm.addView(toastPill, lpToast); } catch (Throwable ignored) {}
     }
 
-    private void showCustomPillToast(final String msg) {
+    private void showCustomPillToast(final CharSequence msg) {
         ui.post(() -> {
             if (toastPill == null || tvToastPill == null) return;
             tvToastPill.setText(msg);
@@ -537,75 +532,6 @@ public final class OverlayService extends Service {
             ui.removeCallbacks(hideToastTask);
             ui.postDelayed(hideToastTask, 4500L);
         });
-    }
-
-    private void buildTargetCrosshair() {
-        DisplayMetrics dm = getResources().getDisplayMetrics();
-        lpTarget = new WindowManager.LayoutParams(
-                dp(46),
-                dp(46),
-                overlayWindowType(),
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT
-        );
-        double gw = Math.min(dm.widthPixels, dm.heightPixels * 9.0 / 16.0);
-        double gh = gw * 16.0 / 9.0;
-        double gx0 = (dm.widthPixels - gw) * 0.5;
-        double gy0 = (dm.heightPixels - gh) * 0.5;
-        lpTarget.gravity = Gravity.TOP | Gravity.START;
-        lpTarget.x = (int) Math.round(gx0 + gw * 0.374) - dp(23);
-        lpTarget.y = (int) Math.round(gy0 + gh * 0.521) - dp(23);
-
-        targetView = new FrameLayout(this);
-        targetView.setBackground(bg(0x334F46E5, 23, 0xFF4F46E5, 2));
-        targetView.setElevation(dp(6));
-
-        TextView bull = new TextView(this);
-        bull.setText("🎯");
-        bull.setTextSize(17);
-        bull.setGravity(Gravity.CENTER);
-        bull.setLayoutParams(new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-        ));
-        targetView.addView(bull);
-
-        targetView.setOnTouchListener(new View.OnTouchListener() {
-            int ix, iy;
-            float tx, ty;
-            long lastU;
-
-            @Override
-            public boolean onTouch(View v, MotionEvent e) {
-                switch (e.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        ix = lpTarget.x;
-                        iy = lpTarget.y;
-                        tx = e.getRawX();
-                        ty = e.getRawY();
-                        lastU = 0;
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        long now = System.currentTimeMillis();
-                        if (now - lastU >= 16) {
-                            lastU = now;
-                            lpTarget.x = ix + Math.round(e.getRawX() - tx);
-                            lpTarget.y = iy + Math.round(e.getRawY() - ty);
-                            try { wm.updateViewLayout(targetView, lpTarget); } catch (Throwable ignored) {}
-                        }
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                        if (isAutoPlaying) {
-                            sendAutoTapCoords();
-                        }
-                        return true;
-                }
-                return false;
-            }
-        });
-
-        targetView.setVisibility(View.GONE);
-        try { wm.addView(targetView, lpTarget); } catch (Throwable ignored) {}
     }
 
     private void buildOverlayUi() {
@@ -666,7 +592,7 @@ public final class OverlayService extends Service {
                     ui.removeCallbacks(fadeHiddenHintTask);
                     bWrap.setAlpha(1.0f);
                     toggleExpanded(true);
-                    showCustomPillToast("✨ Panel Restored!");
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_SPARKLE, 0xFF38BDF8, 14, "Panel Restored!"));
                 }
             } else {
                 toggleExpanded(true);
@@ -750,8 +676,8 @@ public final class OverlayService extends Service {
         tvConnBadge = new TextView(this);
         setConnBadge("SYNC...", 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
 
-        Button btnRefresh = miniHeaderBtn("↻", 0xFFF1F5F9, 0xFFCBD5E1, 0xFF2563EB, v -> sendCmd("ATTACH"));
-        Button btnHeaderMin = miniHeaderBtn("▼", 0xFFEEF2FF, 0xFFC7D2FE, 0xFF4F46E5, v -> minimizeWithStealthCheck());
+        View btnRefresh = vectorHeaderBtn(VectorIcons.ICON_REFRESH, 0xFFF1F5F9, 0xFFCBD5E1, 0xFF2563EB, v -> sendCmd("ATTACH"));
+        View btnHeaderMin = vectorHeaderBtn(VectorIcons.ICON_MINIMIZE, 0xFFEEF2FF, 0xFFC7D2FE, 0xFF4F46E5, v -> minimizeWithStealthCheck());
 
         header.addView(dualLogo);
         header.addView(nameCol);
@@ -766,8 +692,8 @@ public final class OverlayService extends Service {
         mainControlsWrap = new LinearLayout(this);
         mainControlsWrap.setOrientation(LinearLayout.VERTICAL);
 
-        int compactScrollH = Math.min(dp(264),
-                Math.max(dp(180), (int) (getResources().getDisplayMetrics().heightPixels * 0.44f)));
+        int compactScrollH = Math.min(dp(286),
+                Math.max(dp(190), (int) (getResources().getDisplayMetrics().heightPixels * 0.48f)));
         ScrollView mainScroll = new ScrollView(this);
         mainScroll.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, compactScrollH));
@@ -791,7 +717,7 @@ public final class OverlayService extends Service {
         mainScrollBody.addView(tvStatus);
         mainScrollBody.addView(spaceH(4));
 
-        // Top Horizontal Control Row: Resource Dropdown Selector (Left) + Auto Sync CTA (Right)
+        // Top Horizontal Control Row: Resource Dropdown Selector (Left) + Sync All (Right)
         LinearLayout topCtrlRow = new LinearLayout(this);
         topCtrlRow.setOrientation(LinearLayout.HORIZONTAL);
         topCtrlRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -801,11 +727,11 @@ public final class OverlayService extends Service {
         ddTrigger.setGravity(Gravity.CENTER_VERTICAL);
         ddTrigger.setPadding(dp(9), 0, dp(8), 0);
         ddTrigger.setBackground(bg(0xFFFFFFFF, 8, 0xFFCBD5E1, 1));
-        ddTrigger.setLayoutParams(new LinearLayout.LayoutParams(0, dp(31), 1.18f));
+        ddTrigger.setLayoutParams(new LinearLayout.LayoutParams(0, dp(30), 1.18f));
         ddTrigger.setOnClickListener(v -> toggleResourceDropdown());
 
         tvDropdownCurrent = new TextView(this);
-        tvDropdownCurrent.setText("⚡ Energy");
+        tvDropdownCurrent.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFFEA580C, 13, "Energy"));
         tvDropdownCurrent.setTextColor(0xFF0F172A);
         tvDropdownCurrent.setTextSize(10.5f);
         tvDropdownCurrent.setSingleLine(true);
@@ -822,7 +748,7 @@ public final class OverlayService extends Service {
         ddTrigger.addView(tvDropdownArrow);
 
         btnAutoSync = new Button(this);
-        btnAutoSync.setText("⚡ Sync All");
+        btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
         btnAutoSync.setTextColor(Color.WHITE);
         btnAutoSync.setTextSize(10.5f);
         btnAutoSync.setSingleLine(true);
@@ -832,10 +758,10 @@ public final class OverlayService extends Service {
         btnAutoSync.setMinWidth(0);
         btnAutoSync.setMinimumWidth(0);
         btnAutoSync.setMinHeight(0);
-        btnAutoSync.setMinimumHeight(dp(31));
+        btnAutoSync.setMinimumHeight(dp(30));
         btnAutoSync.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
         btnAutoSync.setElevation(dp(2));
-        LinearLayout.LayoutParams syncLp = new LinearLayout.LayoutParams(0, dp(31), 0.82f);
+        LinearLayout.LayoutParams syncLp = new LinearLayout.LayoutParams(0, dp(30), 0.82f);
         syncLp.leftMargin = dp(5);
         btnAutoSync.setLayoutParams(syncLp);
         btnAutoSync.setOnClickListener(v -> triggerAutoSync(null));
@@ -924,22 +850,19 @@ public final class OverlayService extends Service {
         mainScrollBody.addView(pad2);
         mainScrollBody.addView(spaceH(5));
 
-        // Action Row 1: Apply Resource | Unlimited Lock
-        LinearLayout actRow = new LinearLayout(this);
-        actRow.setOrientation(LinearLayout.HORIZONTAL);
-
+        // Vertical Function Buttons: Apply -> Lock -> AI Auto Play -> Speed
         btnApply = new Button(this);
-        btnApply.setText("⚡ Apply Energy");
+        btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Apply Energy"));
         btnApply.setTextColor(Color.WHITE);
         btnApply.setTextSize(11f);
         btnApply.setAllCaps(false);
         btnApply.setTypeface(Typeface.DEFAULT_BOLD);
-        btnApply.setPadding(dp(4), 0, dp(4), 0);
+        btnApply.setPadding(dp(8), 0, dp(8), 0);
         btnApply.setMinWidth(0);
         btnApply.setMinimumWidth(0);
         btnApply.setMinHeight(0);
-        btnApply.setMinimumHeight(dp(31));
-        btnApply.setLayoutParams(new LinearLayout.LayoutParams(0, dp(31), 1f));
+        btnApply.setMinimumHeight(dp(34));
+        btnApply.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)));
         btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 8));
         btnApply.setElevation(dp(2));
         btnApply.setOnClickListener(v -> {
@@ -948,15 +871,15 @@ public final class OverlayService extends Service {
                 try { lvReq = Long.parseLong(inputDigits.trim()); } catch (Throwable ignored) {}
                 int maxCap = getGameMaxLevel();
                 if (lvReq < 1L) {
-                    tvStatus.setText("⚠️ Level must be at least 1!");
-                    showCustomPillToast("⚠️ Enter a valid Level (1 - " + maxCap + ")");
+                    tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFD97706, 12, "Level must be at least 1!"));
+                    showCustomPillToast("Enter a valid Level (1 - " + maxCap + ")");
                     return;
                 }
                 if (lvReq > (long) maxCap) {
-                    tvStatus.setText("🚫 Max Lv. " + maxCap + " in " + activeGameTitle + "!");
-                    tvInfo.setText("❌ Lv." + lvReq + " doesn't exist • Supported range: Lv. 1 - " + maxCap);
+                    tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 12, "Max Lv. " + maxCap + " in " + activeGameTitle + "!"));
+                    tvInfo.setText("Lv." + lvReq + " doesn't exist • Range: Lv. 1 - " + maxCap);
                     tvInfo.setVisibility(View.VISIBLE);
-                    showCustomPillToast("🚫 " + activeGameTitle + " only goes up to Lv." + maxCap + "!");
+                    showCustomPillToast(activeGameTitle + " only goes up to Lv." + maxCap + "!");
                     return;
                 }
                 String cmd = "SET_LEVEL|" + lvReq;
@@ -968,7 +891,7 @@ public final class OverlayService extends Service {
                 long qv = 0L;
                 try { qv = Long.parseLong(inputDigits.trim()); } catch (Throwable ignored) {}
                 if (("GEM".equals(activeKind) && qv > 1000) || ("ENERGY".equals(activeKind) && qv > 800)) {
-                    tvInfo.setText("⚠️ High value (" + qv + ") applied • Tip: <= 400 is safest anti-ban");
+                    tvInfo.setText("High value (" + qv + ") applied • Tip: <= 400 is safest anti-ban");
                     tvInfo.setVisibility(View.VISIBLE);
                 }
             }
@@ -976,8 +899,10 @@ public final class OverlayService extends Service {
             if (!hasSync) triggerAutoSync(cmd);
             else sendCmd(cmd);
         });
+        mainScrollBody.addView(btnApply);
+        mainScrollBody.addView(spaceH(5));
 
-        btnLock = actionBtn("🔓 Lock OFF", 0xFFF1F5F9, 0xFF334155, 0xFFCBD5E1, v -> {
+        btnLock = actionBtn("", 0xFFF1F5F9, 0xFF334155, 0xFFCBD5E1, v -> {
             if ("LEVEL".equals(activeKind)) {
                 String cmd = "BOOST_ALL|" + energyDigits + "|" + goldDigits + "|" + gemDigits;
                 if (!hasSync) triggerAutoSync(cmd);
@@ -992,27 +917,19 @@ public final class OverlayService extends Service {
                 else sendCmd(cmd);
             }
         });
+        btnLock.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)));
+        mainScrollBody.addView(btnLock);
+        mainScrollBody.addView(spaceH(5));
 
-        actRow.addView(btnApply);
-        actRow.addView(spaceW(5));
-        actRow.addView(btnLock);
-        mainScrollBody.addView(actRow);
-        mainScrollBody.addView(spaceH(4));
+        btnAutoPlay = actionBtn("", 0xFFF1F5F9, 0xFF334155, 0xFFCBD5E1, v -> toggleAutoPlay());
+        btnAutoPlay.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)));
+        mainScrollBody.addView(btnAutoPlay);
+        mainScrollBody.addView(spaceH(5));
 
-        // Action Row 2: Target | Speed | Smart AI Toggle
-        LinearLayout autoRow = new LinearLayout(this);
-        autoRow.setOrientation(LinearLayout.HORIZONTAL);
-
-        btnTarget = actionBtn("🎯 Target", 0xFFEEF2FF, 0xFF4F46E5, 0xFFC7D2FE, v -> toggleTargetCrosshair());
-        btnSpeed = actionBtn("⚡ Fast", 0xFFF0FDF4, 0xFF047857, 0xFFBBF7D0, v -> cycleAutoSpeed());
-        btnAutoPlay = actionBtn("🤖 Smart AI OFF", 0xFFF1F5F9, 0xFF334155, 0xFFCBD5E1, v -> toggleAutoPlay());
-
-        autoRow.addView(btnTarget);
-        autoRow.addView(spaceW(4));
-        autoRow.addView(btnSpeed);
-        autoRow.addView(spaceW(4));
-        autoRow.addView(btnAutoPlay);
-        mainScrollBody.addView(autoRow);
+        btnSpeed = actionBtn("", 0xFFF0FDF4, 0xFF047857, 0xFFBBF7D0, v -> cycleAutoSpeed());
+        btnSpeed.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SPEED, 0xFF047857, 13, "Speed: Fast"));
+        btnSpeed.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(32)));
+        mainScrollBody.addView(btnSpeed);
 
         tvInfo = new TextView(this);
         tvInfo.setTextColor(0xFF059669);
@@ -1065,23 +982,15 @@ public final class OverlayService extends Service {
         tgHandleWrap.addView(ivTgBadge);
         tgHandleWrap.addView(tvPromoUser);
 
-        Button btnInfoIcon = new Button(this);
-        btnInfoIcon.setText("ⓘ");
-        btnInfoIcon.setTextColor(0xFF4F46E5);
-        btnInfoIcon.setTextSize(13f);
-        btnInfoIcon.setTypeface(Typeface.DEFAULT_BOLD);
-        btnInfoIcon.setAllCaps(false);
-        btnInfoIcon.setPadding(0, 0, 0, 0);
-        btnInfoIcon.setMinWidth(0);
-        btnInfoIcon.setMinimumWidth(dp(26));
-        btnInfoIcon.setMinHeight(0);
-        btnInfoIcon.setMinimumHeight(dp(24));
-        btnInfoIcon.setLayoutParams(new LinearLayout.LayoutParams(dp(28), dp(24)));
-        btnInfoIcon.setBackground(bg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
-        btnInfoIcon.setOnClickListener(v -> showInfoGuidePage(true));
+        ImageView ivInfoIcon = new ImageView(this);
+        ivInfoIcon.setImageDrawable(VectorIcons.make(VectorIcons.ICON_INFO, 0xFF4F46E5));
+        ivInfoIcon.setPadding(dp(5), dp(4), dp(5), dp(4));
+        ivInfoIcon.setLayoutParams(new LinearLayout.LayoutParams(dp(28), dp(24)));
+        ivInfoIcon.setBackground(bg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
+        ivInfoIcon.setOnClickListener(v -> showInfoGuidePage(true));
 
         footerRow.addView(tgHandleWrap);
-        footerRow.addView(btnInfoIcon);
+        footerRow.addView(ivInfoIcon);
         mainControlsWrap.addView(footerRow);
         panel.addView(mainControlsWrap);
 
@@ -1096,7 +1005,7 @@ public final class OverlayService extends Service {
         infoTopBar.setPadding(dp(2), dp(2), dp(2), dp(6));
 
         tvInfoGuideTitle = new TextView(this);
-        tvInfoGuideTitle.setText("ℹ️ Features Guide");
+        tvInfoGuideTitle.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_INFO, 0xFF4F46E5, 13, "Features Guide"));
         tvInfoGuideTitle.setTextColor(0xFF0F172A);
         tvInfoGuideTitle.setTextSize(11.5f);
         tvInfoGuideTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1147,32 +1056,19 @@ public final class OverlayService extends Service {
         restartBubbleLogoCycle();
     }
 
-    private void toggleTargetCrosshair() {
-        targetVisible = !targetVisible;
-        if (targetView != null) {
-            targetView.setVisibility(targetVisible ? View.VISIBLE : View.GONE);
-            try { wm.updateViewLayout(targetView, lpTarget); } catch (Throwable ignored) {}
-        }
-        if (targetVisible) {
-            btnTarget.setText("🎯 Hide Target");
-            showCustomPillToast("🎯 Drag target onto any generator!");
-        } else {
-            btnTarget.setText("🎯 Target");
-        }
-    }
-
     private void toggleAutoPlay() {
         if (isAutoPlaying) {
             isAutoPlaying = false;
             updateAutoPlayBtn();
-            setTargetTouchable(true);
             sendCmd("STOP_AUTOTAP");
-            showCustomPillToast("🤖 Smart AI stopped");
+            String stoppedTxt = isRocketHit() ? "Auto-Fire stopped"
+                    : (isCcMode() ? "Auto-Drive stopped"
+                    : (isCmtMode() ? "Auto-Tap stopped" : "AI Auto Play stopped"));
+            showCustomPillToast(stoppedTxt);
             return;
         }
         isAutoPlaying = true;
         updateAutoPlayBtn();
-        setTargetTouchable(false);
         toggleExpanded(false);
         ui.postDelayed(() -> {
             if (isAutoPlaying) {
@@ -1180,101 +1076,92 @@ public final class OverlayService extends Service {
                 sendAutoTapCoords();
             }
         }, 120);
-        showCustomPillToast("🤖 Smart AI ON • Tap bubble to stop");
-    }
-
-    private void setTargetTouchable(boolean touchable) {
-        if (targetView == null || lpTarget == null) return;
-        if (touchable) {
-            lpTarget.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-            targetView.setAlpha(1.0f);
-        } else {
-            lpTarget.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-            targetView.setAlpha(0.55f);
-        }
-        try { wm.updateViewLayout(targetView, lpTarget); } catch (Throwable ignored) {}
+        String startedTxt = isRocketHit() ? "Auto-Fire ON • Tap bubble to stop"
+                : (isCcMode() ? "Auto-Drive ON • Tap bubble to stop"
+                : (isCmtMode() ? "Auto-Tap ON • Tap bubble to stop" : "AI ON • Tap bubble to stop"));
+        showCustomPillToast(startedTxt);
     }
 
     private void cycleAutoSpeed() {
         speedPresetIdx = (speedPresetIdx + 1) % 3;
         int ms = currentTapMs();
+        String sLbl;
         if (speedPresetIdx == 0) {
-            btnSpeed.setText("🐢 Safe");
+            sLbl = "Speed: Safe";
+            btnSpeed.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SPEED, 0xFFB45309, 13, sLbl));
             btnSpeed.setTextColor(0xFFB45309);
-            btnSpeed.setBackground(bg(0xFFFFFBEB, 10, 0xFFFDE68A, 1));
+            btnSpeed.setBackground(bg(0xFFFFFBEB, 8, 0xFFFDE68A, 1));
         } else if (speedPresetIdx == 2) {
-            btnSpeed.setText("🚀 Turbo");
+            sLbl = "Speed: Turbo";
+            btnSpeed.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SPEED, 0xFFBE123C, 13, sLbl));
             btnSpeed.setTextColor(0xFFBE123C);
-            btnSpeed.setBackground(bg(0xFFFFF1F2, 10, 0xFFFECDD3, 1));
+            btnSpeed.setBackground(bg(0xFFFFF1F2, 8, 0xFFFECDD3, 1));
         } else {
-            btnSpeed.setText("⚡ Fast");
+            sLbl = "Speed: Fast";
+            btnSpeed.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SPEED, 0xFF047857, 13, sLbl));
             btnSpeed.setTextColor(0xFF047857);
-            btnSpeed.setBackground(bg(0xFFF0FDF4, 10, 0xFFBBF7D0, 1));
+            btnSpeed.setBackground(bg(0xFFF0FDF4, 8, 0xFFBBF7D0, 1));
         }
         sendCmd("SET_SPEED|" + ms);
-        showCustomPillToast("Auto Speed: " + btnSpeed.getText() + " (" + ms + "ms)");
+        showCustomPillToast(sLbl + " (" + ms + "ms)");
     }
 
     private void sendAutoTapCoords() {
         DisplayMetrics dm = getResources().getDisplayMetrics();
-        int cx = lpTarget.x + dp(23);
-        int cy = lpTarget.y + dp(23);
-        if (targetView != null && targetView.getWidth() > 0 && targetView.isShown()) {
-            int[] loc = new int[2];
-            targetView.getLocationOnScreen(loc);
-            if (loc[0] >= 0 && loc[1] >= 0) {
-                cx = loc[0] + (targetView.getWidth() / 2);
-                cy = loc[1] + (targetView.getHeight() / 2);
-            }
-        }
+        double gw = Math.min(dm.widthPixels, dm.heightPixels * 9.0 / 16.0);
+        double gh = gw * 16.0 / 9.0;
+        double gx0 = (dm.widthPixels - gw) * 0.5;
+        double gy0 = (dm.heightPixels - gh) * 0.5;
+        int cx = (int) Math.round(gx0 + gw * 0.50);
+        int cy = (int) Math.round(gy0 + gh * 0.52);
         sendCmd("AUTOTAP|" + cx + "|" + cy + "|" + dm.widthPixels + "|" + dm.heightPixels + "|" + currentTapMs());
     }
 
     private void updateAutoPlayBtn() {
         if (isRocketHit()) {
             if (isAutoPlaying) {
-                btnAutoPlay.setText("🚀 Auto-Fire ON");
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, Color.WHITE, 13, "Auto-Fire ON"));
                 btnAutoPlay.setTextColor(Color.WHITE);
-                btnAutoPlay.setBackground(bg(0xFF4F46E5, 3, 0xFF4F46E5, 1));
+                btnAutoPlay.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                btnAutoPlay.setText("🚀 Auto-Fire OFF");
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, 0xFF334155, 13, "Auto-Fire"));
                 btnAutoPlay.setTextColor(0xFF334155);
-                btnAutoPlay.setBackground(bg(0xFFF1F5F9, 3, 0xFFCBD5E1, 1));
+                btnAutoPlay.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
             }
             return;
         }
         if (isCcMode()) {
             if (isAutoPlaying) {
-                btnAutoPlay.setText("🚗 Auto-Drive ON");
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_CAR, Color.WHITE, 13, "Auto-Drive ON"));
                 btnAutoPlay.setTextColor(Color.WHITE);
-                btnAutoPlay.setBackground(bg(0xFF4F46E5, 3, 0xFF4F46E5, 1));
+                btnAutoPlay.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                btnAutoPlay.setText("🚗 Auto-Drive OFF");
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_CAR, 0xFF334155, 13, "Auto-Drive"));
                 btnAutoPlay.setTextColor(0xFF334155);
-                btnAutoPlay.setBackground(bg(0xFFF1F5F9, 3, 0xFFCBD5E1, 1));
+                btnAutoPlay.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
             }
             return;
         }
         if (isCmtMode()) {
             if (isAutoPlaying) {
-                btnAutoPlay.setText("⛏️ Auto-Tap ON");
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Auto-Tap ON"));
                 btnAutoPlay.setTextColor(Color.WHITE);
-                btnAutoPlay.setBackground(bg(0xFFF97316, 3, 0xFFEA580C, 1));
+                btnAutoPlay.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                btnAutoPlay.setText("⛏️ Auto-Tap OFF");
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFF334155, 13, "Auto-Tap"));
                 btnAutoPlay.setTextColor(0xFF334155);
-                btnAutoPlay.setBackground(bg(0xFFF1F5F9, 3, 0xFFCBD5E1, 1));
+                btnAutoPlay.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
             }
             return;
         }
         if (isAutoPlaying) {
-            btnAutoPlay.setText("🤖 Smart AI ON");
+            btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_AI_PLAY, Color.WHITE, 13, "AI ON"));
             btnAutoPlay.setTextColor(Color.WHITE);
-            btnAutoPlay.setBackground(bg(0xFF4F46E5, 3, 0xFF4F46E5, 1));
+            btnAutoPlay.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
         } else {
-            btnAutoPlay.setText("🤖 Smart AI OFF");
+            btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_AI_PLAY, 0xFF334155, 13, "AI Auto Play"));
             btnAutoPlay.setTextColor(0xFF334155);
-            btnAutoPlay.setBackground(bg(0xFFF1F5F9, 3, 0xFFCBD5E1, 1));
+            btnAutoPlay.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
         }
     }
 
@@ -1319,38 +1206,16 @@ public final class OverlayService extends Service {
         return v;
     }
 
-    private Button miniHeaderBtn(String txt, int fill, int stroke, int textColor, View.OnClickListener oc) {
-        Button b = new Button(this);
-        b.setText(txt);
-        b.setTextColor(textColor);
-        b.setTextSize(12.5f);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setPadding(0, 0, 0, 0);
-        b.setMinWidth(0);
-        b.setMinimumWidth(dp(26));
-        b.setMinHeight(0);
-        b.setMinimumHeight(dp(26));
-        b.setLayoutParams(new LinearLayout.LayoutParams(dp(26), dp(26)));
-        b.setBackground(bg(fill, 3, stroke, 1));
-        b.setOnClickListener(oc);
-        return b;
-    }
-
-    private Button tabBtn(String txt, View.OnClickListener oc) {
-        Button b = new Button(this);
-        b.setText(txt);
-        b.setTextSize(9.5f);
-        b.setSingleLine(true);
-        b.setAllCaps(false);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setPadding(dp(2), 0, dp(2), 0);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setMinHeight(0);
-        b.setMinimumHeight(dp(26));
-        b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(26), 1f));
-        b.setOnClickListener(oc);
-        return b;
+    private View vectorHeaderBtn(int iconKind, int fill, int stroke, int iconColor, View.OnClickListener oc) {
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setLayoutParams(new LinearLayout.LayoutParams(dp(26), dp(26)));
+        wrap.setBackground(bg(fill, 4, stroke, 1));
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(VectorIcons.make(iconKind, iconColor));
+        iv.setLayoutParams(new FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER));
+        wrap.addView(iv);
+        wrap.setOnClickListener(oc);
+        return wrap;
     }
 
     private void applyOverlayGameLogo(ImageView iv) {
@@ -1387,35 +1252,35 @@ public final class OverlayService extends Service {
             goldDigits = "10000";
             gemDigits = "99";
             levelDigits = "25";
-            btnAutoSync.setText("🛡️ Sync All");
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SHIELD, Color.WHITE, 13, "Sync All"));
             selectResourceTab("GOLD");
         } else if (isCcMode()) {
             energyDigits = "999";
             goldDigits = "50000";
             gemDigits = "999";
             levelDigits = "25";
-            btnAutoSync.setText("⚡ Sync All");
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
             selectResourceTab("GOLD");
         } else if (isCmtMode()) {
             energyDigits = "999";
             goldDigits = "100000";
             gemDigits = "5000";
             levelDigits = "25";
-            btnAutoSync.setText("⚡ Sync All");
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
             selectResourceTab("GOLD");
         } else if (isGossipMode()) {
             energyDigits = "300";
             goldDigits = "50000";
             gemDigits = "400";
             levelDigits = "25";
-            btnAutoSync.setText("⚡ Sync All");
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
             selectResourceTab("ENERGY");
         } else {
             energyDigits = "500";
             goldDigits = "100000";
             gemDigits = "5000";
             levelDigits = "25";
-            btnAutoSync.setText("⚡ Sync All");
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
             selectResourceTab("GOLD");
         }
         updateAutoPlayBtn();
@@ -1479,59 +1344,59 @@ public final class OverlayService extends Service {
         if ("LEVEL".equals(kind)) {
             int maxCap = getGameMaxLevel();
             lblTarget.setText("LEVEL (MAX " + maxCap + ")");
-            btnApply.setText("🆙 Unlock Lv.");
-            btnApply.setBackground(gradBg(0xFF0EA5E9, 0xFF2563EB, 3));
+            btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, Color.WHITE, 13, "Unlock Lv."));
+            btnApply.setBackground(gradBg(0xFF0EA5E9, 0xFF2563EB, 8));
         } else if (isRocketHit()) {
             if ("GOLD".equals(kind)) {
                 lblTarget.setText("COINS");
-                btnApply.setText("💰 Apply Coins");
-                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, "Apply Coins"));
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
             } else {
                 lblTarget.setText("ROCKETS / AMMO");
-                btnApply.setText("🎯 Apply Rockets");
-                btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, Color.WHITE, 13, "Apply Rockets"));
+                btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 8));
             }
         } else if (isCcMode()) {
             if ("GOLD".equals(kind)) {
                 lblTarget.setText("COINS / CASH");
-                btnApply.setText("💰 Apply Coins");
-                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, "Apply Coins"));
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
             } else if ("ENERGY".equals(kind)) {
                 lblTarget.setText("FUEL LEVEL");
-                btnApply.setText("⛽ Apply Fuel");
-                btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_FUEL, Color.WHITE, 13, "Apply Fuel"));
+                btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
                 lblTarget.setText("BOOST / SCORE");
-                btnApply.setText("🚀 Apply Boost");
-                btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, Color.WHITE, 13, "Apply Boost"));
+                btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else if (isCmtMode()) {
             if ("GOLD".equals(kind)) {
                 lblTarget.setText("MINER COINS");
-                btnApply.setText("💰 Apply Coins");
-                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, "Apply Coins"));
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
             } else if ("ENERGY".equals(kind)) {
                 lblTarget.setText("POWER SURGE");
-                btnApply.setText("⚡ Apply Surge");
-                btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Apply Surge"));
+                btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
                 lblTarget.setText("CRYPTO GEMS");
-                btnApply.setText("💎 Apply Gems");
-                btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, "Apply Gems"));
+                btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else {
             if ("GOLD".equals(kind)) {
                 lblTarget.setText("COINS");
-                btnApply.setText("💰 Apply Coins");
-                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, "Apply Coins"));
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
             } else if ("GEM".equals(kind)) {
                 lblTarget.setText("GEMS (SAFE <=400)");
-                btnApply.setText("💎 Apply Gems");
-                btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, "Apply Gems"));
+                btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 8));
             } else {
                 lblTarget.setText("ENERGY (SAFE <=300)");
-                btnApply.setText("⚡ Apply Energy");
-                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 3));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Apply Energy"));
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 8));
             }
         }
 
@@ -1556,31 +1421,34 @@ public final class OverlayService extends Service {
     private void updateDropdownSelectionUi(String kind) {
         String label;
         int color = 0xFF0F172A;
+        int icon = VectorIcons.ICON_BOLT;
         if ("LEVEL".equals(kind)) {
-            label = isRocketHit() ? "🆙 Stage" : "🆙 Level";
+            label = isRocketHit() ? "Stage" : "Level";
             color = 0xFF0284C7;
+            icon = VectorIcons.ICON_LEVEL;
         } else if (isRocketHit()) {
-            label = "GOLD".equals(kind) ? "💰 Coins" : "🎯 Rockets";
+            label = "GOLD".equals(kind) ? "Coins" : "Rockets";
             color = "GOLD".equals(kind) ? 0xFFD97706 : 0xFFE11D48;
+            icon = "GOLD".equals(kind) ? VectorIcons.ICON_COIN : VectorIcons.ICON_ROCKET;
         } else if (isCcMode()) {
-            if ("GOLD".equals(kind)) { label = "💰 Coins"; color = 0xFFD97706; }
-            else if ("ENERGY".equals(kind)) { label = "⛽ Fuel"; color = 0xFF059669; }
-            else { label = "🚀 Boost"; color = 0xFF4F46E5; }
+            if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if ("ENERGY".equals(kind)) { label = "Fuel"; color = 0xFF059669; icon = VectorIcons.ICON_FUEL; }
+            else { label = "Boost"; color = 0xFF4F46E5; icon = VectorIcons.ICON_ROCKET; }
         } else if (isCmtMode()) {
-            if ("GOLD".equals(kind)) { label = "💰 Coins"; color = 0xFFD97706; }
-            else if ("ENERGY".equals(kind)) { label = "⚡ Surge"; color = 0xFF059669; }
-            else { label = "💎 Gems"; color = 0xFF4F46E5; }
+            if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if ("ENERGY".equals(kind)) { label = "Surge"; color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = "Gems"; color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isGossipMode()) {
-            if ("GOLD".equals(kind)) { label = "💰 Coins"; color = 0xFFD97706; }
-            else if ("GEM".equals(kind)) { label = "💎 Gems"; color = 0xFFE11D48; }
-            else { label = "⚡ Energy"; color = 0xFFEA580C; }
+            if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if ("GEM".equals(kind)) { label = "Gems"; color = 0xFFE11D48; icon = VectorIcons.ICON_GEM; }
+            else { label = "Energy"; color = 0xFFEA580C; icon = VectorIcons.ICON_BOLT; }
         } else {
-            if ("GOLD".equals(kind)) { label = "💰 Coins"; color = 0xFFD97706; }
-            else if ("GEM".equals(kind)) { label = "💎 Gems"; color = 0xFF4F46E5; }
-            else { label = "⚡ Energy"; color = 0xFF059669; }
+            if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if ("GEM".equals(kind)) { label = "Gems"; color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+            else { label = "Energy"; color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
         }
         if (tvDropdownCurrent != null) {
-            tvDropdownCurrent.setText(label);
+            tvDropdownCurrent.setText(VectorIcons.spanLabel(this, icon, color, 13, label));
             tvDropdownCurrent.setTextColor(color);
         }
     }
@@ -1589,34 +1457,37 @@ public final class OverlayService extends Service {
         if (ddMenuCard == null) return;
         ddMenuCard.removeAllViews();
         final java.util.List<String[]> items = new java.util.ArrayList<>();
+        final java.util.List<int[]> icons = new java.util.ArrayList<>();
         if (isRocketHit()) {
-            items.add(new String[] { "GOLD", "💰 Coins" });
-            items.add(new String[] { "GEM", "🎯 Rockets" });
-            items.add(new String[] { "LEVEL", "🆙 Stage" });
+            items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { "GEM", "Rockets" }); icons.add(new int[] { VectorIcons.ICON_ROCKET, 0xFFE11D48 });
+            items.add(new String[] { "LEVEL", "Stage" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isCcMode()) {
-            items.add(new String[] { "GOLD", "💰 Coins" });
-            items.add(new String[] { "ENERGY", "⛽ Fuel" });
-            items.add(new String[] { "GEM", "🚀 Boost" });
-            items.add(new String[] { "LEVEL", "🆙 Level" });
+            items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { "ENERGY", "Fuel" }); icons.add(new int[] { VectorIcons.ICON_FUEL, 0xFF059669 });
+            items.add(new String[] { "GEM", "Boost" }); icons.add(new int[] { VectorIcons.ICON_ROCKET, 0xFF4F46E5 });
+            items.add(new String[] { "LEVEL", "Level" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isCmtMode()) {
-            items.add(new String[] { "GOLD", "💰 Coins" });
-            items.add(new String[] { "ENERGY", "⚡ Surge" });
-            items.add(new String[] { "GEM", "💎 Gems" });
-            items.add(new String[] { "LEVEL", "🆙 Level" });
+            items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { "ENERGY", "Surge" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { "GEM", "Gems" }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { "LEVEL", "Level" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isGossipMode()) {
-            items.add(new String[] { "ENERGY", "⚡ Energy" });
-            items.add(new String[] { "GOLD", "💰 Coins" });
-            items.add(new String[] { "GEM", "💎 Gems" });
-            items.add(new String[] { "LEVEL", "🆙 Level" });
+            items.add(new String[] { "ENERGY", "Energy" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFFEA580C });
+            items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { "GEM", "Gems" }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFFE11D48 });
+            items.add(new String[] { "LEVEL", "Level" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else {
-            items.add(new String[] { "GOLD", "💰 Coins" });
-            items.add(new String[] { "ENERGY", "⚡ Energy" });
-            items.add(new String[] { "GEM", "💎 Gems" });
-            items.add(new String[] { "LEVEL", "🆙 Level" });
+            items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { "ENERGY", "Energy" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { "GEM", "Gems" }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { "LEVEL", "Level" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         }
         for (int i = 0; i < items.size(); i++) {
             final String k = items.get(i)[0];
             final String lbl = items.get(i)[1];
+            final int ic = icons.get(i)[0];
+            final int icCol = icons.get(i)[1];
             boolean sel = k.equals(activeKind);
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1631,7 +1502,7 @@ public final class OverlayService extends Service {
             }
 
             TextView tvL = new TextView(this);
-            tvL.setText(lbl);
+            tvL.setText(VectorIcons.spanLabel(this, ic, icCol, 13, lbl));
             tvL.setTextColor(sel ? 0xFF4338CA : 0xFF1E293B);
             tvL.setTextSize(10.5f);
             tvL.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.SANS_SERIF, sel ? Typeface.BOLD : Typeface.NORMAL);
@@ -1640,7 +1511,7 @@ public final class OverlayService extends Service {
 
             if (sel) {
                 TextView tvSel = new TextView(this);
-                tvSel.setText("✓ Selected");
+                tvSel.setText("Selected");
                 tvSel.setTextColor(0xFF4F46E5);
                 tvSel.setTextSize(9f);
                 tvSel.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1763,7 +1634,7 @@ public final class OverlayService extends Service {
             if (bubbleView != null) bubbleView.setAlpha(0.32f);
             ui.removeCallbacks(fadeHiddenHintTask);
             ui.postDelayed(fadeHiddenHintTask, 1500L);
-            showCustomPillToast("🥷 Hidden! এই লোগোর জায়গায় ৪-৫ বার ট্যাপ করলে ফিরে আসবে");
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_EYE, 0xFF38BDF8, 14, "Hidden! এই লোগোর জায়গায় ৪-৫ বার ট্যাপ করলে ফিরে আসবে"));
         } else {
             bubbleHidden = false;
             if (bubbleView != null) bubbleView.setAlpha(1.0f);
@@ -1792,7 +1663,7 @@ public final class OverlayService extends Service {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
         } catch (Throwable t) {
-            showCustomPillToast("👤 " + resolvePromoHandle());
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_TELEGRAM, 0xFFFFFFFF, 14, resolvePromoHandle()));
         }
     }
 
@@ -1864,46 +1735,46 @@ public final class OverlayService extends Service {
     private void populateInfoGuideCards() {
         if (infoGuideList == null) return;
         infoGuideList.removeAllViews();
-        if (tvInfoGuideTitle != null) tvInfoGuideTitle.setText("ℹ️ " + activeGameTitle + " Guide");
+        if (tvInfoGuideTitle != null) tvInfoGuideTitle.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_INFO, 0xFF4F46E5, 13, activeGameTitle + " Guide"));
         if (tvPromoUser != null) tvPromoUser.setText(resolvePromoHandle());
 
-        addGuideRow("⚡ Auto Sync All",
+        addGuideRow(VectorIcons.ICON_BOLT, 0xFF4F46E5, "Sync All",
                 "Connects to " + activeGameTitle + " live RAM & game saves automatically — zero manual scan needed.");
 
         if (isRocketHit()) {
-            addGuideRow("💰 Coins & 🎯 Rockets",
-                    "Tap any preset or type your own custom Coins / Rockets count on the keypad and press Apply or 🔒 Lock ON.");
-            addGuideRow("🆙 Stage Bypass (Max Lv. 250)",
-                    "Switch to '🆙 Stage', enter target stage (1–250) and tap Unlock Lv. Invalid stages above 250 are safely blocked.");
-            addGuideRow("🚀 Auto-Fire & Speed Control",
-                    "Drag 🎯 Target onto fire spot, cycle ⚡ Speed (Safe / Fast / Turbo) and turn ON 🚀 Auto-Fire!");
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, "Coins & Rockets",
+                    "Pick Coins or Rockets from the dropdown, enter any value and tap Apply or Lock Value.");
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Stage Bypass (Max Lv. 250)",
+                    "Select Stage from the dropdown, enter target stage (1-250) and tap Unlock Lv.");
+            addGuideRow(VectorIcons.ICON_ROCKET, 0xFF059669, "Auto-Fire & Speed",
+                    "Tap Auto-Fire to start rapid auto fire. Tap Speed to switch Safe (720ms) / Fast (420ms) / Turbo (180ms).");
         } else if (isCcMode()) {
-            addGuideRow("💰 Coins, ⛽ Fuel & 🚀 Boost",
-                    "Enter any desired Coins, Fuel or Boost amount directly and tap Apply or 🔒 Lock ON for infinite hold.");
-            addGuideRow("🆙 Level Bypass (Max Lv. 100)",
-                    "Open '🆙 Level' tab, enter target level (1–100) and tap Unlock Lv. Levels beyond 100 are blocked.");
-            addGuideRow("🚗 Auto-Drive & ⚡ Boost All",
-                    "Use '⚡ Boost All' on Level tab to refill Coins + Fuel + Boost in 1 tap, or turn ON 🚗 Auto-Drive.");
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, "Coins, Fuel & Boost",
+                    "Choose Coins, Fuel or Boost from the dropdown and tap Apply or Lock Value for infinite hold.");
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Level Bypass (Max Lv. 100)",
+                    "Select Level, enter target level (1-100) and tap Unlock Lv. Invalid levels beyond 100 are blocked.");
+            addGuideRow(VectorIcons.ICON_CAR, 0xFF059669, "Auto-Drive & Boost All",
+                    "Use Boost All on Level mode to refill all stats at once, or toggle Auto-Drive + Speed.");
         } else if (isCmtMode()) {
-            addGuideRow("💰 Coins, ⚡ Surge & 💎 Gems",
-                    "Pick any tab, type your custom amount or preset, and hit Apply or 🔒 Lock ON.");
-            addGuideRow("🆙 Level Bypass (Max Lv. 200)",
-                    "Switch to '🆙 Level', enter level (1–200) and tap Unlock Lv. Higher unsupported levels are rejected safely.");
-            addGuideRow("⛏️ Auto-Tap & Speed",
-                    "Place 🎯 Target on the miner tap area, choose Safe/Fast/Turbo speed and toggle ⛏️ Auto-Tap ON.");
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, "Coins, Surge & Gems",
+                    "Pick from the dropdown, enter any amount or preset, and tap Apply or Lock Value.");
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Level Bypass (Max Lv. 200)",
+                    "Select Level, enter level (1-200) and tap Unlock Lv. Unsupported high levels are blocked safely.");
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, "Auto-Tap & Speed",
+                    "Tap Auto-Tap to automate taps and switch Safe / Fast / Turbo speed anytime.");
         } else {
-            addGuideRow("⚡ Energy, 💰 Coins & 💎 Gems",
-                    "Auto-syncs on board. Type any custom amount & tap Apply or 🔒 Lock ON. (Anti-Ban tip: Gems <= 400, Energy <= 300).");
-            addGuideRow("🆙 Level Bypass (Max Lv. 200)",
-                    "Open '🆙 Level' tab, enter level (1–200) and tap Unlock Lv. Levels above game cap (200) are blocked.");
-            addGuideRow("🤖 Smart AI & Speed Control",
-                    "Toggle 🤖 Smart AI ON to automatically craft & serve orders on the board. Cycle ⚡ Fast/Turbo/Safe speed anytime.");
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFFEA580C, "Energy, Coins & Gems",
+                    "Auto-syncs on board. Pick from dropdown & tap Apply or Lock Value. (Anti-Ban tip: Gems <= 400, Energy <= 300).");
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Level Bypass (Max Lv. 200)",
+                    "Select Level in dropdown, enter target level (1-200) and tap Unlock Lv.");
+            addGuideRow(VectorIcons.ICON_AI_PLAY, 0xFF059669, "AI Auto Play & Speed",
+                    "Tap AI Auto Play (turns Green when AI ON) to craft & serve orders automatically. Speed cycles Safe (720ms) / Fast (420ms) / Turbo (180ms).");
         }
-        addGuideRow("💾 Save Backup & Restore",
+        addGuideRow(VectorIcons.ICON_SAVE, 0xFF059669, "Save Backup & Restore",
                 "Use Backup Save on the app's game page before big edits so you can restore in 1 tap anytime.");
     }
 
-    private void addGuideRow(String head, String body) {
+    private void addGuideRow(int iconKind, int iconColor, String head, String body) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(9), dp(7), dp(9), dp(7));
@@ -1914,7 +1785,7 @@ public final class OverlayService extends Service {
         card.setLayoutParams(clp);
 
         TextView th = new TextView(this);
-        th.setText(head);
+        th.setText(VectorIcons.spanLabel(this, iconKind, iconColor, 12, head));
         th.setTextColor(0xFF1E293B);
         th.setTextSize(10.5f);
         th.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1990,19 +1861,19 @@ public final class OverlayService extends Service {
 
     private void updateLockBtn() {
         if ("LEVEL".equals(activeKind)) {
-            btnLock.setText("⚡ Boost All");
+            btnLock.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Boost All"));
             btnLock.setTextColor(Color.WHITE);
-            btnLock.setBackground(gradBg(0xFF059669, 0xFF10B981, 10));
+            btnLock.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             return;
         }
         if (isActiveLocked()) {
-            btnLock.setText("🔒 Lock ON");
+            btnLock.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_LOCK, Color.WHITE, 13, "Lock ON"));
             btnLock.setTextColor(Color.WHITE);
-            btnLock.setBackground(bg(0xFF059669, 10, 0xFF059669, 1));
+            btnLock.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
         } else {
-            btnLock.setText("🔓 Lock OFF");
+            btnLock.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_UNLOCK, 0xFF334155, 13, "Lock Value"));
             btnLock.setTextColor(0xFF334155);
-            btnLock.setBackground(bg(0xFFF1F5F9, 10, 0xFFCBD5E1, 1));
+            btnLock.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
         }
     }
 
@@ -2106,7 +1977,7 @@ public final class OverlayService extends Service {
                 }
             }
             if (isRunning && !gotReply) {
-                ui.post(() -> tvStatus.setText("❌ Need Root or Virtual Master/VMOS (Root ON)."));
+                ui.post(() -> tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 12, "Need Root or Virtual Master (Root ON).")));
             }
         }).start();
     }
@@ -2204,7 +2075,7 @@ public final class OverlayService extends Service {
             if (!isScannerGame() && hits <= 0 && gdHits <= 0 && gmHits <= 0) {
                 hasSync = false;
                 pendingAfterSync = null;
-                tvStatus.setText("Enter game board first, then tap ⚡ Auto Sync All.");
+                tvStatus.setText("Enter game board first, then tap Sync All.");
                 tvInfo.setVisibility(View.GONE);
             } else {
                 hasSync = true;
@@ -2217,21 +2088,21 @@ public final class OverlayService extends Service {
                     refreshPresetsForTab();
                 }
                 if (isRocketHit()) {
-                    tvStatus.setText("Synced!  💰" + cn + "  |  🚀Lv." + currentCurLevel + "/" + getGameMaxLevel());
-                    tvInfo.setText("✨ Auto Ready • Pick Coins / Rockets / Stage Lv. & Apply!");
-                    showCustomPillToast("✅ Synced (💰" + cn + " • 🚀Lv." + currentCurLevel + ")");
+                    tvStatus.setText("Synced  •  Coins: " + cn + "  |  Lv." + currentCurLevel + "/" + getGameMaxLevel());
+                    tvInfo.setText("Ready • Select Coins / Rockets / Stage & Apply");
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, "Synced (Coins " + cn + " • Lv." + currentCurLevel + ")"));
                 } else if (isCcMode()) {
-                    tvStatus.setText("Synced!  💰" + cn + "  |  ⛽" + en + "  |  🆙Lv." + currentCurLevel);
-                    tvInfo.setText("✨ Auto Ready • Pick Coins / Fuel / Boost / Level & Apply!");
-                    showCustomPillToast("✅ Auto-Synced Chaos Cruiser!");
+                    tvStatus.setText("Synced  •  Coins: " + cn + "  |  Fuel: " + en + "  |  Lv." + currentCurLevel);
+                    tvInfo.setText("Ready • Select Coins / Fuel / Boost / Level & Apply");
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, "Auto-Synced Chaos Cruiser"));
                 } else if (!isGossipMode()) {
-                    tvStatus.setText("Synced!  💰" + cn + "  |  ⚡" + en + "  |  🆙Lv." + currentCurLevel);
-                    tvInfo.setText("✨ Auto Ready • Pick Coins / Surge / Gems / Level & Apply!");
-                    showCustomPillToast("✅ Auto-Synced " + activeGameTitle + "!");
+                    tvStatus.setText("Synced  •  Coins: " + cn + "  |  Energy: " + en + "  |  Lv." + currentCurLevel);
+                    tvInfo.setText("Ready • Select Coins / Surge / Gems / Level & Apply");
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, "Auto-Synced " + activeGameTitle));
                 } else {
-                    tvStatus.setText("Synced!  ⚡" + en + "  |  💰" + cn + "  |  💎" + gm + "  |  🆙Lv." + currentCurLevel);
-                    tvInfo.setText("✨ Auto Ready • Set any Coins/Gems/Energy/Level & Apply!");
-                    showCustomPillToast("✅ Synced (⚡" + en + " • 💰" + cn + " • 💎" + gm + " • Lv." + currentCurLevel + ")");
+                    tvStatus.setText("Synced  •  En:" + en + " | Cn:" + cn + " | Gm:" + gm + " | Lv." + currentCurLevel);
+                    tvInfo.setText("Ready • Set Coins / Gems / Energy / Level & Apply");
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, "Synced (En " + en + " • Cn " + cn + " • Gm " + gm + " • Lv." + currentCurLevel + ")"));
                 }
                 tvInfo.setVisibility(View.VISIBLE);
                 if (pendingAfterSync != null) {
@@ -2241,54 +2112,54 @@ public final class OverlayService extends Service {
                 }
             }
         } else if ("LV".equals(tag) && parts.length >= 4) {
-            tvStatus.setText("🆙 Level bypassed to Lv." + parts[2] + " / " + parts[3] + "!");
-            tvInfo.setText("✨ Unlocked! Complete 1 action or reopen stage/game to refresh.");
+            tvStatus.setText("Level bypassed to Lv." + parts[2] + " / " + parts[3]);
+            tvInfo.setText("Unlocked • Complete 1 action or reopen game to refresh");
             tvInfo.setVisibility(View.VISIBLE);
-            showCustomPillToast("🆙 Level unlocked -> Lv." + parts[2] + "!");
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, 0xFF38BDF8, 14, "Level unlocked -> Lv." + parts[2]));
         } else if ("LEVEL_CAP".equals(tag) && parts.length >= 3) {
-            tvStatus.setText("🚫 Max Lv. " + parts[2] + " in " + activeGameTitle + "!");
-            tvInfo.setText("❌ Lv." + parts[1] + " doesn't exist in this game (Max: Lv." + parts[2] + ")");
+            tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 12, "Max Lv. " + parts[2] + " in " + activeGameTitle));
+            tvInfo.setText("Lv." + parts[1] + " doesn't exist in this game (Max: Lv." + parts[2] + ")");
             tvInfo.setVisibility(View.VISIBLE);
-            showCustomPillToast("🚫 Max level is Lv." + parts[2] + "! Lv." + parts[1] + " invalid.");
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFF59E0B, 14, "Max level is Lv." + parts[2] + "! Lv." + parts[1] + " invalid."));
         } else if ("BA".equals(tag) && parts.length >= 5) {
-            tvStatus.setText("⚡ Full Boost Applied (💰" + parts[3] + " | 💎" + parts[4] + ")!");
-            tvInfo.setText("✨ All available resources updated automatically!");
+            tvStatus.setText("Full Boost Applied (Coins " + parts[3] + " | Gems " + parts[4] + ")");
+            tvInfo.setText("All available resources updated automatically");
             tvInfo.setVisibility(View.VISIBLE);
-            showCustomPillToast("⚡ Full Boost Applied!");
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFF10B981, 14, "Full Boost Applied!"));
         } else if ("W".equals(tag) && parts.length >= 3) {
             String wk = parts.length >= 4 ? parts[3] : "ENERGY";
             if (isRocketHit()) {
                 if ("GEM".equals(wk)) {
-                    tvStatus.setText("🎯 Rockets set to " + parts[2] + "!");
-                    tvInfo.setText("✨ Auto Applied • Lock ON keeps Rockets full!");
-                    showCustomPillToast("🎯 Rockets boosted to " + parts[2] + "!");
+                    tvStatus.setText("Rockets set to " + parts[2]);
+                    tvInfo.setText("Applied • Lock Value keeps Rockets full");
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, 0xFF38BDF8, 14, "Rockets boosted to " + parts[2]));
                 } else if ("GOLD".equals(wk)) {
-                    tvStatus.setText("💰 Coins set to " + parts[2] + "!");
-                    tvInfo.setText("✨ Auto Applied • Collect 1 coin / reopen to refresh.");
-                    showCustomPillToast("💰 Coins -> " + parts[2] + "!");
+                    tvStatus.setText("Coins set to " + parts[2]);
+                    tvInfo.setText("Applied • Collect 1 coin / reopen to refresh");
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, 0xFFFBBF24, 14, "Coins -> " + parts[2]));
                 } else {
-                    tvStatus.setText("🆙 Stage set to Lv." + parts[2] + "!");
-                    tvInfo.setText("✨ Next stage or restart updates to Lv." + parts[2] + "!");
-                    showCustomPillToast("🆙 Stage set -> Lv." + parts[2] + "!");
+                    tvStatus.setText("Stage set to Lv." + parts[2]);
+                    tvInfo.setText("Next stage or restart updates to Lv." + parts[2]);
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, 0xFF38BDF8, 14, "Stage set -> Lv." + parts[2]));
                 }
             } else if (!isGossipMode()) {
                 String lbl = "GEM".equals(wk) ? (isCcMode() ? "Boost" : "Gems")
                         : ("GOLD".equals(wk) ? "Coins" : (isCcMode() ? "Fuel" : (isCmtMode() ? "Surge" : "Energy")));
-                tvStatus.setText("✅ " + lbl + " set to " + parts[2] + "!");
-                tvInfo.setText("✨ Auto Applied! Reopen / do 1 move to refresh HUD.");
-                showCustomPillToast("✅ " + lbl + " -> " + parts[2] + "!");
+                tvStatus.setText(lbl + " set to " + parts[2]);
+                tvInfo.setText("Applied • Reopen / do 1 move to refresh HUD");
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, lbl + " -> " + parts[2]));
             } else if ("GEM".equals(wk)) {
-                tvStatus.setText("💎 Gems set to " + parts[2] + "!");
-                tvInfo.setText("✨ Applied! Spend 1 Gem or reopen Shop to sync HUD.");
-                showCustomPillToast("💎 Gems -> " + parts[2] + " (Spend 1 to sync HUD)");
+                tvStatus.setText("Gems set to " + parts[2]);
+                tvInfo.setText("Applied • Spend 1 Gem or reopen Shop to sync HUD");
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, 0xFFF472B6, 14, "Gems -> " + parts[2] + " (Spend 1 to sync)"));
             } else if ("GOLD".equals(wk)) {
-                tvStatus.setText("💰 Coins set to " + parts[2] + "!");
-                tvInfo.setText("✨ Applied! Collect or spend 1 Coin to sync HUD.");
-                showCustomPillToast("💰 Coins boosted to " + parts[2] + "!");
+                tvStatus.setText("Coins set to " + parts[2]);
+                tvInfo.setText("Applied • Collect or spend 1 Coin to sync HUD");
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, 0xFFFBBF24, 14, "Coins boosted to " + parts[2]));
             } else {
-                tvStatus.setText("⚡ Energy set to " + parts[2] + "!");
-                tvInfo.setText("✨ Applied! Spend 1 energy in game to refresh.");
-                showCustomPillToast("⚡ Energy boosted to " + parts[2] + "!");
+                tvStatus.setText("Energy set to " + parts[2]);
+                tvInfo.setText("Applied • Spend 1 energy in game to refresh");
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFFFBBF24, 14, "Energy boosted to " + parts[2]));
             }
             tvInfo.setVisibility(View.VISIBLE);
         } else if ("F".equals(tag) && parts.length >= 3) {
@@ -2304,13 +2175,13 @@ public final class OverlayService extends Service {
                         ? ("GEM".equals(fk) ? (isCcMode() ? "Boost" : "Gems") : ("GOLD".equals(fk) ? "Coins" : (isCcMode() ? "Fuel" : "Surge")))
                         : ("GEM".equals(fk) ? "Gems" : ("GOLD".equals(fk) ? "Coins" : "Energy")));
             if (lockedNow) {
-                tvStatus.setText("🔒 " + fName + " Locked @ " + parts[2]);
-                tvInfo.setText("✨ Active • " + fName + " stays full while playing!");
+                tvStatus.setText(fName + " Locked @ " + parts[2]);
+                tvInfo.setText("Active • " + fName + " stays full while playing");
                 tvInfo.setVisibility(View.VISIBLE);
-                showCustomPillToast("🔒 " + fName + " Locked @ " + parts[2]);
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LOCK, 0xFF10B981, 14, fName + " Locked @ " + parts[2]));
             } else {
-                tvStatus.setText("🔓 " + fName + " Lock OFF.");
-                showCustomPillToast("🔓 " + fName + " Lock OFF");
+                tvStatus.setText(fName + " Lock released");
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_UNLOCK, 0xFFCBD5E1, 14, fName + " Lock OFF"));
             }
         } else if ("AT".equals(tag) && parts.length >= 2) {
             isAutoPlaying = "1".equals(parts[1]);
@@ -2318,8 +2189,8 @@ public final class OverlayService extends Service {
         } else if ("E".equals(tag) && parts.length >= 2) {
             isSyncing = false;
             pendingAfterSync = null;
-            tvStatus.setText("⚠️ " + parts[1]);
-            showCustomPillToast("⚠️ " + parts[1]);
+            tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFD97706, 12, parts[1]));
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFF59E0B, 14, parts[1]));
             if (parts[1].contains("not running")) {
                 hasSync = false;
                 setConnBadge("OFFLINE", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);

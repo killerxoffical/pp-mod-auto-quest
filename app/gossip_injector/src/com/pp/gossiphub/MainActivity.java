@@ -169,181 +169,12 @@ public final class MainActivity extends Activity {
         @Override @SuppressWarnings("deprecation") public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    private static final class TelegramBadgeDrawable extends Drawable {
-        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint planePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint foldPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        TelegramBadgeDrawable() {
-            ringPaint.setStyle(Paint.Style.STROKE);
-            ringPaint.setColor(0xFFFFFFFF);
-            circlePaint.setStyle(Paint.Style.FILL);
-            circlePaint.setColor(0xFF229ED9);
-            planePaint.setStyle(Paint.Style.FILL);
-            planePaint.setColor(0xFFFFFFFF);
-            foldPaint.setStyle(Paint.Style.FILL);
-            foldPaint.setColor(0xFFC8E6FA);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            float w = b.width();
-            float h = b.height();
-            if (w <= 0 || h <= 0) return;
-            float cx = b.left + w * 0.5f;
-            float cy = b.top + h * 0.5f;
-            float r = Math.min(w, h) * 0.46f;
-
-            canvas.drawCircle(cx, cy, r, circlePaint);
-            ringPaint.setStrokeWidth(Math.max(1.2f, r * 0.12f));
-            canvas.drawCircle(cx, cy, r, ringPaint);
-
-            Path plane = new Path();
-            plane.moveTo(cx + r * 0.44f, cy - r * 0.34f);
-            plane.lineTo(cx - r * 0.54f, cy + r * 0.04f);
-            plane.lineTo(cx - r * 0.16f, cy + r * 0.17f);
-            plane.lineTo(cx + r * 0.30f, cy - r * 0.21f);
-            plane.lineTo(cx - r * 0.04f, cy + r * 0.21f);
-            plane.lineTo(cx + r * 0.23f, cy + r * 0.42f);
-            plane.close();
-            canvas.drawPath(plane, planePaint);
-
-            Path fold = new Path();
-            fold.moveTo(cx - r * 0.16f, cy + r * 0.17f);
-            fold.lineTo(cx - r * 0.08f, cy + r * 0.41f);
-            fold.lineTo(cx + r * 0.06f, cy + r * 0.27f);
-            fold.lineTo(cx - r * 0.04f, cy + r * 0.21f);
-            fold.close();
-            canvas.drawPath(fold, foldPaint);
-        }
-
-        @Override public void setAlpha(int alpha) {
-            ringPaint.setAlpha(alpha);
-            circlePaint.setAlpha(alpha);
-            planePaint.setAlpha(alpha);
-            foldPaint.setAlpha(alpha);
-        }
-
-        @Override public void setColorFilter(ColorFilter cf) {
-            ringPaint.setColorFilter(cf);
-            circlePaint.setColorFilter(cf);
-            planePaint.setColorFilter(cf);
-            foldPaint.setColorFilter(cf);
-        }
-
-        @Override @SuppressWarnings("deprecation") public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    private CharSequence iconTxt(int kind, int color, String text) {
+        return VectorIcons.spanLabel(this, kind, color, 14, text);
     }
 
     private CharSequence tgLabel(String text) {
-        TelegramBadgeDrawable d = new TelegramBadgeDrawable();
-        int sz = dp(17);
-        d.setBounds(0, 0, sz, sz);
-        SpannableStringBuilder sb = new SpannableStringBuilder("  " + text);
-        ImageSpan span = new ImageSpan(d) {
-            @Override
-            public void draw(Canvas canvas, CharSequence txt, int start, int end,
-                             float x, int top, int y, int bottom, Paint paint) {
-                Drawable dr = getDrawable();
-                canvas.save();
-                Paint.FontMetricsInt fm = paint.getFontMetricsInt();
-                int centerY = y + (fm.ascent + fm.descent) / 2;
-                int transY = centerY - dr.getBounds().height() / 2;
-                canvas.translate(x, transY);
-                dr.draw(canvas);
-                canvas.restore();
-            }
-        };
-        sb.setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return sb;
-    }
-
-    private static final class GiftBoxDrawable extends Drawable {
-        private final Paint boxPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint shadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint lidPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint ribbonPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint bowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        GiftBoxDrawable() {
-            boxPaint.setStyle(Paint.Style.FILL);
-            boxPaint.setColor(0xFF6D28D9);
-            shadePaint.setStyle(Paint.Style.FILL);
-            shadePaint.setColor(0xFF5B21B6);
-            lidPaint.setStyle(Paint.Style.FILL);
-            lidPaint.setColor(0xFF8B5CF6);
-            ribbonPaint.setStyle(Paint.Style.FILL);
-            ribbonPaint.setColor(0xFFFBBF24);
-            bowPaint.setStyle(Paint.Style.STROKE);
-            bowPaint.setStrokeCap(Paint.Cap.ROUND);
-            bowPaint.setStrokeJoin(Paint.Join.ROUND);
-            bowPaint.setColor(0xFFF59E0B);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            float w = b.width();
-            float h = b.height();
-            if (w <= 0 || h <= 0) return;
-            float cx = b.left + w * 0.5f;
-            float s = Math.min(w, h);
-            float top = b.top + (h - s) * 0.5f;
-
-            // Main Gift Box Body
-            float bw = s * 0.68f;
-            RectF body = new RectF(cx - bw * 0.5f, top + s * 0.42f, cx + bw * 0.5f, top + s * 0.90f);
-            canvas.drawRoundRect(body, s * 0.08f, s * 0.08f, boxPaint);
-
-            // Soft 3D right shadow on box
-            RectF shade = new RectF(cx, top + s * 0.42f, cx + bw * 0.5f, top + s * 0.90f);
-            canvas.drawRoundRect(shade, s * 0.06f, s * 0.06f, shadePaint);
-
-            // Overhanging Lid
-            float lw = s * 0.78f;
-            RectF lid = new RectF(cx - lw * 0.5f, top + s * 0.27f, cx + lw * 0.5f, top + s * 0.44f);
-            canvas.drawRoundRect(lid, s * 0.06f, s * 0.06f, lidPaint);
-
-            // Vertical Golden Ribbon
-            float rw = s * 0.14f;
-            RectF vRib = new RectF(cx - rw * 0.5f, top + s * 0.27f, cx + rw * 0.5f, top + s * 0.90f);
-            canvas.drawRect(vRib, ribbonPaint);
-
-            // Horizontal Golden Band on Lid
-            RectF hRib = new RectF(cx - lw * 0.5f, top + s * 0.33f, cx + lw * 0.5f, top + s * 0.39f);
-            canvas.drawRect(hRib, ribbonPaint);
-
-            // Twin Golden Bow Loops at top
-            bowPaint.setStrokeWidth(Math.max(2f, s * 0.085f));
-            Path leftBow = new Path();
-            leftBow.moveTo(cx, top + s * 0.28f);
-            leftBow.cubicTo(cx - s * 0.22f, top + s * 0.06f, cx - s * 0.30f, top + s * 0.27f, cx - s * 0.02f, top + s * 0.28f);
-            canvas.drawPath(leftBow, bowPaint);
-
-            Path rightBow = new Path();
-            rightBow.moveTo(cx, top + s * 0.28f);
-            rightBow.cubicTo(cx + s * 0.22f, top + s * 0.06f, cx + s * 0.30f, top + s * 0.27f, cx + s * 0.02f, top + s * 0.28f);
-            canvas.drawPath(rightBow, bowPaint);
-        }
-
-        @Override public void setAlpha(int alpha) {
-            boxPaint.setAlpha(alpha);
-            shadePaint.setAlpha(alpha);
-            lidPaint.setAlpha(alpha);
-            ribbonPaint.setAlpha(alpha);
-            bowPaint.setAlpha(alpha);
-        }
-
-        @Override public void setColorFilter(ColorFilter cf) {
-            boxPaint.setColorFilter(cf);
-            shadePaint.setColorFilter(cf);
-            lidPaint.setColorFilter(cf);
-            ribbonPaint.setColorFilter(cf);
-            bowPaint.setColorFilter(cf);
-        }
-
-        @Override @SuppressWarnings("deprecation") public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        return VectorIcons.spanLabel(this, VectorIcons.ICON_TELEGRAM, 0xFF229ED9, 17, text);
     }
 
     private FrameLayout rootHost;
@@ -674,7 +505,7 @@ public final class MainActivity extends Activity {
         topLangRow.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView pillSec = new TextView(this);
-        pillSec.setText("🛡️ " + tr("১-ডিভাইস সুরক্ষিত", "1-DEVICE SECURED"));
+        pillSec.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF34D399, tr("১-ডিভাইস সুরক্ষিত", "1-DEVICE SECURED")));
         pillSec.setTextColor(0xFF34D399);
         pillSec.setTextSize(10f);
         pillSec.setTypeface(Typeface.DEFAULT_BOLD);
@@ -685,7 +516,7 @@ public final class MainActivity extends Activity {
         heroSpacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
 
         Button btnAuthLang = new Button(this);
-        btnAuthLang.setText(isBn() ? "🌐 English" : "🌐 বাংলা");
+        btnAuthLang.setText(iconTxt(VectorIcons.ICON_GLOBE, 0xFFE0E7FF, isBn() ? "English" : "বাংলা"));
         btnAuthLang.setTextSize(11f);
         btnAuthLang.setAllCaps(false);
         btnAuthLang.setTypeface(Typeface.DEFAULT_BOLD);
@@ -799,7 +630,7 @@ public final class MainActivity extends Activity {
         devRow.setBackground(roundBox(0xFFEEF2FF, 10, 0xFFC7D2FE, 1));
 
         TextView tvDevPill = new TextView(this);
-        tvDevPill.setText("📱 " + Guard.getDeviceId(this));
+        tvDevPill.setText(iconTxt(VectorIcons.ICON_PHONE, 0xFF3730A3, Guard.getDeviceId(this)));
         tvDevPill.setTextColor(0xFF3730A3);
         tvDevPill.setTextSize(11f);
         tvDevPill.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -917,7 +748,7 @@ public final class MainActivity extends Activity {
 
         final boolean[] pwVis = { false };
         final TextView btnTogglePw = new TextView(this);
-        btnTogglePw.setText("👁");
+        btnTogglePw.setText(iconTxt(VectorIcons.ICON_EYE, 0xFF64748B, ""));
         btnTogglePw.setTextSize(15f);
         btnTogglePw.setTextColor(0xFF64748B);
         btnTogglePw.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -991,7 +822,7 @@ public final class MainActivity extends Activity {
                 nameWrap.setVisibility(View.VISIBLE);
                 pwConfirmWrap.setVisibility(View.VISIBLE);
                 btnEmailSubmit.setBackground(roundGrad(0xFF059669, 0xFF0D9488, 12));
-                btnEmailSubmit.setText(tr("✨ অ্যাকাউন্ট তৈরি করুন →", "✨ Create Account & Lock Device →"));
+                btnEmailSubmit.setText(iconTxt(VectorIcons.ICON_SPARKLE, Color.WHITE, tr("অ্যাকাউন্ট তৈরি করুন →", "Create Account & Lock Device →")));
             } else {
                 tabSignUp.setBackground(null);
                 tabSignUp.setTextColor(0xFF64748B);
@@ -1000,7 +831,7 @@ public final class MainActivity extends Activity {
                 nameWrap.setVisibility(View.GONE);
                 pwConfirmWrap.setVisibility(View.GONE);
                 btnEmailSubmit.setBackground(roundGrad(0xFF4F46E5, 0xFF7C3AED, 12));
-                btnEmailSubmit.setText(tr("🔑 লগইন করুন →", "🔑 Sign In →"));
+                btnEmailSubmit.setText(iconTxt(VectorIcons.ICON_KEY, Color.WHITE, tr("লগইন করুন →", "Sign In →")));
             }
         };
         tabSignIn.setOnClickListener(v -> {
@@ -1021,7 +852,7 @@ public final class MainActivity extends Activity {
             if (em.isEmpty() || !em.contains("@") || pw.isEmpty()) {
                 tvAuthErr.setTextColor(0xFFDC2626);
                 tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
-                tvAuthErr.setText(tr("⚠️ সঠিক ইমেইল এবং পাসওয়ার্ড দিন", "⚠️ Please enter a valid email and password."));
+                tvAuthErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("সঠিক ইমেইল এবং পাসওয়ার্ড দিন", "Please enter a valid email and password.")));
                 tvAuthErr.setVisibility(View.VISIBLE);
                 return;
             }
@@ -1029,22 +860,22 @@ public final class MainActivity extends Activity {
                 if (pw.length() < 6) {
                     tvAuthErr.setTextColor(0xFFDC2626);
                     tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
-                    tvAuthErr.setText(tr("⚠️ পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে", "⚠️ Password must be at least 6 characters."));
+                    tvAuthErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে", "Password must be at least 6 characters.")));
                     tvAuthErr.setVisibility(View.VISIBLE);
                     return;
                 }
                 if (!pw.equals(pw2)) {
                     tvAuthErr.setTextColor(0xFFDC2626);
                     tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
-                    tvAuthErr.setText(tr("⚠️ পাসওয়ার্ড দুটো মেলেনি", "⚠️ Passwords do not match."));
+                    tvAuthErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("পাসওয়ার্ড দুটো মেলেনি", "Passwords do not match.")));
                     tvAuthErr.setVisibility(View.VISIBLE);
                     return;
                 }
             }
             btnEmailSubmit.setEnabled(false);
             btnEmailSubmit.setText(isSignUpMode[0]
-                    ? tr("⏳ অ্যাকাউন্ট তৈরি হচ্ছে...", "⏳ Creating account...")
-                    : tr("⏳ লগইন হচ্ছে...", "⏳ Signing in..."));
+                    ? tr("অ্যাকাউন্ট তৈরি হচ্ছে...", "Creating account...")
+                    : tr("লগইন হচ্ছে...", "Signing in..."));
             tvAuthErr.setVisibility(View.GONE);
             final boolean doSignUp = isSignUpMode[0];
             new Thread(() -> {
@@ -1059,7 +890,7 @@ public final class MainActivity extends Activity {
                     } else {
                         tvAuthErr.setTextColor(0xFFDC2626);
                         tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
-                        tvAuthErr.setText("⚠️ " + (res.error.isEmpty() ? "Authentication failed" : res.error));
+                        tvAuthErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, res.error.isEmpty() ? "Authentication failed" : res.error));
                         tvAuthErr.setVisibility(View.VISIBLE);
                     }
                 });
@@ -1081,9 +912,9 @@ public final class MainActivity extends Activity {
         wrap.addView(space(14));
 
         TextView tvWarn = new TextView(this);
-        tvWarn.setText(tr(
-                "⚠️ প্রতিটি অ্যাকাউন্ট ১টি ডিভাইসে লক থাকবে — অন্য ফোনে লগইন করলে ব্লক হবে।",
-                "⚠️ Each account is strictly locked to 1 device. Multi-device login is blocked."));
+        tvWarn.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF64748B, tr(
+                "প্রতিটি অ্যাকাউন্ট ১টি ডিভাইসে লক থাকবে — অন্য ফোনে লগইন করলে ব্লক হবে।",
+                "Each account is strictly locked to 1 device. Multi-device login is blocked.")));
         tvWarn.setTextColor(0xFF64748B);
         tvWarn.setTextSize(11f);
         tvWarn.setGravity(Gravity.CENTER);
@@ -1100,7 +931,7 @@ public final class MainActivity extends Activity {
             rebuildDashboardPreservingTab(0);
             dashboardView.setVisibility(View.VISIBLE);
         }
-        showToastPill(tr("✅ লগইন সফল: ", "✅ Signed in: ") + getAccountEmail());
+        showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("লগইন সফল: ", "Signed in: ") + getAccountEmail()));
     }
 
     private View buildDashboard() {
@@ -1172,13 +1003,13 @@ public final class MainActivity extends Activity {
         btnHeaderGift.setLayoutParams(giftBtnLp);
         btnHeaderGift.setBackground(cardBg(0xFFFFFBEB, 8, 0xFFFCD34D, 1));
         ImageView ivHeaderGift = new ImageView(this);
-        ivHeaderGift.setImageDrawable(new GiftBoxDrawable());
+        ivHeaderGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_GIFT, 0xFF6D28D9));
         ivHeaderGift.setLayoutParams(new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         btnHeaderGift.addView(ivHeaderGift);
         btnHeaderGift.setOnClickListener(v -> showLicenseDialog("", null, false, false));
 
         tvTopBadge = new TextView(this);
-        tvTopBadge.setText("🔑 CHECKING");
+        tvTopBadge.setText(iconTxt(VectorIcons.ICON_KEY, 0xFFD97706, "CHECKING"));
         tvTopBadge.setTextColor(0xFFD97706);
         tvTopBadge.setTextSize(10.5f);
         tvTopBadge.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1266,7 +1097,7 @@ public final class MainActivity extends Activity {
         });
 
         btnCore = new Button(this);
-        btnCore.setText("🛡️ Check Boost Access");
+        btnCore.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF0F766E, "Check Boost Access"));
         btnCore.setTextColor(0xFF0F766E);
         btnCore.setTextSize(12);
         btnCore.setAllCaps(false);
@@ -1276,7 +1107,7 @@ public final class MainActivity extends Activity {
         btnCore.setOnClickListener(v -> testOrOpenAccess());
 
         btnLicenseMgr = new Button(this);
-        btnLicenseMgr.setText(tr("🎟️ গেম লাইসেন্স ও রিডিম", "🎟️ Licenses & Redeem Code"));
+        btnLicenseMgr.setText(iconTxt(VectorIcons.ICON_KEY, 0xFF4F46E5, tr("গেম লাইসেন্স ও রিডিম", "Licenses & Redeem Code")));
         btnLicenseMgr.setTextColor(0xFF4F46E5);
         btnLicenseMgr.setTextSize(12);
         btnLicenseMgr.setAllCaps(false);
@@ -1296,7 +1127,7 @@ public final class MainActivity extends Activity {
         btnHomeAdminTg.setOnClickListener(v -> openAdminTelegram());
 
         Button btnHomeCloseOv = new Button(this);
-        btnHomeCloseOv.setText(tr("🛑 ফ্লোটিং প্যানেল বন্ধ করুন", "🛑 Close Floating Panel"));
+        btnHomeCloseOv.setText(iconTxt(VectorIcons.ICON_CLOSE, 0xFFDC2626, tr("ফ্লোটিং প্যানেল বন্ধ করুন", "Close Floating Panel")));
         btnHomeCloseOv.setTextColor(0xFFDC2626);
         btnHomeCloseOv.setTextSize(12);
         btnHomeCloseOv.setAllCaps(false);
@@ -1342,7 +1173,7 @@ public final class MainActivity extends Activity {
         lblGames.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView lblSync = new TextView(this);
-        lblSync.setText("🌐 Live Catalog");
+        lblSync.setText(iconTxt(VectorIcons.ICON_GLOBE, 0xFF0284C7, "Live Catalog"));
         lblSync.setTextColor(0xFF0284C7);
         lblSync.setTextSize(10);
         lblSync.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1357,12 +1188,9 @@ public final class MainActivity extends Activity {
         moreCard.setPadding(dp(12), dp(10), dp(12), dp(10));
         moreCard.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFC7D2FE, 1));
 
-        TextView mBadge = new TextView(this);
-        mBadge.setText("↻");
-        mBadge.setTextColor(0xFF4F46E5);
-        mBadge.setTextSize(17);
-        mBadge.setTypeface(Typeface.DEFAULT_BOLD);
-        mBadge.setGravity(Gravity.CENTER);
+        ImageView mBadge = new ImageView(this);
+        mBadge.setImageDrawable(VectorIcons.make(VectorIcons.ICON_REFRESH, 0xFF4F46E5));
+        mBadge.setPadding(dp(9), dp(9), dp(9), dp(9));
         LinearLayout.LayoutParams mbLp = new LinearLayout.LayoutParams(dp(36), dp(36));
         mbLp.setMarginEnd(dp(11));
         mBadge.setLayoutParams(mbLp);
@@ -1398,7 +1226,7 @@ public final class MainActivity extends Activity {
         moreCard.addView(mCol);
         moreCard.addView(mSoon);
         moreCard.setOnClickListener(v -> {
-            showToastPill(tr("🔄 অনলাইন গেম ও লাইসেন্স সিঙ্ক হচ্ছে...", "🔄 Syncing games & license..."));
+            showToastPill(iconTxt(VectorIcons.ICON_REFRESH, 0xFF38BDF8, tr("অনলাইন গেম ও লাইসেন্স সিঙ্ক হচ্ছে...", "Syncing games & license...")));
             syncOnlineCatalog();
             verifySavedLicenseRealtime(true);
         });
@@ -1438,7 +1266,7 @@ public final class MainActivity extends Activity {
         langTop.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView langHdr = new TextView(this);
-        langHdr.setText(tr("🌐 ভাষা / Language", "🌐 Language / ভাষা"));
+        langHdr.setText(iconTxt(VectorIcons.ICON_GLOBE, 0xFF4F46E5, tr("ভাষা / Language", "Language / ভাষা")));
         langHdr.setTextColor(0xFF0F172A);
         langHdr.setTextSize(13f);
         langHdr.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1458,7 +1286,7 @@ public final class MainActivity extends Activity {
             String next = isBn() ? "en" : "bn";
             licPrefs().edit().putString("app_lang", next).apply();
             rebuildDashboardPreservingTab(2);
-            showToastPill("en".equals(next) ? "🌐 Switched to English" : "🌐 বাংলা ভাষা চালু হয়েছে");
+            showToastPill(iconTxt(VectorIcons.ICON_GLOBE, 0xFF38BDF8, "en".equals(next) ? "Switched to English" : "বাংলা ভাষা চালু হয়েছে"));
         });
         langTop.addView(langHdr);
         langTop.addView(btnLangToggle);
@@ -1482,7 +1310,7 @@ public final class MainActivity extends Activity {
         setTopRow.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView setHdr = new TextView(this);
-        setHdr.setText(tr("⚙ Minimize করলে লোগো হাইড করুন", "⚙ Hide Floating Logo on Minimize"));
+        setHdr.setText(iconTxt(VectorIcons.ICON_GEAR, 0xFF4F46E5, tr("Minimize করলে লোগো হাইড করুন", "Hide Floating Logo on Minimize")));
         setHdr.setTextColor(0xFF0F172A);
         setHdr.setTextSize(13f);
         setHdr.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1501,8 +1329,8 @@ public final class MainActivity extends Activity {
             licPrefs().edit().putBoolean("stealth_hide_bubble", next).apply();
             refreshStealthToggleUi();
             showToastPill(next
-                    ? tr("👻 Hide ON! Minimize করে লোগোর জায়গায় ৪-৫ বার ট্যাপ করলে ফিরে আসবে", "👻 Hide ON! Tap hidden bubble area 4-5x to restore")
-                    : tr("👁️ Hide OFF • Minimize করলে ফ্লোটিং লোগো দেখাবে", "👁️ Hide OFF • Floating bubble stays visible"));
+                    ? iconTxt(VectorIcons.ICON_EYE, 0xFF38BDF8, tr("Hide ON! Minimize করে লোগোর জায়গায় ৪-৫ বার ট্যাপ করলে ফিরে আসবে", "Hide ON! Tap hidden bubble area 4-5x to restore"))
+                    : iconTxt(VectorIcons.ICON_EYE, 0xFF10B981, tr("Hide OFF • Minimize করলে ফ্লোটিং লোগো দেখাবে", "Hide OFF • Floating bubble stays visible")));
         });
         refreshStealthToggleUi();
 
@@ -1547,7 +1375,7 @@ public final class MainActivity extends Activity {
         btnSetTg.setOnClickListener(v -> openAdminTelegram());
 
         Button btnSetLic = new Button(this);
-        btnSetLic.setText(tr("🔑 লাইসেন্স ও গেম বিস্তারিত দেখুন", "🔑 Open License Details & Games"));
+        btnSetLic.setText(iconTxt(VectorIcons.ICON_KEY, 0xFF0F172A, tr("লাইসেন্স ও গেম বিস্তারিত দেখুন", "Open License Details & Games")));
         btnSetLic.setTextColor(0xFF0F172A);
         btnSetLic.setTextSize(12.5f);
         btnSetLic.setAllCaps(false);
@@ -1557,7 +1385,7 @@ public final class MainActivity extends Activity {
         btnSetLic.setOnClickListener(v -> showLicenseInfoPanel());
 
         Button btnSetSync = new Button(this);
-        btnSetSync.setText(tr("↻ অনলাইন ক্যাটালগ ও আপডেট সিঙ্ক", "↻ Sync Online Catalog & Updates"));
+        btnSetSync.setText(iconTxt(VectorIcons.ICON_REFRESH, 0xFF4F46E5, tr("অনলাইন ক্যাটালগ ও আপডেট সিঙ্ক", "Sync Online Catalog & Updates")));
         btnSetSync.setTextColor(0xFF4F46E5);
         btnSetSync.setTextSize(12.5f);
         btnSetSync.setAllCaps(false);
@@ -1565,13 +1393,13 @@ public final class MainActivity extends Activity {
         btnSetSync.setPadding(dp(12), dp(9), dp(12), dp(9));
         btnSetSync.setBackground(cardBg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
         btnSetSync.setOnClickListener(v -> {
-            showToastPill(tr("🔄 অনলাইন গেম সিঙ্ক হচ্ছে...", "🔄 Syncing online games..."));
+            showToastPill(iconTxt(VectorIcons.ICON_REFRESH, 0xFF38BDF8, tr("অনলাইন গেম সিঙ্ক হচ্ছে...", "Syncing online games...")));
             syncOnlineCatalog();
             verifySavedLicenseRealtime(true);
         });
 
         Button btnSetCloseOv = new Button(this);
-        btnSetCloseOv.setText(tr("✕ ফ্লোটিং প্যানেল বন্ধ করুন", "✕ Close Active Floating Panel"));
+        btnSetCloseOv.setText(iconTxt(VectorIcons.ICON_CLOSE, 0xFFDC2626, tr("ফ্লোটিং প্যানেল বন্ধ করুন", "Close Active Floating Panel")));
         btnSetCloseOv.setTextColor(0xFFDC2626);
         btnSetCloseOv.setTextSize(12.5f);
         btnSetCloseOv.setAllCaps(false);
@@ -1611,7 +1439,7 @@ public final class MainActivity extends Activity {
         if (!Guard.isAdminBuild()) {
             infoFoot.addView(space(10));
             Button btnAccLogout = new Button(this);
-            btnAccLogout.setText(tr("🚪 অ্যাকাউন্ট লগআউট করুন", "🚪 Logout Account"));
+            btnAccLogout.setText(iconTxt(VectorIcons.ICON_LOGOUT, 0xFFDC2626, tr("অ্যাকাউন্ট লগআউট করুন", "Logout Account")));
             btnAccLogout.setTextColor(0xFFDC2626);
             btnAccLogout.setTextSize(12f);
             btnAccLogout.setAllCaps(false);
@@ -1713,7 +1541,7 @@ public final class MainActivity extends Activity {
 
         // Feature List (Clean vertical line-by-line list, NOT horizontal boxes)
         TextView tvFeatHdr = new TextView(this);
-        tvFeatHdr.setText(tr("✨ ফিচারসমূহ", "✨ Included Features"));
+        tvFeatHdr.setText(iconTxt(VectorIcons.ICON_SPARKLE, 0xFF4F46E5, tr("ফিচারসমূহ", "Included Features")));
         tvFeatHdr.setTextColor(0xFF0F172A);
         tvFeatHdr.setTextSize(12f);
         tvFeatHdr.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1729,8 +1557,8 @@ public final class MainActivity extends Activity {
         detailRunWrap = new LinearLayout(this);
         detailRunWrap.setOrientation(LinearLayout.VERTICAL);
 
-        btnLaunchGame = makeGradBtn("🚀  Launch " + selectedGameTitle + " + Open Panel", 0xFF4F46E5, 0xFF7C3AED, v -> startPanel(true));
-        Button btnOpenOnly = makeGradBtn("⚡  Open Floating Panel Now", 0xFF059669, 0xFF10B981, v -> startPanel(false));
+        btnLaunchGame = makeGradBtn(iconTxt(VectorIcons.ICON_ROCKET, Color.WHITE, "Launch " + selectedGameTitle + " + Open Panel"), 0xFF4F46E5, 0xFF7C3AED, v -> startPanel(true));
+        Button btnOpenOnly = makeGradBtn(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, "Open Floating Panel Now"), 0xFF059669, 0xFF10B981, v -> startPanel(false));
 
         Button btnStop = new Button(this);
         btnStop.setText("Close Floating Panel");
@@ -1765,7 +1593,7 @@ public final class MainActivity extends Activity {
         detailLockedWrap.setLayoutParams(dlLp);
 
         TextView tvLockHdr = new TextView(this);
-        tvLockHdr.setText(tr("🔒 প্রিভিউ মোড — এই গেমটি কেনা/আনলক করা নেই", "🔒 Preview Mode — Game Not Purchased"));
+        tvLockHdr.setText(iconTxt(VectorIcons.ICON_LOCK, 0xFF92400E, tr("প্রিভিউ মোড — এই গেমটি কেনা/আনলক করা নেই", "Preview Mode — Game Not Purchased")));
         tvLockHdr.setTextColor(0xFF92400E);
         tvLockHdr.setTextSize(13f);
         tvLockHdr.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1789,7 +1617,7 @@ public final class MainActivity extends Activity {
                 0xFF0284C7, 0xFF0EA5E9, v -> openAdminTelegram());
         btnDetBuyTg.setText(tgLabel(tr("কিনতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "Buy / Contact Admin (Telegram)")));
         btnDetActivateKey = new Button(this);
-        btnDetActivateKey.setText(tr("🎟️ রিডিম কোড / লাইসেন্স দিন", "🎟️ Redeem Game Key"));
+        btnDetActivateKey.setText(iconTxt(VectorIcons.ICON_KEY, 0xFF4F46E5, tr("রিডিম কোড / লাইসেন্স দিন", "Redeem Game Key")));
         btnDetActivateKey.setTextColor(0xFF4F46E5);
         btnDetActivateKey.setTextSize(12.5f);
         btnDetActivateKey.setAllCaps(false);
@@ -1815,7 +1643,7 @@ public final class MainActivity extends Activity {
         detailBanFixWrap.setLayoutParams(bfLp);
 
         TextView tvBfTitle = new TextView(this);
-        tvBfTitle.setText(tr("🛡️ 'Cheating Warning' / ব্যান ফিক্স টুল (Root)", "🛡️ Fix 'Cheating Warning' / Account Ban (Root)"));
+        tvBfTitle.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF991B1B, tr("'Cheating Warning' / ব্যান ফিক্স টুল (Root)", "Fix 'Cheating Warning' / Account Ban (Root)")));
         tvBfTitle.setTextColor(0xFF991B1B);
         tvBfTitle.setTextSize(12.5f);
         tvBfTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1830,7 +1658,7 @@ public final class MainActivity extends Activity {
         tvBfSub.setPadding(0, dp(3), 0, dp(9));
         detailBanFixWrap.addView(tvBfSub);
 
-        btnBanFixTool = makeGradBtn(tr("🛡️ ফিক্স ব্যান / নতুন ডিভাইস আইডি", "🛡️ Fix Ban / Fresh Device ID"),
+        btnBanFixTool = makeGradBtn(iconTxt(VectorIcons.ICON_SHIELD, Color.WHITE, tr("ফিক্স ব্যান / নতুন ডিভাইস আইডি", "Fix Ban / Fresh Device ID")),
                 0xFFDC2626, 0xFFB91C1C, v -> showDeviceResetDialog());
         detailBanFixWrap.addView(btnBanFixTool);
         detailBanFixWrap.setVisibility(View.GONE);
@@ -1847,7 +1675,7 @@ public final class MainActivity extends Activity {
         detailSaveBackupWrap.setLayoutParams(sbLp);
 
         TextView tvSbTitle = new TextView(this);
-        tvSbTitle.setText(tr("💾 স্মার্ট সেভ ব্যাকআপ ও রিস্টোর (Root)", "💾 Smart Save Backup & Restore (Root)"));
+        tvSbTitle.setText(iconTxt(VectorIcons.ICON_SAVE, 0xFF166534, tr("স্মার্ট সেভ ব্যাকআপ ও রিস্টোর (Root)", "Smart Save Backup & Restore (Root)")));
         tvSbTitle.setTextColor(0xFF166534);
         tvSbTitle.setTextSize(12.5f);
         tvSbTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1864,12 +1692,12 @@ public final class MainActivity extends Activity {
 
         LinearLayout sbBtnRow = new LinearLayout(this);
         sbBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button btnSbBackup = makeGradBtn(tr("💾 ব্যাকআপ নিন", "💾 Backup Save"), 0xFF059669, 0xFF10B981,
+        Button btnSbBackup = makeGradBtn(iconTxt(VectorIcons.ICON_SAVE, Color.WHITE, tr("ব্যাকআপ নিন", "Backup Save")), 0xFF059669, 0xFF10B981,
                 v -> runGameSaveAction(false));
         LinearLayout.LayoutParams sbb1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         btnSbBackup.setLayoutParams(sbb1);
 
-        Button btnSbRestore = makeGradBtn(tr("♻️ রিস্টোর করুন", "♻️ Restore Save"), 0xFF0284C7, 0xFF0EA5E9,
+        Button btnSbRestore = makeGradBtn(iconTxt(VectorIcons.ICON_RESTORE, Color.WHITE, tr("রিস্টোর করুন", "Restore Save")), 0xFF0284C7, 0xFF0EA5E9,
                 v -> runGameSaveAction(true));
         LinearLayout.LayoutParams sbb2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         sbb2.leftMargin = dp(8);
@@ -1886,18 +1714,18 @@ public final class MainActivity extends Activity {
         guide.setPadding(dp(15), dp(13), dp(15), dp(13));
         guide.setBackground(cardBg(0xFFFFFFFF, 14, 0xFFE2E8F0, 1));
         tvGuideHdr = new TextView(this);
-        tvGuideHdr.setText(tr("📌 ব্যবহারের নিয়ম", "📌 How to Use"));
+        tvGuideHdr.setText(iconTxt(VectorIcons.ICON_INFO, 0xFF4F46E5, tr("ব্যবহারের নিয়ম", "How to Use")));
         tvGuideHdr.setTextColor(0xFF0F172A);
         tvGuideHdr.setTextSize(12.5f);
         tvGuideHdr.setTypeface(Typeface.DEFAULT_BOLD);
         tvGuideBody = new TextView(this);
         tvGuideBody.setText(tr(
                 "১. 'Launch Gossip Harbor + Open Panel' চাপলে গেমের ওপর PP লোগো চলে আসবে।\n" +
-                "২. বাবল খুলে '⚡ Auto Sync All' চাপুন -> Energy / Coins / Gems ট্যাব বেছে নিয়ে Apply বা Lock ON দিন।\n" +
-                "৩. '🤖 Smart AI ON' চাপলে কাস্টমারের অর্ডার দেখে অটো আইটেম বানাবে ও সার্ভ করবে!",
+                "২. বাবল খুলে 'Sync All' চাপুন -> ড্রপডাউন থেকে Energy / Coins / Gems বেছে নিয়ে Apply বা Lock Value দিন।\n" +
+                "৩. 'AI Auto Play' চাপলে (সবুজ AI ON হলে) কাস্টমারের অর্ডার দেখে অটো আইটেম বানাবে ও সার্ভ করবে!",
                 "1. Tap 'Launch Gossip Harbor + Open Panel' to show the overlay.\n" +
-                "2. Open bubble -> '⚡ Auto Sync All' -> select Energy / Coins / Gems -> Apply or Lock ON.\n" +
-                "3. Turn ON '🤖 Smart AI' to craft and serve customer orders automatically!"
+                "2. Open bubble -> 'Sync All' -> pick Energy / Coins / Gems from dropdown -> Apply or Lock Value.\n" +
+                "3. Tap 'AI Auto Play' (turns green AI ON) to craft & serve customer orders automatically!"
         ));
         tvGuideBody.setTextColor(0xFF475569);
         tvGuideBody.setTextSize(11.5f);
@@ -2004,7 +1832,7 @@ public final class MainActivity extends Activity {
         } catch (Throwable t) {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Telegram Admin", url));
-            showToastPill("📋 " + url);
+            showToastPill(iconTxt(VectorIcons.ICON_COPY, 0xFF38BDF8, url));
         }
     }
 
@@ -2097,7 +1925,7 @@ public final class MainActivity extends Activity {
         }
         if (catalogGames.isEmpty()) {
             catalogGames.add(new GameEntry("gossipharbor", "Gossip Harbor", "com.mergegames.gossipharbor",
-                    "Energy • Coins • Gems • Level Bypass • Smart AI", "ROOT", 1, true, 3, 350, 8, 950, 20, 2400, "07 Dec 2026"));
+                    "Energy • Coins • Gems • Level Bypass • AI Auto Play", "ROOT", 1, true, 3, 350, 8, 950, 20, 2400, "07 Dec 2026"));
             catalogGames.add(new GameEntry("rockethit", "Rocket Hit", "com.rocket.hit",
                     "Coins • Rockets • Stage Bypass • Auto-Fire", "ROOT", 2, true, 2, 250, 6, 700, 15, 1800, "07 Dec 2026"));
             catalogGames.add(new GameEntry("chaoscruiser", "Chaos Cruiser", "com.RayGaming.ChaosCruiser",
@@ -2199,8 +2027,8 @@ public final class MainActivity extends Activity {
     }
 
     private String formatGameRemainingShort(long expSec) {
-        if (expSec < 0L) return tr("🔒 লকড", "🔒 Locked");
-        if (expSec == 0L) return tr("✓ লাইফটাইম", "✓ Lifetime");
+        if (expSec < 0L) return tr("লকড", "Locked");
+        if (expSec == 0L) return tr("লাইফটাইম", "Lifetime");
         long nowSec = System.currentTimeMillis() / 1000L;
         long diff = Math.max(0L, expSec - nowSec);
         long d = diff / 86400L;
@@ -2210,8 +2038,8 @@ public final class MainActivity extends Activity {
     }
 
     private String formatGameRemainingFull(long expSec) {
-        if (expSec < 0L) return tr("🔒 কেনা/অ্যাক্টিভ নেই", "🔒 Not Active");
-        if (expSec == 0L) return tr("♾️ লাইফটাইম (মেয়াদ শেষ নেই)", "♾️ Lifetime (Never Expires)");
+        if (expSec < 0L) return tr("কেনা/অ্যাক্টিভ নেই", "Not Active");
+        if (expSec == 0L) return tr("লাইফটাইম (মেয়াদ শেষ নেই)", "Lifetime (Never Expires)");
         long nowSec = System.currentTimeMillis() / 1000L;
         long diff = Math.max(0L, expSec - nowSec);
         long d = diff / 86400L;
@@ -2284,7 +2112,7 @@ public final class MainActivity extends Activity {
                     boolean allowed = isGameAllowedByLicense(selectedGameId);
                     refreshDetailAccessState(findGameById(selectedGameId));
                     if (!allowed) {
-                        showToastPill(tr("🔒 লাইসেন্স আপডেট হয়েছে: এই গেম এখন লকড", "🔒 License updated: this game is locked"));
+                        showToastPill(iconTxt(VectorIcons.ICON_LOCK, 0xFFF59E0B, tr("লাইসেন্স আপডেট হয়েছে: এই গেম এখন লকড", "License updated: this game is locked")));
                     }
                 }
             });
@@ -2364,7 +2192,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private LinearLayout createGameCardView(final GameEntry g, final String topBadgeOverride) {
+    private LinearLayout createGameCardView(final GameEntry g, final CharSequence topBadgeOverride) {
         final int myVer = getAppVersionCode();
         final boolean needsUpdate = myVer < g.minVer;
         final boolean installed = isPkgInstalled(g.pkg);
@@ -2385,7 +2213,7 @@ public final class MainActivity extends Activity {
             topStrip.setBackgroundColor(installed ? 0xFFECFDF5 : 0xFFEEF2FF);
 
             TextView tvOwn = new TextView(this);
-            tvOwn.setText(topBadgeOverride != null ? topBadgeOverride : tr("📱 আপনার ডিভাইসে আছে • INSTALLED", "📱 YOUR DEVICE • INSTALLED"));
+            tvOwn.setText(topBadgeOverride != null ? topBadgeOverride : iconTxt(VectorIcons.ICON_PHONE, 0xFF047857, tr("আপনার ডিভাইসে আছে • INSTALLED", "YOUR DEVICE • INSTALLED")));
             tvOwn.setTextColor(installed ? 0xFF047857 : 0xFF4338CA);
             tvOwn.setTextSize(9.5f);
             tvOwn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2395,7 +2223,7 @@ public final class MainActivity extends Activity {
 
             if (installed && topBadgeOverride != null) {
                 TextView tvInstMark = new TextView(this);
-                tvInstMark.setText("📱 INSTALLED");
+                tvInstMark.setText(iconTxt(VectorIcons.ICON_PHONE, 0xFF047857, "INSTALLED"));
                 tvInstMark.setTextColor(0xFF047857);
                 tvInstMark.setTextSize(9.5f);
                 tvInstMark.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2500,7 +2328,9 @@ public final class MainActivity extends Activity {
                 if (g.id.equalsIgnoreCase(savedLastId)) { picked = g; break; }
             }
         }
-        String badge = savedLastId.isEmpty() ? "⚡ QUICK START" : "⏱ LAST USED";
+        CharSequence badge = savedLastId.isEmpty()
+                ? iconTxt(VectorIcons.ICON_BOLT, 0xFF4338CA, "QUICK START")
+                : iconTxt(VectorIcons.ICON_SPARKLE, 0xFF4338CA, "LAST USED");
         if (picked == null) {
             for (GameEntry g : catalogGames) {
                 if (isPkgInstalled(g.pkg)) { picked = g; break; }
@@ -2568,7 +2398,7 @@ public final class MainActivity extends Activity {
         tt.setTextSize(16f);
         tt.setTypeface(Typeface.DEFAULT_BOLD);
         TextView ts = new TextView(this);
-        ts.setText(tr("🔒 এই গেমের লাইসেন্স আনলক করা নেই", "🔒 Game Locked • Choose a Plan"));
+        ts.setText(iconTxt(VectorIcons.ICON_LOCK, 0xFFDC2626, tr("এই গেমের লাইসেন্স আনলক করা নেই", "Game Locked • Choose a Plan")));
         ts.setTextColor(0xFFDC2626);
         ts.setTextSize(11.5f);
         ts.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2585,9 +2415,9 @@ public final class MainActivity extends Activity {
         prBox.setPadding(dp(10), dp(10), dp(10), dp(6));
         prBox.setBackground(cardBg(0xFFF8FAFC, 3, 0xFFE2E8F0, 1));
 
-        addPriceTierRow(prBox, tr("📅 ৭ দিন (7 Days)", "📅 7 Days Plan"), fmtUsd(g.d7Usd), "৳" + g.d7Bdt, 0xFF0284C7);
-        addPriceTierRow(prBox, tr("📆 ৩০ দিন (30 Days)", "📆 30 Days Plan"), fmtUsd(g.d30Usd), "৳" + g.d30Bdt, 0xFF4F46E5);
-        addPriceTierRow(prBox, tr("♾️ লাইফটাইম (Lifetime)", "♾️ Lifetime Plan"), fmtUsd(g.lifeUsd), "৳" + g.lifeBdt, 0xFF059669);
+        addPriceTierRow(prBox, iconTxt(VectorIcons.ICON_CALENDAR, 0xFF0284C7, tr("৭ দিন (7 Days)", "7 Days Plan")), fmtUsd(g.d7Usd), "৳" + g.d7Bdt, 0xFF0284C7);
+        addPriceTierRow(prBox, iconTxt(VectorIcons.ICON_CALENDAR, 0xFF4F46E5, tr("৩০ দিন (30 Days)", "30 Days Plan")), fmtUsd(g.d30Usd), "৳" + g.d30Bdt, 0xFF4F46E5);
+        addPriceTierRow(prBox, iconTxt(VectorIcons.ICON_INFINITY, 0xFF059669, tr("লাইফটাইম (Lifetime)", "Lifetime Plan")), fmtUsd(g.lifeUsd), "৳" + g.lifeBdt, 0xFF059669);
 
         box.addView(prBox);
         box.addView(space(12));
@@ -2599,7 +2429,7 @@ public final class MainActivity extends Activity {
                 0xFF0284C7, 0xFF0EA5E9, v -> openAdminTelegram());
         btnBuyTg.setText(tgLabel(tr("কিনতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "Buy Now • Contact Admin (Telegram)")));
         Button btnEnterKey = new Button(this);
-        btnEnterKey.setText(tr("🔑 লাইসেন্স কী আছে? এখনি দিন", "🔑 Already Have Key? Activate"));
+        btnEnterKey.setText(iconTxt(VectorIcons.ICON_KEY, 0xFF4F46E5, tr("লাইসেন্স কী আছে? এখনি দিন", "Already Have Key? Activate")));
         btnEnterKey.setTextColor(0xFF4F46E5);
         btnEnterKey.setTextSize(12f);
         btnEnterKey.setAllCaps(false);
@@ -2628,7 +2458,7 @@ public final class MainActivity extends Activity {
         dlg.show();
     }
 
-    private void addPriceTierRow(LinearLayout parent, String label, String usdTxt, String bdtTxt, int accent) {
+    private void addPriceTierRow(LinearLayout parent, CharSequence label, String usdTxt, String bdtTxt, int accent) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -2677,39 +2507,39 @@ public final class MainActivity extends Activity {
                     nr ? 0xFFD1FAE5 : 0xFFFEF3C7,
                     nr ? 0xFFA7F3D0 : 0xFFFDE68A);
         }
-        if (btnLaunchGame != null) btnLaunchGame.setText("🚀  Launch " + g.title + " + Open Panel");
+        if (btnLaunchGame != null) btnLaunchGame.setText(iconTxt(VectorIcons.ICON_ROCKET, Color.WHITE, "Launch " + g.title + " + Open Panel"));
         boolean isRh = "rockethit".equalsIgnoreCase(g.id) || "com.rocket.hit".equals(g.pkg);
         boolean isCc = "chaoscruiser".equalsIgnoreCase(g.id) || "com.RayGaming.ChaosCruiser".equals(g.pkg);
         boolean isCmt = "cryptominer".equalsIgnoreCase(g.id) || "com.mysterytag.cryptominer".equals(g.pkg);
         if (detailFeaturesList != null) {
             detailFeaturesList.removeAllViews();
-            String[] lines;
+            CharSequence[] lines;
             if (isRh) {
-                lines = new String[] {
-                    tr("• 💰 অটো কয়েনস ও রকেট/অ্যামো ইনজেক্ট", "• 💰 Auto Coins & Rockets / Ammo Boost"),
-                    tr("• 🆙 স্মার্ট স্টেজ / লেভেল বাইপাস (Lv. ১-২৫০)", "• 🆙 Smart Stage / Level Bypass (Lv. 1–250)"),
-                    tr("• 🚀 অটো-ফায়ার ও স্পিড কন্ট্রোল (Safe/Fast/Turbo)", "• 🚀 Auto-Fire & Speed Selector (Safe/Fast/Turbo)")
+                lines = new CharSequence[] {
+                    iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো কয়েনস ও রকেট/অ্যামো ইনজেক্ট", "Auto Coins & Rockets / Ammo Boost")),
+                    iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট স্টেজ / লেভেল বাইপাস (Lv. ১-২৫০)", "Smart Stage / Level Bypass (Lv. 1–250)")),
+                    iconTxt(VectorIcons.ICON_ROCKET, 0xFFE11D48, tr("অটো-ফায়ার ও স্পিড কন্ট্রোল (Safe/Fast/Turbo)", "Auto-Fire & Speed Selector (Safe/Fast/Turbo)"))
                 };
             } else if (isCc) {
-                lines = new String[] {
-                    tr("• 💰 অটো কয়েন ও ক্যাশ বুস্টার", "• 💰 Auto Coins & Cash Injector"),
-                    tr("• ⛽ আনলিমিটেড ফুয়েল লক ও বুস্ট", "• ⛽ Unlimited Fuel Lock & Score Boost"),
-                    tr("• 🆙 স্মার্ট লেভেল বাইপাস (Lv. ১-১০০) + অটো-ড্রাইভ", "• 🆙 Smart Level Bypass (Lv. 1–100) + Auto-Drive")
+                lines = new CharSequence[] {
+                    iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো কয়েন ও ক্যাশ বুস্টার", "Auto Coins & Cash Injector")),
+                    iconTxt(VectorIcons.ICON_FUEL, 0xFF059669, tr("আনলিমিটেড ফুয়েল লক ও বুস্ট", "Unlimited Fuel Lock & Score Boost")),
+                    iconTxt(VectorIcons.ICON_CAR, 0xFF4F46E5, tr("স্মার্ট লেভেল বাইপাস (Lv. ১-১০০) + অটো-ড্রাইভ", "Smart Level Bypass (Lv. 1–100) + Auto-Drive"))
                 };
             } else if (isCmt) {
-                lines = new String[] {
-                    tr("• 💰 অটো মাইনার কয়েনস ও জেমস", "• 💰 Auto Miner Coins & Crypto Gems"),
-                    tr("• ⚡ পাওয়ার সার্জ বুস্ট ও ফুল বুস্ট", "• ⚡ Power Surge Boost & 1-Tap Boost All"),
-                    tr("• 🆙 স্মার্ট লেভেল বাইপাস (Lv. ১-২০০) + অটো-ট্যাপ", "• 🆙 Smart Level Bypass (Lv. 1–200) + Auto-Tap")
+                lines = new CharSequence[] {
+                    iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো মাইনার কয়েনস ও জেমস", "Auto Miner Coins & Crypto Gems")),
+                    iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("পাওয়ার সার্জ বুস্ট ও ফুল বুস্ট", "Power Surge Boost & 1-Tap Boost All")),
+                    iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট লেভেল বাইপাস (Lv. ১-২০০) + অটো-ট্যাপ", "Smart Level Bypass (Lv. 1–200) + Auto-Tap"))
                 };
             } else {
-                lines = new String[] {
-                    tr("• ⚡ এনার্জি, কয়েনস ও কাস্টম জেমস অটো ইনজেক্ট", "• ⚡ Auto Energy, Coins & Custom Gems Injector"),
-                    tr("• 🆙 স্মার্ট লেভেল বাইপাস (Lv. ১-২০০ ম্যাক্স ক্যাপ)", "• 🆙 Smart Level Bypass (Lv. 1–200 Max Cap)"),
-                    tr("• 🤖 স্মার্ট AI অটো অর্ডার ও স্পিড কন্ট্রোল", "• 🤖 Smart AI Auto-Serve & Speed Control")
+                lines = new CharSequence[] {
+                    iconTxt(VectorIcons.ICON_BOLT, 0xFFEA580C, tr("এনার্জি, কয়েনস ও কাস্টম জেমস অটো ইনজেক্ট", "Auto Energy, Coins & Custom Gems Injector")),
+                    iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট লেভেল বাইপাস (Lv. ১-২০০ ম্যাক্স ক্যাপ)", "Smart Level Bypass (Lv. 1–200 Max Cap)")),
+                    iconTxt(VectorIcons.ICON_AI_PLAY, 0xFF059669, tr("AI Auto Play ও স্পিড কন্ট্রোল", "AI Auto Play & Speed Control"))
                 };
             }
-            for (String line : lines) {
+            for (CharSequence line : lines) {
                 TextView tvF = new TextView(this);
                 tvF.setText(line);
                 tvF.setTextColor(0xFF334155);
@@ -2720,44 +2550,44 @@ public final class MainActivity extends Activity {
             }
         }
         if (tvGuideHdr != null) {
-            tvGuideHdr.setText(tr("📌 ব্যবহারের নিয়ম", "📌 How to Use"));
+            tvGuideHdr.setText(iconTxt(VectorIcons.ICON_INFO, 0xFF4F46E5, tr("ব্যবহারের নিয়ম", "How to Use")));
         }
         if (tvGuideBody != null) {
             if (isRh) {
                 tvGuideBody.setText(tr(
                         "১. 'Launch Rocket Hit + Open Panel' চাপলে গেমের ওপর PP বাবল চলে আসবে ও অটো-সিঙ্ক হবে।\n" +
-                        "২. Coins বা Rockets ট্যাবে আপনার ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock ON দিন।\n" +
-                        "৩. '🆙 Stage' ট্যাব দিয়ে না খেলেই কাঙ্ক্ষিত স্টেজ (ম্যাক্স ২৫০) আনলক করুন!",
+                        "২. Coins বা Rockets ড্রপডাউন থেকে বেছে ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock Value দিন।\n" +
+                        "৩. 'Stage' অপশন দিয়ে না খেলেই কাঙ্ক্ষিত স্টেজ (ম্যাক্স ২৫০) আনলক করুন!",
                         "1. Tap 'Launch Rocket Hit + Open Panel' — panel auto-syncs with the game.\n" +
-                        "2. Enter any custom Coins or Rockets amount and tap Apply or Lock ON.\n" +
-                        "3. Use '🆙 Stage' tab to bypass stages cleanly (up to game max Lv. 250)!"
+                        "2. Pick Coins or Rockets from dropdown, enter value and tap Apply or Lock Value.\n" +
+                        "3. Select 'Stage' in dropdown to bypass stages cleanly (up to max Lv. 250)!"
                 ));
             } else if (isCc) {
                 tvGuideBody.setText(tr(
                         "১. 'Launch Chaos Cruiser + Open Panel' চাপলে গেমের ওপর PP বাবল চলে আসবে ও অটো-সিঙ্ক হবে।\n" +
-                        "২. Coins / Fuel / Boost ট্যাবে ইচ্ছামতো সংখ্যা লিখে Apply অথবা '⚡ Boost All' দিন।\n" +
-                        "৩. '🆙 Level' ট্যাব দিয়ে না খেলেই লেভেল আনলক করুন এবং '🚗 Auto-Drive' ব্যবহার করুন!",
+                        "২. Coins / Fuel / Boost বেছে ইচ্ছামতো সংখ্যা লিখে Apply অথবা 'Boost All' দিন।\n" +
+                        "৩. 'Level' অপশন দিয়ে লেভেল আনলক করুন এবং 'Auto-Drive' ব্যবহার করুন!",
                         "1. Tap 'Launch Chaos Cruiser + Open Panel' — auto-syncs automatically.\n" +
-                        "2. Enter any custom Coins / Fuel / Boost amount and tap Apply or Boost All.\n" +
-                        "3. Use '🆙 Level' tab for Level Bypass (Max Lv. 100) & toggle Auto-Drive!"
+                        "2. Pick Coins / Fuel / Boost in dropdown and tap Apply or Boost All.\n" +
+                        "3. Use 'Level' for Level Bypass (Max Lv. 100) & toggle Auto-Drive!"
                 ));
             } else if (isCmt) {
                 tvGuideBody.setText(tr(
                         "১. 'Launch Crypto Miner Tycoon + Open Panel' চাপলে গেমের ওপর বাবল আসবে ও অটো-সিঙ্ক হবে।\n" +
-                        "২. Coins / Surge / Gems ট্যাবে আপনার ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock ON দিন।\n" +
-                        "৩. '🆙 Level' ট্যাব দিয়ে লেভেল আনলক (ম্যাক্স ২০০) ও '⛏️ Auto-Tap' স্পিড কন্ট্রোল করুন!",
+                        "২. Coins / Surge / Gems বেছে ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock Value দিন।\n" +
+                        "৩. 'Level' দিয়ে লেভেল আনলক (ম্যাক্স ২০০) ও 'Auto-Tap' স্পিড কন্ট্রোল করুন!",
                         "1. Tap 'Launch Crypto Miner Tycoon + Open Panel' to auto-connect.\n" +
-                        "2. Enter any custom Coins / Surge / Gems and tap Apply or Lock ON.\n" +
-                        "3. Use '🆙 Level' tab for Level Bypass (Max Lv. 200) & Speed Selector!"
+                        "2. Pick Coins / Surge / Gems in dropdown and tap Apply or Lock Value.\n" +
+                        "3. Use 'Level' for Level Bypass (Max Lv. 200) & Speed Selector!"
                 ));
             } else {
                 tvGuideBody.setText(tr(
                         "১. 'Launch Gossip Harbor + Open Panel' চাপলে গেমের ওপর PP লোগো চলে আসবে ও অটো-সিঙ্ক হবে।\n" +
-                        "২. Energy / Coins / Gems ট্যাবে আপনার পছন্দমতো সংখ্যা লিখে Apply বা Lock ON দিন।\n" +
-                        "৩. '🆙 Level' ট্যাবে লেভেল বাইপাস (ম্যাক্স ২০০) ও '🤖 Smart AI' স্পিড নিয়ন্ত্রণ করুন!",
+                        "২. ড্রপডাউন থেকে Energy / Coins / Gems বেছে পছন্দমতো সংখ্যা লিখে Apply বা Lock Value দিন।\n" +
+                        "৩. 'Level' অপশনে লেভেল বাইপাস (ম্যাক্স ২০০) ও 'AI Auto Play' (সবুজ AI ON) ব্যবহার করুন!",
                         "1. Tap 'Launch Gossip Harbor + Open Panel' to open and auto-sync.\n" +
-                        "2. Enter custom Energy / Coins / Gems -> tap Apply or Lock ON.\n" +
-                        "3. Use '🆙 Level' for Level Bypass (Max Lv. 200) & '🤖 Smart AI' Speed Control!"
+                        "2. Pick Energy / Coins / Gems from dropdown -> tap Apply or Lock Value.\n" +
+                        "3. Select 'Level' for Level Bypass (Max Lv. 200) & tap 'AI Auto Play' for AI automation!"
                 ));
             }
         }
@@ -2776,7 +2606,7 @@ public final class MainActivity extends Activity {
             if (licensed) {
                 setPill(tvDetLicPill, tr("✓ আনলকড", "✓ UNLOCKED"), 0xFF047857, 0xFFD1FAE5, 0xFFA7F3D0);
             } else {
-                setPill(tvDetLicPill, tr("🔒 লকড", "🔒 LOCKED"), 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
+                setPill(tvDetLicPill, iconTxt(VectorIcons.ICON_LOCK, 0xFFDC2626, tr("লকড", "LOCKED")), 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
             }
         }
         if (detailRunWrap != null) {
@@ -2787,9 +2617,9 @@ public final class MainActivity extends Activity {
         }
         if (detailPriceRows != null) {
             detailPriceRows.removeAllViews();
-            addPriceTierRow(detailPriceRows, tr("📅 ৭ দিন (7 Days)", "📅 7 Days Plan"), fmtUsd(g.d7Usd), "৳" + g.d7Bdt, 0xFF0284C7);
-            addPriceTierRow(detailPriceRows, tr("📆 ৩০ দিন (30 Days)", "📆 30 Days Plan"), fmtUsd(g.d30Usd), "৳" + g.d30Bdt, 0xFF4F46E5);
-            addPriceTierRow(detailPriceRows, tr("♾️ লাইফটাইম (Lifetime)", "♾️ Lifetime Plan"), fmtUsd(g.lifeUsd), "৳" + g.lifeBdt, 0xFF059669);
+            addPriceTierRow(detailPriceRows, iconTxt(VectorIcons.ICON_CALENDAR, 0xFF0284C7, tr("৭ দিন (7 Days)", "7 Days Plan")), fmtUsd(g.d7Usd), "৳" + g.d7Bdt, 0xFF0284C7);
+            addPriceTierRow(detailPriceRows, iconTxt(VectorIcons.ICON_CALENDAR, 0xFF4F46E5, tr("৩০ দিন (30 Days)", "30 Days Plan")), fmtUsd(g.d30Usd), "৳" + g.d30Bdt, 0xFF4F46E5);
+            addPriceTierRow(detailPriceRows, iconTxt(VectorIcons.ICON_INFINITY, 0xFF059669, tr("লাইফটাইম (Lifetime)", "Lifetime Plan")), fmtUsd(g.lifeUsd), "৳" + g.lifeBdt, 0xFF059669);
         }
         if (detailBanFixWrap != null) {
             boolean isGh = "gossipharbor".equalsIgnoreCase(g.id) || "com.mergegames.gossipharbor".equals(g.pkg);
@@ -2807,8 +2637,8 @@ public final class MainActivity extends Activity {
             showToastPill(tr("গেম সিলেক্ট করা নেই!", "No game selected!"));
             return;
         }
-        showToastPill(isRestore ? tr("♻️ সেভ রিস্টোর হচ্ছে...", "♻️ Restoring game save...")
-                : tr("💾 সেভ ব্যাকআপ হচ্ছে...", "💾 Backing up game save..."));
+        showToastPill(isRestore ? iconTxt(VectorIcons.ICON_RESTORE, 0xFF38BDF8, tr("সেভ রিস্টোর হচ্ছে...", "Restoring game save..."))
+                : iconTxt(VectorIcons.ICON_SAVE, 0xFF38BDF8, tr("সেভ ব্যাকআপ হচ্ছে...", "Backing up game save...")));
         new Thread(() -> {
             String[] suPaths = {
                 "/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su",
@@ -2855,15 +2685,15 @@ public final class MainActivity extends Activity {
             final String res = out.toString().trim();
             ui.post(() -> {
                 if (res.contains("BACKUP_OK")) {
-                    showToastPill(tr("✅ " + selectedGameTitle + " সেভ ব্যাকআপ সফল!", "✅ " + selectedGameTitle + " save backed up!"));
+                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr(selectedGameTitle + " সেভ ব্যাকআপ সফল!", selectedGameTitle + " save backed up!")));
                 } else if (res.contains("RESTORE_OK")) {
-                    showToastPill(tr("✅ সেভ রিস্টোর সফল! এখন গেম ওপেন করুন", "✅ Save restored! Launch game now"));
+                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("সেভ রিস্টোর সফল! এখন গেম ওপেন করুন", "Save restored! Launch game now")));
                 } else if (res.contains("NO_BACKUP")) {
-                    showToastPill(tr("⚠️ আগে ব্যাকআপ নিন!", "⚠️ No backup found yet — tap Backup first"));
+                    showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("আগে ব্যাকআপ নিন!", "No backup found yet — tap Backup first")));
                 } else if (res.contains("NO_GAME")) {
-                    showToastPill(tr("⚠️ গেমটি ইনস্টল বা একবার ওপেন করা নেই", "⚠️ Game data folder not found (open game once first)"));
+                    showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("গেমটি ইনস্টল বা একবার ওপেন করা নেই", "Game data folder not found (open game once first)")));
                 } else {
-                    showToastPill(tr("⚠️ রুট পারমিশন দিন (" + res + ")", "⚠️ Root permission required"));
+                    showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("রুট পারমিশন দিন (" + res + ")", "Root permission required")));
                 }
             });
         }).start();
@@ -2877,7 +2707,7 @@ public final class MainActivity extends Activity {
         box.setBackground(cardBg(0xFFFFFFFF, 14, 0xFFCBD5E1, 1));
 
         TextView tt = new TextView(this);
-        tt.setText(tr("🛡️ ব্যান ফিক্স ও নতুন ডিভাইস আইডি", "🛡️ Ban Fix & Fresh Device Identity"));
+        tt.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF991B1B, tr("ব্যান ফিক্স ও নতুন ডিভাইস আইডি", "Ban Fix & Fresh Device Identity")));
         tt.setTextColor(0xFF991B1B);
         tt.setTextSize(15.5f);
         tt.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2891,14 +2721,14 @@ public final class MainActivity extends Activity {
                 "সমাধান:\n" +
                 "১. নিচে 'Open Play Games' টিপে গেমের অটো সাইন-ইন বন্ধ/আলাদা অ্যাকাউন্ট দিন।\n" +
                 "২. 'Reset Device & Ad ID' চাপুন (রুট)।\n" +
-                "৩. জেমস ≤ 400 ও এনার্জি ≤ 300 রাখুন + Smart AI ব্যবহার করুন।",
+                "৩. জেমস ≤ 400 ও এনার্জি ≤ 300 রাখুন + AI Auto Play ব্যবহার করুন।",
                 "Why 'Cheating Warning' persists after Clear Data / Reinstall:\n" +
                 "• Google Play Games auto-sign-in re-links your banned User ID\n" +
                 "• Google Ad ID, Device ID & /Android/data stay cached on device\n\n" +
                 "How to fix:\n" +
                 "1. Tap 'Open Play Games' and sign out / turn off auto-login for this game.\n" +
                 "2. Tap 'Reset Device & Ad ID' below (Root).\n" +
-                "3. Keep Gems <= 400 & Energy <= 300 in new account + use Smart AI."));
+                "3. Keep Gems <= 400 & Energy <= 300 in new account + use AI Auto Play."));
         ts.setTextColor(0xFF334155);
         ts.setTextSize(11.5f);
         ts.setLineSpacing(dp(2), 1.0f);
@@ -2915,7 +2745,7 @@ public final class MainActivity extends Activity {
         box.addView(tvLog);
         box.addView(space(10));
 
-        Button btnPg = makeGradBtn(tr("🎮 Play Games সেটিংস খুলুন", "🎮 Open Play Games Settings"),
+        Button btnPg = makeGradBtn(iconTxt(VectorIcons.ICON_GEAR, Color.WHITE, tr("Play Games সেটিংস খুলুন", "Open Play Games Settings")),
                 0xFF059669, 0xFF10B981, v -> {
             String pgPkg = "com.google.android.play.games";
             try {
@@ -2933,7 +2763,7 @@ public final class MainActivity extends Activity {
             }
         });
 
-        final Button btnRunReset = makeGradBtn(tr("⚡ Reset Device & Ad ID (Root)", "⚡ Reset Device & Ad ID (Root)"),
+        final Button btnRunReset = makeGradBtn(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, "Reset Device & Ad ID (Root)"),
                 0xFFDC2626, 0xFFB91C1C, null);
         btnRunReset.setOnClickListener(v -> runIdentityResetTool(tvLog, btnRunReset));
 
@@ -2961,7 +2791,7 @@ public final class MainActivity extends Activity {
 
     private void runIdentityResetTool(final TextView tvLog, final Button btnRun) {
         btnRun.setEnabled(false);
-        btnRun.setText(tr("⏳ রিসেট হচ্ছে...", "⏳ Resetting IDs..."));
+        btnRun.setText(tr("রিসেট হচ্ছে...", "Resetting IDs..."));
         tvLog.setText("Running root cleanup...");
         new Thread(() -> {
             String[] suPaths = {
@@ -3025,13 +2855,13 @@ public final class MainActivity extends Activity {
             final boolean ok = rc == 0 && logTxt.contains("DONE_RESET");
             ui.post(() -> {
                 btnRun.setEnabled(true);
-                btnRun.setText(tr("⚡ Reset Device & Ad ID (Root)", "⚡ Reset Device & Ad ID (Root)"));
+                btnRun.setText(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, "Reset Device & Ad ID (Root)"));
                 tvLog.setText(logTxt.isEmpty() ? "Root access failed (grant SU permission)" : logTxt);
                 if (ok) {
-                    showToastPill(tr("✅ নতুন ডিভাইস/অ্যাড আইডি সেট হয়েছে! Play Games সাইন-আউট করে গেম খুলুন",
-                            "✅ Fresh IDs applied! Sign out Play Games & launch game"));
+                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("নতুন ডিভাইস/অ্যাড আইডি সেট হয়েছে! Play Games সাইন-আউট করে গেম খুলুন",
+                            "Fresh IDs applied! Sign out Play Games & launch game")));
                 } else {
-                    showToastPill(tr("⚠️ রুট পারমিশন দিন বা লগ দেখুন", "⚠️ Grant Root permission & retry"));
+                    showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("রুট পারমিশন দিন বা লগ দেখুন", "Grant Root permission & retry")));
                 }
             });
         }).start();
@@ -3073,7 +2903,7 @@ public final class MainActivity extends Activity {
         box.setPadding(dp(20), dp(18), dp(20), dp(18));
         box.setBackground(cardBg(0xFFFFFFFF, 18, 0xFFFECACA, 1));
         TextView t = new TextView(this);
-        t.setText("🛠️ Server Maintenance");
+        t.setText(iconTxt(VectorIcons.ICON_GEAR, 0xFFDC2626, "Server Maintenance"));
         t.setTextColor(0xFFDC2626);
         t.setTextSize(17);
         t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3103,7 +2933,7 @@ public final class MainActivity extends Activity {
 
         // Top pill badge
         TextView topPill = new TextView(this);
-        topPill.setText("✨ MANDATORY UPDATE");
+        topPill.setText(iconTxt(VectorIcons.ICON_SPARKLE, 0xFF4F46E5, "MANDATORY UPDATE"));
         topPill.setTextColor(0xFF4F46E5);
         topPill.setTextSize(10.5f);
         topPill.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3154,7 +2984,7 @@ public final class MainActivity extends Activity {
                 ? ("v" + curVer + "   ➔   v" + newVer + " (Build " + otaLatestVerCode + ")")
                 : ("v" + newVer + " • New Patch" + (otaLatestBuildId.isEmpty() ? "" : " #" + otaLatestBuildId));
         TextView tvVerStrip = new TextView(this);
-        tvVerStrip.setText("🚀  " + verDiffText);
+        tvVerStrip.setText(iconTxt(VectorIcons.ICON_ROCKET, 0xFF059669, verDiffText));
         tvVerStrip.setTextColor(0xFF059669);
         tvVerStrip.setTextSize(12);
         tvVerStrip.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3170,7 +3000,7 @@ public final class MainActivity extends Activity {
         notesCard.setPadding(dp(12), dp(10), dp(12), dp(10));
         notesCard.setBackground(cardBg(0xFFF8FAFC, 12, 0xFFE2E8F0, 1));
         TextView nHdr = new TextView(this);
-        nHdr.setText("📌 What's New in This Update");
+        nHdr.setText(iconTxt(VectorIcons.ICON_INFO, 0xFF4F46E5, "What's New in This Update"));
         nHdr.setTextColor(0xFF334155);
         nHdr.setTextSize(12);
         nHdr.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3212,7 +3042,7 @@ public final class MainActivity extends Activity {
         dlg.setOnKeyListener((d, keyCode, event) -> keyCode == android.view.KeyEvent.KEYCODE_BACK);
         if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 
-        final Button btnUpd = makeGradBtn("⬇️  Download & Install Update", 0xFF4F46E5, 0xFF7C3AED, null);
+        final Button btnUpd = makeGradBtn(iconTxt(VectorIcons.ICON_SAVE, Color.WHITE, "Download & Install Update"), 0xFF4F46E5, 0xFF7C3AED, null);
         btnUpd.setOnClickListener(v -> {
             String url = otaDownloadUrl;
             if (url == null || url.trim().isEmpty()) {
@@ -3231,7 +3061,7 @@ public final class MainActivity extends Activity {
         dlg.show();
     }
 
-    private void showToastPill(String msg) {
+    private void showToastPill(CharSequence msg) {
         tvBannerToast.setText(msg);
         bannerToast.setVisibility(View.VISIBLE);
         ui.removeCallbacks(hideBannerTask);
@@ -3300,13 +3130,13 @@ public final class MainActivity extends Activity {
         return tvPill;
     }
 
-    private void setPill(TextView tv, String text, int textColor, int fill, int stroke) {
+    private void setPill(TextView tv, CharSequence text, int textColor, int fill, int stroke) {
         tv.setText(text);
         tv.setTextColor(textColor);
         tv.setBackground(cardBg(fill, 8, stroke, 1));
     }
 
-    private Button makeGradBtn(String txt, int c1, int c2, View.OnClickListener oc) {
+    private Button makeGradBtn(CharSequence txt, int c1, int c2, View.OnClickListener oc) {
         Button b = new Button(this);
         b.setText(txt);
         b.setTextColor(Color.WHITE);
@@ -3407,11 +3237,11 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (fOk) {
                     setPill(tvCorePill, "✓ Active", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
-                    showToastPill("✅ Boost Engine Ready!");
+                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, "Boost Engine Ready!"));
                     if (fRun) setPill(tvDetailGamePill, "✓ Running", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
                 } else {
                     setPill(tvCorePill, "Need Root/VM", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
-                    showToastPill("⚠️ Root or Virtual Master/VMOS (Root ON) needed");
+                    showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, "Root or Virtual Master/VMOS (Root ON) needed"));
                     Intent mi = getPackageManager().getLaunchIntentForPackage("com.topjohnwu.magisk");
                     if (mi != null) {
                         mi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -3430,11 +3260,11 @@ public final class MainActivity extends Activity {
         if (btnStealthToggle == null) return;
         boolean on = licPrefs().getBoolean("stealth_hide_bubble", false);
         if (on) {
-            btnStealthToggle.setText("👻 Hide: ON");
+            btnStealthToggle.setText(iconTxt(VectorIcons.ICON_EYE, Color.WHITE, "Hide: ON"));
             btnStealthToggle.setTextColor(Color.WHITE);
             btnStealthToggle.setBackground(cardBg(0xFF4F46E5, 2, 0xFF4338CA, 1));
         } else {
-            btnStealthToggle.setText("👁️ Hide: OFF");
+            btnStealthToggle.setText(iconTxt(VectorIcons.ICON_EYE, 0xFF475569, "Hide"));
             btnStealthToggle.setTextColor(0xFF475569);
             btnStealthToggle.setBackground(cardBg(0xFFF1F5F9, 2, 0xFFCBD5E1, 1));
         }
@@ -3442,20 +3272,20 @@ public final class MainActivity extends Activity {
 
     private void refreshLicenseBadge() {
         if (Guard.isAdminBuild()) {
-            if (tvLicensePill != null) setPill(tvLicensePill, "👑 ADMIN UNLOCKED", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
-            if (tvTopBadge != null) setPill(tvTopBadge, "👑 ADMIN", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+            if (tvLicensePill != null) setPill(tvLicensePill, iconTxt(VectorIcons.ICON_CROWN, 0xFF059669, "ADMIN UNLOCKED"), 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+            if (tvTopBadge != null) setPill(tvTopBadge, iconTxt(VectorIcons.ICON_CROWN, 0xFF059669, "ADMIN"), 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
             return;
         }
         int activeCnt = countActiveGames();
         if (!isAccountLoggedIn()) {
             if (tvLicensePill != null) setPill(tvLicensePill, tr("লগইন প্রয়োজন", "Login Required"), 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
-            if (tvTopBadge != null) setPill(tvTopBadge, "🔑 LOGIN", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
+            if (tvTopBadge != null) setPill(tvTopBadge, iconTxt(VectorIcons.ICON_KEY, 0xFFDC2626, "LOGIN"), 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
         } else if (activeCnt > 0) {
             if (tvLicensePill != null) setPill(tvLicensePill, "✓ " + activeCnt + (activeCnt == 1 ? " Game" : " Games"), 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
-            if (tvTopBadge != null) setPill(tvTopBadge, "🔑 " + activeCnt + " ACTIVE", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+            if (tvTopBadge != null) setPill(tvTopBadge, iconTxt(VectorIcons.ICON_KEY, 0xFF059669, activeCnt + " ACTIVE"), 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
         } else {
-            if (tvLicensePill != null) setPill(tvLicensePill, tr("🎟️ রিডিম করুন", "🎟️ Redeem Key"), 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
-            if (tvTopBadge != null) setPill(tvTopBadge, tr("🎟️ রিডিম", "🎟️ REDEEM"), 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
+            if (tvLicensePill != null) setPill(tvLicensePill, iconTxt(VectorIcons.ICON_KEY, 0xFFD97706, tr("রিডিম করুন", "Redeem Key")), 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
+            if (tvTopBadge != null) setPill(tvTopBadge, iconTxt(VectorIcons.ICON_KEY, 0xFFD97706, tr("রিডিম", "REDEEM")), 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
         }
     }
 
@@ -3477,7 +3307,7 @@ public final class MainActivity extends Activity {
         hdrRow.setOrientation(LinearLayout.HORIZONTAL);
         hdrRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView hdrT = new TextView(this);
-        hdrT.setText(tr("🔑 গেম লাইসেন্স ও মেয়াদ", "🔑 Per-Game Licenses"));
+        hdrT.setText(iconTxt(VectorIcons.ICON_KEY, 0xFF4F46E5, tr("গেম লাইসেন্স ও মেয়াদ", "Per-Game Licenses")));
         hdrT.setTextColor(0xFF0F172A);
         hdrT.setTextSize(16);
         hdrT.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3510,7 +3340,7 @@ public final class MainActivity extends Activity {
         infoBox.addView(space(10));
 
         TextView tvGamesHdr = new TextView(this);
-        tvGamesHdr.setText(tr("🎮 আপনার অ্যাক্টিভ গেম ও মেয়াদ:", "🎮 Your Active Games & Expiry:"));
+        tvGamesHdr.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF059669, tr("আপনার অ্যাক্টিভ গেম ও মেয়াদ:", "Your Active Games & Expiry:")));
         tvGamesHdr.setTextColor(0xFF0F172A);
         tvGamesHdr.setTextSize(11.5f);
         tvGamesHdr.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3567,9 +3397,9 @@ public final class MainActivity extends Activity {
 
         if (shownOwned == 0) {
             TextView tvNone = new TextView(this);
-            tvNone.setText(tr(
-                    "🔑 এখনো কোনো গেমের লাইসেন্স অ্যাক্টিভ নেই।\nনিচে 'রিডিম কোড' এ চাপ দিন অথবা Games থেকে গেম দেখে কিনুন।",
-                    "🔑 No active game licenses on your account yet.\nTap 'Redeem Key' below or browse Games tab to activate."));
+            tvNone.setText(iconTxt(VectorIcons.ICON_KEY, 0xFF64748B, tr(
+                    "এখনো কোনো গেমের লাইসেন্স অ্যাক্টিভ নেই।\nনিচে 'রিডিম কোড' এ চাপ দিন অথবা Games থেকে গেম দেখে কিনুন।",
+                    "No active game licenses on your account yet.\nTap 'Redeem Key' below or browse Games tab to activate.")));
             tvNone.setTextColor(0xFF64748B);
             tvNone.setTextSize(11.5f);
             tvNone.setPadding(dp(10), dp(10), dp(10), dp(10));
@@ -3589,7 +3419,7 @@ public final class MainActivity extends Activity {
         btns.setGravity(Gravity.END);
 
         Button btnChange = new Button(this);
-        btnChange.setText(tr("🎟️ রিডিম কোড", "🎟️ Redeem Key"));
+        btnChange.setText(iconTxt(VectorIcons.ICON_KEY, 0xFF4F46E5, tr("রিডিম কোড", "Redeem Key")));
         btnChange.setTextColor(0xFF4F46E5);
         btnChange.setTextSize(12f);
         btnChange.setAllCaps(false);
@@ -3682,7 +3512,7 @@ public final class MainActivity extends Activity {
         giftIconBox.setLayoutParams(gibLp);
         giftIconBox.setBackground(cardBg(0xFFFFFBEB, 10, 0xFFFCD34D, 1));
         ImageView ivPopGift = new ImageView(this);
-        ivPopGift.setImageDrawable(new GiftBoxDrawable());
+        ivPopGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_GIFT, 0xFF6D28D9));
         ivPopGift.setLayoutParams(new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
         giftIconBox.addView(ivPopGift);
 
@@ -3735,7 +3565,7 @@ public final class MainActivity extends Activity {
         btnCopy.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Device ID", devId));
-            showToastPill("📋 Device ID copied!");
+            showToastPill(iconTxt(VectorIcons.ICON_COPY, 0xFF38BDF8, "Device ID copied!"));
         });
         devRow.addView(btnCopy);
         box.addView(devRow);
@@ -3758,7 +3588,7 @@ public final class MainActivity extends Activity {
         tvErr.setTextSize(11.5f);
         tvErr.setPadding(dp(2), dp(8), dp(2), dp(2));
         if (initialError != null && !initialError.trim().isEmpty()) {
-            tvErr.setText("⚠️ " + initialError);
+            tvErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, initialError));
             tvErr.setVisibility(View.VISIBLE);
         } else {
             tvErr.setVisibility(View.GONE);
@@ -3792,12 +3622,12 @@ public final class MainActivity extends Activity {
         btnVerify.setOnClickListener(v -> {
             final String inputKey = etKey.getText() == null ? "" : etKey.getText().toString().trim().toUpperCase(Locale.US);
             if (inputKey.length() < 4) {
-                tvErr.setText(tr("⚠️ সঠিক রিডিম কোড দিন।", "⚠️ Enter a valid redeem key."));
+                tvErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("সঠিক রিডিম কোড দিন।", "Enter a valid redeem key.")));
                 tvErr.setVisibility(View.VISIBLE);
                 return;
             }
             btnVerify.setEnabled(false);
-            btnVerify.setText(tr("⏳ রিডিম হচ্ছে...", "⏳ Redeeming..."));
+            btnVerify.setText(tr("রিডিম হচ্ছে...", "Redeeming..."));
             tvErr.setVisibility(View.GONE);
 
             new Thread(() -> {
@@ -3817,7 +3647,7 @@ public final class MainActivity extends Activity {
                         dlg.dismiss();
                         clearAccountSession(res.error);
                     } else {
-                        tvErr.setText("⚠️ " + (res.error.isEmpty() ? "Redeem failed" : res.error));
+                        tvErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, res.error.isEmpty() ? "Redeem failed" : res.error));
                         tvErr.setVisibility(View.VISIBLE);
                     }
                 });
@@ -3860,9 +3690,9 @@ public final class MainActivity extends Activity {
                 if (diff > 0L) daysVal = (int) Math.max(1L, Math.round(diff / 86400.0));
             }
         }
-        final String daysHeadline = daysVal > 0
-                ? (daysVal == 1 ? tr("১ দিন অ্যাক্সেস", "1 Day Access") : daysVal + tr(" দিন অ্যাক্সেস", " Days Access"))
-                : (expAt == 0L ? tr("♾️ লাইফটাইম (আনলিমিটেড দিন)", "♾️ Lifetime (Unlimited Days)") : tr("অ্যাক্টিভ লাইসেন্স", "Active License"));
+        final CharSequence daysHeadline = daysVal > 0
+                ? iconTxt(VectorIcons.ICON_CALENDAR, 0xFF4338CA, daysVal == 1 ? tr("১ দিন অ্যাক্সেস", "1 Day Access") : daysVal + tr(" দিন অ্যাক্সেস", " Days Access"))
+                : (expAt == 0L ? iconTxt(VectorIcons.ICON_INFINITY, 0xFF4338CA, tr("লাইফটাইম (আনলিমিটেড দিন)", "Lifetime (Unlimited Days)")) : tr("অ্যাক্টিভ লাইসেন্স", "Active License"));
         final String expirySub = expAt > 0L
                 ? tr("মেয়াদ শেষ: ", "Valid until: ") + new SimpleDateFormat("dd MMM yyyy", Locale.US).format(new Date(expAt * 1000L))
                 : tr("কোনো মেয়াদ শেষ হওয়ার তারিখ নেই", "Never expires on your bound device");
@@ -3897,7 +3727,7 @@ public final class MainActivity extends Activity {
         miniGiftCorner.setBackground(cardBg(0xFFFFFBEB, 17, 0xFFFBBF24, 2));
         miniGiftCorner.setElevation(dp(4));
         ImageView ivMiniGift = new ImageView(this);
-        ivMiniGift.setImageDrawable(new GiftBoxDrawable());
+        ivMiniGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_GIFT, 0xFF6D28D9));
         ivMiniGift.setLayoutParams(new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         miniGiftCorner.addView(ivMiniGift);
         heroStage.addView(miniGiftCorner);
@@ -4032,7 +3862,7 @@ public final class MainActivity extends Activity {
         }
         if (verifyingLicense) return;
         verifyingLicense = true;
-        showToastPill(tr("⏳ লাইসেন্স চেক হচ্ছে...", "⏳ Verifying license..."));
+        showToastPill(iconTxt(VectorIcons.ICON_KEY, 0xFF38BDF8, tr("লাইসেন্স চেক হচ্ছে...", "Verifying license...")));
         new Thread(() -> {
             Guard.AccountResult res = Guard.checkAccountStatus(this, email);
             ui.post(() -> {
@@ -4090,7 +3920,7 @@ public final class MainActivity extends Activity {
                 showToastPill(selectedGameTitle + " not found!");
             }
         } else {
-            showToastPill("✅ Floating Panel Opened!");
+            showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, "Floating Panel Opened!"));
         }
     }
 }
