@@ -131,6 +131,7 @@ public final class OverlayService extends Service {
     private boolean gemLocked = false;
     private boolean hasSync = false;
     private boolean isSyncing = false;
+    private boolean daemonStarted = false;
     private int attachRetries = 0;
     private String pendingAfterSync = null;
 
@@ -330,7 +331,6 @@ public final class OverlayService extends Service {
             stopSelf();
             return;
         }
-        startCoreDaemon();
         verifyLicensePeriodic();
     }
 
@@ -350,12 +350,18 @@ public final class OverlayService extends Service {
                 energyLocked = false;
                 goldLocked = false;
                 gemLocked = false;
+                attachRetries = 0;
                 showInfoGuidePage(false);
                 applyGameUiMode();
                 restartBubbleLogoCycle();
-                sendCmd("SETGAME|" + activeGameId + "|" + activeGamePkg);
-                sendCmd("ATTACH");
+                if (daemonStarted) {
+                    sendCmd("SETGAME|" + activeGameId + "|" + activeGamePkg + "\nATTACH");
+                }
             }
+        }
+        if (!daemonStarted) {
+            daemonStarted = true;
+            startCoreDaemon();
         }
         return START_NOT_STICKY;
     }
