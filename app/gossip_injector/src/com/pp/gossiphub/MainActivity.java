@@ -2,6 +2,7 @@ package com.pp.gossiphub;
 
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -34,12 +35,15 @@ import android.text.TextWatcher;
 import android.text.style.ImageSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.animation.AlphaAnimation;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.ScaleAnimation;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -215,6 +219,10 @@ public final class MainActivity extends Activity {
     private String currentGameQuery = "";
     private boolean libraryTabActive = false;
     private TextView btnCatalogStore, btnCatalogLibrary;
+    private TextView tvCatalogModeHint;
+    private LinearLayout btnClearSearch;
+    private volatile boolean catalogSyncInFlight = false;
+    private ValueAnimator skeletonPulseAnim = null;
     private TextView tvGuideBody, tvGuideHdr, tvDetModePill, tvDetLicPill, tvAuthErr;
     private LinearLayout detailFeaturesList, detailRunWrap, detailLockedWrap, detailPriceRows, detailBanFixWrap, detailSaveBackupWrap;
     private Button btnDetBuyTg, btnDetActivateKey, btnBanFixTool;
@@ -248,7 +256,15 @@ public final class MainActivity extends Activity {
     private final Runnable hideBannerTask = () -> {
         if (bannerSpinAnim != null) bannerSpinAnim.cancel();
         if (ivBannerSpinner != null) ivBannerSpinner.setVisibility(View.GONE);
-        if (bannerToast != null) bannerToast.setVisibility(View.GONE);
+        if (bannerToast != null && bannerToast.getVisibility() == View.VISIBLE) {
+            bannerToast.animate()
+                    .alpha(0f)
+                    .translationY(-dp(12))
+                    .setDuration(180L)
+                    .withEndAction(() -> {
+                        if (bannerToast != null) bannerToast.setVisibility(View.GONE);
+                    }).start();
+        }
     };
 
     private int dp(int v) {
@@ -258,16 +274,14 @@ public final class MainActivity extends Activity {
     private GradientDrawable cardBg(int fill, int radiusDp, int strokeColor, int strokeDp) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(fill);
-        int boxR = radiusDp <= 0 ? 0 : Math.min(radiusDp, 3);
-        d.setCornerRadius(dp(boxR));
+        d.setCornerRadius(dp(Math.max(0, radiusDp)));
         if (strokeDp > 0) d.setStroke(dp(strokeDp), strokeColor);
         return d;
     }
 
     private GradientDrawable gradBg(int c1, int c2, int radiusDp, int strokeColor, int strokeDp) {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] { c1, c2 });
-        int boxR = radiusDp <= 0 ? 0 : Math.min(radiusDp, 3);
-        d.setCornerRadius(dp(boxR));
+        d.setCornerRadius(dp(Math.max(0, radiusDp)));
         if (strokeDp > 0) d.setStroke(dp(strokeDp), strokeColor);
         return d;
     }
@@ -277,10 +291,61 @@ public final class MainActivity extends Activity {
         v.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
-                int boxR = radiusDp <= 0 ? 0 : Math.min(radiusDp, 3);
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(boxR));
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(Math.max(0, radiusDp)));
             }
         });
+    }
+
+    private void attachPressAnim(final View v) {
+        if (v == null) return;
+        v.setOnTouchListener((view, event) -> {
+            int act = event.getActionMasked();
+            if (act == MotionEvent.ACTION_DOWN) {
+                view.animate().scaleX(0.965f).scaleY(0.965f).setDuration(90L)
+                        .setInterpolator(new DecelerateInterpolator()).start();
+            } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(190L)
+                        .setInterpolator(new OvershootInterpolator(1.6f)).start();
+            }
+            return false;
+        });
+    }
+
+    private void animateViewFadeSlideIn(View v, int slideDp, long durMs, long delayMs) {
+        if (v == null) return;
+        v.animate().cancel();
+        v.setAlpha(0f);
+        v.setTranslationY(dp(slideDp));
+        v.animate().alpha(1f).translationY(0f).setDuration(durMs).setStartDelay(delayMs)
+                .setInterpolator(new DecelerateInterpolator(1.4f)).start();
+    }
+
+    private void animatePopScaleIn(View v) {
+        if (v == null) return;
+        v.setAlpha(0f);
+        v.setScaleX(0.9f);
+        v.setScaleY(0.9f);
+        v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260L)
+                .setInterpolator(new OvershootInterpolator(1.15f)).start();
+    }
+
+    private void shakeView(View v) {
+        if (v == null) return;
+        ObjectAnimator shk = ObjectAnimator.ofFloat(v, "translationX",
+                0f, -dp(7), dp(7), -dp(5), dp(5), -dp(2), dp(2), 0f);
+        shk.setDuration(380L);
+        shk.start();
+    }
+
+    private void clearSearchFocusAndHideIme() {
+        if (etGameSearch != null) etGameSearch.clearFocus();
+        if (gameListSection != null) gameListSection.requestFocus();
+        try {
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            View tok = getCurrentFocus();
+            if (tok == null) tok = gameListSection;
+            if (imm != null && tok != null) imm.hideSoftInputFromWindow(tok.getWindowToken(), 0);
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -341,8 +406,8 @@ public final class MainActivity extends Activity {
         bannerToast = new LinearLayout(this);
         bannerToast.setOrientation(LinearLayout.HORIZONTAL);
         bannerToast.setGravity(Gravity.CENTER_VERTICAL);
-        bannerToast.setPadding(dp(12), dp(9), dp(14), dp(9));
-        bannerToast.setBackground(roundBox(0xFF0F172A, 6, 0xFF6366F1, 1));
+        bannerToast.setPadding(dp(12), dp(9), dp(16), dp(9));
+        bannerToast.setBackground(roundBox(0xFF0F172A, 22, 0xFF6366F1, 1));
         bannerToast.setElevation(dp(10));
         FrameLayout.LayoutParams bLp = new FrameLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -361,7 +426,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams biLp = new LinearLayout.LayoutParams(dp(22), dp(22));
         biLp.setMarginEnd(dp(8));
         bIcon.setLayoutParams(biLp);
-        clipRounded(bIcon, 3);
+        clipRounded(bIcon, 6);
 
         ivBannerSpinner = new ImageView(this);
         ivBannerSpinner.setImageDrawable(VectorIcons.make(VectorIcons.ICON_SPINNER, 0xFF38BDF8));
@@ -471,9 +536,13 @@ public final class MainActivity extends Activity {
             if (isAccountLoggedIn()) {
                 if (authView != null) authView.setVisibility(View.GONE);
                 dashboardView.setVisibility(View.VISIBLE);
+                animateViewFadeSlideIn(dashboardView, 8, 280L, 0L);
             } else {
                 dashboardView.setVisibility(View.GONE);
-                if (authView != null) authView.setVisibility(View.VISIBLE);
+                if (authView != null) {
+                    authView.setVisibility(View.VISIBLE);
+                    animateViewFadeSlideIn(authView, 12, 320L, 0L);
+                }
             }
             AlphaAnimation fadeOut = new AlphaAnimation(1f, 0f);
             fadeOut.setDuration(350);
@@ -837,8 +906,16 @@ public final class MainActivity extends Activity {
                 tabSignIn.setTextColor(0xFF64748B);
                 tabSignUp.setBackground(roundBox(0xFFFFFFFF, 9, 0xFFCBD5E1, 1));
                 tabSignUp.setTextColor(0xFF4F46E5);
-                nameWrap.setVisibility(View.VISIBLE);
-                pwConfirmWrap.setVisibility(View.VISIBLE);
+                tabSignUp.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120L)
+                        .withEndAction(() -> tabSignUp.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()).start();
+                if (nameWrap.getVisibility() != View.VISIBLE) {
+                    nameWrap.setVisibility(View.VISIBLE);
+                    animateViewFadeSlideIn(nameWrap, -10, 220L, 0L);
+                }
+                if (pwConfirmWrap.getVisibility() != View.VISIBLE) {
+                    pwConfirmWrap.setVisibility(View.VISIBLE);
+                    animateViewFadeSlideIn(pwConfirmWrap, -10, 240L, 30L);
+                }
                 btnEmailSubmit.setBackground(roundGrad(0xFF059669, 0xFF0D9488, 12));
                 btnEmailSubmit.setText(iconTxt(VectorIcons.ICON_SPARKLE, Color.WHITE, tr("অ্যাকাউন্ট তৈরি করুন →", "Create Account & Lock Device →")));
             } else {
@@ -846,12 +923,15 @@ public final class MainActivity extends Activity {
                 tabSignUp.setTextColor(0xFF64748B);
                 tabSignIn.setBackground(roundBox(0xFFFFFFFF, 9, 0xFFCBD5E1, 1));
                 tabSignIn.setTextColor(0xFF4F46E5);
+                tabSignIn.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120L)
+                        .withEndAction(() -> tabSignIn.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()).start();
                 nameWrap.setVisibility(View.GONE);
                 pwConfirmWrap.setVisibility(View.GONE);
                 btnEmailSubmit.setBackground(roundGrad(0xFF4F46E5, 0xFF7C3AED, 12));
                 btnEmailSubmit.setText(iconTxt(VectorIcons.ICON_KEY, Color.WHITE, tr("লগইন করুন →", "Sign In →")));
             }
         };
+        attachPressAnim(btnEmailSubmit);
         tabSignIn.setOnClickListener(v -> {
             isSignUpMode[0] = false;
             applyAuthModeUi.run();
@@ -872,6 +952,7 @@ public final class MainActivity extends Activity {
                 tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
                 tvAuthErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("সঠিক ইমেইল এবং পাসওয়ার্ড দিন", "Please enter a valid email and password.")));
                 tvAuthErr.setVisibility(View.VISIBLE);
+                shakeView(tvAuthErr);
                 return;
             }
             if (isSignUpMode[0]) {
@@ -880,6 +961,7 @@ public final class MainActivity extends Activity {
                     tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
                     tvAuthErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে", "Password must be at least 6 characters.")));
                     tvAuthErr.setVisibility(View.VISIBLE);
+                    shakeView(tvAuthErr);
                     return;
                 }
                 if (!pw.equals(pw2)) {
@@ -887,10 +969,12 @@ public final class MainActivity extends Activity {
                     tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
                     tvAuthErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("পাসওয়ার্ড দুটো মেলেনি", "Passwords do not match.")));
                     tvAuthErr.setVisibility(View.VISIBLE);
+                    shakeView(tvAuthErr);
                     return;
                 }
             }
             btnEmailSubmit.setEnabled(false);
+            btnEmailSubmit.setAlpha(0.75f);
             btnEmailSubmit.setText(isSignUpMode[0]
                     ? tr("অ্যাকাউন্ট তৈরি হচ্ছে...", "Creating account...")
                     : tr("লগইন হচ্ছে...", "Signing in..."));
@@ -902,6 +986,7 @@ public final class MainActivity extends Activity {
                         : Guard.loginAccountWithEmail(this, em, pw);
                 ui.post(() -> {
                     btnEmailSubmit.setEnabled(true);
+                    btnEmailSubmit.setAlpha(1f);
                     applyAuthModeUi.run();
                     if (res.ok) {
                         onAccountLoginSuccess(res);
@@ -910,6 +995,7 @@ public final class MainActivity extends Activity {
                         tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
                         tvAuthErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, res.error.isEmpty() ? "Authentication failed" : res.error));
                         tvAuthErr.setVisibility(View.VISIBLE);
+                        shakeView(tvAuthErr);
                     }
                 });
             }).start();
@@ -939,6 +1025,8 @@ public final class MainActivity extends Activity {
         wrap.addView(tvWarn);
 
         sv.addView(wrap);
+        animateViewFadeSlideIn(hero, 10, 320L, 40L);
+        animateViewFadeSlideIn(card, 16, 360L, 90L);
         return sv;
     }
 
@@ -948,6 +1036,7 @@ public final class MainActivity extends Activity {
         if (dashboardView != null) {
             rebuildDashboardPreservingTab(0);
             dashboardView.setVisibility(View.VISIBLE);
+            animateViewFadeSlideIn(dashboardView, 12, 320L, 0L);
         }
         showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("লগইন সফল: ", "Signed in: ") + getAccountEmail()));
     }
@@ -971,8 +1060,8 @@ public final class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(14), dp(12), dp(14), dp(12));
-        header.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
-        header.setElevation(dp(3));
+        header.setBackground(roundBox(0xFFFFFFFF, 16, 0xFFE2E8F0, 1));
+        header.setElevation(dp(4));
 
         ImageView ivLogo = new ImageView(this);
         ivLogo.setImageResource(R.drawable.app_icon);
@@ -980,7 +1069,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(46), dp(46));
         logoLp.setMarginEnd(dp(12));
         ivLogo.setLayoutParams(logoLp);
-        clipRounded(ivLogo, 3);
+        clipRounded(ivLogo, 13);
 
         LinearLayout hTitleCol = new LinearLayout(this);
         hTitleCol.setOrientation(LinearLayout.VERTICAL);
@@ -1016,14 +1105,15 @@ public final class MainActivity extends Activity {
         hTitleCol.addView(sub);
 
         FrameLayout btnHeaderGift = new FrameLayout(this);
-        LinearLayout.LayoutParams giftBtnLp = new LinearLayout.LayoutParams(dp(34), dp(34));
-        giftBtnLp.setMarginEnd(dp(7));
+        LinearLayout.LayoutParams giftBtnLp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        giftBtnLp.setMarginEnd(dp(8));
         btnHeaderGift.setLayoutParams(giftBtnLp);
-        btnHeaderGift.setBackground(cardBg(0xFFFFFBEB, 8, 0xFFFCD34D, 1));
+        btnHeaderGift.setBackground(roundBox(0xFFFFFBEB, 11, 0xFFFCD34D, 1));
         ImageView ivHeaderGift = new ImageView(this);
         ivHeaderGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_GIFT, 0xFF6D28D9));
         ivHeaderGift.setLayoutParams(new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         btnHeaderGift.addView(ivHeaderGift);
+        attachPressAnim(btnHeaderGift);
         btnHeaderGift.setOnClickListener(v -> showLicenseDialog("", null, false, false));
 
         tvTopBadge = new TextView(this);
@@ -1031,8 +1121,9 @@ public final class MainActivity extends Activity {
         tvTopBadge.setTextColor(0xFFD97706);
         tvTopBadge.setTextSize(10.5f);
         tvTopBadge.setTypeface(Typeface.DEFAULT_BOLD);
-        tvTopBadge.setPadding(dp(10), dp(6), dp(10), dp(6));
-        tvTopBadge.setBackground(cardBg(0xFFFFFBEB, 3, 0xFFFDE68A, 1));
+        tvTopBadge.setPadding(dp(10), dp(7), dp(10), dp(7));
+        tvTopBadge.setBackground(roundBox(0xFFFFFBEB, 11, 0xFFFDE68A, 1));
+        attachPressAnim(tvTopBadge);
         tvTopBadge.setOnClickListener(v -> showLicenseInfoPanel());
 
         header.addView(ivLogo);
@@ -1090,8 +1181,9 @@ public final class MainActivity extends Activity {
 
         LinearLayout setupCard = new LinearLayout(this);
         setupCard.setOrientation(LinearLayout.VERTICAL);
-        setupCard.setPadding(dp(14), dp(12), dp(14), dp(12));
-        setupCard.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
+        setupCard.setPadding(dp(14), dp(13), dp(14), dp(14));
+        setupCard.setBackground(roundBox(0xFFFFFFFF, 16, 0xFFE2E8F0, 1));
+        setupCard.setElevation(dp(2));
 
         tvOverlayPill = addCheckRow(setupCard, "Floating Display", "Checking...");
         setupCard.addView(divider());
@@ -1144,7 +1236,7 @@ public final class MainActivity extends Activity {
                 0xFFECFDF5, 0xFF6EE7B7,
                 0xFF059669, VectorIcons.ICON_POWER, Color.WHITE,
                 "Start Menu", 0xFF065F46,
-                "Open Panel", 0xFF047857,
+                tr("ফ্লোটিং মেনু", "Float Menu"), 0xFF047857,
                 v -> toggleFloatingFromHome());
         homeGridRow2.addView(homeBoxTg);
         homeGridRow2.addView(spaceW(10));
@@ -1165,6 +1257,9 @@ public final class MainActivity extends Activity {
         // Tab 1: STORE & MY LIBRARY (Search + Filter Switcher + Sync + Game Cards)
         LinearLayout listSec = new LinearLayout(this);
         listSec.setOrientation(LinearLayout.VERTICAL);
+        listSec.setFocusable(true);
+        listSec.setFocusableInTouchMode(true);
+        listSec.setDescendantFocusability(LinearLayout.FOCUS_BEFORE_DESCENDANTS);
         listSec.setVisibility(View.GONE);
 
         // Search Box
@@ -1258,7 +1353,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams mbLp = new LinearLayout.LayoutParams(dp(36), dp(36));
         mbLp.setMarginEnd(dp(11));
         mBadge.setLayoutParams(mbLp);
-        mBadge.setBackground(cardBg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
+        mBadge.setBackground(roundBox(0xFFEEF2FF, 10, 0xFFC7D2FE, 1));
 
         LinearLayout mCol = new LinearLayout(this);
         mCol.setOrientation(LinearLayout.VERTICAL);
@@ -1283,15 +1378,24 @@ public final class MainActivity extends Activity {
         mSoon.setTextColor(0xFF4F46E5);
         mSoon.setTextSize(9.5f);
         mSoon.setTypeface(Typeface.DEFAULT_BOLD);
-        mSoon.setPadding(dp(8), dp(4), dp(8), dp(4));
-        mSoon.setBackground(cardBg(0xFFEEF2FF, 2, 0xFFC7D2FE, 1));
+        mSoon.setPadding(dp(9), dp(5), dp(9), dp(5));
+        mSoon.setBackground(roundBox(0xFFEEF2FF, 8, 0xFFC7D2FE, 1));
 
         moreCard.addView(mBadge);
         moreCard.addView(mCol);
         moreCard.addView(mSoon);
+        attachPressAnim(moreCard);
         moreCard.setOnClickListener(v -> syncOnlineCatalogWithUi());
         listSec.addView(moreCard);
         listSec.addView(space(10));
+
+        tvCatalogModeHint = new TextView(this);
+        tvCatalogModeHint.setTextColor(0xFF64748B);
+        tvCatalogModeHint.setTextSize(10.5f);
+        tvCatalogModeHint.setTypeface(Typeface.DEFAULT_BOLD);
+        tvCatalogModeHint.setLetterSpacing(0.05f);
+        tvCatalogModeHint.setPadding(dp(3), 0, dp(3), dp(6));
+        listSec.addView(tvCatalogModeHint);
 
         gamesContainer = new LinearLayout(this);
         gamesContainer.setOrientation(LinearLayout.VERTICAL);
@@ -1319,8 +1423,8 @@ public final class MainActivity extends Activity {
         // Language Card (Bangla / English)
         LinearLayout langCard = new LinearLayout(this);
         langCard.setOrientation(LinearLayout.VERTICAL);
-        langCard.setPadding(dp(14), dp(12), dp(14), dp(12));
-        langCard.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
+        langCard.setPadding(dp(14), dp(13), dp(14), dp(13));
+        langCard.setBackground(roundBox(0xFFFFFFFF, 14, 0xFFE2E8F0, 1));
         LinearLayout langTop = new LinearLayout(this);
         langTop.setOrientation(LinearLayout.HORIZONTAL);
         langTop.setGravity(Gravity.CENTER_VERTICAL);
@@ -1341,7 +1445,7 @@ public final class MainActivity extends Activity {
         btnLangToggle.setMinimumHeight(dp(28));
         btnLangToggle.setText(isBn() ? "বাংলা → English" : "English → বাংলা");
         btnLangToggle.setTextColor(0xFFFFFFFF);
-        btnLangToggle.setBackground(cardBg(0xFFF97316, 2, 0xFFEA580C, 1));
+        btnLangToggle.setBackground(roundBox(0xFFF97316, 10, 0xFFEA580C, 1));
         btnLangToggle.setOnClickListener(v -> {
             String next = isBn() ? "en" : "bn";
             licPrefs().edit().putString("app_lang", next).apply();
@@ -1362,8 +1466,8 @@ public final class MainActivity extends Activity {
 
         LinearLayout settingsCard = new LinearLayout(this);
         settingsCard.setOrientation(LinearLayout.VERTICAL);
-        settingsCard.setPadding(dp(14), dp(12), dp(14), dp(12));
-        settingsCard.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
+        settingsCard.setPadding(dp(14), dp(13), dp(14), dp(13));
+        settingsCard.setBackground(roundBox(0xFFFFFFFF, 14, 0xFFE2E8F0, 1));
 
         LinearLayout setTopRow = new LinearLayout(this);
         setTopRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1412,8 +1516,8 @@ public final class MainActivity extends Activity {
 
         LinearLayout setToolsCard = new LinearLayout(this);
         setToolsCard.setOrientation(LinearLayout.VERTICAL);
-        setToolsCard.setPadding(dp(14), dp(12), dp(14), dp(12));
-        setToolsCard.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
+        setToolsCard.setPadding(dp(14), dp(13), dp(14), dp(13));
+        setToolsCard.setBackground(roundBox(0xFFFFFFFF, 14, 0xFFE2E8F0, 1));
 
         TextView stHdr = new TextView(this);
         stHdr.setText(tr("টুলস ও সাপোর্ট", "TOOLS & SUPPORT"));
@@ -1431,7 +1535,8 @@ public final class MainActivity extends Activity {
         btnSetTg.setAllCaps(false);
         btnSetTg.setTypeface(Typeface.DEFAULT_BOLD);
         btnSetTg.setPadding(dp(12), dp(10), dp(12), dp(10));
-        btnSetTg.setBackground(gradBg(0xFF0284C7, 0xFF0EA5E9, 3, 0, 0));
+        btnSetTg.setBackground(gradBg(0xFF0284C7, 0xFF0EA5E9, 12, 0, 0));
+        attachPressAnim(btnSetTg);
         btnSetTg.setOnClickListener(v -> openAdminTelegram());
 
         Button btnSetLic = new Button(this);
@@ -1441,7 +1546,8 @@ public final class MainActivity extends Activity {
         btnSetLic.setAllCaps(false);
         btnSetLic.setTypeface(Typeface.DEFAULT_BOLD);
         btnSetLic.setPadding(dp(12), dp(9), dp(12), dp(9));
-        btnSetLic.setBackground(cardBg(0xFFF8FAFC, 3, 0xFFCBD5E1, 1));
+        btnSetLic.setBackground(roundBox(0xFFF8FAFC, 12, 0xFFCBD5E1, 1));
+        attachPressAnim(btnSetLic);
         btnSetLic.setOnClickListener(v -> showLicenseInfoPanel());
 
         Button btnSetSync = new Button(this);
@@ -1451,7 +1557,8 @@ public final class MainActivity extends Activity {
         btnSetSync.setAllCaps(false);
         btnSetSync.setTypeface(Typeface.DEFAULT_BOLD);
         btnSetSync.setPadding(dp(12), dp(9), dp(12), dp(9));
-        btnSetSync.setBackground(cardBg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
+        btnSetSync.setBackground(roundBox(0xFFEEF2FF, 12, 0xFFC7D2FE, 1));
+        attachPressAnim(btnSetSync);
         btnSetSync.setOnClickListener(v -> syncOnlineCatalogWithUi());
 
         Button btnSetCloseOv = new Button(this);
@@ -1461,7 +1568,8 @@ public final class MainActivity extends Activity {
         btnSetCloseOv.setAllCaps(false);
         btnSetCloseOv.setTypeface(Typeface.DEFAULT_BOLD);
         btnSetCloseOv.setPadding(dp(12), dp(9), dp(12), dp(9));
-        btnSetCloseOv.setBackground(cardBg(0xFFFEF2F2, 3, 0xFFFECACA, 1));
+        btnSetCloseOv.setBackground(roundBox(0xFFFEF2F2, 12, 0xFFFECACA, 1));
+        attachPressAnim(btnSetCloseOv);
         btnSetCloseOv.setOnClickListener(v -> {
             stopService(new Intent(this, OverlayService.class));
             showToastPill(tr("ফ্লোটিং প্যানেল বন্ধ হয়েছে", "Floating panel closed"));
@@ -1480,7 +1588,7 @@ public final class MainActivity extends Activity {
         LinearLayout infoFoot = new LinearLayout(this);
         infoFoot.setOrientation(LinearLayout.VERTICAL);
         infoFoot.setPadding(dp(14), dp(12), dp(14), dp(12));
-        infoFoot.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
+        infoFoot.setBackground(roundBox(0xFFFFFFFF, 14, 0xFFE2E8F0, 1));
         TextView tvVerInfo = new TextView(this);
         String accMail = getAccountEmail();
         tvVerInfo.setText(Guard.isAdminBuild()
@@ -1501,7 +1609,8 @@ public final class MainActivity extends Activity {
             btnAccLogout.setAllCaps(false);
             btnAccLogout.setTypeface(Typeface.DEFAULT_BOLD);
             btnAccLogout.setPadding(dp(12), dp(8), dp(12), dp(8));
-            btnAccLogout.setBackground(cardBg(0xFFFEF2F2, 3, 0xFFFECACA, 1));
+            btnAccLogout.setBackground(roundBox(0xFFFEF2F2, 12, 0xFFFECACA, 1));
+            attachPressAnim(btnAccLogout);
             btnAccLogout.setOnClickListener(v -> clearAccountSession(tr("লগআউট সম্পন্ন হয়েছে", "Signed out cleanly.")));
             infoFoot.addView(btnAccLogout);
         }
@@ -1613,7 +1722,7 @@ public final class MainActivity extends Activity {
                 0xFFECFDF5, 0xFF6EE7B7,
                 0xFF059669, VectorIcons.ICON_POWER, Color.WHITE,
                 "Start Menu", 0xFF065F46,
-                "Open Panel", 0xFF047857,
+                tr("ফ্লোটিং মেনু", "Float Menu"), 0xFF047857,
                 v -> {
                     if (OverlayService.isRunning) {
                         stopService(new Intent(this, OverlayService.class));
@@ -1803,7 +1912,8 @@ public final class MainActivity extends Activity {
         btnBack.setTypeface(Typeface.DEFAULT_BOLD);
         btnBack.setPadding(dp(14), dp(10), dp(14), dp(10));
         btnBack.setGravity(Gravity.CENTER);
-        btnBack.setBackground(cardBg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
+        btnBack.setBackground(roundBox(0xFFEEF2FF, 12, 0xFFC7D2FE, 1));
+        attachPressAnim(btnBack);
         btnBack.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         btnBack.setOnClickListener(v -> showGamePanel(false));
@@ -1925,31 +2035,53 @@ public final class MainActivity extends Activity {
     private void switchMainTab(int idx) {
         activeMainTab = idx;
         returnTabOnBack = idx;
+        clearSearchFocusAndHideIme();
         if (homeSection != null) homeSection.setVisibility(idx == 0 ? View.VISIBLE : View.GONE);
         if (gameListSection != null) gameListSection.setVisibility(idx == 1 ? View.VISIBLE : View.GONE);
         if (settingsSection != null) settingsSection.setVisibility(idx == 2 ? View.VISIBLE : View.GONE);
         if (gameDetailSection != null) gameDetailSection.setVisibility(View.GONE);
         if (dashScroll != null) dashScroll.scrollTo(0, 0);
-        updateNavTabStyle(navTab0, navDraw0, navLbl0, idx == 0);
-        updateNavTabStyle(navTab1, navDraw1, navLbl1, idx == 1);
-        updateNavTabStyle(navTab2, navDraw2, navLbl2, idx == 2);
+        View targetSec = idx == 0 ? homeSection : (idx == 1 ? gameListSection : settingsSection);
+        animateViewFadeSlideIn(targetSec, 10, 220L, 0L);
+        if (idx == 1) {
+            if (catalogSyncInFlight) {
+                showCatalogSkeletonLoader();
+            } else {
+                renderGameCatalogCards();
+            }
+            if (gameListSection != null) {
+                gameListSection.post(this::clearSearchFocusAndHideIme);
+            }
+        }
+        updateNavTabStyle(navTab0, navDraw0, navLbl0, idx == 0, navIco0);
+        updateNavTabStyle(navTab1, navDraw1, navLbl1, idx == 1, navIco1);
+        updateNavTabStyle(navTab2, navDraw2, navLbl2, idx == 2, navIco2);
     }
 
-    private void updateNavTabStyle(LinearLayout tab, VectorNavDrawable drw, TextView lbl, boolean active) {
+    private void updateNavTabStyle(LinearLayout tab, VectorNavDrawable drw, TextView lbl, boolean active, ImageView ico) {
         if (tab == null || lbl == null) return;
         tab.setBackground(null);
         int col = active ? 0xFFF97316 : 0xFF64748B;
         if (drw != null) drw.setIconColor(col);
         lbl.setTextColor(col);
+        if (active && ico != null) {
+            ico.animate().scaleX(1.16f).scaleY(1.16f).setDuration(130L)
+                    .withEndAction(() -> ico.animate().scaleX(1f).scaleY(1f).setDuration(150L)
+                            .setInterpolator(new OvershootInterpolator(1.6f)).start()).start();
+        }
     }
 
     private void showGamePanel(boolean open) {
         if (open) {
+            clearSearchFocusAndHideIme();
             returnTabOnBack = activeMainTab;
             if (homeSection != null) homeSection.setVisibility(View.GONE);
             if (gameListSection != null) gameListSection.setVisibility(View.GONE);
             if (settingsSection != null) settingsSection.setVisibility(View.GONE);
-            if (gameDetailSection != null) gameDetailSection.setVisibility(View.VISIBLE);
+            if (gameDetailSection != null) {
+                gameDetailSection.setVisibility(View.VISIBLE);
+                animateViewFadeSlideIn(gameDetailSection, 14, 240L, 0L);
+            }
             if (dashScroll != null) dashScroll.scrollTo(0, 0);
         } else {
             switchMainTab(returnTabOnBack);
@@ -2004,9 +2136,35 @@ public final class MainActivity extends Activity {
         return "";
     }
 
-    private void parseCatalogGamesJson(String rawArray) {
+    private static int canonicalRankForId(String id) {
+        if (id == null) return 99;
+        String k = id.trim().toLowerCase(Locale.US);
+        if ("gossipharbor".equals(k)) return 0;
+        if ("rockethit".equals(k)) return 1;
+        if ("chaoscruiser".equals(k)) return 2;
+        if ("cryptominer".equals(k)) return 3;
+        return 10;
+    }
+
+    private void parseCatalogGamesJson(String rawInput) {
+        if (rawInput == null || rawInput.trim().isEmpty()) return;
         try {
-            JSONArray arr = new JSONArray(rawArray);
+            String t = rawInput.trim();
+            JSONArray arr = new JSONArray();
+            if (t.startsWith("[")) {
+                arr = new JSONArray(t);
+            } else if (t.startsWith("{")) {
+                JSONObject mapObj = new JSONObject(t);
+                java.util.Iterator<String> keys = mapObj.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    JSONObject item = mapObj.optJSONObject(k);
+                    if (item != null) {
+                        if (!item.has("id")) item.put("id", k);
+                        arr.put(item);
+                    }
+                }
+            }
             List<GameEntry> parsed = new ArrayList<>();
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
@@ -2032,6 +2190,12 @@ public final class MainActivity extends Activity {
                 if (!id.isEmpty()) parsed.add(new GameEntry(id, title, pkg, sub, mode, minV, true, d7u, d7b, d30u, d30b, lu, lb, lastUpd));
             }
             if (!parsed.isEmpty()) {
+                java.util.Collections.sort(parsed, (a, b) -> {
+                    int ra = canonicalRankForId(a.id);
+                    int rb = canonicalRankForId(b.id);
+                    if (ra != rb) return Integer.compare(ra, rb);
+                    return a.title.compareToIgnoreCase(b.title);
+                });
                 catalogGames.clear();
                 catalogGames.addAll(parsed);
             }
@@ -2188,12 +2352,25 @@ public final class MainActivity extends Activity {
     }
 
     private void syncOnlineCatalogInternal(final boolean notifyOnDone) {
+        catalogSyncInFlight = true;
+        if (notifyOnDone || activeMainTab == 1) {
+            ui.post(this::showCatalogSkeletonLoader);
+        }
+        final long startMs = System.currentTimeMillis();
         new Thread(() -> {
             String raw = Guard.fetchGamesAndConfigFromServer(this);
+            long elapsed = System.currentTimeMillis() - startMs;
+            if (notifyOnDone && elapsed < 420L) {
+                try { Thread.sleep(420L - elapsed); } catch (Throwable ignored) {}
+            }
             if (raw == null || raw.trim().isEmpty()) {
-                if (notifyOnDone) {
-                    ui.post(() -> showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("সার্ভার পাওয়া যায়নি", "Unable to reach server"))));
-                }
+                catalogSyncInFlight = false;
+                ui.post(() -> {
+                    renderGameCatalogCards();
+                    if (notifyOnDone) {
+                        showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("সার্ভার পাওয়া যায়নি", "Unable to reach server")));
+                    }
+                });
                 return;
             }
             try {
@@ -2218,6 +2395,7 @@ public final class MainActivity extends Activity {
                     if (!admTg.isEmpty()) licPrefs().edit().putString("admin_telegram", admTg).apply();
                 }
                 verifySavedLicenseRealtime(true);
+                catalogSyncInFlight = false;
                 ui.post(() -> {
                     renderGameCatalogCards();
                     renderHomeLastUsedGame();
@@ -2228,9 +2406,13 @@ public final class MainActivity extends Activity {
                     }
                 });
             } catch (Throwable ignored) {
-                if (notifyOnDone) {
-                    ui.post(() -> showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("সিঙ্ক ব্যর্থ হয়েছে", "Sync failed"))));
-                }
+                catalogSyncInFlight = false;
+                ui.post(() -> {
+                    renderGameCatalogCards();
+                    if (notifyOnDone) {
+                        showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("সিঙ্ক ব্যর্থ হয়েছে", "Sync failed")));
+                    }
+                });
             }
         }).start();
     }
@@ -2273,22 +2455,29 @@ public final class MainActivity extends Activity {
     }
 
     private LinearLayout createGameCardView(final GameEntry g, final CharSequence topBadgeOverride) {
+        return createGameCardView(g, topBadgeOverride, false);
+    }
+
+    private LinearLayout createGameCardView(final GameEntry g, final CharSequence topBadgeOverride, final boolean libraryStyle) {
         final int myVer = getAppVersionCode();
         final boolean needsUpdate = myVer < g.minVer;
         final boolean licensed = isGameAllowedByLicense(g.id);
+        final boolean isHomeCard = (topBadgeOverride != null);
 
         LinearLayout outerCard = new LinearLayout(this);
         outerCard.setOrientation(LinearLayout.VERTICAL);
-        int borderCol = !licensed ? 0xFFFCA5A5 : (needsUpdate ? 0xFFFDE68A : 0xFFA7F3D0);
+        int borderCol = isHomeCard
+                ? (licensed ? 0xFFA7F3D0 : 0xFFC7D2FE)
+                : (libraryStyle ? 0xFF6EE7B7 : (!licensed ? 0xFFE2E8F0 : 0xFFC7D2FE));
         outerCard.setBackground(roundBox(0xFFFFFFFF, 14, borderCol, 1));
         outerCard.setElevation(dp(2));
 
-        // Optional Highlight Badge Bar (Home LAST USED / QUICK START only, zero Installed/Not Installed badges)
-        if (topBadgeOverride != null) {
+        // Optional Top Bar: Home Highlight OR Library Active Banner
+        if (isHomeCard) {
             LinearLayout topStrip = new LinearLayout(this);
             topStrip.setOrientation(LinearLayout.HORIZONTAL);
             topStrip.setGravity(Gravity.CENTER_VERTICAL);
-            topStrip.setPadding(dp(12), dp(5), dp(12), dp(5));
+            topStrip.setPadding(dp(12), dp(6), dp(12), dp(6));
             topStrip.setBackgroundColor(licensed ? 0xFFECFDF5 : 0xFFEEF2FF);
 
             TextView tvOwn = new TextView(this);
@@ -2300,6 +2489,23 @@ public final class MainActivity extends Activity {
             tvOwn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             topStrip.addView(tvOwn);
             outerCard.addView(topStrip);
+        } else if (libraryStyle) {
+            LinearLayout libStrip = new LinearLayout(this);
+            libStrip.setOrientation(LinearLayout.HORIZONTAL);
+            libStrip.setGravity(Gravity.CENTER_VERTICAL);
+            libStrip.setPadding(dp(12), dp(5), dp(12), dp(5));
+            libStrip.setBackgroundColor(0xFFECFDF5);
+
+            TextView tvLibTag = new TextView(this);
+            tvLibTag.setText(iconTxt(VectorIcons.ICON_CHECK, 0xFF059669,
+                    tr("লাইব্রেরি • প্লে রেডি", "LIBRARY • READY TO PLAY")));
+            tvLibTag.setTextColor(0xFF047857);
+            tvLibTag.setTextSize(9.5f);
+            tvLibTag.setTypeface(Typeface.DEFAULT_BOLD);
+            tvLibTag.setLetterSpacing(0.04f);
+            tvLibTag.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            libStrip.addView(tvLibTag);
+            outerCard.addView(libStrip);
         }
 
         LinearLayout card = new LinearLayout(this);
@@ -2313,7 +2519,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(56), dp(56));
         iLp.setMarginEnd(dp(13));
         iv.setLayoutParams(iLp);
-        clipRounded(iv, 3);
+        clipRounded(iv, 13);
 
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
@@ -2324,7 +2530,7 @@ public final class MainActivity extends Activity {
         tTitle.setTextColor(0xFF0F172A);
         tTitle.setTextSize(15.5f);
         tTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        tTitle.setPadding(0, 0, 0, dp(5));
+        tTitle.setPadding(0, 0, 0, dp(4));
 
         info.addView(tTitle);
 
@@ -2339,11 +2545,16 @@ public final class MainActivity extends Activity {
         mPill.setTextSize(9.5f);
         mPill.setTypeface(Typeface.DEFAULT_BOLD);
         mPill.setPadding(dp(7), dp(2), dp(7), dp(2));
-        mPill.setBackground(cardBg(isNonRoot ? 0xFFD1FAE5 : 0xFFFEF3C7, 2, isNonRoot ? 0xFFA7F3D0 : 0xFFFDE68A, 1));
+        mPill.setBackground(roundBox(isNonRoot ? 0xFFD1FAE5 : 0xFFFEF3C7, 6, isNonRoot ? 0xFFA7F3D0 : 0xFFFDE68A, 1));
 
         TextView tvUpd = new TextView(this);
-        tvUpd.setText(tr("আপডেট: ", "Updated: ") + g.lastUpdated);
-        tvUpd.setTextColor(0xFF64748B);
+        if (!isHomeCard && !libraryStyle) {
+            tvUpd.setText(tr("প্ল্যান: ", "From ") + fmtUsd(g.d7Usd) + " / ৳" + g.d7Bdt);
+            tvUpd.setTextColor(0xFF4F46E5);
+        } else {
+            tvUpd.setText(tr("আপডেট: ", "Updated: ") + g.lastUpdated);
+            tvUpd.setTextColor(0xFF64748B);
+        }
         tvUpd.setTextSize(10f);
         tvUpd.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
 
@@ -2354,37 +2565,83 @@ public final class MainActivity extends Activity {
 
         long expSec = getGameExpirySec(g.id);
         TextView tSubStatus = new TextView(this);
-        tSubStatus.setText(licensed
-                ? (tr("আনলকড  •  ", "Unlocked  •  ") + formatGameRemainingShort(expSec))
-                : tr("লকড  •  প্ল্যান দেখুন", "Locked  •  View Plans"));
+        if (isHomeCard) {
+            tSubStatus.setText(licensed
+                    ? (tr("অ্যাক্টিভ  •  ", "Active  •  ") + formatGameRemainingShort(expSec))
+                    : tr("লকড  •  রিডিম প্রয়োজন", "Locked  •  Redeem Required"));
+        } else if (libraryStyle) {
+            tSubStatus.setText(tr("লাইসেন্স: ", "License: ") + formatGameRemainingShort(expSec) + "  •  " + g.subtitle);
+            tSubStatus.setMaxLines(1);
+        } else {
+            tSubStatus.setText(licensed
+                    ? (tr("আনলকড  •  ", "Owned  •  ") + formatGameRemainingShort(expSec))
+                    : tr("লকড  •  প্ল্যান দেখুন", "Locked  •  View Plans"));
+        }
         tSubStatus.setTextColor(licensed ? 0xFF059669 : 0xFFDC2626);
         tSubStatus.setTextSize(10f);
         tSubStatus.setTypeface(Typeface.DEFAULT_BOLD);
         tSubStatus.setPadding(0, dp(4), 0, 0);
         info.addView(tSubStatus);
 
-        TextView btnOpen = new TextView(this);
-        if (needsUpdate) {
-            btnOpen.setText(tr("আপডেট ›", "Update ›"));
-            btnOpen.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 3, 0, 0));
-        } else if (!licensed) {
-            btnOpen.setText(tr("দেখুন ›", "View ›"));
-            btnOpen.setBackground(gradBg(0xFF334155, 0xFF0F172A, 3, 0, 0));
-        } else {
-            btnOpen.setText(tr("খুলুন ›", "Open ›"));
-            btnOpen.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 3, 0, 0));
-        }
-        btnOpen.setTextColor(Color.WHITE);
-        btnOpen.setTextSize(11.5f);
-        btnOpen.setTypeface(Typeface.DEFAULT_BOLD);
-        btnOpen.setPadding(dp(11), dp(7), dp(11), dp(7));
-
         card.addView(iv);
         card.addView(info);
-        card.addView(btnOpen);
+
+        if (isHomeCard) {
+            TextView tvChev = new TextView(this);
+            tvChev.setText("›");
+            tvChev.setTextColor(0xFF94A3B8);
+            tvChev.setTextSize(20f);
+            tvChev.setTypeface(Typeface.DEFAULT_BOLD);
+            tvChev.setPadding(dp(8), 0, dp(4), 0);
+            card.addView(tvChev);
+        } else {
+            TextView btnAct = new TextView(this);
+            if (needsUpdate) {
+                btnAct.setText(tr("আপডেট ›", "Update ›"));
+                btnAct.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 10, 0, 0));
+            } else if (libraryStyle) {
+                btnAct.setText(tr("প্লে ›", "Launch ›"));
+                btnAct.setBackground(gradBg(0xFF059669, 0xFF0D9488, 10, 0, 0));
+                btnAct.setOnClickListener(v -> launchOrOpenFromLibrary(g));
+            } else if (!licensed) {
+                btnAct.setText(tr("প্ল্যান ›", "Plans ›"));
+                btnAct.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 10, 0, 0));
+            } else {
+                btnAct.setText(tr("বিস্তারিত ›", "Details ›"));
+                btnAct.setBackground(gradBg(0xFF334155, 0xFF1E293B, 10, 0, 0));
+            }
+            btnAct.setTextColor(Color.WHITE);
+            btnAct.setTextSize(11.5f);
+            btnAct.setTypeface(Typeface.DEFAULT_BOLD);
+            btnAct.setPadding(dp(12), dp(7), dp(12), dp(7));
+            card.addView(btnAct);
+        }
+
         outerCard.addView(card);
+        attachPressAnim(outerCard);
         outerCard.setOnClickListener(v -> onGameCardTapped(g));
         return outerCard;
+    }
+
+    private void launchOrOpenFromLibrary(GameEntry g) {
+        if (g == null) return;
+        if (isUpdateRequired() || getAppVersionCode() < g.minVer) {
+            checkPendingOtaPopups();
+            return;
+        }
+        selectedGameId = g.id;
+        selectedGameTitle = g.title;
+        selectedGamePkg = g.pkg;
+        selectedGameSub = g.subtitle;
+        selectedGameMode = g.accessMode;
+        selectedGameMinVer = g.minVer;
+        licPrefs().edit().putString("last_game_id", g.id).apply();
+        renderHomeLastUsedGame();
+        if (isPkgInstalled(g.pkg)) {
+            startPanel(true);
+        } else {
+            onGameCardTapped(g);
+        }
     }
 
     private void renderHomeLastUsedGame() {
@@ -2413,8 +2670,13 @@ public final class MainActivity extends Activity {
 
     private void switchCatalogFilter(boolean toLibrary) {
         libraryTabActive = toLibrary;
+        clearSearchFocusAndHideIme();
         updateCatalogFilterTabsUi();
-        renderGameCatalogCards();
+        if (catalogSyncInFlight) {
+            showCatalogSkeletonLoader();
+        } else {
+            renderGameCatalogCards();
+        }
     }
 
     private void updateCatalogFilterTabsUi() {
@@ -2432,9 +2694,99 @@ public final class MainActivity extends Activity {
             btnCatalogLibrary.setTextColor(libraryTabActive ? 0xFF059669 : 0xFF64748B);
             btnCatalogLibrary.setBackground(libraryTabActive ? roundBox(0xFFFFFFFF, 9, 0xFFA7F3D0, 1) : null);
         }
+        if (tvCatalogModeHint != null) {
+            tvCatalogModeHint.setText(libraryTabActive
+                    ? tr("আপনার আনলক করা গেমসমূহ (" + libCount + ") — প্লে বা সেটিংস খুলুন",
+                         "UNLOCKED GAMES (" + libCount + ") • TAP LAUNCH OR CARD")
+                    : tr("সব গেমস ও প্ল্যানসমূহ (" + catalogGames.size() + ")",
+                         "ALL STOREFRONT GAMES (" + catalogGames.size() + ") • PLANS & FEATURES"));
+            tvCatalogModeHint.setTextColor(libraryTabActive ? 0xFF059669 : 0xFF4F46E5);
+        }
+    }
+
+    private void stopCatalogSkeleton() {
+        if (skeletonPulseAnim != null) {
+            skeletonPulseAnim.cancel();
+            skeletonPulseAnim = null;
+        }
+    }
+
+    private void showCatalogSkeletonLoader() {
+        updateCatalogFilterTabsUi();
+        if (gamesContainer == null) return;
+        stopCatalogSkeleton();
+        gamesContainer.removeAllViews();
+        final List<View> shimmerBars = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            LinearLayout skCard = new LinearLayout(this);
+            skCard.setOrientation(LinearLayout.HORIZONTAL);
+            skCard.setGravity(Gravity.CENTER_VERTICAL);
+            skCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+            skCard.setBackground(roundBox(0xFFFFFFFF, 14, 0xFFE2E8F0, 1));
+            skCard.setElevation(dp(2));
+
+            View skIcon = new View(this);
+            skIcon.setBackground(roundBox(0xFFE2E8F0, 13, 0, 0));
+            LinearLayout.LayoutParams skiLp = new LinearLayout.LayoutParams(dp(56), dp(56));
+            skiLp.setMarginEnd(dp(13));
+            skIcon.setLayoutParams(skiLp);
+            shimmerBars.add(skIcon);
+
+            LinearLayout skCol = new LinearLayout(this);
+            skCol.setOrientation(LinearLayout.VERTICAL);
+            skCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            View bar1 = new View(this);
+            bar1.setBackground(roundBox(0xFFE2E8F0, 6, 0, 0));
+            bar1.setLayoutParams(new LinearLayout.LayoutParams(dp(130), dp(14)));
+            shimmerBars.add(bar1);
+
+            View bar2 = new View(this);
+            bar2.setBackground(roundBox(0xFFF1F5F9, 6, 0, 0));
+            LinearLayout.LayoutParams b2Lp = new LinearLayout.LayoutParams(dp(96), dp(11));
+            b2Lp.topMargin = dp(8);
+            bar2.setLayoutParams(b2Lp);
+            shimmerBars.add(bar2);
+
+            View bar3 = new View(this);
+            bar3.setBackground(roundBox(0xFFE2E8F0, 6, 0, 0));
+            LinearLayout.LayoutParams b3Lp = new LinearLayout.LayoutParams(dp(150), dp(10));
+            b3Lp.topMargin = dp(7);
+            bar3.setLayoutParams(b3Lp);
+            shimmerBars.add(bar3);
+
+            skCol.addView(bar1);
+            skCol.addView(bar2);
+            skCol.addView(bar3);
+
+            View skPill = new View(this);
+            skPill.setBackground(roundBox(0xFFE2E8F0, 10, 0, 0));
+            skPill.setLayoutParams(new LinearLayout.LayoutParams(dp(64), dp(30)));
+            shimmerBars.add(skPill);
+
+            skCard.addView(skIcon);
+            skCard.addView(skCol);
+            skCard.addView(skPill);
+            gamesContainer.addView(skCard);
+            gamesContainer.addView(space(10));
+        }
+
+        skeletonPulseAnim = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2.0));
+        skeletonPulseAnim.setDuration(1100L);
+        skeletonPulseAnim.setRepeatCount(ValueAnimator.INFINITE);
+        skeletonPulseAnim.setInterpolator(new LinearInterpolator());
+        skeletonPulseAnim.addUpdateListener(anim -> {
+            float phase = (Float) anim.getAnimatedValue();
+            for (int k = 0; k < shimmerBars.size(); k++) {
+                float wave = (float) (0.5f + 0.5f * Math.sin(phase - k * 0.45f));
+                shimmerBars.get(k).setAlpha(0.36f + 0.56f * wave);
+            }
+        });
+        skeletonPulseAnim.start();
     }
 
     private void renderGameCatalogCards() {
+        stopCatalogSkeleton();
         updateCatalogFilterTabsUi();
         if (gamesContainer == null) return;
         gamesContainer.removeAllViews();
@@ -2445,7 +2797,9 @@ public final class MainActivity extends Activity {
                 String hay = (g.title + " " + g.id + " " + g.subtitle).toLowerCase(Locale.US);
                 if (!hay.contains(currentGameQuery)) continue;
             }
-            gamesContainer.addView(createGameCardView(g, null));
+            LinearLayout card = createGameCardView(g, null, libraryTabActive);
+            gamesContainer.addView(card);
+            animateViewFadeSlideIn(card, 12, 240L, Math.min(shown, 6) * 45L);
             gamesContainer.addView(space(10));
             shown++;
         }
@@ -2458,7 +2812,8 @@ public final class MainActivity extends Activity {
 
             TextView et = new TextView(this);
             et.setText(libraryTabActive
-                    ? tr("কোনো আনলক করা গেম পাওয়া যায়নি", "No Unlocked Games Yet")
+                    ? (!currentGameQuery.isEmpty() ? tr("লাইব্রেরিতে এই গেম নেই", "No Match in My Library")
+                            : tr("কোনো আনলক করা গেম পাওয়া যায়নি", "No Unlocked Games Yet"))
                     : tr("এই নামে কোনো গেম পাওয়া যায়নি", "No Games Found"));
             et.setTextColor(0xFF0F172A);
             et.setTextSize(14f);
@@ -2467,20 +2822,28 @@ public final class MainActivity extends Activity {
             empty.addView(et);
 
             TextView es = new TextView(this);
-            es.setText(libraryTabActive
+            es.setText(libraryTabActive && currentGameQuery.isEmpty()
                     ? tr("Store থেকে গেম দেখুন অথবা হেডারের গিফট বক্স থেকে কোড রিডিম করুন।", "Browse Store or tap the Gift Box in header to redeem a game key.")
-                    : tr("অন্য নাম দিয়ে সার্চ করে দেখুন।", "Try another search keyword."));
+                    : tr("অন্য নাম দিয়ে সার্চ করে দেখুন অথবা সার্চ ক্লিয়ার করুন।", "Try another search keyword or clear your search filter."));
             es.setTextColor(0xFF64748B);
             es.setTextSize(11.5f);
             es.setGravity(Gravity.CENTER);
             es.setPadding(0, dp(4), 0, dp(12));
             empty.addView(es);
 
+            if (!currentGameQuery.isEmpty()) {
+                Button bClr = makeGradBtn(tr("সার্চ ক্লিয়ার করুন", "Clear Search"), 0xFF475569, 0xFF1E293B, v -> {
+                    if (etGameSearch != null) etGameSearch.setText("");
+                });
+                empty.addView(bClr);
+                if (libraryTabActive) empty.addView(space(8));
+            }
             if (libraryTabActive) {
                 Button bBrowse = makeGradBtn(tr("Store দেখুন", "Browse Store"), 0xFF4F46E5, 0xFF7C3AED, v -> switchCatalogFilter(false));
                 empty.addView(bBrowse);
             }
             gamesContainer.addView(empty);
+            animateViewFadeSlideIn(empty, 10, 220L, 0L);
         }
     }
 
@@ -2511,7 +2874,7 @@ public final class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(16), dp(18), dp(14));
-        box.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFCBD5E1, 1));
+        box.setBackground(roundBox(0xFFFFFFFF, 16, 0xFFCBD5E1, 1));
 
         LinearLayout hdr = new LinearLayout(this);
         hdr.setOrientation(LinearLayout.HORIZONTAL);
@@ -2548,7 +2911,7 @@ public final class MainActivity extends Activity {
         LinearLayout prBox = new LinearLayout(this);
         prBox.setOrientation(LinearLayout.VERTICAL);
         prBox.setPadding(dp(10), dp(10), dp(10), dp(6));
-        prBox.setBackground(cardBg(0xFFF8FAFC, 3, 0xFFE2E8F0, 1));
+        prBox.setBackground(roundBox(0xFFF8FAFC, 12, 0xFFE2E8F0, 1));
 
         addPriceTierRow(prBox, iconTxt(VectorIcons.ICON_CALENDAR, 0xFF0284C7, tr("৭ দিন (7 Days)", "7 Days Plan")), fmtUsd(g.d7Usd), "৳" + g.d7Bdt, 0xFF0284C7);
         addPriceTierRow(prBox, iconTxt(VectorIcons.ICON_CALENDAR, 0xFF4F46E5, tr("৩০ দিন (30 Days)", "30 Days Plan")), fmtUsd(g.d30Usd), "৳" + g.d30Bdt, 0xFF4F46E5);
@@ -2570,7 +2933,8 @@ public final class MainActivity extends Activity {
         btnEnterKey.setAllCaps(false);
         btnEnterKey.setTypeface(Typeface.DEFAULT_BOLD);
         btnEnterKey.setPadding(dp(12), dp(9), dp(12), dp(9));
-        btnEnterKey.setBackground(cardBg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
+        btnEnterKey.setBackground(roundBox(0xFFEEF2FF, 11, 0xFFC7D2FE, 1));
+        attachPressAnim(btnEnterKey);
         btnEnterKey.setOnClickListener(v -> {
             dlg.dismiss();
             showLicenseDialog(g.id, null, false, false);
@@ -2581,8 +2945,9 @@ public final class MainActivity extends Activity {
         btnClose.setTextColor(0xFF64748B);
         btnClose.setTextSize(12f);
         btnClose.setAllCaps(false);
-        btnClose.setBackground(cardBg(0xFFF1F5F9, 3, 0xFFE2E8F0, 1));
+        btnClose.setBackground(roundBox(0xFFF1F5F9, 11, 0xFFE2E8F0, 1));
         btnClose.setPadding(dp(12), dp(8), dp(12), dp(8));
+        attachPressAnim(btnClose);
         btnClose.setOnClickListener(v -> dlg.dismiss());
 
         box.addView(btnBuyTg);
@@ -2591,6 +2956,7 @@ public final class MainActivity extends Activity {
         box.addView(space(6));
         box.addView(btnClose);
         dlg.show();
+        animatePopScaleIn(box);
     }
 
     private void addPriceTierRow(LinearLayout parent, CharSequence label, String usdTxt, String bdtTxt, int accent) {
@@ -2598,7 +2964,7 @@ public final class MainActivity extends Activity {
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(10), dp(8), dp(10), dp(8));
-        r.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
+        r.setBackground(roundBox(0xFFFFFFFF, 10, 0xFFE2E8F0, 1));
 
         TextView tl = new TextView(this);
         tl.setText(label);
@@ -3238,6 +3604,7 @@ public final class MainActivity extends Activity {
         box.addView(icoWrap);
         box.addView(tvT);
         box.addView(tvS);
+        attachPressAnim(box);
         box.setOnClickListener(oc);
         return box;
     }
@@ -3276,7 +3643,7 @@ public final class MainActivity extends Activity {
         int icoKind = running ? VectorIcons.ICON_CLOSE : VectorIcons.ICON_POWER;
         String tStr = running ? "OFF Menu" : "Start Menu";
         int tCol = running ? 0xFF991B1B : 0xFF065F46;
-        String sStr = running ? tr("বন্ধ করতে ট্যাপ", "Tap to Close") : tr("ফ্লোটিং ওপেন", "Open Panel");
+        String sStr = running ? tr("বন্ধ করতে ট্যাপ", "Tap to Close") : tr("ফ্লোটিং মেনু", "Float Menu");
         int sCol = running ? 0xFFDC2626 : 0xFF047857;
         styleActionBoxTile(homeMenuBox, fill, stroke, icoBg, icoKind, Color.WHITE, tStr, tCol, sStr, sCol);
         styleActionBoxTile(detailMenuBox, fill, stroke, icoBg, icoKind, Color.WHITE, tStr, tCol, sStr, sCol);
@@ -3315,10 +3682,14 @@ public final class MainActivity extends Activity {
             bannerSpinAnim.start();
         }
         tvBannerToast.setText(msg);
+        bannerToast.animate().cancel();
         bannerToast.setAlpha(0f);
-        bannerToast.setTranslationY(-dp(10));
+        bannerToast.setScaleX(0.92f);
+        bannerToast.setScaleY(0.92f);
+        bannerToast.setTranslationY(-dp(16));
         bannerToast.setVisibility(View.VISIBLE);
-        bannerToast.animate().alpha(1f).translationY(0f).setDuration(220L).start();
+        bannerToast.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setDuration(260L).setInterpolator(new OvershootInterpolator(1.25f)).start();
         ui.removeCallbacks(hideBannerTask);
         ui.postDelayed(hideBannerTask, 12000L);
     }
@@ -3327,10 +3698,14 @@ public final class MainActivity extends Activity {
         if (bannerSpinAnim != null) bannerSpinAnim.cancel();
         if (ivBannerSpinner != null) ivBannerSpinner.setVisibility(View.GONE);
         tvBannerToast.setText(msg);
+        bannerToast.animate().cancel();
         bannerToast.setAlpha(0f);
-        bannerToast.setTranslationY(-dp(10));
+        bannerToast.setScaleX(0.92f);
+        bannerToast.setScaleY(0.92f);
+        bannerToast.setTranslationY(-dp(16));
         bannerToast.setVisibility(View.VISIBLE);
-        bannerToast.animate().alpha(1f).translationY(0f).setDuration(220L).start();
+        bannerToast.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setDuration(260L).setInterpolator(new OvershootInterpolator(1.25f)).start();
         ui.removeCallbacks(hideBannerTask);
         ui.postDelayed(hideBannerTask, 4500L);
     }
@@ -3414,6 +3789,7 @@ public final class MainActivity extends Activity {
         b.setGravity(Gravity.CENTER);
         b.setBackground(gradBg(c1, c2, 12, 0, 0));
         b.setElevation(dp(2));
+        attachPressAnim(b);
         b.setOnClickListener(oc);
         return b;
     }
@@ -3562,7 +3938,7 @@ public final class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16), dp(14), dp(16), dp(14));
-        box.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFCBD5E1, 1));
+        box.setBackground(roundBox(0xFFFFFFFF, 16, 0xFFCBD5E1, 1));
 
         LinearLayout hdrRow = new LinearLayout(this);
         hdrRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -3621,7 +3997,7 @@ public final class MainActivity extends Activity {
             gRow.setOrientation(LinearLayout.HORIZONTAL);
             gRow.setGravity(Gravity.CENTER_VERTICAL);
             gRow.setPadding(dp(8), dp(7), dp(8), dp(7));
-            gRow.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFA7F3D0, 1));
+            gRow.setBackground(roundBox(0xFFFFFFFF, 10, 0xFFA7F3D0, 1));
 
             ImageView gIv = new ImageView(this);
             applyGameLogo(gIv, ge);
@@ -3629,7 +4005,7 @@ public final class MainActivity extends Activity {
             LinearLayout.LayoutParams gIvLp = new LinearLayout.LayoutParams(dp(32), dp(32));
             gIvLp.setMarginEnd(dp(10));
             gIv.setLayoutParams(gIvLp);
-            clipRounded(gIv, 3);
+            clipRounded(gIv, 8);
 
             LinearLayout gTxtCol = new LinearLayout(this);
             gTxtCol.setOrientation(LinearLayout.VERTICAL);
@@ -3664,7 +4040,7 @@ public final class MainActivity extends Activity {
             tvNone.setTextColor(0xFF64748B);
             tvNone.setTextSize(11.5f);
             tvNone.setPadding(dp(10), dp(10), dp(10), dp(10));
-            tvNone.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
+            tvNone.setBackground(roundBox(0xFFFFFFFF, 10, 0xFFE2E8F0, 1));
             infoBox.addView(tvNone);
         }
 
@@ -3685,8 +4061,9 @@ public final class MainActivity extends Activity {
         btnChange.setTextSize(12f);
         btnChange.setAllCaps(false);
         btnChange.setTypeface(Typeface.DEFAULT_BOLD);
-        btnChange.setBackground(cardBg(0xFFEEF2FF, 2, 0xFFC7D2FE, 1));
+        btnChange.setBackground(roundBox(0xFFEEF2FF, 10, 0xFFC7D2FE, 1));
         btnChange.setPadding(dp(12), dp(8), dp(12), dp(8));
+        attachPressAnim(btnChange);
         btnChange.setOnClickListener(v -> {
             dlg.dismiss();
             showLicenseDialog("", null, false, false);
@@ -3698,8 +4075,9 @@ public final class MainActivity extends Activity {
         btnTg.setTextSize(12f);
         btnTg.setAllCaps(false);
         btnTg.setTypeface(Typeface.DEFAULT_BOLD);
-        btnTg.setBackground(cardBg(0xFFE0F2FE, 3, 0xFF7DD3FC, 1));
+        btnTg.setBackground(roundBox(0xFFE0F2FE, 10, 0xFF7DD3FC, 1));
         btnTg.setPadding(dp(10), dp(8), dp(10), dp(8));
+        attachPressAnim(btnTg);
         btnTg.setOnClickListener(v -> openAdminTelegram());
 
         Button btnOk = makeGradBtn(tr("বন্ধ", "Close"), 0xFF0F172A, 0xFF334155, v -> dlg.dismiss());
@@ -3710,6 +4088,7 @@ public final class MainActivity extends Activity {
         btns.addView(btnOk);
         box.addView(btns);
         dlg.show();
+        animatePopScaleIn(box);
 
         verifySavedLicenseRealtime(true);
     }
@@ -3885,9 +4264,11 @@ public final class MainActivity extends Activity {
             if (inputKey.length() < 4) {
                 tvErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("সঠিক রিডিম কোড দিন।", "Enter a valid redeem key.")));
                 tvErr.setVisibility(View.VISIBLE);
+                shakeView(tvErr);
                 return;
             }
             btnVerify.setEnabled(false);
+            btnVerify.setAlpha(0.75f);
             btnVerify.setText(tr("রিডিম হচ্ছে...", "Redeeming..."));
             tvErr.setVisibility(View.GONE);
 
@@ -3895,6 +4276,7 @@ public final class MainActivity extends Activity {
                 Guard.AccountResult res = Guard.redeemGameKey(this, email, inputKey, gameId);
                 ui.post(() -> {
                     btnVerify.setEnabled(true);
+                    btnVerify.setAlpha(1f);
                     btnVerify.setText(tr("রিডিম গিফট", "Redeem Gift"));
                     if (res.ok) {
                         saveAccountState(res);
@@ -3910,6 +4292,7 @@ public final class MainActivity extends Activity {
                     } else {
                         tvErr.setText(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, res.error.isEmpty() ? "Redeem failed" : res.error));
                         tvErr.setVisibility(View.VISIBLE);
+                        shakeView(tvErr);
                     }
                 });
             }).start();
@@ -3927,11 +4310,22 @@ public final class MainActivity extends Activity {
         btnBuyTgKey.setTextSize(11.5f);
         btnBuyTgKey.setAllCaps(false);
         btnBuyTgKey.setTypeface(Typeface.DEFAULT_BOLD);
-        btnBuyTgKey.setBackground(cardBg(0xFFE0F2FE, 3, 0xFF7DD3FC, 1));
+        btnBuyTgKey.setBackground(roundBox(0xFFE0F2FE, 11, 0xFF7DD3FC, 1));
         btnBuyTgKey.setPadding(dp(12), dp(8), dp(12), dp(8));
+        attachPressAnim(btnBuyTgKey);
         btnBuyTgKey.setOnClickListener(v -> openAdminTelegram());
         box.addView(btnBuyTgKey);
         dlg.show();
+        animatePopScaleIn(box);
+        ObjectAnimator giftPulseX = ObjectAnimator.ofFloat(giftIconBox, "scaleX", 1f, 1.12f, 1f);
+        giftPulseX.setDuration(1400L);
+        giftPulseX.setRepeatCount(ObjectAnimator.INFINITE);
+        ObjectAnimator giftPulseY = ObjectAnimator.ofFloat(giftIconBox, "scaleY", 1f, 1.12f, 1f);
+        giftPulseY.setDuration(1400L);
+        giftPulseY.setRepeatCount(ObjectAnimator.INFINITE);
+        AnimatorSet gSet = new AnimatorSet();
+        gSet.playTogether(giftPulseX, giftPulseY);
+        gSet.start();
     }
 
     private void showRedeemSuccess3DDialog(final Guard.AccountResult res, final String targetGameId,
@@ -4094,6 +4488,11 @@ public final class MainActivity extends Activity {
         AnimatorSet full3D = new AnimatorSet();
         full3D.playTogether(cardAnim, heroAnim);
         full3D.start();
+
+        ObjectAnimator badgeFloat = ObjectAnimator.ofFloat(miniGiftCorner, "translationY", 0f, -dp(5), 0f);
+        badgeFloat.setDuration(1300L);
+        badgeFloat.setRepeatCount(ObjectAnimator.INFINITE);
+        badgeFloat.start();
     }
 
     private void startPanel(final boolean launchGame) {
