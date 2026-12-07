@@ -166,6 +166,15 @@
     background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
     border-radius: var(--r-md); padding: 14px; margin-bottom: 16px; font-size: 12.5px; line-height: 1.5;
   }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 500;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-box {
+    width: 100%; max-width: 740px; max-height: 90vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border-strong); border-top: 3px solid var(--accent);
+    border-radius: var(--r-lg); padding: 20px; box-shadow: 0 24px 48px rgba(15,23,42,0.24);
+  }
   pre { background: #0f172a; border: 1px solid #334155; border-radius: var(--r-sm); padding: 10px; font-size: 11.5px; overflow-x: auto; margin-top: 8px; color: #a5f3fc; }
 </style>
 </head>
@@ -362,10 +371,27 @@
     </div>
   </div>
 
-  <!-- TAB: GAMES EDITOR -->
+  <!-- TAB: GAMES CATALOG -->
   <div id="tab-games" class="hidden">
     <div class="card">
-      <h3 id="gameFormTitle">🎮 Add / Edit Product Game</h3>
+      <h3>
+        <span>📦 Product Catalog List</span>
+        <button type="button" class="btn btn-primary" onclick="openAddGameModal()">➕ Add New Product</button>
+      </h3>
+      <div id="gamesList"></div>
+    </div>
+  </div>
+
+  <!-- MODAL POPUP: ADD / EDIT PRODUCT -->
+  <div id="gameModalBackdrop" class="modal-backdrop hidden" onclick="closeGameModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid var(--border);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img id="gameModalLogo" class="game-logo-sm" alt="Logo">
+          <h3 id="gameFormTitle" style="margin:0; padding:0; border:none;">🎮 Edit Product Game</h3>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="closeGameModal()">✕ Close</button>
+      </div>
       <div class="grid-3" style="margin-bottom:10px;">
         <div><label>Game ID (slug)</label><input id="gId" type="text" placeholder="e.g. gossipharbor"></div>
         <div><label>Game Title</label><input id="gTitle" type="text" placeholder="Gossip Harbor"></div>
@@ -386,22 +412,19 @@
         <div><label>Lifetime USD ($)</label><input id="gLifeUsd" type="number" step="0.1" value="20"></div>
         <div><label>Lifetime BDT (৳)</label><input id="gLifeBdt" type="number" value="2400"></div>
       </div>
-      <div class="grid-2" style="margin-bottom:12px;">
+      <div class="grid-2" style="margin-bottom:14px;">
         <div><label>Features (1 per line)</label><textarea id="gFeatures" rows="3" placeholder="⚡ Unlimited Energy&#10;💰 Coins &amp; Gems"></textarea></div>
         <div><label>How to Use Guide</label><textarea id="gGuide" rows="3" placeholder="1. Tap Launch Game..."></textarea></div>
       </div>
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:12px; border-top:1px solid var(--border);">
         <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
           <input id="gEnabled" type="checkbox" checked style="width:auto;"> Enabled in App
         </label>
-        <button type="button" class="btn btn-primary" onclick="saveGame()">💾 Save Product Game</button>
-        <button type="button" class="btn btn-ghost" onclick="resetGameForm()">Clear Form</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-ghost" onclick="closeGameModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="saveGame()">💾 Save Product</button>
+        </div>
       </div>
-    </div>
-
-    <div class="card">
-      <h3>📦 Product Catalog List</h3>
-      <div id="gamesList"></div>
     </div>
   </div>
 
@@ -866,7 +889,18 @@ function viewUsersForGame(gid) {
 
 function openGameEditor(gid) {
   editGame(gid);
-  switchTab("games", document.getElementById("tbtn-games"));
+}
+
+function openAddGameModal() {
+  resetGameForm();
+  document.getElementById("gId").readOnly = false;
+  document.getElementById("gameFormTitle").textContent = "➕ Add New Product";
+  document.getElementById("gameModalLogo").src = GAME_LOGOS.app;
+  document.getElementById("gameModalBackdrop").classList.remove("hidden");
+}
+
+function closeGameModal() {
+  document.getElementById("gameModalBackdrop").classList.add("hidden");
 }
 
 function switchTab(name, btn) {
@@ -1107,6 +1141,7 @@ function renderGames() {
 function editGame(id) {
   const g = store.games[id]; if (!g) return;
   document.getElementById("gId").value = g.id || "";
+  document.getElementById("gId").readOnly = true;
   document.getElementById("gTitle").value = g.title || "";
   document.getElementById("gPkg").value = g.package_name || "";
   document.getElementById("gMode").value = g.access_mode || "ROOT";
@@ -1124,11 +1159,22 @@ function editGame(id) {
   document.getElementById("gFeatures").value = (g.features || []).join("\n");
   document.getElementById("gGuide").value = g.guide || "";
   document.getElementById("gEnabled").checked = g.enabled !== false;
-  showToast(`Loaded '${g.title}' into editor`, "ok");
+  document.getElementById("gameFormTitle").textContent = "✏️ Edit: " + (g.title || g.id);
+  document.getElementById("gameModalLogo").src = getLogoForGame(g.id);
+  document.getElementById("gameModalBackdrop").classList.remove("hidden");
 }
 
 function resetGameForm() {
   ["gId","gTitle","gPkg","gSub","gIconUrl","gFeatures","gGuide"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("gId").readOnly = false;
+  document.getElementById("gMode").value = "ROOT";
+  document.getElementById("gMinVer").value = "1";
+  document.getElementById("g7Usd").value = "3";
+  document.getElementById("g7Bdt").value = "350";
+  document.getElementById("g30Usd").value = "8";
+  document.getElementById("g30Bdt").value = "950";
+  document.getElementById("gLifeUsd").value = "20";
+  document.getElementById("gLifeBdt").value = "2400";
   document.getElementById("gUpdated").value = "07 Dec 2026";
   document.getElementById("gEnabled").checked = true;
 }
@@ -1159,6 +1205,7 @@ async function saveGame() {
   };
   await rtdb(`/games/${encodeURIComponent(id)}`, "PUT", obj);
   store.games[id] = obj;
+  closeGameModal();
   refreshUI();
   showToast(`Saved product '${title}'`, "ok");
 }
