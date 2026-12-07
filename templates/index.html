@@ -1009,6 +1009,16 @@
             transform: translateY(-1px);
         }
 
+        .btn-primary:active,
+        .btn-sync-protocol:active,
+        .btn-inspect-action:active,
+        .lhp-btn-primary:active,
+        .lhp-btn-ghost:active,
+        .lhp-chip-btn:active {
+            transform: scale(0.96) !important;
+            filter: brightness(0.92);
+        }
+
         /* View Panels */
         .admin-view-panel {
             display: flex;
@@ -1445,38 +1455,56 @@
             animation: userPanelFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
+        @keyframes toastSlideDown {
+            from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
         .toast-holder {
             position: fixed;
-            bottom: 24px;
-            right: 24px;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
             display: flex;
             flex-direction: column;
+            align-items: center;
             gap: 8px;
-            z-index: 9999;
+            z-index: 30000;
+            max-width: calc(100vw - 24px);
+            pointer-events: none;
         }
 
         .toast-item {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            color: var(--text-primary);
-            padding: 10px 16px;
-            border-radius: var(--radius-md);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-            font-size: 12.5px;
-            font-weight: 600;
-            max-width: 380px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+            font-size: 13px;
+            font-weight: 800;
+            max-width: 440px;
+            text-align: center;
+            animation: toastSlideDown 0.22s ease forwards;
+            transition: opacity 0.25s ease;
         }
 
         .toast-item.success {
-            border-color: var(--accent-green);
+            background: linear-gradient(135deg, #059669, #10b981);
+            border-color: #34d399;
+            box-shadow: 0 12px 30px rgba(5, 150, 105, 0.36);
         }
 
         .toast-item.error {
-            border-color: #ef4444;
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            border-color: #f87171;
+            box-shadow: 0 12px 30px rgba(220, 38, 38, 0.36);
         }
 
         .toast-item.info {
-            border-color: var(--accent-cyan);
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            border-color: #60a5fa;
+            box-shadow: 0 12px 30px rgba(37, 99, 235, 0.34);
         }
 
         .portal-game-picker-card:hover {
@@ -2084,7 +2112,7 @@
                             <input id="portalApkDownloadUrl" type="url" placeholder="https://..."
                                 class="form-input-element"
                                 style="height:40px; font-size:12.5px; font-family:'JetBrains Mono'; flex:1;">
-                            <button type="button" class="btn-primary" onclick="savePortalApkDownloadUrl()"
+                            <button type="button" class="btn-primary" onclick="savePortalApkDownloadUrl(this)"
                                 style="padding:9px 18px; font-size:12.5px; font-weight:800; white-space:nowrap; background:linear-gradient(135deg, #10b981, #059669); cursor:pointer;">
                                 💾 Save Link
                             </button>
@@ -2233,7 +2261,7 @@
                         </div>
                         <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                             <span id="csPricingPreview" style="font-size:12px; color:var(--text-secondary); font-weight:600;">1st Time New Slot = 4 + 2 = 6 Coins • Monthly Renewal = 2 Coins • Admin Free Grant = 30d</span>
-                            <button type="button" class="btn-inspect-action" style="padding:8px 16px; font-size:12px; color:#38bdf8; font-weight:800;" onclick="saveCloudSlotPricing()">
+                            <button type="button" class="btn-inspect-action" style="padding:8px 16px; font-size:12px; color:#38bdf8; font-weight:800;" onclick="saveCloudSlotPricing(this)">
                                 💾 Save Slot Pricing
                             </button>
                         </div>
@@ -2686,7 +2714,7 @@
                             style="font-size:12.5px; color:#38bdf8; font-weight:800; display:flex; align-items:center; gap:6px;">
                             ⚡ সকল PP Cloud ইউজারের জন্য বাধ্যতামূলক ফোর্স আপডেট (আপডেট না দিলে অ্যাপে ঢুকতে পারবে না)
                         </span>
-                        <button type="button" class="btn-primary" onclick="pushAppForceUpdate()"
+                        <button type="button" class="btn-primary" onclick="pushAppForceUpdate(this)"
                             style="background:linear-gradient(135deg,#0284c7,#2563eb); border-color:#0284c7; padding:10px 26px; font-weight:800; font-size:13px;">
                             🚀 Save &amp; Push PP CLOUD Update
                         </button>
@@ -2738,7 +2766,7 @@
 
                     <div
                         style="display:flex; justify-content:flex-end; margin-top:16px; padding-top:12px; border-top:1px solid rgba(239,68,68,0.2);">
-                        <button type="button" class="btn-primary" onclick="saveAppMaintenanceMode()"
+                        <button type="button" class="btn-primary" onclick="saveAppMaintenanceMode(this)"
                             style="background:#dc2626; border-color:#b91c1c; padding:10px 24px; font-weight:800; font-size:13px;">
                             🛡️ Save PP Cloud Maintenance
                         </button>
@@ -2808,7 +2836,7 @@
                             <input id="chkQuestForceUpdate" type="checkbox" checked style="width:18px; height:18px; accent-color:#10b981;">
                             <span>⚡ Force Update (বাধ্যতামূলক আপডেট লক)</span>
                         </label>
-                        <button type="button" class="btn-primary" onclick="pushQuestAppForceUpdate()"
+                        <button type="button" class="btn-primary" onclick="pushQuestAppForceUpdate(this)"
                             style="background:linear-gradient(135deg,#059669,#0d9488); border-color:#059669; padding:10px 26px; font-weight:800; font-size:13px;">
                             🚀 Save &amp; Push PP QUEST Update
                         </button>
@@ -2858,7 +2886,7 @@
 
                     <div
                         style="display:flex; justify-content:flex-end; margin-top:16px; padding-top:12px; border-top:1px solid rgba(245,158,11,0.25);">
-                        <button type="button" class="btn-primary" onclick="saveQuestAppMaintenanceMode()"
+                        <button type="button" class="btn-primary" onclick="saveQuestAppMaintenanceMode(this)"
                             style="background:#d97706; border-color:#b45309; padding:10px 24px; font-weight:800; font-size:13px;">
                             🛠️ Save PP QUEST Maintenance
                         </button>
@@ -3107,6 +3135,7 @@
                                 </div>
                             </div>
                         </div>
+                        <div id="lhpGameSaveBanner" style="display:none; margin-bottom:10px; padding:8px 10px; border-radius:3px; font-size:12px; font-weight:800;"></div>
                         <div id="lhpGamesList" style="display:flex; flex-direction:column; gap:8px; flex:1; max-height:240px; overflow-y:auto;"></div>
                     </div>
                 </div>
@@ -3247,7 +3276,7 @@
                         </div>
                         <div style="display:flex; gap:10px; justify-content:flex-end;">
                             <button type="button" class="lhp-btn-ghost" onclick="closeLhpEditModal()" style="padding:9px 16px;">Cancel</button>
-                            <button type="button" class="lhp-btn-primary" onclick="submitLhpEdit()" style="padding:9px 20px;">💾 Save Changes</button>
+                            <button type="button" class="lhp-btn-primary" onclick="submitLhpEdit(this)" style="padding:9px 20px;">💾 Save Changes</button>
                         </div>
                     </div>
                 </div>
@@ -3312,7 +3341,7 @@
                         <button type="button" class="btn-inspect-action" onclick="resetVpsSettingsDefault()">Reset to
                             Default</button>
                         <button type="button" class="btn-sync-protocol" style="padding:10px 24px;"
-                            onclick="saveVpsSettings()">
+                            onclick="saveVpsSettings(this)">
                             <span>💾 Save VPS Environment Profile</span>
                         </button>
                     </div>
@@ -3601,7 +3630,7 @@
 
                     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
                         <button type="button" class="btn-inspect-action" onclick="closeEditModal()">Cancel</button>
-                        <button type="button" class="btn-sync-protocol" onclick="submitEditGame()">Save Changes</button>
+                        <button type="button" class="btn-sync-protocol" onclick="submitEditGame(this)">Save Changes</button>
                     </div>
                 </div>
             </div>
@@ -5399,7 +5428,7 @@
             document.getElementById("editGameModal").classList.add("hidden");
         }
 
-        async function submitEditGame() {
+        async function submitEditGame(btnEl) {
             const id = document.getElementById("editGameId").value;
             const title = document.getElementById("editTitleInput").value.trim();
             const dev = document.getElementById("editDevInput").value.trim();
@@ -5408,31 +5437,35 @@
             const pkg = document.getElementById("editPackageInput") ? document.getElementById("editPackageInput").value.trim() : "";
             const sec = document.getElementById("editSectionInput") ? document.getElementById("editSectionInput").value : "quest_unlocker";
 
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/games/edit`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        game_id: id,
-                        title: title,
-                        developer: dev,
-                        category: cat,
-                        icon: icon,
-                        package: pkg,
-                        section: sec
-                    })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast("🎉 Game metadata & logo updated successfully!", "success");
-                    closeEditModal();
-                    await loadGames();
-                } else {
+            await runBtnSaveFeedback(btnEl, "⏳ Saving...", "✅ Saved!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/admin/games/edit`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            game_id: id,
+                            title: title,
+                            developer: dev,
+                            category: cat,
+                            icon: icon,
+                            package: pkg,
+                            section: sec
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.ok) {
+                        showToast("🎉 Game metadata & logo updated successfully!", "success");
+                        closeEditModal();
+                        await loadGames();
+                        return true;
+                    }
                     showToast(data.error || "Failed to update game.", "error");
+                    return false;
+                } catch (e) {
+                    showToast("Connection error saving changes.", "error");
+                    return false;
                 }
-            } catch (e) {
-                showToast("Connection error saving changes.", "error");
-            }
+            });
         }
 
         // ================= USERS & SYNCED ACCOUNTS =================
@@ -5817,7 +5850,7 @@
             } catch (e) { }
         }
 
-        async function pushAppForceUpdate() {
+        async function pushAppForceUpdate(btnEl) {
             const verName = (document.getElementById("updVerName")?.value || "").trim();
             const dlUrl = (document.getElementById("updDownloadUrl")?.value || "").trim() || "https://pp-mod-auto-quest.onrender.com/download/PP_Cloud.apk";
             if (document.getElementById("portalApkDownloadUrl")) document.getElementById("portalApkDownloadUrl").value = dlUrl;
@@ -5828,31 +5861,35 @@
                 return;
             }
 
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/app/version/update`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        latest_version_name: verName,
-                        download_url: dlUrl,
-                        release_notes: notes,
-                        is_force_update: true
-                    })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast("🚀 PPM CLOUD APK Update সফলভাবে পুশ হয়েছে!", "success");
-                    await loadAppVersionConfig();
-                } else {
+            await runBtnSaveFeedback(btnEl, "⏳ Pushing...", "✅ Pushed!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/admin/app/version/update`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            latest_version_name: verName,
+                            download_url: dlUrl,
+                            release_notes: notes,
+                            is_force_update: true
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.ok) {
+                        showToast("🚀 PPM CLOUD APK Update সফলভাবে পুশ হয়েছে!", "success");
+                        await loadAppVersionConfig();
+                        return true;
+                    }
                     showToast(data.error || "Failed to update version.", "error");
+                    return false;
+                } catch (e) {
+                    showToast("Connection error pushing update: " + e.message, "error");
+                    return false;
                 }
-            } catch (e) {
-                showToast("Connection error pushing update: " + e.message, "error");
-            }
+            });
         }
         window.pushAppForceUpdate = pushAppForceUpdate;
 
-        async function pushQuestAppForceUpdate() {
+        async function pushQuestAppForceUpdate(btnEl) {
             const verName = (document.getElementById("questUpdVerName")?.value || "").trim();
             const dlUrl = (document.getElementById("questUpdDownloadUrl")?.value || "").trim() || "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk";
             const notes = (document.getElementById("questUpdReleaseNotes")?.value || "").trim();
@@ -5863,83 +5900,95 @@
                 return;
             }
 
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/quest/version/update`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        latest_version_name: verName,
-                        download_url: dlUrl,
-                        release_notes: notes,
-                        is_force_update: forceUpd
-                    })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast(`🚀 PP QUEST v${verName} আপডেট সফলভাবে পুশ হয়েছে!`, "success");
-                    await loadAppVersionConfig();
-                } else {
+            await runBtnSaveFeedback(btnEl, "⏳ Pushing...", "✅ Pushed!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/admin/quest/version/update`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            latest_version_name: verName,
+                            download_url: dlUrl,
+                            release_notes: notes,
+                            is_force_update: forceUpd
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.ok) {
+                        showToast(`🚀 PP QUEST v${verName} আপডেট সফলভাবে পুশ হয়েছে!`, "success");
+                        await loadAppVersionConfig();
+                        return true;
+                    }
                     showToast(data.error || "Failed to update PP Quest version.", "error");
+                    return false;
+                } catch (e) {
+                    showToast("Connection error pushing PP Quest update: " + e.message, "error");
+                    return false;
                 }
-            } catch (e) {
-                showToast("Connection error pushing PP Quest update: " + e.message, "error");
-            }
+            });
         }
         window.pushQuestAppForceUpdate = pushQuestAppForceUpdate;
 
-        async function saveQuestAppMaintenanceMode() {
+        async function saveQuestAppMaintenanceMode(btnEl) {
             const maint = document.getElementById("chkQuestMaintenanceMode")?.checked ?? false;
             const maintTitle = (document.getElementById("questUpdMaintTitle")?.value || "PP QUEST Maintenance").trim();
             const maintMsg = (document.getElementById("questUpdMaintMsg")?.value || "").trim();
 
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/quest/maintenance/update`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        maintenance_mode: maint,
-                        maintenance_title: maintTitle,
-                        maintenance_message: maintMsg
-                    })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast(maint ? "🛠️ PP QUEST Maintenance Mode ON করা হয়েছে!" : "✅ PP QUEST Maintenance Mode OFF করা হয়েছে!", "success");
-                    await loadAppVersionConfig();
-                } else {
+            await runBtnSaveFeedback(btnEl, "⏳ Saving...", "✅ Saved!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/admin/quest/maintenance/update`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            maintenance_mode: maint,
+                            maintenance_title: maintTitle,
+                            maintenance_message: maintMsg
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.ok) {
+                        showToast(maint ? "🛠️ PP QUEST Maintenance Mode ON করা হয়েছে!" : "✅ PP QUEST Maintenance Mode OFF করা হয়েছে!", "success");
+                        await loadAppVersionConfig();
+                        return true;
+                    }
                     showToast(data.error || "Failed to update PP Quest maintenance.", "error");
+                    return false;
+                } catch (e) {
+                    showToast("Connection error saving PP Quest maintenance: " + e.message, "error");
+                    return false;
                 }
-            } catch (e) {
-                showToast("Connection error saving PP Quest maintenance: " + e.message, "error");
-            }
+            });
         }
         window.saveQuestAppMaintenanceMode = saveQuestAppMaintenanceMode;
 
-        async function saveAppMaintenanceMode() {
+        async function saveAppMaintenanceMode(btnEl) {
             const maint = document.getElementById("chkMaintenanceMode")?.checked ?? false;
             const maintTitle = (document.getElementById("updMaintTitle")?.value || "System Under Maintenance").trim();
             const maintMsg = (document.getElementById("updMaintMsg")?.value || "").trim();
 
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/app/maintenance/update`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        maintenance_mode: maint,
-                        maintenance_title: maintTitle,
-                        maintenance_message: maintMsg
-                    })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast(maint ? "🛡️ Maintenance Mode সফলভাবে ON করা হয়েছে!" : "✅ Maintenance Mode সফলভাবে OFF করা হয়েছে!", "success");
-                    await loadAppVersionConfig();
-                } else {
+            await runBtnSaveFeedback(btnEl, "⏳ Saving...", "✅ Saved!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/admin/app/maintenance/update`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            maintenance_mode: maint,
+                            maintenance_title: maintTitle,
+                            maintenance_message: maintMsg
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.ok) {
+                        showToast(maint ? "🛡️ Maintenance Mode সফলভাবে ON করা হয়েছে!" : "✅ Maintenance Mode সফলভাবে OFF করা হয়েছে!", "success");
+                        await loadAppVersionConfig();
+                        return true;
+                    }
                     showToast(data.error || "Failed to update maintenance mode.", "error");
+                    return false;
+                } catch (e) {
+                    showToast("Connection error saving maintenance: " + e.message, "error");
+                    return false;
                 }
-            } catch (e) {
-                showToast("Connection error saving maintenance: " + e.message, "error");
-            }
+            });
         }
         window.saveAppMaintenanceMode = saveAppMaintenanceMode;
 
@@ -6824,17 +6873,66 @@
             }
         }
 
-        // Toast Utility
+        // Toast & Action Button Feedback Utilities
+        let _lastClickedActionBtn = null;
+        document.addEventListener("click", (ev) => {
+            const b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+            if (b) _lastClickedActionBtn = b;
+        }, true);
+
         function showToast(msg, type = "info") {
             const holder = document.getElementById("toastHolder");
+            if (!holder) return;
             const t = document.createElement("div");
             t.className = `toast-item ${type}`;
             t.innerText = msg;
             holder.appendChild(t);
+            while (holder.children.length > 3) holder.firstChild.remove();
             setTimeout(() => {
                 t.style.opacity = "0";
                 setTimeout(() => t.remove(), 250);
-            }, 3500);
+            }, 4000);
+        }
+
+        async function runBtnSaveFeedback(btnEl, loadingLabel, doneLabel, asyncWork) {
+            const btn = (btnEl && btnEl.tagName === "BUTTON") ? btnEl : _lastClickedActionBtn;
+            const origHtml = btn ? btn.innerHTML : "";
+            const origBg = btn ? btn.style.background : "";
+            const origBorder = btn ? btn.style.borderColor : "";
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="spinner" style="width:13px;height:13px;border-width:2px;margin:0;"></span><span>${loadingLabel || "⏳ Saving..."}</span></span>`;
+            }
+            try {
+                const ok = await asyncWork();
+                if (btn) {
+                    btn.disabled = false;
+                    btn.style.background = (ok !== false)
+                        ? "linear-gradient(135deg, #059669, #10b981)"
+                        : "linear-gradient(135deg, #dc2626, #ef4444)";
+                    btn.style.borderColor = (ok !== false) ? "#059669" : "#dc2626";
+                    btn.innerHTML = `<span>${ok !== false ? (doneLabel || "✅ Saved!") : "❌ Failed"}</span>`;
+                    setTimeout(() => {
+                        btn.style.background = origBg;
+                        btn.style.borderColor = origBorder;
+                        btn.innerHTML = origHtml;
+                    }, 2200);
+                }
+                return ok;
+            } catch (err) {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.style.background = "linear-gradient(135deg, #dc2626, #ef4444)";
+                    btn.style.borderColor = "#dc2626";
+                    btn.innerHTML = `<span>❌ Error</span>`;
+                    setTimeout(() => {
+                        btn.style.background = origBg;
+                        btn.style.borderColor = origBorder;
+                        btn.innerHTML = origHtml;
+                    }, 2200);
+                }
+                throw err;
+            }
         }
 
         function triggerCelebration() {
@@ -6889,28 +6987,31 @@
             } catch (e) { }
         }
 
-        function saveVpsSettings() {
-            const status = document.getElementById("vpsStatusInput").value;
-            const storage = document.getElementById("vpsStorageInput").value;
-            const sub = document.getElementById("vpsSubInput").value;
-            const ram = document.getElementById("vpsRamInput").value;
-            const decoyLabel = document.getElementById("vpsDecoyLabelInput").value;
-            const host = document.getElementById("vpsHostInput").value;
+        async function saveVpsSettings(btnEl) {
+            await runBtnSaveFeedback(btnEl, "⏳ Saving...", "✅ Saved!", async () => {
+                const status = document.getElementById("vpsStatusInput").value;
+                const storage = document.getElementById("vpsStorageInput").value;
+                const sub = document.getElementById("vpsSubInput").value;
+                const ram = document.getElementById("vpsRamInput").value;
+                const decoyLabel = document.getElementById("vpsDecoyLabelInput").value;
+                const host = document.getElementById("vpsHostInput").value;
 
-            const profile = { status, storage, sub, ram, decoyLabel, host };
-            localStorage.setItem("pp_vps_profile", JSON.stringify(profile));
+                const profile = { status, storage, sub, ram, decoyLabel, host };
+                localStorage.setItem("pp_vps_profile", JSON.stringify(profile));
 
-            // Update UI immediately
-            const statusEl = document.getElementById("statServerStatus");
-            if (statusEl) statusEl.innerText = status;
-            const storageEl = document.getElementById("statTotalStorage");
-            if (storageEl) storageEl.innerText = storage;
-            const subEl = document.getElementById("statServerSub");
-            if (subEl) subEl.innerText = sub;
-            const decoyEl = document.getElementById("txtDecoyLabel");
-            if (decoyEl) decoyEl.innerText = decoyLabel;
+                // Update UI immediately
+                const statusEl = document.getElementById("statServerStatus");
+                if (statusEl) statusEl.innerText = status;
+                const storageEl = document.getElementById("statTotalStorage");
+                if (storageEl) storageEl.innerText = storage;
+                const subEl = document.getElementById("statServerSub");
+                if (subEl) subEl.innerText = sub;
+                const decoyEl = document.getElementById("txtDecoyLabel");
+                if (decoyEl) decoyEl.innerText = decoyLabel;
 
-            showToast("✅ VPS Server Environment profile saved and applied!", "success");
+                showToast("✅ VPS Server Environment profile saved and applied!", "success");
+                return true;
+            });
         }
 
         function resetVpsSettingsDefault() {
@@ -7054,31 +7155,35 @@
         let portalAllGames = [];
         let portalCurrentSelectedGame = null;
 
-        async function savePortalApkDownloadUrl() {
+        async function savePortalApkDownloadUrl(btnEl) {
             const inp = document.getElementById("portalApkDownloadUrl");
             const url = (inp ? inp.value : "").trim();
             if (!url) {
                 showToast("দয়া করে সঠিক ডাউনলোড লিংক দিন", "error");
                 return;
             }
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/app/version/update`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ download_url: url })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast("✓ PPM SERVER APK ডাউনলোড লিংক সফলভাবে সেভ হয়েছে!", "success");
-                    if (document.getElementById("updDownloadUrl")) {
-                        document.getElementById("updDownloadUrl").value = url;
+            await runBtnSaveFeedback(btnEl, "⏳ Saving...", "✅ Saved!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/admin/app/version/update`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ download_url: url })
+                    });
+                    const data = await res.json();
+                    if (data.ok) {
+                        showToast("✅ PPM SERVER APK ডাউনলোড লিংক সফলভাবে সেভ হয়েছে!", "success");
+                        if (document.getElementById("updDownloadUrl")) {
+                            document.getElementById("updDownloadUrl").value = url;
+                        }
+                        return true;
                     }
-                } else {
                     showToast(data.error || "Failed to save link", "error");
+                    return false;
+                } catch (e) {
+                    showToast("Error saving link: " + e.message, "error");
+                    return false;
                 }
-            } catch (e) {
-                showToast("Error saving link: " + e.message, "error");
-            }
+            });
         }
         window.savePortalApkDownloadUrl = savePortalApkDownloadUrl;
 
@@ -8206,40 +8311,38 @@
             }
 
             const btnSave = document.getElementById("btnSavePortalService");
-            btnSave.disabled = true;
-            btnSave.innerText = "⏳ Saving...";
-
             const secRadio = document.querySelector('input[name="portalServiceSection"]:checked');
             const selectedSection = secRadio ? secRadio.value : 'quest_unlocker';
             const pinTopEl = document.getElementById("portalPinToTopCheckbox");
             const pinToTop = pinTopEl ? !!pinTopEl.checked : false;
 
-            try {
-                const res = await fetch(`${API_BASE}/api/portal/services/save`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        game_id: gameId,
-                        selected_quest_ids: selectedIds,
-                        section: selectedSection,
-                        pin_to_top: pinToTop,
-                        enabled: true
-                    })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast(`✅ ${data.message || 'Quest service configured successfully!'}`, "success");
-                    closePortalServiceModal();
-                    loadPortalServices();
-                } else {
+            await runBtnSaveFeedback(btnSave, "⏳ Saving...", "✅ Saved!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/portal/services/save`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            game_id: gameId,
+                            selected_quest_ids: selectedIds,
+                            section: selectedSection,
+                            pin_to_top: pinToTop,
+                            enabled: true
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.ok) {
+                        showToast(`✅ ${data.message || 'Quest service configured successfully!'}`, "success");
+                        setTimeout(() => closePortalServiceModal(), 350);
+                        loadPortalServices();
+                        return true;
+                    }
                     showToast(`Failed: ${data.error || 'Server rejected save.'}`, "error");
+                    return false;
+                } catch (e) {
+                    showToast(`Connection error saving service: ${e.message}`, "error");
+                    return false;
                 }
-            } catch (e) {
-                showToast(`Connection error saving service: ${e.message}`, "error");
-            } finally {
-                btnSave.disabled = false;
-                btnSave.innerHTML = "<span>💾 Done / Save Quest Service</span>";
-            }
+            });
         }
 
         async function setPortalServiceMode(gameId, mode, ev) {
@@ -8987,30 +9090,35 @@
             if (lbl) lbl.textContent = String(d);
         }
 
-        async function saveCloudSlotPricing() {
+        async function saveCloudSlotPricing(btnEl) {
             const msgEl = document.getElementById("csPricingSaveMsg");
-            if (msgEl) msgEl.textContent = "Saving...";
+            if (msgEl) msgEl.textContent = "⏳ Saving...";
             const pricing = {
                 unlockFee: Math.max(0, Number(document.getElementById("csCfgUnlockFee")?.value ?? 4)),
                 monthlyFee: Math.max(0, Number(document.getElementById("csCfgMonthlyFee")?.value ?? 2)),
                 freeGrantDays: Math.max(1, Number(document.getElementById("csCfgFreeGrantDays")?.value ?? 20))
             };
-            try {
-                const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/slots/config`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ pricing })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || "Save failed");
-                _csPricingCache = data.pricing || pricing;
-                updateSlotPricingPreview();
-                if (msgEl) msgEl.innerHTML = `<span style="color:#10b981;">✅ Saved!</span>`;
-                if (typeof showToast === "function") showToast("Cloud Slot pricing updated!", "success");
-                setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 3500);
-            } catch (e) {
-                if (msgEl) msgEl.innerHTML = `<span style="color:#ef4444;">❌ ${e.message}</span>`;
-            }
+            await runBtnSaveFeedback(btnEl, "⏳ Saving...", "✅ Saved!", async () => {
+                try {
+                    const res = await fetch(`${CLOUD_VIP_API}/api/admin/cloud/slots/config`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ pricing })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error(data.error || "Save failed");
+                    _csPricingCache = data.pricing || pricing;
+                    updateSlotPricingPreview();
+                    if (msgEl) msgEl.innerHTML = `<span style="color:#10b981;">✅ Saved!</span>`;
+                    if (typeof showToast === "function") showToast("✅ Cloud Slot pricing saved!", "success");
+                    setTimeout(() => { if (msgEl) msgEl.textContent = ""; }, 3500);
+                    return true;
+                } catch (e) {
+                    if (msgEl) msgEl.innerHTML = `<span style="color:#ef4444;">❌ ${e.message}</span>`;
+                    if (typeof showToast === "function") showToast("❌ Save failed: " + e.message, "error");
+                    return false;
+                }
+            });
         }
 
         async function loadCloudVipUsers() {
@@ -9395,6 +9503,14 @@
                 bn.style.color = ok ? "#10b981" : "#ef4444";
                 bn.innerText = `[${ts}] ${msg}`;
             }
+            const gbn = document.getElementById("lhpGameSaveBanner");
+            if (gbn && /game/i.test(msg)) {
+                gbn.style.display = "block";
+                gbn.style.background = ok ? "rgba(16,185,129,0.14)" : "rgba(239,68,68,0.14)";
+                gbn.style.border = ok ? "1px solid rgba(16,185,129,0.4)" : "1px solid rgba(239,68,68,0.4)";
+                gbn.style.color = ok ? "#10b981" : "#ef4444";
+                gbn.innerText = `[${ts}] ${ok ? "✅" : "❌"} ${msg}`;
+            }
         }
         function clearLhpLog() {
             _lhpLogs.length = 0;
@@ -9614,7 +9730,7 @@
             document.getElementById("lhpEditModal").style.display = "none";
         }
 
-        async function submitLhpEdit() {
+        async function submitLhpEdit(btnEl) {
             if (!_lhpEditTargetKey) return;
             const payload = {
                 key: _lhpEditTargetKey,
@@ -9625,22 +9741,30 @@
             };
             const daysRaw = (document.getElementById("lhpEditDays")?.value || "").trim();
             if (daysRaw !== "") payload.days = Number(daysRaw);
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/update`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
-                closeLhpEditModal();
-                if (typeof showToast === "function") showToast("✅ Updated " + _lhpEditTargetKey, "success");
-                lhpLog(`Updated key ${_lhpEditTargetKey} (cloud=${Boolean(data.cloud_synced !== false)})`);
-                await loadLhpLicenses(true);
-            } catch (e) { lhpLog("Edit license error: " + e.message, false); alert("Error: " + e.message); }
+            await runBtnSaveFeedback(btnEl, "⏳ Saving...", "✅ Saved!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/update`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
+                    closeLhpEditModal();
+                    if (typeof showToast === "function") showToast("✅ Saved license " + _lhpEditTargetKey + "!", "success");
+                    lhpLog(`Updated key ${_lhpEditTargetKey} (cloud=${Boolean(data.cloud_synced !== false)})`);
+                    await loadLhpLicenses(true);
+                    return true;
+                } catch (e) {
+                    lhpLog("Edit license error: " + e.message, false);
+                    if (typeof showToast === "function") showToast("❌ Save Error: " + e.message, "error");
+                    return false;
+                }
+            });
         }
 
         async function toggleLhpLicenseActive(key, active) {
+            if (typeof showToast === "function") showToast(`⏳ Updating ${key}...`, "info");
             try {
                 const res = await fetch(`${API_BASE}/api/admin/lhp/licenses/update`, {
                     method: "POST",
@@ -9649,9 +9773,10 @@
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
+                if (typeof showToast === "function") showToast(active ? `✅ Key ${key} Activated!` : `🚫 Key ${key} Revoked!`, "success");
                 lhpLog(`${active ? "Enabled" : "Revoked"} key ${key}`);
                 await loadLhpLicenses(true);
-            } catch (e) { lhpLog("Toggle license error: " + e.message, false); alert("Error: " + e.message); }
+            } catch (e) { lhpLog("Toggle license error: " + e.message, false); if (typeof showToast === "function") showToast("❌ Error: " + e.message, "error"); }
         }
 
         async function unbindLhpDevice(key, deviceId, unbindAll = false) {
@@ -9701,33 +9826,39 @@
                 life_usd: Number(document.getElementById("lhpGamePLifeUsd")?.value || 20),
                 life_bdt: Number(document.getElementById("lhpGamePLifeBdt")?.value || 2400)
             };
-            if (!id || !title) { lhpLog("Save Game aborted: ID & Title required.", false); alert("Game ID and Name are required."); return; }
-            if (btn) { btn.disabled = true; btn.innerText = "⏳ Saving..."; }
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ id, title, package: pkg, subtitle, access_mode: accessMode, min_version_code: minVer, enabled: true, pricing })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-                document.getElementById("lhpGameIdInput").value = "";
-                document.getElementById("lhpGameTitleInput").value = "";
-                document.getElementById("lhpGamePkgInput").value = "";
-                if (document.getElementById("lhpGameSubInput")) document.getElementById("lhpGameSubInput").value = "";
-                lhpLog(`Saved game '${title}' (${id}) • Cloud D1: ${data.cloud_synced ? 'OK' : 'Local Only'}`);
-                if (typeof showToast === "function") showToast(`🎮 Game '${title}' saved!`, "success");
-                await loadLhpLicenses(true);
-            } catch (e) {
-                lhpLog("Save Game FAILED: " + e.message, false);
-                alert("Save Error: " + e.message);
-            } finally {
-                if (btn) { btn.disabled = false; btn.innerText = "💾 Save Game"; }
+            if (!id || !title) {
+                lhpLog("Save Game aborted: ID & Title required.", false);
+                if (typeof showToast === "function") showToast("⚠️ Game ID এবং Name দিন!", "error");
+                return;
             }
+            await runBtnSaveFeedback(btn, "⏳ Saving...", "✅ Saved!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id, title, package: pkg, subtitle, access_mode: accessMode, min_version_code: minVer, enabled: true, pricing })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                    document.getElementById("lhpGameIdInput").value = "";
+                    document.getElementById("lhpGameTitleInput").value = "";
+                    document.getElementById("lhpGamePkgInput").value = "";
+                    if (document.getElementById("lhpGameSubInput")) document.getElementById("lhpGameSubInput").value = "";
+                    lhpLog(`Saved game '${title}' (${id}) • Cloud D1: ${data.cloud_synced ? 'OK' : 'Local Only'}`);
+                    if (typeof showToast === "function") showToast(`✅ Game '${title}' saved & synced!`, "success");
+                    await loadLhpLicenses(true);
+                    return true;
+                } catch (e) {
+                    lhpLog("Save Game FAILED: " + e.message, false);
+                    if (typeof showToast === "function") showToast("❌ Save Error: " + e.message, "error");
+                    return false;
+                }
+            });
         }
 
         async function toggleLhpGame(id, enabled) {
             const g = _lhpGamesCache.find(x => x.id === id) || { id, title: id };
+            if (typeof showToast === "function") showToast(`⏳ Updating '${g.title || id}'...`, "info");
             try {
                 const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
                     method: "POST",
@@ -9736,9 +9867,10 @@
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Toggle failed");
+                if (typeof showToast === "function") showToast(`✅ '${g.title || id}' ${enabled ? 'Enabled' : 'Disabled'}!`, "success");
                 lhpLog(`${enabled ? 'Enabled' : 'Disabled'} game '${g.title || id}' (Cloud D1: ${data.cloud_synced ? 'OK' : 'Local'})`);
                 await loadLhpLicenses(true);
-            } catch (e) { lhpLog("Toggle game failed: " + e.message, false); alert("Error: " + e.message); }
+            } catch (e) { lhpLog("Toggle game failed: " + e.message, false); if (typeof showToast === "function") showToast("❌ Error: " + e.message, "error"); }
         }
 
         const LHP_R2_WORKER = "https://file-uploader.lizanislamlemon.workers.dev";
@@ -9852,24 +9984,25 @@
                 is_force_update: Boolean(document.getElementById("lhpOtaForce")?.checked),
                 maintenance_mode: Boolean(document.getElementById("lhpOtaMaint")?.checked)
             };
-            if (btn) { btn.disabled = true; btn.innerText = "⏳ Saving..."; }
-            try {
-                const res = await fetch(`${API_BASE}/api/admin/lhp/app/update`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-                lhpLog(`OTA & Admin Config saved (v${payload.latest_version_name} b${payload.latest_version_code}) • Cloud D1: ${data.cloud_synced ? 'OK' : 'Local Only'}`);
-                if (typeof showToast === "function") showToast("🚀 Cloudflare R2 OTA & Config saved!", "success");
-                await loadLhpLicenses(true);
-            } catch (e) {
-                lhpLog("OTA Save FAILED: " + e.message, false);
-                alert("Save Error: " + e.message);
-            } finally {
-                if (btn) { btn.disabled = false; btn.innerText = "💾 Save R2 OTA & Push"; }
-            }
+            await runBtnSaveFeedback(btn, "⏳ Saving...", "✅ Pushed!", async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/admin/lhp/app/update`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                    lhpLog(`OTA & Admin Config saved (v${payload.latest_version_name} b${payload.latest_version_code}) • Cloud D1: ${data.cloud_synced ? 'OK' : 'Local Only'}`);
+                    if (typeof showToast === "function") showToast("🚀 Cloudflare R2 OTA & Config saved!", "success");
+                    await loadLhpLicenses(true);
+                    return true;
+                } catch (e) {
+                    lhpLog("OTA Save FAILED: " + e.message, false);
+                    if (typeof showToast === "function") showToast("❌ Save Error: " + e.message, "error");
+                    return false;
+                }
+            });
         }
 
         async function deleteLhpGame(id) {
