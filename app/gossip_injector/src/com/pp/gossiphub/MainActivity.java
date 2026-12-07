@@ -188,7 +188,9 @@ public final class MainActivity extends Activity {
     private Button btnLicenseMgr;
     private Button btnStealthToggle;
     private Button btnLangToggle;
-    private TextView tvChip1, tvChip2, tvChip3, tvGuideBody, tvDetModePill;
+    private TextView tvChip1, tvChip2, tvChip3, tvGuideBody, tvDetModePill, tvDetLicPill;
+    private LinearLayout detailRunWrap, detailLockedWrap, detailPriceRows, detailBanFixWrap;
+    private Button btnDetBuyTg, btnDetActivateKey, btnBanFixTool;
     private volatile boolean verifyingLicense = false;
 
     private final List<GameEntry> catalogGames = new ArrayList<>();
@@ -981,9 +983,19 @@ public final class MainActivity extends Activity {
         tvDetModePill.setPadding(dp(8), dp(2), dp(8), dp(2));
         tvDetModePill.setBackground(cardBg(0xFFFEF3C7, 2, 0xFFFDE68A, 1));
 
+        tvDetLicPill = new TextView(this);
+        tvDetLicPill.setText("LOCKED");
+        tvDetLicPill.setTextColor(0xFFDC2626);
+        tvDetLicPill.setTextSize(10);
+        tvDetLicPill.setTypeface(Typeface.DEFAULT_BOLD);
+        tvDetLicPill.setPadding(dp(8), dp(2), dp(8), dp(2));
+        tvDetLicPill.setBackground(cardBg(0xFFFEF2F2, 2, 0xFFFECACA, 1));
+
         detBadgesRow.addView(tvDetailGamePill);
         detBadgesRow.addView(spaceW(6));
         detBadgesRow.addView(tvDetModePill);
+        detBadgesRow.addView(spaceW(6));
+        detBadgesRow.addView(tvDetLicPill);
 
         detTxt.addView(tvDetName);
         detTxt.addView(tvDetSub);
@@ -1008,6 +1020,9 @@ public final class MainActivity extends Activity {
         detSec.addView(detCard);
         detSec.addView(space(14));
 
+        detailRunWrap = new LinearLayout(this);
+        detailRunWrap.setOrientation(LinearLayout.VERTICAL);
+
         btnLaunchGame = makeGradBtn("🚀  Launch " + selectedGameTitle + " + Open Panel", 0xFF4F46E5, 0xFF7C3AED, v -> startPanel(true));
         Button btnOpenOnly = makeGradBtn("⚡  Open Floating Panel Now", 0xFF059669, 0xFF10B981, v -> startPanel(false));
 
@@ -1025,12 +1040,94 @@ public final class MainActivity extends Activity {
             showToastPill("Floating panel closed");
         });
 
-        detSec.addView(btnLaunchGame);
-        detSec.addView(space(10));
-        detSec.addView(btnOpenOnly);
-        detSec.addView(space(10));
-        detSec.addView(btnStop);
-        detSec.addView(space(14));
+        detailRunWrap.addView(btnLaunchGame);
+        detailRunWrap.addView(space(10));
+        detailRunWrap.addView(btnOpenOnly);
+        detailRunWrap.addView(space(10));
+        detailRunWrap.addView(btnStop);
+        detailRunWrap.addView(space(14));
+        detSec.addView(detailRunWrap);
+
+        // Locked Preview Pricing + Purchase Box (Shown ONLY when game is not unlocked)
+        detailLockedWrap = new LinearLayout(this);
+        detailLockedWrap.setOrientation(LinearLayout.VERTICAL);
+        detailLockedWrap.setPadding(dp(14), dp(13), dp(14), dp(13));
+        detailLockedWrap.setBackground(cardBg(0xFFFFFBEB, 12, 0xFFFDE68A, 1));
+        LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dlLp.bottomMargin = dp(14);
+        detailLockedWrap.setLayoutParams(dlLp);
+
+        TextView tvLockHdr = new TextView(this);
+        tvLockHdr.setText(tr("🔒 প্রিভিউ মোড — এই গেমটি কেনা/আনলক করা নেই", "🔒 Preview Mode — Game Not Purchased"));
+        tvLockHdr.setTextColor(0xFF92400E);
+        tvLockHdr.setTextSize(13f);
+        tvLockHdr.setTypeface(Typeface.DEFAULT_BOLD);
+        detailLockedWrap.addView(tvLockHdr);
+
+        TextView tvLockSub = new TextView(this);
+        tvLockSub.setText(tr(
+                "আপনি নিচে সব ফিচার ও গাইড দেখতে পারবেন। গেমটি রান করতে হলে লাইসেন্স কিনে কী অ্যাক্টিভেট করুন:",
+                "Inspect all features & guide below. Buy a plan or activate your license key to unlock Launch & Run buttons:"));
+        tvLockSub.setTextColor(0xFF78350F);
+        tvLockSub.setTextSize(11f);
+        tvLockSub.setPadding(0, dp(3), 0, dp(10));
+        detailLockedWrap.addView(tvLockSub);
+
+        detailPriceRows = new LinearLayout(this);
+        detailPriceRows.setOrientation(LinearLayout.VERTICAL);
+        detailLockedWrap.addView(detailPriceRows);
+        detailLockedWrap.addView(space(8));
+
+        btnDetBuyTg = makeGradBtn(tr("✈ কিনতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "✈ Buy / Contact Admin (Telegram)"),
+                0xFF0284C7, 0xFF0EA5E9, v -> openAdminTelegram());
+        btnDetActivateKey = new Button(this);
+        btnDetActivateKey.setText(tr("🔑 লাইসেন্স কী অ্যাক্টিভেট করুন", "🔑 Activate License Key"));
+        btnDetActivateKey.setTextColor(0xFF4F46E5);
+        btnDetActivateKey.setTextSize(12.5f);
+        btnDetActivateKey.setAllCaps(false);
+        btnDetActivateKey.setTypeface(Typeface.DEFAULT_BOLD);
+        btnDetActivateKey.setPadding(dp(12), dp(10), dp(12), dp(10));
+        btnDetActivateKey.setBackground(cardBg(0xFFEEF2FF, 10, 0xFFC7D2FE, 1));
+        btnDetActivateKey.setOnClickListener(v -> showLicenseDialog(selectedGameId, null, false, false));
+
+        detailLockedWrap.addView(btnDetBuyTg);
+        detailLockedWrap.addView(space(7));
+        detailLockedWrap.addView(btnDetActivateKey);
+        detailLockedWrap.setVisibility(View.GONE);
+        detSec.addView(detailLockedWrap);
+
+        // Ban Fix / Fresh Device Identity Tool (Shown ONLY for Gossip Harbor)
+        detailBanFixWrap = new LinearLayout(this);
+        detailBanFixWrap.setOrientation(LinearLayout.VERTICAL);
+        detailBanFixWrap.setPadding(dp(14), dp(12), dp(14), dp(12));
+        detailBanFixWrap.setBackground(cardBg(0xFFFEF2F2, 12, 0xFFFECACA, 1));
+        LinearLayout.LayoutParams bfLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bfLp.bottomMargin = dp(14);
+        detailBanFixWrap.setLayoutParams(bfLp);
+
+        TextView tvBfTitle = new TextView(this);
+        tvBfTitle.setText(tr("🛡️ 'Cheating Warning' / ব্যান ফিক্স টুল (Root)", "🛡️ Fix 'Cheating Warning' / Account Ban (Root)"));
+        tvBfTitle.setTextColor(0xFF991B1B);
+        tvBfTitle.setTextSize(12.5f);
+        tvBfTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        detailBanFixWrap.addView(tvBfTitle);
+
+        TextView tvBfSub = new TextView(this);
+        tvBfSub.setText(tr(
+                "ডেটা ক্লিয়ার/আনইনস্টল করেও ব্যান দেখালে Play Games সাইন-আউট ও ডিভাইস/অ্যাড আইডি রিসেট করুন:",
+                "If ban persists after Clear Data/Reinstall, reset Play Games auto-login + Ad ID + Device ID here:"));
+        tvBfSub.setTextColor(0xFF7F1D1D);
+        tvBfSub.setTextSize(11f);
+        tvBfSub.setPadding(0, dp(3), 0, dp(9));
+        detailBanFixWrap.addView(tvBfSub);
+
+        btnBanFixTool = makeGradBtn(tr("🛡️ ফিক্স ব্যান / নতুন ডিভাইস আইডি", "🛡️ Fix Ban / Fresh Device ID"),
+                0xFFDC2626, 0xFFB91C1C, v -> showDeviceResetDialog());
+        detailBanFixWrap.addView(btnBanFixTool);
+        detailBanFixWrap.setVisibility(View.GONE);
+        detSec.addView(detailBanFixWrap);
 
         LinearLayout guide = new LinearLayout(this);
         guide.setOrientation(LinearLayout.VERTICAL);
@@ -1322,10 +1419,12 @@ public final class MainActivity extends Activity {
                 refreshLicenseBadge();
                 renderGameCatalogCards();
                 renderHomeLastUsedGame();
-                if (gameDetailSection != null && gameDetailSection.getVisibility() == View.VISIBLE
-                        && !isGameAllowedByLicense(selectedGameId)) {
-                    showGamePanel(false);
-                    showToastPill(tr("🔒 লাইসেন্স আপডেট হয়েছে: এই গেম এখন লকড", "🔒 License updated: this game is locked"));
+                if (gameDetailSection != null && gameDetailSection.getVisibility() == View.VISIBLE) {
+                    boolean allowed = isGameAllowedByLicense(selectedGameId);
+                    refreshDetailAccessState(findGameById(selectedGameId));
+                    if (!allowed) {
+                        showToastPill(tr("🔒 লাইসেন্স আপডেট হয়েছে: এই গেম এখন লকড", "🔒 License updated: this game is locked"));
+                    }
                 }
             });
         }).start();
@@ -1534,7 +1633,7 @@ public final class MainActivity extends Activity {
             btnOpen.setText(tr("আপডেট ›", "Update ›"));
             btnOpen.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 3, 0, 0));
         } else if (!licensed) {
-            btnOpen.setText(tr("🔒 প্রাইস", "🔒 Price"));
+            btnOpen.setText(tr("দেখুন ›", "Preview ›"));
             btnOpen.setBackground(gradBg(0xFF334155, 0xFF0F172A, 3, 0, 0));
         } else {
             btnOpen.setText(tr("খুলুন ›", "Open ›"));
@@ -1723,10 +1822,6 @@ public final class MainActivity extends Activity {
             checkPendingOtaPopups();
             return;
         }
-        if (!isGameAllowedByLicense(g.id)) {
-            showLockedGamePricingDialog(g);
-            return;
-        }
         selectedGameId = g.id;
         selectedGameTitle = g.title;
         selectedGamePkg = g.pkg;
@@ -1793,8 +1888,205 @@ public final class MainActivity extends Activity {
         if (ivDetIcon != null) {
             applyGameLogo(ivDetIcon, g);
         }
+        refreshDetailAccessState(g);
         refreshChecks();
         showGamePanel(true);
+    }
+
+    private void refreshDetailAccessState(GameEntry g) {
+        if (g == null) return;
+        boolean licensed = isGameAllowedByLicense(g.id);
+        if (tvDetLicPill != null) {
+            if (licensed) {
+                setPill(tvDetLicPill, tr("✓ আনলকড", "✓ UNLOCKED"), 0xFF047857, 0xFFD1FAE5, 0xFFA7F3D0);
+            } else {
+                setPill(tvDetLicPill, tr("🔒 লকড", "🔒 LOCKED"), 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
+            }
+        }
+        if (detailRunWrap != null) {
+            detailRunWrap.setVisibility(licensed ? View.VISIBLE : View.GONE);
+        }
+        if (detailLockedWrap != null) {
+            detailLockedWrap.setVisibility(licensed ? View.GONE : View.VISIBLE);
+        }
+        if (detailPriceRows != null) {
+            detailPriceRows.removeAllViews();
+            addPriceTierRow(detailPriceRows, tr("📅 ৭ দিন (7 Days)", "📅 7 Days Plan"), fmtUsd(g.d7Usd), "৳" + g.d7Bdt, 0xFF0284C7);
+            addPriceTierRow(detailPriceRows, tr("📆 ৩০ দিন (30 Days)", "📆 30 Days Plan"), fmtUsd(g.d30Usd), "৳" + g.d30Bdt, 0xFF4F46E5);
+            addPriceTierRow(detailPriceRows, tr("♾️ লাইফটাইম (Lifetime)", "♾️ Lifetime Plan"), fmtUsd(g.lifeUsd), "৳" + g.lifeBdt, 0xFF059669);
+        }
+        if (detailBanFixWrap != null) {
+            boolean isGh = "gossipharbor".equalsIgnoreCase(g.id) || "com.mergegames.gossipharbor".equals(g.pkg);
+            detailBanFixWrap.setVisibility(isGh ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void showDeviceResetDialog() {
+        if (isFinishing()) return;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(16), dp(18), dp(14));
+        box.setBackground(cardBg(0xFFFFFFFF, 14, 0xFFCBD5E1, 1));
+
+        TextView tt = new TextView(this);
+        tt.setText(tr("🛡️ ব্যান ফিক্স ও নতুন ডিভাইস আইডি", "🛡️ Ban Fix & Fresh Device Identity"));
+        tt.setTextColor(0xFF991B1B);
+        tt.setTextSize(15.5f);
+        tt.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(tt);
+
+        TextView ts = new TextView(this);
+        ts.setText(tr(
+                "কেন ডেটা ক্লিয়ার/রি-ইনস্টল করেও ব্যান যায় না?\n" +
+                "• Google Play Games অটো লগইন পুরানো ব্যান অ্যাকাউন্ট ধরে রাখে\n" +
+                "• Google Ad ID, Device ID ও /Android/data আগের আইডি মনে রাখে\n\n" +
+                "সমাধান:\n" +
+                "১. নিচে 'Open Play Games' টিপে গেমের অটো সাইন-ইন বন্ধ/আলাদা অ্যাকাউন্ট দিন।\n" +
+                "২. 'Reset Device & Ad ID' চাপুন (রুট)।\n" +
+                "৩. জেমস ≤ 400 ও এনার্জি ≤ 300 রাখুন + Smart AI ব্যবহার করুন।",
+                "Why 'Cheating Warning' persists after Clear Data / Reinstall:\n" +
+                "• Google Play Games auto-sign-in re-links your banned User ID\n" +
+                "• Google Ad ID, Device ID & /Android/data stay cached on device\n\n" +
+                "How to fix:\n" +
+                "1. Tap 'Open Play Games' and sign out / turn off auto-login for this game.\n" +
+                "2. Tap 'Reset Device & Ad ID' below (Root).\n" +
+                "3. Keep Gems <= 400 & Energy <= 300 in new account + use Smart AI."));
+        ts.setTextColor(0xFF334155);
+        ts.setTextSize(11.5f);
+        ts.setLineSpacing(dp(2), 1.0f);
+        ts.setPadding(0, dp(8), 0, dp(10));
+        box.addView(ts);
+
+        final TextView tvLog = new TextView(this);
+        tvLog.setText(tr("স্ট্যাটাস: প্রস্তুত", "Status: Ready"));
+        tvLog.setTextColor(0xFF0F172A);
+        tvLog.setTextSize(11f);
+        tvLog.setTypeface(Typeface.MONOSPACE);
+        tvLog.setPadding(dp(10), dp(8), dp(10), dp(8));
+        tvLog.setBackground(cardBg(0xFFF8FAFC, 8, 0xFFE2E8F0, 1));
+        box.addView(tvLog);
+        box.addView(space(10));
+
+        Button btnPg = makeGradBtn(tr("🎮 Play Games সেটিংস খুলুন", "🎮 Open Play Games Settings"),
+                0xFF059669, 0xFF10B981, v -> {
+            String pgPkg = "com.google.android.play.games";
+            try {
+                Intent pi = getPackageManager().getLaunchIntentForPackage(pgPkg);
+                if (pi != null) {
+                    pi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(pi);
+                } else {
+                    Intent si = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:" + pgPkg));
+                    startActivity(si);
+                }
+            } catch (Throwable e) {
+                showToastPill(tr("Play Games পাওয়া যায়নি", "Play Games app not found"));
+            }
+        });
+
+        final Button btnRunReset = makeGradBtn(tr("⚡ Reset Device & Ad ID (Root)", "⚡ Reset Device & Ad ID (Root)"),
+                0xFFDC2626, 0xFFB91C1C, null);
+        btnRunReset.setOnClickListener(v -> runIdentityResetTool(tvLog, btnRunReset));
+
+        Button btnClose = new Button(this);
+        btnClose.setText(tr("বন্ধ করুন", "Close"));
+        btnClose.setTextColor(0xFF64748B);
+        btnClose.setTextSize(12f);
+        btnClose.setAllCaps(false);
+        btnClose.setBackground(cardBg(0xFFF1F5F9, 10, 0xFFE2E8F0, 1));
+        btnClose.setPadding(dp(12), dp(9), dp(12), dp(9));
+
+        box.addView(btnPg);
+        box.addView(space(7));
+        box.addView(btnRunReset);
+        box.addView(space(7));
+        box.addView(btnClose);
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        final AlertDialog dlg = new AlertDialog.Builder(this).setView(sv).setCancelable(true).create();
+        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        btnClose.setOnClickListener(v -> dlg.dismiss());
+        dlg.show();
+    }
+
+    private void runIdentityResetTool(final TextView tvLog, final Button btnRun) {
+        btnRun.setEnabled(false);
+        btnRun.setText(tr("⏳ রিসেট হচ্ছে...", "⏳ Resetting IDs..."));
+        tvLog.setText("Running root cleanup...");
+        new Thread(() -> {
+            String[] suPaths = {
+                "/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su",
+                "/vendor/bin/su", "/data/adb/ksu/bin/su", "/data/adb/ap/bin/su", "su"
+            };
+            String suBin = "su";
+            for (String sp : suPaths) {
+                if (!"su".equals(sp) && new java.io.File(sp).exists()) { suBin = sp; break; }
+            }
+            String targetPkg = "com.mergegames.gossipharbor";
+            String newUuid = java.util.UUID.randomUUID().toString();
+            java.security.SecureRandom sr = new java.security.SecureRandom();
+            StringBuilder hexSb = new StringBuilder();
+            for (int i = 0; i < 8; i++) hexSb.append(String.format("%02x", sr.nextInt(256)));
+            String newHex16 = hexSb.toString();
+
+            String sh =
+                "PKG='" + targetPkg + "'\n" +
+                "NEW_AD='" + newUuid + "'\n" +
+                "NEW_HEX='" + newHex16 + "'\n" +
+                "am force-stop \"$PKG\" >/dev/null 2>&1\n" +
+                "pm clear \"$PKG\" >/dev/null 2>&1\n" +
+                "rm -rf \"/sdcard/Android/data/$PKG\" \"/storage/emulated/0/Android/data/$PKG\" 2>/dev/null\n" +
+                "echo '[OK] Cleared game data & /Android/data'\n" +
+                "AD_XML='/data/data/com.google.android.gms/shared_prefs/adid_settings.xml'\n" +
+                "if [ -f \"$AD_XML\" ]; then\n" +
+                "  sed -i \"s/\\(name=\\\"adid_key\\\"[^>]*>\\)[^<]*/\\1$NEW_AD/\" \"$AD_XML\" 2>/dev/null || true\n" +
+                "  am force-stop com.google.android.gms >/dev/null 2>&1\n" +
+                "  echo \"[OK] Rotated Ad ID -> $NEW_AD\"\n" +
+                "else\n" +
+                "  echo '[INFO] Ad ID file not present yet'\n" +
+                "fi\n" +
+                "SDK=$(getprop ro.build.version.sdk 2>/dev/null)\n" +
+                "SSAID='/data/system/users/0/settings_ssaid.xml'\n" +
+                "if [ -f \"$SSAID\" ] && grep -q \"package=\\\"$PKG\\\"\" \"$SSAID\" 2>/dev/null; then\n" +
+                "  sed -i \"/$PKG/s/value=\\\"[^\\\"]*\\\"/value=\\\"$NEW_HEX\\\"/\" \"$SSAID\" 2>/dev/null || true\n" +
+                "  echo \"[OK] Rotated per-app SSAID -> $NEW_HEX\"\n" +
+                "elif [ -n \"$SDK\" ] && [ \"$SDK\" -le 25 ] 2>/dev/null; then\n" +
+                "  settings put secure android_id \"$NEW_HEX\" 2>/dev/null\n" +
+                "  echo \"[OK] Updated android_id -> $NEW_HEX\"\n" +
+                "else\n" +
+                "  echo '[INFO] On Android 8+, ensure Play Games is signed out too'\n" +
+                "fi\n" +
+                "echo 'DONE_RESET'\n";
+
+            StringBuilder out = new StringBuilder();
+            int rc = -1;
+            try {
+                Process p = Runtime.getRuntime().exec(new String[] { suBin, "-c", sh });
+                BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                BufferedReader er = new BufferedReader(new InputStreamReader(p.getErrorStream()));
+                String l;
+                while ((l = br.readLine()) != null) out.append(l).append('\n');
+                while ((l = er.readLine()) != null) out.append("ERR: ").append(l).append('\n');
+                rc = p.waitFor();
+            } catch (Throwable e) {
+                out.append("Error: ").append(e.getMessage()).append('\n');
+            }
+            final String logTxt = out.toString().trim();
+            final boolean ok = rc == 0 && logTxt.contains("DONE_RESET");
+            ui.post(() -> {
+                btnRun.setEnabled(true);
+                btnRun.setText(tr("⚡ Reset Device & Ad ID (Root)", "⚡ Reset Device & Ad ID (Root)"));
+                tvLog.setText(logTxt.isEmpty() ? "Root access failed (grant SU permission)" : logTxt);
+                if (ok) {
+                    showToastPill(tr("✅ নতুন ডিভাইস/অ্যাড আইডি সেট হয়েছে! Play Games সাইন-আউট করে গেম খুলুন",
+                            "✅ Fresh IDs applied! Sign out Play Games & launch game"));
+                } else {
+                    showToastPill(tr("⚠️ রুট পারমিশন দিন বা লগ দেখুন", "⚠️ Grant Root permission & retry"));
+                }
+            });
+        }).start();
     }
 
     private void checkPendingOtaPopups() {
@@ -2571,6 +2863,7 @@ public final class MainActivity extends Activity {
                         refreshLicenseBadge();
                         renderGameCatalogCards();
                         renderHomeLastUsedGame();
+                        refreshDetailAccessState(findGameById(selectedGameId));
                         dlg.dismiss();
                         showToastPill("✅ Licensed (" + res.devicesUsed + "/" + res.maxDevices + " Devices)");
                         if (launchPanelOnSuccess && isGameAllowedByLicense(gameId)) {
