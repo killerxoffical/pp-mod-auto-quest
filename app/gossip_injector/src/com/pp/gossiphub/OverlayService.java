@@ -172,17 +172,26 @@ public final class OverlayService extends Service {
 
     public void onCreate() {
         super.onCreate();
+        syncGameConfig(null);
+        startForegroundSafe();
         if (!Guard.verify(this) || !hasValidRecentLicense()) {
             stopSelf();
             return;
         }
-        syncGameConfig(null);
         isRunning = true;
-        startForegroundSafe();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        buildOverlayUi();
-        buildTargetCrosshair();
-        buildCustomToastPill();
+        if (wm == null) {
+            stopSelf();
+            return;
+        }
+        try {
+            buildOverlayUi();
+            buildTargetCrosshair();
+            buildCustomToastPill();
+        } catch (Throwable t) {
+            stopSelf();
+            return;
+        }
         startCoreDaemon();
         verifyLicensePeriodic();
     }
@@ -312,7 +321,7 @@ public final class OverlayService extends Service {
 
         toastPill.addView(tImg);
         toastPill.addView(tvToastPill);
-        wm.addView(toastPill, lpToast);
+        try { wm.addView(toastPill, lpToast); } catch (Throwable ignored) {}
     }
 
     private void showCustomPillToast(final String msg) {
@@ -392,7 +401,7 @@ public final class OverlayService extends Service {
         });
 
         targetView.setVisibility(View.GONE);
-        wm.addView(targetView, lpTarget);
+        try { wm.addView(targetView, lpTarget); } catch (Throwable ignored) {}
     }
 
     private void buildOverlayUi() {

@@ -227,33 +227,6 @@ public final class Guard {
             } catch (Throwable ignored) {}
         }
 
-        // Known APK tamper/hooker packages (keeps Virtual Mobile / Root apps allowed)
-        if (ctx != null) {
-            String[] badPkgs = {
-                    "re.frida.server",
-                    "bin.mt.plus",
-                    "bin.mt.plus.canary",
-                    "np.manager",
-                    "com.chelpus.lackypatch",
-                    "com.dimonvideo.luckypatcher",
-                    "com.forpda.lp",
-                    "org.meowcat.edxposed.manager",
-                    "io.github.lsposed.manager",
-                    "de.robv.android.xposed.installer",
-                    "com.guoshi.httpcanary",
-                    "app.greyshirts.sslcapture",
-                    "tech.httptoolkit.android.v1",
-                    "com.reqable.android"
-            };
-            PackageManager pm = ctx.getPackageManager();
-            for (String p : badPkgs) {
-                try {
-                    pm.getPackageInfo(p, 0);
-                    return true;
-                } catch (Throwable ignored) {}
-            }
-        }
-
         try (BufferedReader br = new BufferedReader(new FileReader("/proc/self/maps"))) {
             String line;
             while ((line = br.readLine()) != null) {
@@ -270,27 +243,20 @@ public final class Guard {
             }
         } catch (Throwable ignored) {}
 
-        if (isFridaPortOpen(27042) || isFridaPortOpen(27043)) {
-            return true;
-        }
         return false;
     }
 
     public static synchronized boolean verify(Context ctx) {
         if (ctx == null) return false;
         try {
-            // Layer 7: Strict Application class & package lock (blocks PMSHookApplication / wrappers)
             Context appCtx = ctx.getApplicationContext();
             if (appCtx == null) return false;
-            if (!"android.app.Application".equals(appCtx.getClass().getName())) {
-                return false;
-            }
             String expectedPkg = new String(unmask(ENC_EXPECTED_PKG), "UTF-8");
             if (!expectedPkg.equals(ctx.getPackageName())) {
                 return false;
             }
 
-            // Layer 8: Anti-Debug & Runtime Shield
+            // Layer 8: Anti-Debug & Runtime Shield (no false-positive kill on MT Manager / VPN)
             ApplicationInfo ai = ctx.getApplicationInfo();
             if (ai == null || (ai.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
                 return false;
@@ -298,7 +264,7 @@ public final class Guard {
             if (Debug.isDebuggerConnected() || Debug.waitingForDebugger()) {
                 return false;
             }
-            if (hasActiveMitmProxy(ctx) || detectHookFrameworks(ctx)) {
+            if (detectHookFrameworks(ctx)) {
                 return false;
             }
 

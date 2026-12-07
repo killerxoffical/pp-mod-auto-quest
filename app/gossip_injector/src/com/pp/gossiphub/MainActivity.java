@@ -135,7 +135,12 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (!Guard.verify(this)) {
-            finish();
+            new AlertDialog.Builder(this)
+                    .setTitle("Security Verification")
+                    .setMessage("Unable to verify app integrity. Please download and install the official PP LHP V1 APK.")
+                    .setCancelable(false)
+                    .setPositiveButton("Exit", (d, w) -> finish())
+                    .show();
             return;
         }
         try {

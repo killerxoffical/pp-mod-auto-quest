@@ -786,6 +786,7 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes=""):
         "--key-pass", f"pass:{KEY_PASS}",
         "--v1-signing-enabled", "true",
         "--v2-signing-enabled", "true",
+        "--v3-signing-enabled", "true",
         "--out", final_apk,
         aligned_apk
     ])

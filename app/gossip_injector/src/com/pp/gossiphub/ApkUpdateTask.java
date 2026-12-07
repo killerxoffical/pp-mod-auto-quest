@@ -67,8 +67,8 @@ public final class ApkUpdateTask {
                     throw new Exception("HTTP " + status);
                 }
                 long total = Build.VERSION.SDK_INT >= 24 ? conn.getContentLengthLong() : conn.getContentLength();
-                File dir = act.getExternalFilesDir(null);
-                if (dir == null) dir = act.getCacheDir();
+                File dir = act.getCacheDir();
+                if (dir == null) dir = act.getExternalFilesDir(null);
                 File outApk = new File(dir, "PP_LHP_Update.apk");
                 if (outApk.exists()) outApk.delete();
 
@@ -148,6 +148,7 @@ public final class ApkUpdateTask {
                 act.startActivity(p);
                 return;
             }
+            try { apk.setReadable(true, false); } catch (Throwable ignored) {}
             Intent intent = new Intent(Intent.ACTION_VIEW);
             Uri uri;
             if (Build.VERSION.SDK_INT >= 24) {
@@ -157,8 +158,17 @@ public final class ApkUpdateTask {
                 uri = Uri.fromFile(apk);
             }
             intent.setDataAndType(uri, "application/vnd.android.package-archive");
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            act.startActivity(intent);
+            intent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            try {
+                act.startActivity(intent);
+            } catch (Throwable primaryEx) {
+                Intent alt = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                alt.setData(uri);
+                alt.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+                alt.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                act.startActivity(alt);
+            }
         } catch (Throwable e) {
             if (statusTv != null) statusTv.setText("⚠️ Install error: " + e.getMessage());
         }
