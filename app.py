@@ -9278,12 +9278,12 @@ LHP_DEFAULT_GAMES = [
 
 def _default_lhp_app_update():
     return {
-        "latest_version_code": 4,
-        "latest_version_name": "1.3",
-        "min_required_version_code": 4,
-        "latest_build_id": "D42148EB5EA7",
-        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.3_b4_D42148EB5EA7.apk",
-        "release_notes": "PP LHP v1.3 • Added Chaos Cruiser (Coins, Fuel Lock, Boost, Auto-Drive), ROOT/NON-ROOT Badges, Header License Details, Sharp Box UI & Stealth Hide Mode (4x Tap Restore).",
+        "latest_version_code": 6,
+        "latest_version_name": "1.5",
+        "min_required_version_code": 6,
+        "latest_build_id": "D5E6940367D3",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.5_b6_D5E6940367D3.apk",
+        "release_notes": "PP LHP v1.5 • Real Game Logos, License Game Icons, Fixed Header + Rounded-Top Bottom Nav (Home / Games / Settings) & Device Game Badges.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly."
