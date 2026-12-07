@@ -9260,6 +9260,11 @@ def execute_level_up_boost():
 LHP_LICENSES_FILE = os.path.join(DATA_DIR, "lhp_licenses.json")
 LHP_LOCK = threading.Lock()
 LHP_FIREBASE_API_KEY = os.environ.get("PPQUEST_FIREBASE_API_KEY", "AIzaSyAQmiWD9fP0nFpl7ShPjE51udtyFWo6jpA")
+LHP_RTDB_BASE = os.environ.get("LHP_RTDB_BASE", "https://yt-auto-upload5-default-rtdb.firebaseio.com/pp_lhp").rstrip("/")
+LHP_FB_ADMIN_API_KEY = os.environ.get("LHP_FB_ADMIN_API_KEY", "AIzaSyCq3GEWdNgutOvq7VSUJ9YaP7oknXY35_Q")
+LHP_FB_ADMIN_EMAIL = os.environ.get("LHP_FB_ADMIN_EMAIL", "pplhp.admin.console@ytapp-internal.com")
+LHP_FB_ADMIN_PASS = os.environ.get("LHP_FB_ADMIN_PASS", "PpLhp#Yt5449@Adm!")
+LHP_FB_TOKEN_CACHE = {"token": "", "exp": 0}
 LHP_GOOGLE_POLL = {}
 LHP_DEFAULT_GAMES = [
     {
@@ -9361,6 +9366,112 @@ def _normalize_lhp_key(raw_key):
     return re.sub(r"[^A-Z0-9_-]", "", str(raw_key or "").strip().upper())
 
 
+def _lhp_fb_get_token(force=False):
+    now_ts = int(time.time())
+    if not force and LHP_FB_TOKEN_CACHE["token"] and LHP_FB_TOKEN_CACHE["exp"] > now_ts + 90:
+        return LHP_FB_TOKEN_CACHE["token"]
+    try:
+        r = requests.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={LHP_FB_ADMIN_API_KEY}",
+            json={"email": LHP_FB_ADMIN_EMAIL, "password": LHP_FB_ADMIN_PASS, "returnSecureToken": True},
+            timeout=10
+        )
+        d = r.json() if r.content else {}
+        tok = str(d.get("idToken") or "")
+        if r.ok and tok:
+            expires_in = int(d.get("expiresIn", 3600) or 3600)
+            LHP_FB_TOKEN_CACHE["token"] = tok
+            LHP_FB_TOKEN_CACHE["exp"] = now_ts + expires_in
+            return tok
+    except Exception as e:
+        print(f"[-] LHP Firebase admin auth failed: {e}")
+    return ""
+
+
+def _lhp_fb_req(path, method="GET", payload=None):
+    tok = _lhp_fb_get_token(False)
+    if not tok:
+        return False, None
+    clean_p = "/" + str(path or "").lstrip("/")
+    url = f"{LHP_RTDB_BASE}{clean_p}.json?auth={requests.utils.quote(tok)}"
+    try:
+        r = requests.request(method, url, json=payload if payload is not None else None, timeout=12)
+        if r.status_code == 401:
+            tok = _lhp_fb_get_token(True)
+            if tok:
+                url = f"{LHP_RTDB_BASE}{clean_p}.json?auth={requests.utils.quote(tok)}"
+                r = requests.request(method, url, json=payload if payload is not None else None, timeout=12)
+        if not r.ok:
+            print(f"[-] LHP RTDB {method} {clean_p} HTTP {r.status_code}: {r.text[:200]}")
+            return False, None
+        return True, (r.json() if r.content else None)
+    except Exception as e:
+        print(f"[-] LHP RTDB {method} {clean_p} error: {e}")
+        return False, None
+
+
+def _lhp_fb_load_all():
+    ok_g, raw_g = _lhp_fb_req("/games", "GET")
+    ok_l, raw_l = _lhp_fb_req("/licenses", "GET")
+    ok_u, raw_u = _lhp_fb_req("/users", "GET")
+    ok_a, raw_a = _lhp_fb_req("/app_update", "GET")
+    if not (ok_g or ok_l or ok_u or ok_a):
+        return None
+    out = {}
+    if ok_g and isinstance(raw_g, dict):
+        g_list = []
+        for gid, gobj in raw_g.items():
+            if not isinstance(gobj, dict):
+                continue
+            item = dict(gobj)
+            item["id"] = str(item.get("id") or gid).strip().lower()
+            pkg = str(item.get("package_name") or item.get("package") or "").strip()
+            if pkg:
+                item["package"] = pkg
+                item["package_name"] = pkg
+            g_list.append(item)
+        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3}
+        g_list.sort(key=lambda x: (rank.get(x["id"], 99), str(x.get("title") or x["id"])))
+        if g_list:
+            out["games"] = g_list
+    if ok_l:
+        lic_map = {}
+        if isinstance(raw_l, dict):
+            for k, v in raw_l.items():
+                if isinstance(v, dict):
+                    item = dict(v)
+                    item["key"] = str(item.get("key") or k).strip().upper()
+                    gid = str(item.get("game_id") or "").strip().lower()
+                    if not gid and isinstance(item.get("allowed_games"), list) and item["allowed_games"]:
+                        gid = str(item["allowed_games"][0] or "").strip().lower()
+                    item["game_id"] = gid
+                    item["allowed_games"] = [gid] if gid else []
+                    item["active"] = bool(item.get("active", True))
+                    item["redeemed"] = bool(item.get("redeemed", False))
+                    if item["redeemed"] and not item.get("devices"):
+                        dev_id = str(item.get("redeemed_device") or "").strip()
+                        if dev_id:
+                            item["devices"] = [{"device_id": dev_id, "model": str(item.get("redeemed_email") or item.get("redeemed_by") or "User")}]
+                    lic_map[item["key"]] = item
+        out["licenses"] = lic_map
+    if ok_u:
+        acc_map = {}
+        if isinstance(raw_u, dict):
+            for uid, uobj in raw_u.items():
+                if not isinstance(uobj, dict):
+                    continue
+                em = str(uobj.get("email") or "").strip().lower()
+                if not em:
+                    continue
+                item = dict(uobj)
+                item["uid"] = str(item.get("uid") or uid)
+                acc_map[em] = item
+        out["accounts"] = acc_map
+    if ok_a and isinstance(raw_a, dict):
+        out["app_update"] = raw_a
+    return out
+
+
 def load_lhp_store(force_refresh=False):
     with LHP_LOCK:
         store = _default_lhp_store()
@@ -9381,24 +9492,42 @@ def load_lhp_store(force_refresh=False):
             except Exception as e:
                 print(f"[-] Error reading local lhp_licenses.json: {e}")
 
-        # Merge newer Cloudflare D1 state from portal_services.__lhp_licenses__
+        # Primary live source: yt-auto-upload5 Firebase RTDB (/pp_lhp) shared with PP_LHP_V1.apk & /lhp-admin
+        fb_loaded = False
         try:
-            ps = load_portal_services(force_refresh=force_refresh)
-            cf_lhp = ps.get("__lhp_licenses__") if isinstance(ps, dict) else None
-            if isinstance(cf_lhp, dict):
-                cf_ts = int(cf_lhp.get("updated_at", 0) or 0)
-                if cf_ts > int(store.get("updated_at", 0) or 0) or (not store["licenses"] and cf_lhp.get("licenses")) or (not store["accounts"] and cf_lhp.get("accounts")):
-                    if isinstance(cf_lhp.get("games"), list) and cf_lhp["games"]:
-                        store["games"] = cf_lhp["games"]
-                    if isinstance(cf_lhp.get("app_update"), dict):
-                        store["app_update"].update(cf_lhp["app_update"])
-                    if isinstance(cf_lhp.get("licenses"), dict):
-                        store["licenses"] = cf_lhp["licenses"]
-                    if isinstance(cf_lhp.get("accounts"), dict):
-                        store["accounts"] = cf_lhp["accounts"]
-                    store["updated_at"] = cf_ts
+            fb_data = _lhp_fb_load_all()
+            if isinstance(fb_data, dict):
+                fb_loaded = True
+                if isinstance(fb_data.get("games"), list) and fb_data["games"]:
+                    store["games"] = fb_data["games"]
+                if isinstance(fb_data.get("app_update"), dict):
+                    store["app_update"].update(fb_data["app_update"])
+                if "licenses" in fb_data:
+                    store["licenses"] = fb_data["licenses"]
+                if "accounts" in fb_data:
+                    store["accounts"] = fb_data["accounts"]
+                store["updated_at"] = int(time.time())
         except Exception as e:
-            print(f"[-] LHP cloud store merge warning: {e}")
+            print(f"[-] LHP Firebase RTDB read warning: {e}")
+
+        if not fb_loaded:
+            try:
+                ps = load_portal_services(force_refresh=force_refresh)
+                cf_lhp = ps.get("__lhp_licenses__") if isinstance(ps, dict) else None
+                if isinstance(cf_lhp, dict):
+                    cf_ts = int(cf_lhp.get("updated_at", 0) or 0)
+                    if cf_ts > int(store.get("updated_at", 0) or 0) or (not store["licenses"] and cf_lhp.get("licenses")) or (not store["accounts"] and cf_lhp.get("accounts")):
+                        if isinstance(cf_lhp.get("games"), list) and cf_lhp["games"]:
+                            store["games"] = cf_lhp["games"]
+                        if isinstance(cf_lhp.get("app_update"), dict):
+                            store["app_update"].update(cf_lhp["app_update"])
+                        if isinstance(cf_lhp.get("licenses"), dict):
+                            store["licenses"] = cf_lhp["licenses"]
+                        if isinstance(cf_lhp.get("accounts"), dict):
+                            store["accounts"] = cf_lhp["accounts"]
+                        store["updated_at"] = cf_ts
+            except Exception as e:
+                print(f"[-] LHP cloud store merge warning: {e}")
 
         if not isinstance(store.get("games"), list) or not store["games"]:
             store["games"] = [dict(g) for g in LHP_DEFAULT_GAMES]
@@ -10111,6 +10240,7 @@ def admin_create_lhp_license():
         "expires_at": expires_at,
         "redeemed": False,
         "redeemed_by": "",
+        "redeemed_email": "",
         "redeemed_device": "",
         "redeemed_at": 0,
         "note": note,
@@ -10118,9 +10248,10 @@ def admin_create_lhp_license():
         "created_at": now_ts,
         "updated_at": now_ts
     }
+    fb_ok, _ = _lhp_fb_req(f"/licenses/{requests.utils.quote(key)}", "PUT", licenses[key])
     store["licenses"] = licenses
     save_lhp_store(store)
-    return jsonify({"ok": True, "license": licenses[key], "message": f"Created 1-game redeem key {key} ({single_game})"}), 200
+    return jsonify({"ok": True, "license": licenses[key], "firebase_synced": fb_ok, "message": f"Created 1-game redeem key {key} ({single_game})"}), 200
 
 
 @app.route("/api/admin/lhp/licenses/update", methods=["POST"])
@@ -10165,9 +10296,10 @@ def admin_update_lhp_license():
 
     lic["updated_at"] = now_ts
     licenses[key] = lic
+    fb_ok, _ = _lhp_fb_req(f"/licenses/{requests.utils.quote(key)}", "PATCH", lic)
     store["licenses"] = licenses
     save_lhp_store(store)
-    return jsonify({"ok": True, "license": lic, "message": f"Updated license {key}"}), 200
+    return jsonify({"ok": True, "license": lic, "firebase_synced": fb_ok, "message": f"Updated license {key}"}), 200
 
 
 @app.route("/api/admin/lhp/licenses/unbind", methods=["POST"])
@@ -10186,13 +10318,25 @@ def admin_unbind_lhp_device():
     devs = lic.get("devices") if isinstance(lic.get("devices"), list) else []
     if unbind_all:
         lic["devices"] = []
+        lic["redeemed"] = False
+        lic["redeemed_by"] = ""
+        lic["redeemed_email"] = ""
+        lic["redeemed_device"] = ""
+        lic["redeemed_at"] = 0
     elif device_id:
         lic["devices"] = [d for d in devs if not (isinstance(d, dict) and str(d.get("device_id", "")).strip() == device_id)]
+        if str(lic.get("redeemed_device") or "").strip() == device_id:
+            lic["redeemed"] = False
+            lic["redeemed_by"] = ""
+            lic["redeemed_email"] = ""
+            lic["redeemed_device"] = ""
+            lic["redeemed_at"] = 0
     else:
         return jsonify({"ok": False, "error": "Specify device_id or unbind_all=true."}), 400
 
     lic["updated_at"] = int(time.time())
     licenses[key] = lic
+    _lhp_fb_req(f"/licenses/{requests.utils.quote(key)}", "PATCH", lic)
     store["licenses"] = licenses
     save_lhp_store(store)
     return jsonify({"ok": True, "license": lic, "message": "Device slot(s) released."}), 200
@@ -10207,6 +10351,7 @@ def admin_delete_lhp_license():
     if key not in licenses:
         return jsonify({"ok": False, "error": f"License '{key}' not found."}), 404
     licenses.pop(key, None)
+    _lhp_fb_req(f"/licenses/{requests.utils.quote(key)}", "DELETE")
     store["licenses"] = licenses
     save_lhp_store(store)
     return jsonify({"ok": True, "message": f"Deleted license {key}."}), 200
@@ -10225,6 +10370,9 @@ def admin_unbind_lhp_account():
         return jsonify({"ok": False, "error": "Account not found."}), 404
     acc["bound_device_id"] = ""
     acc["device_model"] = ""
+    uid = str(acc.get("uid") or "").strip()
+    if uid:
+        _lhp_fb_req(f"/users/{requests.utils.quote(uid)}", "PATCH", {"bound_device_id": "", "device_model": ""})
     accounts[email] = acc
     store["accounts"] = accounts
     save_lhp_store(store)
@@ -10247,9 +10395,12 @@ def admin_grant_lhp_account_game():
     gl = acc.get("game_licenses")
     if not isinstance(gl, dict):
         gl = {}
+    uid = str(acc.get("uid") or "").strip()
     now_ts = int(time.time())
     if action == "revoke":
         gl.pop(gid, None)
+        if uid:
+            _lhp_fb_req(f"/users/{requests.utils.quote(uid)}/game_licenses/{requests.utils.quote(gid)}", "DELETE")
         msg = f"Revoked {gid} from {email}."
     else:
         try:
@@ -10257,7 +10408,10 @@ def admin_grant_lhp_account_game():
         except Exception:
             days = 7
         new_exp = (now_ts + days * 86400) if days > 0 else 0
-        gl[gid] = {"game_id": gid, "expires_at": new_exp, "duration_days": days, "key": "ADMIN-GRANT", "redeemed_at": now_ts, "active": True}
+        entry = {"game_id": gid, "expires_at": new_exp, "duration_days": days, "key": "ADMIN-GRANT", "redeemed_at": now_ts, "active": True}
+        gl[gid] = entry
+        if uid:
+            _lhp_fb_req(f"/users/{requests.utils.quote(uid)}/game_licenses/{requests.utils.quote(gid)}", "PUT", entry)
         msg = f"Granted {gid} ({'Lifetime' if days == 0 else str(days) + 'd'}) to {email}."
     acc["game_licenses"] = gl
     accounts[email] = acc
@@ -10274,6 +10428,10 @@ def admin_delete_lhp_account():
         return jsonify({"ok": False, "error": "Missing account email."}), 400
     store = load_lhp_store(force_refresh=True)
     accounts = store.get("accounts") or {}
+    acc = accounts.get(email) if isinstance(accounts.get(email), dict) else None
+    uid = str(acc.get("uid") or "").strip() if acc else ""
+    if uid:
+        _lhp_fb_req(f"/users/{requests.utils.quote(uid)}", "DELETE")
     accounts.pop(email, None)
     store["accounts"] = accounts
     save_lhp_store(store)
@@ -10295,6 +10453,7 @@ def admin_save_lhp_game():
         games = [g for g in games if str(g.get("id", "")).strip().lower() != gid]
         if not games:
             games = [dict(g) for g in LHP_DEFAULT_GAMES]
+        _lhp_fb_req(f"/games/{requests.utils.quote(gid)}", "DELETE")
         store["games"] = games
         saved = save_lhp_store(store)
         return jsonify({"ok": True, "games": games, "cloud_synced": LHP_LAST_CLOUD_SYNC, "updated_at": saved.get("updated_at", 0), "message": f"Removed game '{gid}'."}), 200
@@ -10311,12 +10470,14 @@ def admin_save_lhp_game():
     except Exception:
         min_ver = 1
 
+    saved_obj = None
     updated = False
     for g in games:
         if str(g.get("id", "")).strip().lower() == gid:
             g["title"] = title or g.get("title", gid)
             if package:
                 g["package"] = package
+                g["package_name"] = package
             g["subtitle"] = subtitle
             g["access_mode"] = access_mode
             g["min_version_code"] = min_ver
@@ -10326,23 +10487,27 @@ def admin_save_lhp_game():
                 g["pricing"] = _sanitize_lhp_pricing(data.get("pricing"), g.get("pricing"))
             else:
                 g["pricing"] = _sanitize_lhp_pricing(g.get("pricing"))
+            saved_obj = g
             updated = True
             break
     if not updated:
-        games.append({
+        saved_obj = {
             "id": gid,
             "title": title,
             "package": package,
+            "package_name": package,
             "subtitle": subtitle,
             "access_mode": access_mode,
             "min_version_code": min_ver,
             "last_updated": last_updated,
             "enabled": enabled,
             "pricing": _sanitize_lhp_pricing(data.get("pricing"))
-        })
+        }
+        games.append(saved_obj)
+    fb_ok, _ = _lhp_fb_req(f"/games/{requests.utils.quote(gid)}", "PUT", saved_obj)
     store["games"] = games
     saved = save_lhp_store(store)
-    return jsonify({"ok": True, "games": games, "cloud_synced": LHP_LAST_CLOUD_SYNC, "updated_at": saved.get("updated_at", 0), "message": f"Saved LHP game '{title}'."}), 200
+    return jsonify({"ok": True, "games": games, "firebase_synced": fb_ok, "cloud_synced": LHP_LAST_CLOUD_SYNC, "updated_at": saved.get("updated_at", 0), "message": f"Saved LHP game '{title}'."}), 200
 
 
 @app.route("/api/admin/lhp/app/update", methods=["POST"])
@@ -10381,9 +10546,10 @@ def admin_update_lhp_app():
             tg = "https://t.me/" + tg.lstrip("@")
         cfg["admin_telegram"] = tg
 
+    fb_ok, _ = _lhp_fb_req("/app_update", "PUT", cfg)
     store["app_update"] = cfg
     saved = save_lhp_store(store)
-    return jsonify({"ok": True, "app_update": cfg, "cloud_synced": LHP_LAST_CLOUD_SYNC, "updated_at": saved.get("updated_at", 0), "message": "PP LHP V1 OTA config updated."}), 200
+    return jsonify({"ok": True, "app_update": cfg, "firebase_synced": fb_ok, "cloud_synced": LHP_LAST_CLOUD_SYNC, "updated_at": saved.get("updated_at", 0), "message": "PP LHP V1 OTA config updated."}), 200
 
 
 if __name__ == "__main__":
