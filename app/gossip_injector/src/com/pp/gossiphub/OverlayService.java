@@ -1074,10 +1074,13 @@ public final class OverlayService extends Service {
         btnInfoBackBottom.setTextSize(11f);
         btnInfoBackBottom.setAllCaps(false);
         btnInfoBackBottom.setTypeface(Typeface.DEFAULT_BOLD);
+        btnInfoBackBottom.setPadding(dp(8), 0, dp(8), 0);
+        btnInfoBackBottom.setMinWidth(0);
+        btnInfoBackBottom.setMinimumWidth(0);
         btnInfoBackBottom.setMinHeight(0);
-        btnInfoBackBottom.setMinimumHeight(dp(30));
+        btnInfoBackBottom.setMinimumHeight(dp(32));
         LinearLayout.LayoutParams ibLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(30));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(32));
         ibLp.topMargin = dp(6);
         btnInfoBackBottom.setLayoutParams(ibLp);
         btnInfoBackBottom.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 3));
