@@ -3,101 +3,145 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PP LHP • Standalone Admin Panel</title>
+<title>PP LHP • Server Admin Console</title>
 <style>
   :root {
-    --bg: #0b1120;
-    --panel: #111827;
-    --card: #1e293b;
-    --border: #334155;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --accent: #6366f1;
-    --accent2: #8b5cf6;
-    --green: #10b981;
-    --red: #ef4444;
-    --amber: #f59e0b;
-    --sky: #0ea5e9;
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --sub-bg: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --secondary: #475569;
+    --muted: #64748b;
+    --accent: #4f46e5;
+    --accent2: #7c3aed;
+    --green: #059669;
+    --red: #dc2626;
+    --amber: #d97706;
+    --sky: #0284c7;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
   body { background: var(--bg); color: var(--text); min-height: 100vh; }
   .toast {
-    position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-16px);
-    background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 999px;
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-18px);
+    background: #0f172a; color: #ffffff; border: 1px solid #334155; border-radius: 999px;
     padding: 10px 20px; font-size: 13px; font-weight: 700; z-index: 9999;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.45); opacity: 0; pointer-events: none; transition: all .2s ease;
+    box-shadow: 0 12px 28px rgba(15,23,42,0.22); opacity: 0; pointer-events: none; transition: all .2s ease;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .toast.ok { border-color: var(--green); color: #6ee7b7; }
-  .toast.err { border-color: var(--red); color: #fca5a5; }
-  .wrap { max-width: 1220px; margin: 0 auto; padding: 20px 16px 60px; }
+  .toast.ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .toast.err { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 64px; }
   .auth-box {
-    max-width: 440px; margin: 60px auto; background: var(--panel); border: 1px solid var(--border);
-    border-radius: 18px; padding: 28px; box-shadow: 0 24px 48px rgba(0,0,0,0.45);
+    max-width: 430px; margin: 72px auto; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px; box-shadow: 0 20px 44px rgba(15,23,42,0.08);
   }
-  .hero-bar {
-    background: linear-gradient(135deg, #1e1b4b, #312e81); border: 1px solid #4338ca;
-    border-radius: 16px; padding: 18px 22px; display: flex; flex-wrap: wrap;
-    align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px;
+  .header-bar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 14px; margin-bottom: 18px;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.04);
   }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-  .pill-ok { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
-  .pill-warn { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
-  .pill-bad { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
-  .pill-info { background: rgba(99,102,241,0.18); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.35); }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
-  .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .brand-badge {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px;
+    box-shadow: 0 6px 14px rgba(79,70,229,0.25);
+  }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .pill-ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  .pill-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+  .pill-bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+  .pill-info { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+  .pill-sky { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 15px 17px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.03);
+  }
   .stat-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 700; }
-  .stat-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-  .tab-btn {
-    background: var(--panel); color: var(--muted); border: 1px solid var(--border);
-    border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  .stat-val { font-size: 27px; font-weight: 900; margin-top: 4px; color: var(--text); }
+
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+    background: var(--panel); padding: 6px; border-radius: 14px; border: 1px solid var(--border);
   }
-  .tab-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-color: transparent; }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
-  .card h3 { font-size: 16px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
-  label { display: block; font-size: 11.5px; color: var(--muted); font-weight: 700; margin-bottom: 5px; }
+  .tab-btn {
+    background: transparent; color: var(--secondary); border: none; border-radius: 10px;
+    padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all .15s ease;
+  }
+  .tab-btn:hover { background: var(--sub-bg); color: var(--text); }
+  .tab-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; box-shadow: 0 4px 12px rgba(79,70,229,0.22); }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px;
+    box-shadow: 0 3px 12px rgba(15,23,42,0.03);
+  }
+  .card h3 { font-size: 16px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--text); }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; }
+  .games-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+
+  .game-stat-card {
+    background: var(--sub-bg); border: 1px solid var(--border); border-radius: 14px; padding: 15px;
+    display: flex; flex-direction: column; gap: 10px; transition: border-color .15s ease;
+  }
+  .game-stat-card:hover { border-color: #a5b4fc; }
+  .game-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .metric-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; text-align: center;
+  }
+  .metric-num { font-size: 19px; font-weight: 900; color: var(--text); }
+  .metric-lbl { font-size: 10.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+  label { display: block; font-size: 11.5px; color: var(--secondary); font-weight: 700; margin-bottom: 5px; }
   input, select, textarea {
-    width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    width: 100%; background: var(--sub-bg); color: var(--text); border: 1px solid var(--border-strong);
     border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none;
   }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); background: #fff; }
   .btn {
     border: none; border-radius: 10px; padding: 9px 15px; font-size: 12.5px; font-weight: 700;
-    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
   }
   .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
-  .btn-green { background: #059669; color: #fff; }
-  .btn-red { background: #dc2626; color: #fff; }
-  .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+  .btn-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  .btn-red { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .btn-sky { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+  .btn-ghost { background: var(--sub-bg); color: var(--text); border: 1px solid var(--border-strong); }
+  .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
   .item-row {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    background: var(--sub-bg); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;
   }
   .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
   .hidden { display: none !important; }
   .rules-alert {
-    background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.45);
+    background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
     border-radius: 12px; padding: 14px; margin-bottom: 16px; font-size: 12.5px; line-height: 1.5;
   }
-  pre { background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; font-size: 11.5px; overflow-x: auto; margin-top: 8px; color: #a5f3fc; }
+  pre { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px; font-size: 11.5px; overflow-x: auto; margin-top: 8px; color: #a5f3fc; }
 </style>
 </head>
 <body>
 <div id="toast" class="toast"></div>
 
-<!-- Auth Gate -->
+<!-- PIN Auth Gate -->
 <div id="authSection" class="auth-box">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-    <span class="pill pill-info">🔥 Firebase: yt-auto-upload5</span>
-    <span class="pill pill-ok">PP LHP Admin</span>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+    <span class="pill pill-info">🔥 yt-auto-upload5</span>
+    <span class="pill pill-ok">Server Portal</span>
   </div>
-  <h2 style="font-size:21px; font-weight:800; margin-bottom:4px;">PP LHP Admin Panel</h2>
-  <p style="font-size:12.5px; color:var(--muted); margin-bottom:18px;">Enter Admin PIN to manage Products, Redeem Keys, Users &amp; OTA</p>
+  <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+    <div class="brand-badge">PP</div>
+    <div>
+      <h2 style="font-size:20px; font-weight:900; color:var(--text);">PP LHP Admin Console</h2>
+      <p style="font-size:12px; color:var(--muted);">Products, Active Users, Keys &amp; App OTA</p>
+    </div>
+  </div>
 
   <div style="margin-bottom:14px;">
     <label>Admin Access PIN</label>
@@ -105,29 +149,33 @@
       style="text-align:center; font-size:22px; letter-spacing:8px; font-weight:800; padding:12px;"
       onkeydown="if(event.key==='Enter') submitAdminAuth()">
   </div>
-  <div id="authErr" class="hidden" style="background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.4); color:#fca5a5; padding:9px 12px; border-radius:10px; font-size:12px; margin-bottom:12px;"></div>
-  <button id="authSubmitBtn" type="button" class="btn btn-primary" style="width:100%; padding:12px; font-size:14px;" onclick="submitAdminAuth()">🔓 Unlock Admin Panel</button>
+  <div id="authErr" class="hidden" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:9px 12px; border-radius:10px; font-size:12px; margin-bottom:12px; font-weight:700;"></div>
+  <button id="authSubmitBtn" type="button" class="btn btn-primary" style="width:100%; padding:12px; font-size:14px;" onclick="submitAdminAuth()">🔓 Unlock Server Console</button>
 </div>
 
-<!-- Main Panel -->
+<!-- Main Dashboard -->
 <div id="mainSection" class="wrap hidden">
-  <div class="hero-bar">
-    <div>
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <h1 style="font-size:20px; font-weight:900;">PP LHP • Standalone Admin</h1>
-        <span class="pill pill-ok">🔥 yt-auto-upload5</span>
+  <div class="header-bar">
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div class="brand-badge">LHP</div>
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h1 style="font-size:19px; font-weight:900;">PP LHP • Server Admin Console</h1>
+          <span class="pill pill-ok">🟢 yt-auto-upload5 Live</span>
+        </div>
+        <div id="adminWho" style="font-size:12px; color:var(--muted); margin-top:2px;">Connected to Firebase</div>
       </div>
-      <div id="adminWho" style="font-size:12px; color:#c7d2fe; margin-top:4px;">Signed in</div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn btn-green" onclick="seedDefaultGames()">🌱 Seed Default Games</button>
-      <button type="button" class="btn btn-ghost" onclick="loadAllData(true)">🔄 Refresh</button>
-      <button type="button" class="btn btn-red" onclick="adminSignOut()">🚪 Sign Out</button>
+      <a id="headerApkLink" href="https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v2.0_b14_E3007BF91316.apk" target="_blank" rel="noopener" class="btn btn-sky">⬇️ Public APK</a>
+      <button type="button" class="btn btn-ghost" onclick="loadAllData(true)">🔄 Sync Cloud</button>
+      <button type="button" class="btn btn-red" onclick="adminSignOut()">🔒 Lock</button>
     </div>
   </div>
 
   <div id="rulesAlert" class="rules-alert hidden">
-    <strong>⚠️ Firebase RTDB Permission Denied (401)</strong> — Paste these exact rules into <b>Firebase Console → Build → Realtime Database → Rules → Publish</b>:
+    <strong>⚠️ Firebase RTDB Permission Denied (401)</strong> — Paste these rules into <b>Firebase Console → Realtime Database → Rules → Publish</b>:
     <button type="button" class="btn btn-sm btn-primary" style="margin-left:8px;" onclick="copyRtdbRules()">📋 Copy Rules JSON</button>
     <pre id="rtdbRulesPre">{
   "rules": {
@@ -141,23 +189,52 @@
 }</pre>
   </div>
 
+  <!-- Summary Stats -->
   <div class="stats">
-    <div class="stat-card"><div class="stat-lbl">Total Redeem Keys</div><div id="stKeys" class="stat-val">0</div></div>
-    <div class="stat-card"><div class="stat-lbl">Ready (Unused)</div><div id="stReady" class="stat-val" style="color:#34d399;">0</div></div>
-    <div class="stat-card"><div class="stat-lbl">Redeemed Keys</div><div id="stUsed" class="stat-val" style="color:#a5b4fc;">0</div></div>
-    <div class="stat-card"><div class="stat-lbl">Users (1-Device)</div><div id="stUsers" class="stat-val" style="color:#38bdf8;">0</div></div>
-    <div class="stat-card"><div class="stat-lbl">Products / Games</div><div id="stGames" class="stat-val" style="color:#fbbf24;">0</div></div>
+    <div class="stat-card">
+      <div class="stat-lbl">Products / Games</div>
+      <div id="stGames" class="stat-val" style="color:var(--accent);">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Active Game Licenses</div>
+      <div id="stActiveSubs" class="stat-val" style="color:var(--green);">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Registered Users</div>
+      <div id="stUsers" class="stat-val" style="color:var(--sky);">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Ready Keys (Unused)</div>
+      <div id="stReady" class="stat-val" style="color:var(--amber);">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Total Redeem Keys</div>
+      <div id="stKeys" class="stat-val">0</div>
+    </div>
   </div>
 
+  <!-- Tabs -->
   <div class="tabs">
-    <button type="button" class="tab-btn active" onclick="switchTab('keys', this)">🎟️ Redeem Keys</button>
-    <button type="button" class="tab-btn" onclick="switchTab('users', this)">👤 Users &amp; Devices</button>
-    <button type="button" class="tab-btn" onclick="switchTab('games', this)">🎮 Products / Games</button>
-    <button type="button" class="tab-btn" onclick="switchTab('ota', this)">📲 App OTA &amp; Config</button>
+    <button id="tbtn-overview" type="button" class="tab-btn active" onclick="switchTab('overview', this)">📊 Games &amp; Live Usage</button>
+    <button id="tbtn-keys" type="button" class="tab-btn" onclick="switchTab('keys', this)">🎟️ Redeem Keys</button>
+    <button id="tbtn-users" type="button" class="tab-btn" onclick="switchTab('users', this)">👤 Users &amp; Devices</button>
+    <button id="tbtn-games" type="button" class="tab-btn" onclick="switchTab('games', this)">⚙️ Manage Products</button>
+    <button id="tbtn-ota" type="button" class="tab-btn" onclick="switchTab('ota', this)">📲 App OTA &amp; Config</button>
+  </div>
+
+  <!-- TAB: OVERVIEW & LIVE PER-GAME USAGE -->
+  <div id="tab-overview">
+    <div class="card">
+      <h3>
+        <span>🎮 All Games &amp; Active User Count</span>
+        <span class="pill pill-info" id="overviewSummaryPill">Live per-game breakdown</span>
+      </h3>
+      <div id="gamesOverviewGrid" class="games-grid"></div>
+    </div>
   </div>
 
   <!-- TAB: KEYS -->
-  <div id="tab-keys">
+  <div id="tab-keys" class="hidden">
     <div class="card">
       <h3>➕ Generate Single-Product Redeem Keys</h3>
       <div class="grid-3" style="margin-bottom:12px;">
@@ -198,12 +275,15 @@
       <h3>
         <span>📋 All Redeem Keys</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="keyGameFilter" style="width:auto;" onchange="renderKeys()">
+            <option value="all">All Games</option>
+          </select>
           <select id="keyFilter" style="width:auto;" onchange="renderKeys()">
-            <option value="all">All Keys</option>
+            <option value="all">All Status</option>
             <option value="ready">Ready (Unused)</option>
             <option value="redeemed">Redeemed</option>
           </select>
-          <input id="keySearch" type="text" placeholder="Search key or email..." style="width:190px;" oninput="renderKeys()">
+          <input id="keySearch" type="text" placeholder="Search key or email..." style="width:185px;" oninput="renderKeys()">
         </div>
       </h3>
       <div id="keysList"></div>
@@ -214,14 +294,19 @@
   <div id="tab-users" class="hidden">
     <div class="card">
       <h3>
-        <span>👤 Registered Accounts (Firebase Auth + 1-Device Lock)</span>
-        <input id="userSearch" type="text" placeholder="Search email / device ID..." style="width:220px;" oninput="renderUsers()">
+        <span>👤 Registered Accounts &amp; 1-Device Lock</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="userGameFilter" style="width:auto;" onchange="renderUsers()">
+            <option value="all">All Users</option>
+          </select>
+          <input id="userSearch" type="text" placeholder="Search email / device ID..." style="width:210px;" oninput="renderUsers()">
+        </div>
       </h3>
       <div id="usersList"></div>
     </div>
   </div>
 
-  <!-- TAB: GAMES -->
+  <!-- TAB: GAMES EDITOR -->
   <div id="tab-games" class="hidden">
     <div class="card">
       <h3 id="gameFormTitle">🎮 Add / Edit Product Game</h3>
@@ -243,7 +328,7 @@
         <div><label>Lifetime BDT (৳)</label><input id="gLifeBdt" type="number" value="2400"></div>
       </div>
       <div class="grid-2" style="margin-bottom:12px;">
-        <div><label>Features (1 per line)</label><textarea id="gFeatures" rows="3" placeholder="⚡ Unlimited Energy&#10;💰 Coins & Gems"></textarea></div>
+        <div><label>Features (1 per line)</label><textarea id="gFeatures" rows="3" placeholder="⚡ Unlimited Energy&#10;💰 Coins &amp; Gems"></textarea></div>
         <div><label>How to Use Guide</label><textarea id="gGuide" rows="3" placeholder="1. Tap Launch Game..."></textarea></div>
       </div>
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -256,7 +341,7 @@
     </div>
 
     <div class="card">
-      <h3>📦 Product Catalog</h3>
+      <h3>📦 Product Catalog List</h3>
       <div id="gamesList"></div>
     </div>
   </div>
@@ -374,7 +459,7 @@ async function submitAdminAuth() {
       throw new Error((d.error && d.error.message) || "Firebase auth failed");
     }
     saveSession({
-      email: "Admin (PIN)", uid: d.localId, idToken: d.idToken, refreshToken: d.refreshToken,
+      email: "Admin PIN Verified", uid: d.localId, idToken: d.idToken, refreshToken: d.refreshToken,
       exp: Math.floor(Date.now() / 1000) + parseInt(d.expiresIn || "3600", 10)
     });
     enterDashboard();
@@ -383,7 +468,7 @@ async function submitAdminAuth() {
     errEl.classList.remove("hidden");
   } finally {
     btn.disabled = false;
-    btn.textContent = "🔓 Unlock Admin Panel";
+    btn.textContent = "🔓 Unlock Server Console";
   }
 }
 
@@ -430,6 +515,7 @@ async function rtdb(path, method = "GET", body = undefined) {
 
 function adminSignOut() {
   clearSession();
+  document.getElementById("authPin").value = "";
   document.getElementById("mainSection").classList.add("hidden");
   document.getElementById("authSection").classList.remove("hidden");
 }
@@ -439,7 +525,7 @@ async function enterDashboard() {
   if (!s || !s.idToken) return;
   document.getElementById("authSection").classList.add("hidden");
   document.getElementById("mainSection").classList.remove("hidden");
-  document.getElementById("adminWho").textContent = `Signed in as ${s.email} • UID: ${s.uid}`;
+  document.getElementById("adminWho").textContent = `${s.email} • Connected to yt-auto-upload5`;
   await loadAllData(false);
 }
 
@@ -472,23 +558,59 @@ function normalizeMap(raw, idField) {
   return typeof raw === "object" ? raw : {};
 }
 
+function getGameStatsMap() {
+  const now = Math.floor(Date.now() / 1000);
+  const stats = {};
+  const ensure = (gid) => {
+    const id = String(gid || "").toLowerCase();
+    if (!id) return null;
+    if (!stats[id]) stats[id] = { activeUsers: 0, totalUsersEver: 0, readyKeys: 0, redeemedKeys: 0 };
+    return stats[id];
+  };
+  Object.keys(store.games).forEach(gid => ensure(gid));
+  Object.values(store.users).forEach(u => {
+    if (!u || typeof u !== "object") return;
+    const uActive = u.active !== false;
+    const gl = u.game_licenses && typeof u.game_licenses === "object" ? u.game_licenses : {};
+    Object.values(gl).forEach(l => {
+      if (!l || !l.game_id) return;
+      const s = ensure(l.game_id);
+      if (!s) return;
+      s.totalUsersEver++;
+      const notExp = !l.expires_at || l.expires_at >= now;
+      if (uActive && l.active !== false && notExp) s.activeUsers++;
+    });
+  });
+  Object.values(store.licenses).forEach(k => {
+    if (!k || !k.game_id) return;
+    const s = ensure(k.game_id);
+    if (!s) return;
+    if (k.redeemed) s.redeemedKeys++;
+    else if (k.active !== false) s.readyKeys++;
+  });
+  return stats;
+}
+
 function refreshUI() {
   const licArr = Object.values(store.licenses);
   const ready = licArr.filter(x => x && x.active !== false && !x.redeemed).length;
-  const used = licArr.filter(x => x && x.redeemed).length;
   const userCnt = Object.keys(store.users).length;
   const gameArr = Object.values(store.games);
+  const statsMap = getGameStatsMap();
+  const totalActiveSubs = Object.values(statsMap).reduce((sum, x) => sum + x.activeUsers, 0);
 
-  document.getElementById("stKeys").textContent = licArr.length;
-  document.getElementById("stReady").textContent = ready;
-  document.getElementById("stUsed").textContent = used;
-  document.getElementById("stUsers").textContent = userCnt;
   document.getElementById("stGames").textContent = gameArr.length;
+  document.getElementById("stActiveSubs").textContent = totalActiveSubs;
+  document.getElementById("stUsers").textContent = userCnt;
+  document.getElementById("stReady").textContent = ready;
+  document.getElementById("stKeys").textContent = licArr.length;
 
+  const listForSelect = gameArr.length ? gameArr : Object.values(DEFAULT_GAMES);
+
+  // Sync key target dropdown
   const sel = document.getElementById("keyGameSelect");
   const prev = sel.value;
   sel.innerHTML = "";
-  const listForSelect = gameArr.length ? gameArr : Object.values(DEFAULT_GAMES);
   listForSelect.forEach(g => {
     const opt = document.createElement("option");
     opt.value = g.id;
@@ -497,14 +619,118 @@ function refreshUI() {
   });
   if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
 
+  // Sync filter dropdowns (keys & users)
+  const kFilter = document.getElementById("keyGameFilter");
+  const prevKF = kFilter.value;
+  kFilter.innerHTML = `<option value="all">All Games</option>`;
+  listForSelect.forEach(g => {
+    const o = document.createElement("option");
+    o.value = g.id;
+    o.textContent = g.title;
+    kFilter.appendChild(o);
+  });
+  if (prevKF && [...kFilter.options].some(o => o.value === prevKF)) kFilter.value = prevKF;
+
+  const uFilter = document.getElementById("userGameFilter");
+  const prevUF = uFilter.value;
+  uFilter.innerHTML = `<option value="all">All Registered Users (${userCnt})</option>`;
+  listForSelect.forEach(g => {
+    const cnt = (statsMap[g.id] && statsMap[g.id].activeUsers) || 0;
+    const o = document.createElement("option");
+    o.value = g.id;
+    o.textContent = `${g.title} (${cnt} active)`;
+    uFilter.appendChild(o);
+  });
+  if (prevUF && [...uFilter.options].some(o => o.value === prevUF)) uFilter.value = prevUF;
+
+  renderGamesOverview(statsMap);
   renderKeys();
   renderUsers();
   renderGames();
   fillOtaForm();
 }
 
+function renderGamesOverview(statsMap) {
+  const grid = document.getElementById("gamesOverviewGrid");
+  const games = Object.values(store.games);
+  if (!games.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1; background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:18px; color:#92400e;">
+      No games found in Firebase yet. Click <b>🌱 Seed Default Games</b> at the top right to populate Gossip Harbor, Rocket Hit, Chaos Cruiser &amp; Crypto Miner Tycoon!
+    </div>`;
+    return;
+  }
+  const totalAct = Object.values(statsMap).reduce((a, b) => a + b.activeUsers, 0);
+  document.getElementById("overviewSummaryPill").textContent = `${games.length} Games • ${totalAct} Active Subscriptions`;
+
+  grid.innerHTML = games.map(g => {
+    const st = statsMap[String(g.id).toLowerCase()] || { activeUsers: 0, readyKeys: 0, redeemedKeys: 0 };
+    const p = g.pricing || {};
+    const modePill = g.access_mode === "NON-ROOT"
+      ? `<span class="pill pill-ok">NON-ROOT</span>`
+      : `<span class="pill pill-warn">${esc(g.access_mode || "ROOT")}</span>`;
+    const enPill = g.enabled === false
+      ? `<span class="pill pill-bad">DISABLED</span>`
+      : `<span class="pill pill-ok">LIVE</span>`;
+    return `<div class="game-stat-card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div>
+          <div style="font-size:16px; font-weight:800; color:var(--text);">${esc(g.title)}</div>
+          <div class="mono" style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(g.package_name || g.id)}</div>
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+          ${modePill} ${enPill}
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--secondary);">${esc(g.subtitle || "")}</div>
+
+      <div class="game-metrics">
+        <div class="metric-box" style="border-color:#a7f3d0; background:#ecfdf5;">
+          <div class="metric-num" style="color:#047857;">${st.activeUsers}</div>
+          <div class="metric-lbl" style="color:#065f46;">Active Users</div>
+        </div>
+        <div class="metric-box" style="border-color:#fde68a; background:#fffbeb;">
+          <div class="metric-num" style="color:#b45309;">${st.readyKeys}</div>
+          <div class="metric-lbl" style="color:#92400e;">Ready Keys</div>
+        </div>
+        <div class="metric-box" style="border-color:#c7d2fe; background:#eef2ff;">
+          <div class="metric-num" style="color:#4338ca;">${st.redeemedKeys}</div>
+          <div class="metric-lbl" style="color:#3730a3;">Redeemed</div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--muted); padding-top:4px; border-top:1px solid var(--border);">
+        <span>📅 Updated: <b>${esc(g.last_updated || "07 Dec 2026")}</b></span>
+        <span>7d: $${p.d7_usd ?? 3}/৳${p.d7_bdt ?? 350} • 30d: $${p.d30_usd ?? 8}/৳${p.d30_bdt ?? 950}</span>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
+        <button type="button" class="btn btn-sm btn-primary" style="flex:1;" onclick="quickKeyForGame('${esc(g.id)}')">🎟️ New Key</button>
+        <button type="button" class="btn btn-sm btn-sky" style="flex:1;" onclick="viewUsersForGame('${esc(g.id)}')">👥 Users (${st.activeUsers})</button>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="openGameEditor('${esc(g.id)}')">✏️ Edit</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function quickKeyForGame(gid) {
+  document.getElementById("keyGameSelect").value = gid;
+  switchTab("keys", document.getElementById("tbtn-keys"));
+}
+
+function viewUsersForGame(gid) {
+  document.getElementById("userGameFilter").value = gid;
+  renderUsers();
+  switchTab("users", document.getElementById("tbtn-users"));
+}
+
+function openGameEditor(gid) {
+  editGame(gid);
+  switchTab("games", document.getElementById("tbtn-games"));
+}
+
 function switchTab(name, btn) {
-  ["keys", "users", "games", "ota"].forEach(t => {
+  ["overview", "keys", "users", "games", "ota"].forEach(t => {
     document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
   });
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -555,9 +781,11 @@ async function createRedeemKeys() {
 
 function renderKeys() {
   const box = document.getElementById("keysList");
+  const gf = document.getElementById("keyGameFilter").value;
   const filter = document.getElementById("keyFilter").value;
   const q = document.getElementById("keySearch").value.trim().toLowerCase();
   let arr = Object.values(store.licenses).filter(Boolean).sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+  if (gf && gf !== "all") arr = arr.filter(x => String(x.game_id || "").toLowerCase() === gf.toLowerCase());
   if (filter === "ready") arr = arr.filter(x => !x.redeemed && x.active !== false);
   if (filter === "redeemed") arr = arr.filter(x => !!x.redeemed);
   if (q) arr = arr.filter(x => JSON.stringify(x).toLowerCase().includes(q));
@@ -573,7 +801,7 @@ function renderKeys() {
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="mono" style="font-weight:800;font-size:14px;">${esc(k.key)}</span>
           <span class="pill pill-warn">${esc(k.game_id)}</span>
-          <span class="pill pill-info">${dur}</span>
+          <span class="pill pill-sky">${dur}</span>
           ${badge}
         </div>
         ${k.note ? `<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Note: ${esc(k.note)}</div>` : ""}
@@ -606,13 +834,21 @@ async function deleteKey(k) {
 
 function renderUsers() {
   const box = document.getElementById("usersList");
+  const gf = document.getElementById("userGameFilter").value;
   const q = document.getElementById("userSearch").value.trim().toLowerCase();
+  const now = Math.floor(Date.now() / 1000);
   let arr = Object.values(store.users).filter(Boolean).sort((a, b) => (b.last_login || 0) - (a.last_login || 0));
+  if (gf && gf !== "all") {
+    arr = arr.filter(u => {
+      const gl = u.game_licenses && u.game_licenses[gf];
+      return gl && gl.active !== false && (!gl.expires_at || gl.expires_at >= now);
+    });
+  }
   if (q) arr = arr.filter(u => JSON.stringify(u).toLowerCase().includes(q));
-  if (!arr.length) { box.innerHTML = `<div style="color:var(--muted);font-size:13px;">No users yet.</div>`; return; }
+  if (!arr.length) { box.innerHTML = `<div style="color:var(--muted);font-size:13px;">No matching users found.</div>`; return; }
+
   const gamesOpts = (Object.values(store.games).length ? Object.values(store.games) : Object.values(DEFAULT_GAMES))
     .map(g => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join("");
-  const now = Math.floor(Date.now() / 1000);
 
   box.innerHTML = arr.map(u => {
     const gl = u.game_licenses && typeof u.game_licenses === "object" ? Object.values(u.game_licenses) : [];
@@ -620,7 +856,7 @@ function renderUsers() {
       const exp = l.expires_at ? (l.expires_at < now ? "Expired" : new Date(l.expires_at * 1000).toLocaleDateString()) : "Lifetime";
       return `<span class="pill ${l.expires_at && l.expires_at < now ? "pill-bad" : "pill-ok"}" style="margin-right:4px;">
         ${esc(l.game_id)}: ${exp}
-        <a href="#" onclick="revokeUserGame('${esc(u.uid)}','${esc(l.game_id)}');return false;" style="color:#fca5a5;margin-left:4px;text-decoration:none;">✕</a>
+        <a href="#" onclick="revokeUserGame('${esc(u.uid)}','${esc(l.game_id)}');return false;" style="color:#dc2626;margin-left:5px;text-decoration:none;font-weight:900;">✕</a>
       </span>`;
     }).join("") || `<span style="font-size:11.5px;color:var(--muted);">No active games</span>`;
 
@@ -628,6 +864,7 @@ function renderUsers() {
       <div style="flex:1;min-width:260px;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <strong>${esc(u.email || u.uid)}</strong>
+          ${u.display_name ? `<span class="pill pill-info">${esc(u.display_name)}</span>` : ""}
           <span class="pill ${u.active === false ? "pill-bad" : "pill-ok"}">${u.active === false ? "DISABLED" : "ACTIVE"}</span>
         </div>
         <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">
@@ -802,7 +1039,10 @@ function fillOtaForm() {
   if (au.latest_version_name) document.getElementById("otaVerName").value = au.latest_version_name;
   if (au.min_required_version_code) document.getElementById("otaMinCode").value = au.min_required_version_code;
   if (au.latest_build_id) document.getElementById("otaBuildId").value = au.latest_build_id;
-  if (au.download_url) document.getElementById("otaUrl").value = au.download_url;
+  if (au.download_url) {
+    document.getElementById("otaUrl").value = au.download_url;
+    document.getElementById("headerApkLink").href = au.download_url;
+  }
   if (au.release_notes) document.getElementById("otaNotes").value = au.release_notes;
   if (au.admin_telegram) document.getElementById("otaTg").value = au.admin_telegram;
   if (au.maintenance_message) document.getElementById("otaMaintMsg").value = au.maintenance_message;
@@ -825,6 +1065,7 @@ async function saveOtaConfig() {
   };
   await rtdb("/app_update", "PUT", obj);
   store.app_update = obj;
+  fillOtaForm();
   showToast("OTA & App Config saved to Firebase!", "ok");
 }
 
