@@ -315,30 +315,33 @@ public final class MainActivity extends Activity {
         bannerToast = new LinearLayout(this);
         bannerToast.setOrientation(LinearLayout.HORIZONTAL);
         bannerToast.setGravity(Gravity.CENTER_VERTICAL);
-        bannerToast.setPadding(dp(12), dp(8), dp(14), dp(8));
-        bannerToast.setBackground(cardBg(0xFFFFFFFF, 24, 0xFFCBD5E1, 1));
-        bannerToast.setElevation(dp(8));
+        bannerToast.setPadding(dp(12), dp(9), dp(14), dp(9));
+        bannerToast.setBackground(roundBox(0xFF0F172A, 6, 0xFF6366F1, 1));
+        bannerToast.setElevation(dp(10));
         FrameLayout.LayoutParams bLp = new FrameLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL
         );
-        bLp.bottomMargin = dp(76);
+        bLp.topMargin = dp(18);
+        bLp.leftMargin = dp(16);
+        bLp.rightMargin = dp(16);
         bannerToast.setLayoutParams(bLp);
         bannerToast.setVisibility(View.GONE);
 
         ImageView bIcon = new ImageView(this);
         bIcon.setImageResource(R.drawable.app_icon);
         bIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        LinearLayout.LayoutParams biLp = new LinearLayout.LayoutParams(dp(20), dp(20));
-        biLp.setMarginEnd(dp(8));
+        LinearLayout.LayoutParams biLp = new LinearLayout.LayoutParams(dp(22), dp(22));
+        biLp.setMarginEnd(dp(9));
         bIcon.setLayoutParams(biLp);
-        clipRounded(bIcon, 6);
+        clipRounded(bIcon, 3);
 
         tvBannerToast = new TextView(this);
-        tvBannerToast.setTextColor(0xFF0F172A);
+        tvBannerToast.setTextColor(0xFFFFFFFF);
         tvBannerToast.setTextSize(12.5f);
         tvBannerToast.setTypeface(Typeface.DEFAULT_BOLD);
+        tvBannerToast.setMaxLines(3);
 
         bannerToast.addView(bIcon);
         bannerToast.addView(tvBannerToast);
@@ -2887,7 +2890,7 @@ public final class MainActivity extends Activity {
         tvBannerToast.setText(msg);
         bannerToast.setVisibility(View.VISIBLE);
         ui.removeCallbacks(hideBannerTask);
-        ui.postDelayed(hideBannerTask, 2000L);
+        ui.postDelayed(hideBannerTask, 4500L);
     }
 
     private TextView featureChip(String txt, int textColor, int fill) {

@@ -376,29 +376,31 @@ public final class OverlayService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                 PixelFormat.TRANSLUCENT
         );
-        lpToast.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        lpToast.y = dp(48);
+        lpToast.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        lpToast.y = dp(34);
 
         toastPill = new LinearLayout(this);
         toastPill.setOrientation(LinearLayout.HORIZONTAL);
         toastPill.setGravity(Gravity.CENTER_VERTICAL);
-        toastPill.setPadding(dp(12), dp(8), dp(14), dp(8));
-        toastPill.setBackground(bg(0xFFFFFFFF, 24, 0xFFC7D2FE, 1));
-        toastPill.setElevation(dp(8));
+        toastPill.setPadding(dp(12), dp(9), dp(14), dp(9));
+        toastPill.setBackground(bg(0xFF0F172A, 6, 0xFF6366F1, 1));
+        toastPill.setElevation(dp(10));
         toastPill.setVisibility(View.GONE);
 
         ImageView tImg = new ImageView(this);
         tImg.setImageResource(R.drawable.app_icon);
         tImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        LinearLayout.LayoutParams tiLp = new LinearLayout.LayoutParams(dp(20), dp(20));
-        tiLp.setMarginEnd(dp(8));
+        LinearLayout.LayoutParams tiLp = new LinearLayout.LayoutParams(dp(22), dp(22));
+        tiLp.setMarginEnd(dp(9));
         tImg.setLayoutParams(tiLp);
-        clipRounded(tImg, 6);
+        clipRounded(tImg, 3);
 
         tvToastPill = new TextView(this);
-        tvToastPill.setTextColor(0xFF0F172A);
-        tvToastPill.setTextSize(12f);
+        tvToastPill.setTextColor(0xFFFFFFFF);
+        tvToastPill.setTextSize(12.5f);
         tvToastPill.setTypeface(Typeface.DEFAULT_BOLD);
+        tvToastPill.setMaxWidth(dp(300));
+        tvToastPill.setMaxLines(3);
 
         toastPill.addView(tImg);
         toastPill.addView(tvToastPill);
@@ -412,7 +414,7 @@ public final class OverlayService extends Service {
             toastPill.setVisibility(View.VISIBLE);
             try { wm.updateViewLayout(toastPill, lpToast); } catch (Throwable ignored) {}
             ui.removeCallbacks(hideToastTask);
-            ui.postDelayed(hideToastTask, 2100L);
+            ui.postDelayed(hideToastTask, 4500L);
         });
     }
 

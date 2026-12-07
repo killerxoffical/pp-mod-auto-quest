@@ -432,8 +432,11 @@ public final class Guard {
         try {
             String aid = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.ANDROID_ID);
             if (aid == null) aid = "unknown";
-            String raw = "PPLHP|" + aid + "|" + Build.BOARD + "|" + Build.BRAND + "|"
-                    + Build.DEVICE + "|" + Build.MODEL + "|" + Build.HARDWARE;
+            String abi0 = (Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0) ? Build.SUPPORTED_ABIS[0] : "";
+            String raw = "PPLHP2|" + aid + "|" + Build.FINGERPRINT + "|" + Build.BOOTLOADER + "|"
+                    + Build.MANUFACTURER + "|" + Build.MODEL + "|" + Build.BOARD + "|"
+                    + Build.HARDWARE + "|" + Build.BRAND + "|" + Build.DEVICE + "|"
+                    + Build.PRODUCT + "|" + Runtime.getRuntime().availableProcessors() + "|" + abi0;
             byte[] dig = sha256(raw.getBytes("UTF-8"));
             StringBuilder sb = new StringBuilder("LHP-");
             for (int i = 0; i < 8; i++) {
@@ -443,6 +446,20 @@ public final class Guard {
         } catch (Throwable t) {
             return "LHP-0000000000000000";
         }
+    }
+
+    private static String checkDeviceBanReason(String fbDb, String devId, String tok) {
+        try {
+            String bRaw = httpRequestDirect(appendAuth(fbDb + "/banned_devices/" + devId + ".json", tok), "GET", null);
+            if (bRaw != null && bRaw.trim().startsWith("{") && !bRaw.contains("\"_http\"")) {
+                JSONObject bObj = new JSONObject(bRaw);
+                if (bObj.optBoolean("banned", true)) {
+                    String r = bObj.optString("reason", "").trim();
+                    return r.isEmpty() ? "This device is permanently banned by Admin." : ("Device Banned: " + r);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     private static String httpRequestDirect(String targetUrl, String method, String jsonBody) throws Exception {
@@ -756,6 +773,13 @@ public final class Guard {
             out.tokenExpiresAt = nowSec + expIn;
             out.serverTime = nowSec;
 
+            String devBanErr = checkDeviceBanReason(fbDb, devId, idTok);
+            if (devBanErr != null) {
+                out.code = "DEVICE_BANNED";
+                out.error = devBanErr;
+                return out;
+            }
+
             String userUrl = appendAuth(fbDb + "/users/" + uid + ".json", idTok);
             String curRaw = httpRequestDirect(userUrl, "GET", null);
             if (curRaw != null && curRaw.contains("\"_http\"")) {
@@ -773,6 +797,8 @@ public final class Guard {
                 newUser.put("device_model", devModel);
                 newUser.put("app_version", appVer);
                 newUser.put("active", true);
+                newUser.put("banned", false);
+                newUser.put("ban_reason", "");
                 newUser.put("created_at", nowSec);
                 newUser.put("last_login", nowSec);
                 newUser.put("game_licenses", new JSONObject());
@@ -785,9 +811,10 @@ public final class Guard {
                 out.boundDeviceId = devId;
             } else {
                 JSONObject uObj = new JSONObject(curRaw);
-                if (!uObj.optBoolean("active", true)) {
-                    out.code = "ACCOUNT_DISABLED";
-                    out.error = "This account has been disabled by Admin.";
+                if (!uObj.optBoolean("active", true) || uObj.optBoolean("banned", false)) {
+                    String br = uObj.optString("ban_reason", "").trim();
+                    out.code = "ACCOUNT_BANNED";
+                    out.error = br.isEmpty() ? "This account has been banned/disabled by Admin." : ("Account Banned: " + br);
                     return out;
                 }
                 String boundId = uObj.optString("bound_device_id", "").trim();
@@ -798,13 +825,13 @@ public final class Guard {
                     out.error = "Account locked to another device (" + prevModel + "). Multi-device login is not allowed. Contact admin to unbind.";
                     return out;
                 }
-                JSONObject patch = new JSONObject();
-                patch.put("bound_device_id", devId);
-                patch.put("device_model", devModel);
-                patch.put("app_version", appVer);
-                patch.put("last_login", nowSec);
-                patch.put("email", out.email);
-                httpRequestDirect(userUrl, "PATCH", patch.toString());
+                if (boundId.isEmpty()) {
+                    httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/bound_device_id.json", idTok), "PUT", "\"" + devId + "\"");
+                }
+                httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/device_model.json", idTok), "PUT", JSONObject.quote(devModel));
+                httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/app_version.json", idTok), "PUT", JSONObject.quote(appVer));
+                httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/last_login.json", idTok), "PUT", String.valueOf(nowSec));
+                httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/email.json", idTok), "PUT", JSONObject.quote(out.email));
                 populateUserLicenses(out, uObj);
                 out.boundDeviceId = devId;
             }
@@ -875,16 +902,23 @@ public final class Guard {
                 out.error = "Account record removed by Admin.";
                 return out;
             }
+            String devBanErr = checkDeviceBanReason(fbDb, devId, tok);
+            if (devBanErr != null) {
+                out.code = "DEVICE_BANNED";
+                out.error = devBanErr;
+                return out;
+            }
             JSONObject uObj = new JSONObject(raw);
-            if (!uObj.optBoolean("active", true)) {
-                out.code = "ACCOUNT_DISABLED";
-                out.error = "This account is disabled by Admin.";
+            if (!uObj.optBoolean("active", true) || uObj.optBoolean("banned", false)) {
+                String br = uObj.optString("ban_reason", "").trim();
+                out.code = "ACCOUNT_BANNED";
+                out.error = br.isEmpty() ? "This account is banned/disabled by Admin." : ("Account Banned: " + br);
                 return out;
             }
             String bound = uObj.optString("bound_device_id", "").trim();
-            if (!bound.isEmpty() && !bound.equals(devId)) {
+            if (bound.isEmpty() || !bound.equals(devId)) {
                 out.code = "ACCOUNT_DEVICE_LOCKED";
-                out.error = "Account is bound to another device. Contact Admin to unbind.";
+                out.error = bound.isEmpty() ? "Device unbound. Please sign in again." : "Account is bound to another device. Contact Admin to unbind.";
                 return out;
             }
             out.uid = uid;
@@ -942,14 +976,21 @@ public final class Guard {
                 out.error = extractFirebaseError(uRaw, "Account check failed. Sign in again.");
                 return out;
             }
+            String devBanErr = checkDeviceBanReason(fbDb, devId, tok);
+            if (devBanErr != null) {
+                out.code = "DEVICE_BANNED";
+                out.error = devBanErr;
+                return out;
+            }
             JSONObject uObj = new JSONObject(uRaw);
-            if (!uObj.optBoolean("active", true)) {
-                out.code = "ACCOUNT_DISABLED";
-                out.error = "This account is disabled.";
+            if (!uObj.optBoolean("active", true) || uObj.optBoolean("banned", false)) {
+                String br = uObj.optString("ban_reason", "").trim();
+                out.code = "ACCOUNT_BANNED";
+                out.error = br.isEmpty() ? "This account is banned/disabled." : ("Account Banned: " + br);
                 return out;
             }
             String bound = uObj.optString("bound_device_id", "").trim();
-            if (!bound.isEmpty() && !bound.equals(devId)) {
+            if (bound.isEmpty() || !bound.equals(devId)) {
                 out.code = "ACCOUNT_DEVICE_LOCKED";
                 out.error = "Account is locked to another device.";
                 return out;
@@ -1005,19 +1046,6 @@ public final class Guard {
                 newExp = baseTs + ((long) durDays * 86400L);
             }
 
-            JSONObject licPatch = new JSONObject();
-            licPatch.put("redeemed", true);
-            licPatch.put("redeemed_by", uid);
-            licPatch.put("redeemed_email", uObj.optString("email", email));
-            licPatch.put("redeemed_device", devId);
-            licPatch.put("redeemed_at", nowSec);
-            String pLic = httpRequestDirect(appendAuth(fbDb + "/licenses/" + cleanKey + ".json", tok), "PATCH", licPatch.toString());
-            if (pLic != null && pLic.contains("\"_http\"")) {
-                out.code = "REDEEM_FAIL";
-                out.error = extractFirebaseError(pLic, "Failed to mark key redeemed.");
-                return out;
-            }
-
             JSONObject entry = new JSONObject();
             entry.put("game_id", licGame);
             entry.put("expires_at", newExp);
@@ -1029,6 +1057,19 @@ public final class Guard {
             if (pUser != null && pUser.contains("\"_http\"")) {
                 out.code = "REDEEM_FAIL";
                 out.error = extractFirebaseError(pUser, "Failed to activate game on account.");
+                return out;
+            }
+
+            JSONObject licPatch = new JSONObject();
+            licPatch.put("redeemed", true);
+            licPatch.put("redeemed_by", uid);
+            licPatch.put("redeemed_email", uObj.optString("email", email));
+            licPatch.put("redeemed_device", devId);
+            licPatch.put("redeemed_at", nowSec);
+            String pLic = httpRequestDirect(appendAuth(fbDb + "/licenses/" + cleanKey + ".json", tok), "PATCH", licPatch.toString());
+            if (pLic != null && pLic.contains("\"_http\"")) {
+                out.code = "REDEEM_FAIL";
+                out.error = extractFirebaseError(pLic, "Failed to mark key redeemed.");
                 return out;
             }
 
