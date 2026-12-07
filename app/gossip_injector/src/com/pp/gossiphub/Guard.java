@@ -52,6 +52,11 @@ public final class Guard {
     private static final byte[] ENC_ARSC_SHA256 = new byte[]{0};
     private static final byte[] ENC_EXPECTED_PKG = new byte[]{0};
     private static final byte[] ENC_VAULT_PEPPER = new byte[]{0};
+    private static final int ADMIN_MODE_FLAG = 0;
+
+    public static boolean isAdminBuild() {
+        return ADMIN_MODE_FLAG == 1;
+    }
 
     private static volatile boolean sVerifiedOk = false;
     private static volatile JSONObject sVaultConfig = null;

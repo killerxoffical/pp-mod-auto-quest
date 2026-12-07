@@ -1473,25 +1473,28 @@ public final class MainActivity extends Activity {
         infoFoot.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
         TextView tvVerInfo = new TextView(this);
         String accMail = getAccountEmail();
-        tvVerInfo.setText(
-                tr("অ্যাকাউন্ট: ", "PP Quest Account: ") + (accMail.isEmpty() ? "-" : accMail) + "\n" +
+        tvVerInfo.setText(Guard.isAdminBuild()
+                ? ("Admin Mode: Unlimited Access (All Games Unlocked • No Login)\nApp: PP LHP Admin v1  •  Build " + getAppVersionCode() + "\nDevice ID: " + Guard.getDeviceId(this))
+                : (tr("অ্যাকাউন্ট: ", "PP Quest Account: ") + (accMail.isEmpty() ? "-" : accMail) + "\n" +
                 tr("ডিভাইস লক: সক্রিয় (১ ডিভাইস)\n", "Device Lock: Active (1 Device Only)\n") +
-                "App: PP LHP v1  •  Build " + getAppVersionCode() + "\nDevice ID: " + Guard.getDeviceId(this));
+                "App: PP LHP v1  •  Build " + getAppVersionCode() + "\nDevice ID: " + Guard.getDeviceId(this)));
         tvVerInfo.setTextColor(0xFF64748B);
         tvVerInfo.setTextSize(11f);
         tvVerInfo.setLineSpacing(dp(3), 1.0f);
         infoFoot.addView(tvVerInfo);
-        infoFoot.addView(space(10));
-        Button btnAccLogout = new Button(this);
-        btnAccLogout.setText(tr("🚪 অ্যাকাউন্ট লগআউট করুন", "🚪 Logout Account"));
-        btnAccLogout.setTextColor(0xFFDC2626);
-        btnAccLogout.setTextSize(12f);
-        btnAccLogout.setAllCaps(false);
-        btnAccLogout.setTypeface(Typeface.DEFAULT_BOLD);
-        btnAccLogout.setPadding(dp(12), dp(8), dp(12), dp(8));
-        btnAccLogout.setBackground(cardBg(0xFFFEF2F2, 3, 0xFFFECACA, 1));
-        btnAccLogout.setOnClickListener(v -> clearAccountSession(tr("লগআউট সম্পন্ন হয়েছে", "Signed out cleanly.")));
-        infoFoot.addView(btnAccLogout);
+        if (!Guard.isAdminBuild()) {
+            infoFoot.addView(space(10));
+            Button btnAccLogout = new Button(this);
+            btnAccLogout.setText(tr("🚪 অ্যাকাউন্ট লগআউট করুন", "🚪 Logout Account"));
+            btnAccLogout.setTextColor(0xFFDC2626);
+            btnAccLogout.setTextSize(12f);
+            btnAccLogout.setAllCaps(false);
+            btnAccLogout.setTypeface(Typeface.DEFAULT_BOLD);
+            btnAccLogout.setPadding(dp(12), dp(8), dp(12), dp(8));
+            btnAccLogout.setBackground(cardBg(0xFFFEF2F2, 3, 0xFFFECACA, 1));
+            btnAccLogout.setOnClickListener(v -> clearAccountSession(tr("লগআউট সম্পন্ন হয়েছে", "Signed out cleanly.")));
+            infoFoot.addView(btnAccLogout);
+        }
         sSec.addView(infoFoot);
 
         settingsSection = sSec;
@@ -1968,16 +1971,19 @@ public final class MainActivity extends Activity {
     }
 
     private String getAccountEmail() {
+        if (Guard.isAdminBuild()) return "admin@ppquest.local";
         String em = licPrefs().getString("acc_email", "");
         return em == null ? "" : em.trim().toLowerCase(Locale.US);
     }
 
     private boolean isAccountLoggedIn() {
+        if (Guard.isAdminBuild()) return true;
         return !getAccountEmail().isEmpty();
     }
 
     // Returns -1 if not active/owned, 0 if Lifetime, >0 if epoch seconds expiry
     private long getGameExpirySec(String gameId) {
+        if (Guard.isAdminBuild()) return 0L;
         if (!isAccountLoggedIn() || gameId == null || gameId.trim().isEmpty()) return -1L;
         String raw = licPrefs().getString("acc_game_licenses_json", "");
         if (raw == null || raw.trim().isEmpty()) return -1L;
@@ -2046,6 +2052,14 @@ public final class MainActivity extends Activity {
     }
 
     private void verifySavedLicenseRealtime(final boolean forceNow) {
+        if (Guard.isAdminBuild()) {
+            ui.post(() -> {
+                refreshLicenseBadge();
+                renderGameCatalogCards();
+                renderHomeLastUsedGame();
+            });
+            return;
+        }
         long now = System.currentTimeMillis();
         if (!forceNow && (now - lastRealtimeLicCheckMs) < 6000L) return;
         lastRealtimeLicCheckMs = now;
@@ -2761,6 +2775,10 @@ public final class MainActivity extends Activity {
 
     private void checkPendingOtaPopups() {
         if (isFinishing() || splashView == null || splashView.getVisibility() == View.VISIBLE) return;
+        if (Guard.isAdminBuild()) {
+            if (dashboardView != null) dashboardView.setVisibility(View.VISIBLE);
+            return;
+        }
         if (otaMaintMode && !maintDialogShown) {
             maintDialogShown = true;
             if (dashboardView != null) dashboardView.setVisibility(View.INVISIBLE);
@@ -3159,6 +3177,11 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshLicenseBadge() {
+        if (Guard.isAdminBuild()) {
+            if (tvLicensePill != null) setPill(tvLicensePill, "👑 ADMIN UNLOCKED", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+            if (tvTopBadge != null) setPill(tvTopBadge, "👑 ADMIN", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+            return;
+        }
         int activeCnt = countActiveGames();
         if (!isAccountLoggedIn()) {
             if (tvLicensePill != null) setPill(tvLicensePill, tr("লগইন প্রয়োজন", "Login Required"), 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);

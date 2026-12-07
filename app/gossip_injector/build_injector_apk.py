@@ -463,7 +463,7 @@ def xor_mask_bytes(raw_bytes, mask_byte):
     return "new byte[]{" + ",".join(arr) + "}"
 
 
-def inject_guard_constants(guard_path, cert_sha_bytes, manifest_sha_bytes, arsc_sha_bytes, pepper_bytes):
+def inject_guard_constants(guard_path, cert_sha_bytes, manifest_sha_bytes, arsc_sha_bytes, pepper_bytes, admin_mode=False):
     with open(guard_path, "r", encoding="utf-8") as f:
         src = f.read()
     mask_byte = secrets.randbelow(200) + 17
@@ -481,6 +481,8 @@ def inject_guard_constants(guard_path, cert_sha_bytes, manifest_sha_bytes, arsc_
          f"private static final byte[] ENC_EXPECTED_PKG = {xor_mask_bytes(PACKAGE_NAME.encode('utf-8'), mask_byte)};"),
         (r"private static final byte\[\] ENC_VAULT_PEPPER\s*=\s*new byte\[\]\s*\{[^}]+\};",
          f"private static final byte[] ENC_VAULT_PEPPER = {xor_mask_bytes(pepper_bytes, mask_byte)};"),
+        (r"private static final int ADMIN_MODE_FLAG\s*=\s*[^;]+;",
+         f"private static final int ADMIN_MODE_FLAG = {1 if admin_mode else 0};"),
     ]
     for pat, repl in replacements:
         src, n = re.subn(pat, repl, src, count=1)
@@ -545,7 +547,7 @@ def apply_manifest_version(v_code, v_name):
         f.write(xml)
 
 
-def upload_apk_to_r2(apk_path, v_name, v_code, build_id):
+def upload_apk_to_r2(apk_path, v_name, v_code, build_id, prefix="PP_LHP_V1"):
     headers_ua = {"User-Agent": "PPLHP-Builder/1.0"}
     # 1. Ensure R2 folder exists in config
     try:
@@ -562,7 +564,7 @@ def upload_apk_to_r2(apk_path, v_name, v_code, build_id):
 
     # 2. Upload APK to dedicated R2 folder
     safe_ver = re.sub(r"[^0-9A-Za-z._-]", "", str(v_name))
-    filename = f"PP_LHP_V1_v{safe_ver}_b{v_code}_{build_id}.apk"
+    filename = f"{prefix}_v{safe_ver}_b{v_code}_{build_id}.apk"
     up_url = f"{R2_WORKER_URL}/upload?filename={urllib.parse.quote(filename)}"
     raw_bytes = open(apk_path, "rb").read()
     resp = requests.put(
@@ -605,7 +607,7 @@ def push_ota_to_portal(v_name, v_code, build_id, r2_url, notes=""):
     print(f">>> [PORTAL OTA PUSHED] v{v_name} (b{v_code}, id={build_id})")
 
 
-def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes=""):
+def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes="", admin_mode=False):
     ver_info = load_or_update_version(bump=bump, set_ver=set_ver)
     v_code = ver_info["version_code"]
     v_name = ver_info["version_name"]
@@ -614,7 +616,8 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes=""):
     apply_manifest_version(v_code, v_name)
 
     print("================================================================")
-    print(f">>> PROTECTED BUILD: PP LHP V1 v{v_name} (Build {v_code} | ID {build_id})")
+    tag = "ADMIN UNLOCKED" if admin_mode else "PROTECTED BUILD"
+    print(f">>> {tag}: PP LHP V1 v{v_name} (Build {v_code} | ID {build_id})")
     print("================================================================")
     ensure_keystore()
 
@@ -691,7 +694,7 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes=""):
     shutil.copytree(SRC_JAVA_DIR, obf_src)
     inject_guard_constants(
         os.path.join(obf_src, "com", "pp", "gossiphub", "Guard.java"),
-        cert_sha_bytes, manifest_sha_bytes, arsc_sha_bytes, pepper_bytes
+        cert_sha_bytes, manifest_sha_bytes, arsc_sha_bytes, pepper_bytes, admin_mode=admin_mode
     )
 
     total_enc = 0
@@ -759,9 +762,10 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes=""):
     print(f">>> R8 Obfuscated classes.dex: {os.path.getsize(dex_path)} bytes")
 
     # 6. Merge optimized resources + classes.dex -> zipalign -> apksigner
+    apk_name = "PP_LHP_ADMIN.apk" if admin_mode else "PP_LHP_V1.apk"
     merged_apk = os.path.join(OUT_BUILD_DIR, "merged.apk")
     aligned_apk = os.path.join(OUT_BUILD_DIR, "aligned.apk")
-    final_apk = os.path.join(INJ_DIR, "PP_LHP_V1.apk")
+    final_apk = os.path.join(INJ_DIR, apk_name)
 
     with zipfile.ZipFile(optimized_apk, "r") as zin, zipfile.ZipFile(merged_apk, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
@@ -823,27 +827,29 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes=""):
         print(f"    - res entries  : {res_entries}")
         print(f"    - Output APK   : {final_apk}")
 
-    root_copy = os.path.join(ROOT_DIR, "PP_LHP_V1.apk")
+    root_copy = os.path.join(ROOT_DIR, apk_name)
     shutil.copy2(final_apk, root_copy)
     print(f"    - Root copy    : {root_copy}")
 
     if upload_r2:
-        r2_url = upload_apk_to_r2(final_apk, v_name, v_code, build_id)
+        r2_url = upload_apk_to_r2(final_apk, v_name, v_code, build_id, prefix=("PP_LHP_ADMIN" if admin_mode else "PP_LHP_V1"))
         ver_info["r2_url"] = r2_url
-        if push_ota:
+        if push_ota and not admin_mode:
             push_ota_to_portal(v_name, v_code, build_id, r2_url, notes=notes)
 
-    with open(VERSION_FILE, "w", encoding="utf-8") as vf:
-        json.dump(ver_info, vf, indent=2)
-    print(f"    - Version Info : v{v_name} (code={v_code}, build_id={build_id})")
+    if not admin_mode:
+        with open(VERSION_FILE, "w", encoding="utf-8") as vf:
+            json.dump(ver_info, vf, indent=2)
+    print(f"    - Version Info : v{v_name} (code={v_code}, build_id={build_id}, admin={admin_mode})")
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Build protected PP_LHP_V1.apk")
+    ap = argparse.ArgumentParser(description="Build protected PP_LHP_V1.apk or PP_LHP_ADMIN.apk")
     ap.add_argument("--bump", action="store_true", help="Bump minor version (v1.0 -> v1.1 -> v1.2)")
     ap.add_argument("--set-version", default=None, help="Set explicit version name (e.g. 1.2)")
     ap.add_argument("--upload-r2", action="store_true", help="Upload built APK directly to Cloudflare R2")
     ap.add_argument("--push-ota", action="store_true", help="Push R2 URL + build_id + version to Server Portal OTA")
+    ap.add_argument("--admin", action="store_true", help="Build unlocked Admin APK (no login, no license required)")
     ap.add_argument("--notes", default="", help="Release notes for OTA update")
     args = ap.parse_args()
-    build(bump=args.bump, set_ver=args.set_version, upload_r2=args.upload_r2, push_ota=args.push_ota, notes=args.notes)
+    build(bump=args.bump, set_ver=args.set_version, upload_r2=args.upload_r2, push_ota=args.push_ota, notes=args.notes, admin_mode=args.admin)

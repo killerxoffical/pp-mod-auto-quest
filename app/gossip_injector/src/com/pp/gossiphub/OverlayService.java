@@ -158,18 +158,36 @@ public final class OverlayService extends Service {
     }
 
     private boolean hasValidRecentLicense() {
+        if (Guard.isAdminBuild()) return true;
         try {
             android.content.SharedPreferences sp = getSharedPreferences("pp_lhp_lic", MODE_PRIVATE);
+            String accEmail = sp.getString("acc_email", "");
+            if (accEmail != null && !accEmail.trim().isEmpty()) {
+                String rawGl = sp.getString("acc_game_licenses_json", "");
+                if (rawGl != null && !rawGl.trim().isEmpty()) {
+                    org.json.JSONObject obj = new org.json.JSONObject(rawGl);
+                    String gid = (activeGameId == null || activeGameId.trim().isEmpty()) ? "gossipharbor" : activeGameId.trim().toLowerCase(java.util.Locale.US);
+                    org.json.JSONObject item = obj.optJSONObject(gid);
+                    if (item != null && item.optBoolean("active", false)) {
+                        long expAt = item.optLong("expires_at", 0L);
+                        long nowSec = System.currentTimeMillis() / 1000L;
+                        if (expAt == 0L || nowSec <= expAt) return true;
+                    }
+                }
+            }
             String key = sp.getString("license_key", "");
             long vAt = sp.getLong("verified_at", 0L);
-            if (key == null || key.trim().isEmpty()) return false;
-            return (System.currentTimeMillis() - vAt) < 300_000L;
+            if (key != null && !key.trim().isEmpty()) {
+                return (System.currentTimeMillis() - vAt) < 300_000L;
+            }
+            return false;
         } catch (Throwable ignored) {
             return false;
         }
     }
 
     private void verifyLicensePeriodic() {
+        if (Guard.isAdminBuild()) return;
         new Thread(() -> {
             while (isRunning) {
                 try { Thread.sleep(180_000L); } catch (InterruptedException e) { break; }
@@ -180,6 +198,38 @@ public final class OverlayService extends Service {
                         break;
                     }
                     android.content.SharedPreferences sp = getSharedPreferences("pp_lhp_lic", MODE_PRIVATE);
+                    String accEmail = sp.getString("acc_email", "");
+                    if (accEmail != null && !accEmail.trim().isEmpty()) {
+                        Guard.AccountResult aRes = Guard.checkAccountStatus(OverlayService.this, accEmail);
+                        if (!aRes.ok && !"NET_ERR".equals(aRes.code)) {
+                            ui.post(() -> {
+                                showCustomPillToast("Session revoked: " + aRes.error);
+                                stopSelf();
+                            });
+                            break;
+                        } else if (aRes.ok) {
+                            org.json.JSONObject map = new org.json.JSONObject();
+                            for (java.util.Map.Entry<String, Guard.GameLicInfo> en : aRes.gameLicenses.entrySet()) {
+                                Guard.GameLicInfo info = en.getValue();
+                                if (info == null) continue;
+                                org.json.JSONObject o = new org.json.JSONObject();
+                                o.put("expires_at", info.expiresAt);
+                                o.put("active", info.active);
+                                map.put(info.gameId, o);
+                            }
+                            sp.edit().putString("acc_game_licenses_json", map.toString()).apply();
+                            Guard.GameLicInfo curG = aRes.gameLicenses.get(activeGameId == null ? "" : activeGameId.toLowerCase(java.util.Locale.US));
+                            long nowSec = System.currentTimeMillis() / 1000L;
+                            if (curG == null || !curG.active || (curG.expiresAt > 0L && nowSec > curG.expiresAt)) {
+                                ui.post(() -> {
+                                    showCustomPillToast("Game license expired or not active.");
+                                    stopSelf();
+                                });
+                                break;
+                            }
+                        }
+                        continue;
+                    }
                     String key = sp.getString("license_key", "");
                     String gameId = sp.getString("verified_game", "gossipharbor");
                     Guard.LicenseResult res = Guard.verifyLicenseWithServer(OverlayService.this, key, gameId);
