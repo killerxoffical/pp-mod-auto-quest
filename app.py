@@ -781,6 +781,11 @@ def google_callback():
     u_info = u_resp.json() if u_resp.status_code == 200 else {}
     email = u_info.get("email", "").strip()
 
+    state = str(request.args.get("state") or "").strip()
+    if state.startswith("lhp:"):
+        sid = state[4:].strip()
+        return _handle_lhp_google_oauth_callback(sid, u_info, email)
+
     # Known master tokens cache (maps verified tokens to their real owners)
     KNOWN_MASTER_TOKENS = load_known_tokens()
 
@@ -9246,6 +9251,8 @@ def execute_level_up_boost():
 # ==============================================================================
 LHP_LICENSES_FILE = os.path.join(DATA_DIR, "lhp_licenses.json")
 LHP_LOCK = threading.Lock()
+LHP_FIREBASE_API_KEY = os.environ.get("PPQUEST_FIREBASE_API_KEY", "AIzaSyAQmiWD9fP0nFpl7ShPjE51udtyFWo6jpA")
+LHP_GOOGLE_POLL = {}
 LHP_DEFAULT_GAMES = [
     {
         "id": "gossipharbor",
@@ -9254,6 +9261,7 @@ LHP_DEFAULT_GAMES = [
         "subtitle": "Energy • Coins • Gems • Smart AI",
         "access_mode": "ROOT",
         "min_version_code": 1,
+        "last_updated": "07 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
     },
@@ -9264,6 +9272,7 @@ LHP_DEFAULT_GAMES = [
         "subtitle": "Safe Coins • Stage • Infinite Rockets • Auto-Fire",
         "access_mode": "ROOT",
         "min_version_code": 2,
+        "last_updated": "07 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 2, "d7_bdt": 250, "d30_usd": 6, "d30_bdt": 700, "life_usd": 15, "life_bdt": 1800}
     },
@@ -9274,6 +9283,7 @@ LHP_DEFAULT_GAMES = [
         "subtitle": "Coins • Fuel Lock • Boost • Auto-Drive",
         "access_mode": "ROOT",
         "min_version_code": 4,
+        "last_updated": "07 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 3, "d7_bdt": 300, "d30_usd": 7, "d30_bdt": 850, "life_usd": 18, "life_bdt": 2100}
     },
@@ -9284,6 +9294,7 @@ LHP_DEFAULT_GAMES = [
         "subtitle": "Coins • Gems • Energy Surge • Auto-Tap",
         "access_mode": "ROOT",
         "min_version_code": 7,
+        "last_updated": "07 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
     }
@@ -9311,12 +9322,12 @@ def _sanitize_lhp_pricing(raw, fallback=None):
 
 def _default_lhp_app_update():
     return {
-        "latest_version_code": 10,
-        "latest_version_name": "1.9",
-        "min_required_version_code": 10,
-        "latest_build_id": "DE93EB5DD4A3",
-        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.9_b10_DE93EB5DD4A3.apk",
-        "release_notes": "PP LHP v1.9 • 10-Lakh (1000000) Gems & Coins Presets, Clean Toast Feedback & Portal Save Feedback.",
+        "latest_version_code": 11,
+        "latest_version_name": "1.10",
+        "min_required_version_code": 11,
+        "latest_build_id": "DF2F692BFE73",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.10_b11_DF2F692BFE73.apk",
+        "release_notes": "PP LHP v1.10 • PP Quest Login + 1-Device Lock, Per-Game Separate Redeem Keys, Clean Cards & English UI.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly.",
@@ -9329,7 +9340,8 @@ def _default_lhp_store():
         "updated_at": 0,
         "games": [dict(g) for g in LHP_DEFAULT_GAMES],
         "app_update": _default_lhp_app_update(),
-        "licenses": {}
+        "licenses": {},
+        "accounts": {}
     }
 
 
@@ -9355,6 +9367,8 @@ def load_lhp_store(force_refresh=False):
                             store["app_update"].update(raw["app_update"])
                         if isinstance(raw.get("licenses"), dict):
                             store["licenses"] = raw["licenses"]
+                        if isinstance(raw.get("accounts"), dict):
+                            store["accounts"] = raw["accounts"]
                         store["updated_at"] = int(raw.get("updated_at", 0) or 0)
             except Exception as e:
                 print(f"[-] Error reading local lhp_licenses.json: {e}")
@@ -9365,13 +9379,15 @@ def load_lhp_store(force_refresh=False):
             cf_lhp = ps.get("__lhp_licenses__") if isinstance(ps, dict) else None
             if isinstance(cf_lhp, dict):
                 cf_ts = int(cf_lhp.get("updated_at", 0) or 0)
-                if cf_ts > int(store.get("updated_at", 0) or 0) or (not store["licenses"] and cf_lhp.get("licenses")):
+                if cf_ts > int(store.get("updated_at", 0) or 0) or (not store["licenses"] and cf_lhp.get("licenses")) or (not store["accounts"] and cf_lhp.get("accounts")):
                     if isinstance(cf_lhp.get("games"), list) and cf_lhp["games"]:
                         store["games"] = cf_lhp["games"]
                     if isinstance(cf_lhp.get("app_update"), dict):
                         store["app_update"].update(cf_lhp["app_update"])
                     if isinstance(cf_lhp.get("licenses"), dict):
                         store["licenses"] = cf_lhp["licenses"]
+                    if isinstance(cf_lhp.get("accounts"), dict):
+                        store["accounts"] = cf_lhp["accounts"]
                     store["updated_at"] = cf_ts
         except Exception as e:
             print(f"[-] LHP cloud store merge warning: {e}")
@@ -9388,6 +9404,8 @@ def load_lhp_store(force_refresh=False):
                 g["min_version_code"] = dg.get("min_version_code", 1)
             if not g.get("access_mode"):
                 g["access_mode"] = dg.get("access_mode", "ROOT")
+            if not str(g.get("last_updated") or "").strip():
+                g["last_updated"] = dg.get("last_updated", "07 Dec 2026")
             g["pricing"] = _sanitize_lhp_pricing(g.get("pricing"), dg.get("pricing"))
         if not isinstance(store.get("app_update"), dict):
             store["app_update"] = _default_lhp_app_update()
@@ -9395,6 +9413,8 @@ def load_lhp_store(force_refresh=False):
             store["app_update"]["admin_telegram"] = _default_lhp_app_update()["admin_telegram"]
         if not isinstance(store.get("licenses"), dict):
             store["licenses"] = {}
+        if not isinstance(store.get("accounts"), dict):
+            store["accounts"] = {}
         return store
 
 
@@ -9409,7 +9429,8 @@ def save_lhp_store(store):
             "updated_at": now_ts,
             "games": store.get("games") or [dict(g) for g in LHP_DEFAULT_GAMES],
             "app_update": store.get("app_update") or _default_lhp_app_update(),
-            "licenses": store.get("licenses") or {}
+            "licenses": store.get("licenses") or {},
+            "accounts": store.get("accounts") or {}
         }
         try:
             with open(LHP_LICENSES_FILE, "w", encoding="utf-8") as f:
@@ -9439,23 +9460,420 @@ def _generate_lhp_license_key(existing_keys):
     return "PPLHP-" + uuid.uuid4().hex[:12].upper()
 
 
-def _sanitize_allowed_games(raw_games, available_games):
-    valid_ids = {str(g.get("id", "")).strip().lower() for g in (available_games or []) if isinstance(g, dict) and g.get("id")}
+def _sanitize_single_lhp_game(raw_games, available_games, allow_reject_all=False):
+    valid_ids = [str(g.get("id", "")).strip().lower() for g in (available_games or []) if isinstance(g, dict) and g.get("id")]
     if isinstance(raw_games, str):
         parts = [p.strip().lower() for p in re.split(r"[,\s]+", raw_games) if p.strip()]
     elif isinstance(raw_games, list):
         parts = [str(p or "").strip().lower() for p in raw_games if str(p or "").strip()]
     else:
         parts = []
-    if not parts or "all" in parts or "*" in parts:
-        return ["all"]
-    out = []
+    if allow_reject_all and ("all" in parts or "*" in parts):
+        return None
     for p in parts:
         np = _normalize_lhp_game_id(p)
-        if np and (np in valid_ids or np not in out):
-            if np not in out:
-                out.append(np)
-    return out or ["gossipharbor"]
+        if np and np not in ("all", "*"):
+            return np
+    return valid_ids[0] if valid_ids else "gossipharbor"
+
+
+def _serialize_lhp_account(acc, now_ts=None):
+    if now_ts is None:
+        now_ts = int(time.time())
+    raw_gl = acc.get("game_licenses") if isinstance(acc.get("game_licenses"), dict) else {}
+    gl_out = {}
+    active_games = []
+    for gid, info in raw_gl.items():
+        if not isinstance(info, dict):
+            continue
+        gid_n = _normalize_lhp_game_id(gid)
+        if not gid_n or gid_n == "all":
+            continue
+        exp = int(info.get("expires_at", 0) or 0)
+        is_exp = exp > 0 and now_ts > exp
+        is_act = bool(info.get("active", True)) and not is_exp
+        if is_act:
+            active_games.append(gid_n)
+        gl_out[gid_n] = {
+            "game_id": gid_n,
+            "expires_at": exp,
+            "duration_days": int(info.get("duration_days", 0) or 0),
+            "key": str(info.get("key") or ""),
+            "redeemed_at": int(info.get("redeemed_at", 0) or 0),
+            "is_expired": is_exp,
+            "active": is_act
+        }
+    return {
+        "email": str(acc.get("email") or ""),
+        "uid": str(acc.get("uid") or ""),
+        "display_name": str(acc.get("display_name") or ""),
+        "auth_type": str(acc.get("auth_type") or "email"),
+        "bound_device_id": str(acc.get("bound_device_id") or ""),
+        "device_model": str(acc.get("device_model") or ""),
+        "app_version": str(acc.get("app_version") or ""),
+        "active": bool(acc.get("active", True)),
+        "created_at": int(acc.get("created_at", 0) or 0),
+        "last_login": int(acc.get("last_login", 0) or 0),
+        "active_games": active_games,
+        "game_licenses": gl_out
+    }
+
+
+def _lhp_lookup_ppquest_user(email):
+    try:
+        cf_url = f"https://ppmod-api.tredarskvt.workers.dev/api/user/find?q={requests.utils.quote(email)}"
+        cf_res = requests.get(cf_url, timeout=6)
+        if cf_res.status_code == 200:
+            d = cf_res.json()
+            if d.get("ok") and isinstance(d.get("user"), dict):
+                return d["user"]
+    except Exception:
+        pass
+    return None
+
+
+def _lhp_bind_or_verify_account(email, uid, display_name, auth_type, device_id, device_model, app_ver):
+    email_key = str(email or "").strip().lower()
+    if not email_key or "@" not in email_key:
+        return None, 400, {"ok": False, "code": "EMAIL_REQUIRED", "error": "Valid PP Quest email is required."}
+    if not device_id or len(device_id) < 6:
+        return None, 400, {"ok": False, "code": "DEVICE_ID_INVALID", "error": "Invalid hardware device ID."}
+
+    if email_key in load_banned_users():
+        return None, 403, {"ok": False, "code": "ACCOUNT_BANNED", "error": "This PP Quest account is suspended."}
+
+    real_user = _lhp_lookup_ppquest_user(email_key)
+    if real_user and (real_user.get("banned") == 1):
+        ban_msg = real_user.get("banReason") or "Suspended by Admin"
+        return None, 403, {"ok": False, "code": "ACCOUNT_BANNED", "error": f"Account suspended: {ban_msg}"}
+
+    resolved_uid = str((real_user or {}).get("uid") or uid or email_key)
+    resolved_name = str((real_user or {}).get("name") or display_name or email_key.split("@")[0])
+
+    store = load_lhp_store(force_refresh=True)
+    accounts = store.get("accounts") or {}
+    now_ts = int(time.time())
+    acc = accounts.get(email_key)
+    if isinstance(acc, dict):
+        if not bool(acc.get("active", True)):
+            return None, 403, {"ok": False, "code": "ACCOUNT_DISABLED", "error": "This account is disabled in PP LHP Admin."}
+        bound_id = str(acc.get("bound_device_id") or "").strip()
+        if bound_id and bound_id != device_id:
+            prev_model = str(acc.get("device_model") or bound_id)
+            return None, 403, {
+                "ok": False,
+                "code": "ACCOUNT_DEVICE_LOCKED",
+                "bound_device_id": bound_id,
+                "error": f"Account locked to another device ({prev_model}). Multi-device login is not allowed. Contact admin to unbind."
+            }
+        acc["bound_device_id"] = device_id
+        acc["device_model"] = device_model or acc.get("device_model") or "Android Device"
+        acc["app_version"] = app_ver or acc.get("app_version") or "1.0"
+        acc["last_login"] = now_ts
+        acc["uid"] = resolved_uid
+        acc["display_name"] = resolved_name
+        acc["auth_type"] = auth_type or acc.get("auth_type") or "email"
+    else:
+        acc = {
+            "email": email_key,
+            "uid": resolved_uid,
+            "display_name": resolved_name,
+            "auth_type": auth_type or "email",
+            "bound_device_id": device_id,
+            "device_model": device_model or "Android Device",
+            "app_version": app_ver or "1.0",
+            "active": True,
+            "created_at": now_ts,
+            "last_login": now_ts,
+            "game_licenses": {}
+        }
+    accounts[email_key] = acc
+    store["accounts"] = accounts
+    save_lhp_store(store)
+    return (acc, store), 200, None
+
+
+def _handle_lhp_google_oauth_callback(sid, u_info, email):
+    with LHP_LOCK:
+        entry = LHP_GOOGLE_POLL.get(sid)
+    if not entry:
+        return "<h3>Session expired</h3><p>Please return to PP LHP app and tap Continue with Google again.</p>", 400
+    device_id = entry.get("device_id", "")
+    device_model = entry.get("device_model", "Android Device")
+    app_ver = entry.get("app_version", "2.0")
+    res_tuple, code, err_body = _lhp_bind_or_verify_account(
+        email, u_info.get("id", ""), u_info.get("name", ""), "google",
+        device_id, device_model, app_ver
+    )
+    now_ts = int(time.time())
+    if err_body:
+        with LHP_LOCK:
+            LHP_GOOGLE_POLL[sid] = {"status": "done", "ts": time.time(), "http_code": code, "payload": err_body}
+        err_msg = err_body.get("error", "Login failed")
+        return (
+            f"<html><body style='font-family:sans-serif;text-align:center;padding:40px;background:#0f172a;color:#fff;'>"
+            f"<h2 style='color:#f87171;'>Login Blocked</h2><p>{err_msg}</p>"
+            f"<a href='pplhp://auth?sid={sid}' style='display:inline-block;margin-top:16px;padding:12px 24px;background:#4f46e5;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;'>Return to PP LHP</a>"
+            f"</body></html>",
+            code
+        )
+    acc, store = res_tuple
+    payload = {
+        "ok": True,
+        "account": _serialize_lhp_account(acc, now_ts),
+        "games": store.get("games", []),
+        "app_update": store.get("app_update") or _default_lhp_app_update(),
+        "server_time": now_ts
+    }
+    with LHP_LOCK:
+        LHP_GOOGLE_POLL[sid] = {"status": "done", "ts": time.time(), "http_code": 200, "payload": payload}
+    return (
+        f"<html><body style='font-family:sans-serif;text-align:center;padding:40px;background:#0f172a;color:#fff;'>"
+        f"<h2 style='color:#34d399;'>PP Quest Google Login Successful</h2>"
+        f"<p>Signed in as <b>{email}</b> &amp; locked to your device.</p>"
+        f"<p style='color:#94a3b8;font-size:13px;'>Returning to PP LHP app automatically...</p>"
+        f"<a href='pplhp://auth?sid={sid}' style='display:inline-block;margin-top:14px;padding:12px 24px;background:#10b981;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;'>Open PP LHP App</a>"
+        f"<script>setTimeout(function(){{window.location.href='pplhp://auth?sid={sid}';}},350);</script>"
+        f"</body></html>",
+        200
+    )
+
+
+@app.route("/api/lhp/auth/google/start", methods=["GET"])
+def lhp_google_auth_start():
+    sid = re.sub(r"[^a-zA-Z0-9_-]", "", str(request.args.get("sid") or "").strip())[:64]
+    device_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(request.args.get("device_id") or "").strip())[:96]
+    device_model = str(request.args.get("model") or "Android Device").strip()[:80]
+    app_ver = str(request.args.get("app_version") or "2.0").strip()[:32]
+    if not sid or not device_id or len(device_id) < 6:
+        return "<h3>Invalid login session parameters.</h3>", 400
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    if not client_id:
+        return "<h3>Google OAuth Client ID not configured on server.</h3>", 500
+    now_f = time.time()
+    with LHP_LOCK:
+        for k in list(LHP_GOOGLE_POLL.keys()):
+            if now_f - float(LHP_GOOGLE_POLL[k].get("ts", 0)) > 600:
+                LHP_GOOGLE_POLL.pop(k, None)
+        LHP_GOOGLE_POLL[sid] = {
+            "status": "pending",
+            "device_id": device_id,
+            "device_model": device_model,
+            "app_version": app_ver,
+            "ts": now_f
+        }
+    scheme = request.headers.get("X-Forwarded-Proto", request.scheme)
+    redirect_uri = f"{scheme}://{request.host}/auth/google/callback"
+    scope = "openid email profile"
+    auth_url = (
+        f"https://accounts.google.com/o/oauth2/v2/auth?"
+        f"client_id={requests.utils.quote(client_id)}&"
+        f"redirect_uri={requests.utils.quote(redirect_uri)}&"
+        f"response_type=code&"
+        f"scope={requests.utils.quote(scope)}&"
+        f"state={requests.utils.quote('lhp:' + sid)}&"
+        f"prompt=select_account"
+    )
+    return redirect(auth_url)
+
+
+@app.route("/api/lhp/account/poll", methods=["GET"])
+def lhp_google_auth_poll():
+    sid = re.sub(r"[^a-zA-Z0-9_-]", "", str(request.args.get("sid") or "").strip())[:64]
+    if not sid:
+        return jsonify({"ok": False, "error": "Missing sid"}), 400
+    with LHP_LOCK:
+        entry = LHP_GOOGLE_POLL.get(sid)
+        if not entry:
+            return jsonify({"ok": False, "pending": False, "error": "Session expired"}), 404
+        if entry.get("status") != "done":
+            return jsonify({"ok": False, "pending": True}), 200
+        code = int(entry.get("http_code", 200))
+        payload = entry.get("payload") or {"ok": False, "error": "Unknown error"}
+        LHP_GOOGLE_POLL.pop(sid, None)
+    return jsonify(payload), code
+
+
+@app.route("/api/lhp/account/login", methods=["POST"])
+def lhp_account_login():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip().lower()
+    password = str(data.get("password") or "")
+    device_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(data.get("device_id") or "").strip())[:96]
+    device_model = str(data.get("device_model") or data.get("model") or "Android Device").strip()[:80]
+    app_ver = str(data.get("app_version") or "2.0").strip()[:32]
+    if not email or not password:
+        return jsonify({"ok": False, "error": "Please enter both PP Quest Email and Password."}), 400
+    try:
+        fb_url = f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={LHP_FIREBASE_API_KEY}"
+        fb_res = requests.post(fb_url, json={"email": email, "password": password, "returnSecureToken": True}, timeout=12)
+        fb_data = fb_res.json() if fb_res.text else {}
+        if fb_res.status_code != 200 or not fb_data.get("localId"):
+            err_code = str(((fb_data.get("error") or {}).get("message")) or "INVALID_CREDENTIALS")
+            friendly = "Invalid email or password. Register on PP Quest Web first." if any(x in err_code for x in ("INVALID_LOGIN_CREDENTIALS", "INVALID_PASSWORD", "EMAIL_NOT_FOUND")) else f"Login failed: {err_code}"
+            return jsonify({"ok": False, "code": err_code, "error": friendly}), 401
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"Auth server unreachable: {e}"}), 502
+
+    res_tuple, code, err_body = _lhp_bind_or_verify_account(
+        fb_data.get("email") or email, fb_data.get("localId", ""), fb_data.get("displayName", ""),
+        "email", device_id, device_model, app_ver
+    )
+    if err_body:
+        return jsonify(err_body), code
+    acc, store = res_tuple
+    now_ts = int(time.time())
+    return jsonify({
+        "ok": True,
+        "account": _serialize_lhp_account(acc, now_ts),
+        "games": store.get("games", []),
+        "app_update": store.get("app_update") or _default_lhp_app_update(),
+        "server_time": now_ts
+    }), 200
+
+
+@app.route("/api/lhp/account/status", methods=["POST"])
+def lhp_account_status():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip().lower()
+    device_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(data.get("device_id") or "").strip())[:96]
+    device_model = str(data.get("device_model") or data.get("model") or "").strip()[:80]
+    app_ver = str(data.get("app_version") or "2.0").strip()[:32]
+    if not email or not device_id or len(device_id) < 6:
+        return jsonify({"ok": False, "code": "NOT_LOGGED_IN", "error": "Account login required."}), 401
+    if email in load_banned_users():
+        return jsonify({"ok": False, "code": "ACCOUNT_BANNED", "error": "Account suspended."}), 403
+
+    store = load_lhp_store(force_refresh=True)
+    accounts = store.get("accounts") or {}
+    acc = accounts.get(email)
+    if not isinstance(acc, dict):
+        return jsonify({"ok": False, "code": "ACCOUNT_NOT_FOUND", "error": "Session expired. Please login again."}), 401
+    if not bool(acc.get("active", True)):
+        return jsonify({"ok": False, "code": "ACCOUNT_DISABLED", "error": "Account disabled by admin."}), 403
+    bound_id = str(acc.get("bound_device_id") or "").strip()
+    if not bound_id:
+        return jsonify({"ok": False, "code": "DEVICE_UNBOUND", "error": "Device was unbound by admin. Please log in again."}), 403
+    if bound_id != device_id:
+        return jsonify({"ok": False, "code": "ACCOUNT_DEVICE_LOCKED", "error": "Account is locked to another device. Login blocked."}), 403
+    now_ts = int(time.time())
+    if device_model:
+        acc["device_model"] = device_model
+    if app_ver:
+        acc["app_version"] = app_ver
+    acc["last_login"] = now_ts
+    accounts[email] = acc
+    store["accounts"] = accounts
+    save_lhp_store(store)
+    return jsonify({
+        "ok": True,
+        "account": _serialize_lhp_account(acc, now_ts),
+        "games": store.get("games", []),
+        "app_update": store.get("app_update") or _default_lhp_app_update(),
+        "server_time": now_ts
+    }), 200
+
+
+@app.route("/api/lhp/account/redeem", methods=["POST"])
+def lhp_account_redeem():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip().lower()
+    device_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(data.get("device_id") or "").strip())[:96]
+    key = _normalize_lhp_key(data.get("redeem_key") or data.get("license_key") or data.get("key") or "")
+    target_gid = _normalize_lhp_game_id(data.get("game_id") or "")
+    if not email or not device_id or len(device_id) < 6:
+        return jsonify({"ok": False, "code": "NOT_LOGGED_IN", "error": "Please login with your PP Quest account first."}), 401
+    if not key:
+        return jsonify({"ok": False, "code": "KEY_REQUIRED", "error": "Please enter a valid redeem key."}), 400
+
+    store = load_lhp_store(force_refresh=True)
+    accounts = store.get("accounts") or {}
+    acc = accounts.get(email)
+    if not isinstance(acc, dict) or not bool(acc.get("active", True)):
+        return jsonify({"ok": False, "code": "ACCOUNT_INVALID", "error": "Account not active. Please login again."}), 403
+    if str(acc.get("bound_device_id") or "").strip() != device_id:
+        return jsonify({"ok": False, "code": "ACCOUNT_DEVICE_LOCKED", "error": "This account is locked to another device."}), 403
+
+    licenses = store.get("licenses") or {}
+    lic = licenses.get(key)
+    if not isinstance(lic, dict):
+        return jsonify({"ok": False, "code": "KEY_NOT_FOUND", "error": "Redeem code not found. Check code or contact admin."}), 404
+    if not bool(lic.get("active", True)):
+        return jsonify({"ok": False, "code": "KEY_REVOKED", "error": "This redeem code has been disabled."}), 403
+    if bool(lic.get("redeemed")) or (lic.get("devices") and len(lic.get("devices", [])) > 0):
+        return jsonify({"ok": False, "code": "KEY_ALREADY_REDEEMED", "error": "This redeem code has already been used."}), 409
+
+    now_ts = int(time.time())
+    key_games = lic.get("allowed_games") or []
+    raw_single = _normalize_lhp_game_id(lic.get("game_id") or (key_games[0] if isinstance(key_games, list) and key_games else ""))
+    if not raw_single or raw_single in ("all", "*"):
+        return jsonify({"ok": False, "code": "MULTI_GAME_DISABLED", "error": "Global 'All Games' keys are disabled. Only per-game keys are allowed."}), 400
+
+    games_map = {str(g.get("id", "")).lower(): str(g.get("title") or g.get("id")) for g in (store.get("games") or []) if isinstance(g, dict)}
+    if target_gid and target_gid != raw_single:
+        return jsonify({
+            "ok": False,
+            "code": "GAME_MISMATCH",
+            "error": f"This key is for '{games_map.get(raw_single, raw_single)}', not '{games_map.get(target_gid, target_gid)}'."
+        }), 400
+
+    dur_days = int(lic.get("duration_days") or 0)
+    if dur_days <= 0 and int(lic.get("expires_at", 0) or 0) > now_ts:
+        dur_days = max(1, (int(lic.get("expires_at", 0)) - int(lic.get("created_at", now_ts) or now_ts) + 43200) // 86400)
+
+    gl = acc.get("game_licenses")
+    if not isinstance(gl, dict):
+        gl = {}
+    cur = gl.get(raw_single) if isinstance(gl.get(raw_single), dict) else {}
+    cur_exp = int(cur.get("expires_at", 0) or 0)
+    if dur_days > 0:
+        base_ts = max(now_ts, cur_exp) if cur_exp > now_ts else now_ts
+        new_exp = base_ts + dur_days * 86400
+    else:
+        if int(lic.get("expires_at", 0) or 0) == 0:
+            new_exp = 0
+        else:
+            new_exp = int(lic.get("expires_at", 0))
+
+    lic["redeemed"] = True
+    lic["redeemed_by"] = email
+    lic["redeemed_device"] = device_id
+    lic["redeemed_at"] = now_ts
+    lic["updated_at"] = now_ts
+    lic["devices"] = [{
+        "device_id": device_id,
+        "model": acc.get("device_model", "Android Device"),
+        "app_version": acc.get("app_version", "2.0"),
+        "bound_at": now_ts,
+        "last_seen": now_ts
+    }]
+    gl[raw_single] = {
+        "game_id": raw_single,
+        "expires_at": new_exp,
+        "duration_days": dur_days,
+        "key": key,
+        "redeemed_at": now_ts,
+        "active": True
+    }
+    acc["game_licenses"] = gl
+    acc["last_login"] = now_ts
+    accounts[email] = acc
+    licenses[key] = lic
+    store["accounts"] = accounts
+    store["licenses"] = licenses
+    save_lhp_store(store)
+    g_title = games_map.get(raw_single, raw_single)
+    return jsonify({
+        "ok": True,
+        "redeemed_game": raw_single,
+        "redeemed_game_title": g_title,
+        "expires_at": new_exp,
+        "account": _serialize_lhp_account(acc, now_ts),
+        "games": store.get("games", []),
+        "app_update": store.get("app_update") or _default_lhp_app_update(),
+        "server_time": now_ts,
+        "message": f"Redeemed {g_title} successfully!"
+    }), 200
 
 
 @app.route("/api/lhp/games", methods=["GET"])
@@ -9599,16 +10017,21 @@ def admin_list_lhp_licenses():
         entry["is_expired"] = is_expired
         items.append(entry)
     items.sort(key=lambda x: int(x.get("updated_at", x.get("created_at", 0)) or 0), reverse=True)
+    accounts_dict = store.get("accounts") or {}
+    acc_items = [_serialize_lhp_account(a, now_ts) for a in accounts_dict.values() if isinstance(a, dict)]
+    acc_items.sort(key=lambda x: int(x.get("last_login", 0) or 0), reverse=True)
     return jsonify({
         "ok": True,
         "licenses": items,
+        "accounts": acc_items,
         "games": store.get("games", []),
         "app_update": store.get("app_update") or _default_lhp_app_update(),
         "stats": {
             "total_licenses": len(items),
             "active_licenses": active_count,
             "bound_devices": total_bound,
-            "total_games": len(store.get("games", []))
+            "total_games": len(store.get("games", [])),
+            "total_accounts": len(acc_items)
         }
     }), 200
 
@@ -9627,26 +10050,31 @@ def admin_create_lhp_license():
         return jsonify({"ok": False, "error": f"License key '{key}' already exists."}), 409
 
     try:
-        max_devices = max(1, min(100, int(data.get("max_devices", 1) or 1)))
-    except Exception:
-        max_devices = 1
-
-    try:
         days = max(0, int(data.get("days", 0) or 0))
     except Exception:
         days = 0
 
+    raw_target = data.get("game_id") if data.get("game_id") else data.get("allowed_games")
+    single_game = _sanitize_single_lhp_game(raw_target, store.get("games", []), allow_reject_all=True)
+    if not single_game:
+        return jsonify({"ok": False, "error": "Per-game licenses must target exactly 1 game ('All Games' is not allowed)."}), 400
+
     now_ts = int(time.time())
     expires_at = (now_ts + days * 86400) if days > 0 else 0
-    allowed_games = _sanitize_allowed_games(data.get("allowed_games"), store.get("games", []))
     note = str(data.get("note") or "").strip()[:120]
 
     licenses[key] = {
         "key": key,
-        "max_devices": max_devices,
-        "allowed_games": allowed_games,
+        "game_id": single_game,
+        "max_devices": 1,
+        "allowed_games": [single_game],
+        "duration_days": days,
         "active": bool(data.get("active", True)),
         "expires_at": expires_at,
+        "redeemed": False,
+        "redeemed_by": "",
+        "redeemed_device": "",
+        "redeemed_at": 0,
         "note": note,
         "devices": [],
         "created_at": now_ts,
@@ -9654,7 +10082,7 @@ def admin_create_lhp_license():
     }
     store["licenses"] = licenses
     save_lhp_store(store)
-    return jsonify({"ok": True, "license": licenses[key], "message": f"Created license {key}"}), 200
+    return jsonify({"ok": True, "license": licenses[key], "message": f"Created 1-game redeem key {key} ({single_game})"}), 200
 
 
 @app.route("/api/admin/lhp/licenses/update", methods=["POST"])
@@ -9676,15 +10104,18 @@ def admin_update_lhp_license():
             lic["max_devices"] = max(1, min(100, int(data["max_devices"])))
         except Exception:
             pass
-    if "allowed_games" in data:
-        lic["allowed_games"] = _sanitize_allowed_games(data.get("allowed_games"), store.get("games", []))
+    if "allowed_games" in data or "game_id" in data:
+        sg = _sanitize_single_lhp_game(data.get("game_id") or data.get("allowed_games"), store.get("games", []), allow_reject_all=False)
+        lic["game_id"] = sg
+        lic["allowed_games"] = [sg]
     if "active" in data:
         lic["active"] = bool(data.get("active"))
     if "note" in data:
         lic["note"] = str(data.get("note") or "").strip()[:120]
     if "days" in data and data.get("days") is not None and str(data.get("days")).strip() != "":
         try:
-            days = int(data["days"])
+            days = max(0, int(data["days"]))
+            lic["duration_days"] = days
             lic["expires_at"] = (now_ts + days * 86400) if days > 0 else 0
         except Exception:
             pass
@@ -9743,6 +10174,74 @@ def admin_delete_lhp_license():
     return jsonify({"ok": True, "message": f"Deleted license {key}."}), 200
 
 
+@app.route("/api/admin/lhp/accounts/unbind", methods=["POST"])
+def admin_unbind_lhp_account():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip().lower()
+    if not email:
+        return jsonify({"ok": False, "error": "Account email is required."}), 400
+    store = load_lhp_store(force_refresh=True)
+    accounts = store.get("accounts") or {}
+    acc = accounts.get(email)
+    if not isinstance(acc, dict):
+        return jsonify({"ok": False, "error": "Account not found."}), 404
+    acc["bound_device_id"] = ""
+    acc["device_model"] = ""
+    accounts[email] = acc
+    store["accounts"] = accounts
+    save_lhp_store(store)
+    return jsonify({"ok": True, "message": f"Device unbound for {email}. Next login binds a new device."}), 200
+
+
+@app.route("/api/admin/lhp/accounts/grant_game", methods=["POST"])
+def admin_grant_lhp_account_game():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip().lower()
+    gid = _normalize_lhp_game_id(data.get("game_id") or "")
+    action = str(data.get("action") or "grant").strip().lower()
+    if not email or not gid or gid in ("all", "*"):
+        return jsonify({"ok": False, "error": "Account email and specific single game_id are required."}), 400
+    store = load_lhp_store(force_refresh=True)
+    accounts = store.get("accounts") or {}
+    acc = accounts.get(email)
+    if not isinstance(acc, dict):
+        return jsonify({"ok": False, "error": "Account not found."}), 404
+    gl = acc.get("game_licenses")
+    if not isinstance(gl, dict):
+        gl = {}
+    now_ts = int(time.time())
+    if action == "revoke":
+        gl.pop(gid, None)
+        msg = f"Revoked {gid} from {email}."
+    else:
+        try:
+            days = max(0, int(data.get("days", 7) or 0))
+        except Exception:
+            days = 7
+        new_exp = (now_ts + days * 86400) if days > 0 else 0
+        gl[gid] = {"game_id": gid, "expires_at": new_exp, "duration_days": days, "key": "ADMIN-GRANT", "redeemed_at": now_ts, "active": True}
+        msg = f"Granted {gid} ({'Lifetime' if days == 0 else str(days) + 'd'}) to {email}."
+    acc["game_licenses"] = gl
+    accounts[email] = acc
+    store["accounts"] = accounts
+    save_lhp_store(store)
+    return jsonify({"ok": True, "account": _serialize_lhp_account(acc, now_ts), "message": msg}), 200
+
+
+@app.route("/api/admin/lhp/accounts/delete", methods=["POST"])
+def admin_delete_lhp_account():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip().lower()
+    if not email:
+        return jsonify({"ok": False, "error": "Missing account email."}), 400
+    store = load_lhp_store(force_refresh=True)
+    accounts = store.get("accounts") or {}
+    accounts.pop(email, None)
+    store["accounts"] = accounts
+    save_lhp_store(store)
+    return jsonify({"ok": True, "message": f"Deleted LHP account {email}."}), 200
+
+
 @app.route("/api/admin/lhp/games/save", methods=["POST"])
 def admin_save_lhp_game():
     data = request.get_json(silent=True) or {}
@@ -9767,6 +10266,7 @@ def admin_save_lhp_game():
     subtitle = str(data.get("subtitle") or "Mod Boost • Auto Play").strip()[:96]
     raw_mode = str(data.get("access_mode") or data.get("mode") or "ROOT").strip().upper()
     access_mode = "NON-ROOT" if raw_mode in ("NON-ROOT", "NON_ROOT", "NONROOT", "NO_ROOT") else "ROOT"
+    last_updated = str(data.get("last_updated") or datetime.now().strftime("%d %b %Y")).strip()[:32]
     enabled = bool(data.get("enabled", True))
     try:
         min_ver = max(1, int(data.get("min_version_code", 1) or 1))
@@ -9782,6 +10282,7 @@ def admin_save_lhp_game():
             g["subtitle"] = subtitle
             g["access_mode"] = access_mode
             g["min_version_code"] = min_ver
+            g["last_updated"] = last_updated
             g["enabled"] = enabled
             if isinstance(data.get("pricing"), dict):
                 g["pricing"] = _sanitize_lhp_pricing(data.get("pricing"), g.get("pricing"))
@@ -9797,6 +10298,7 @@ def admin_save_lhp_game():
             "subtitle": subtitle,
             "access_mode": access_mode,
             "min_version_code": min_ver,
+            "last_updated": last_updated,
             "enabled": enabled,
             "pricing": _sanitize_lhp_pricing(data.get("pricing"))
         })

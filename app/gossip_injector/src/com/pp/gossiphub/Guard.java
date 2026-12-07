@@ -588,4 +588,180 @@ public final class Guard {
         } catch (Throwable ignored) {}
         return null;
     }
+
+    public static final class GameLicInfo {
+        public String gameId = "";
+        public String key = "";
+        public long expiresAt = 0L;
+        public int durationDays = 0;
+        public boolean active = false;
+        public boolean isExpired = false;
+    }
+
+    public static final class AccountResult {
+        public boolean ok = false;
+        public boolean pending = false;
+        public String code = "";
+        public String error = "";
+        public String email = "";
+        public String uid = "";
+        public String displayName = "";
+        public String authType = "email";
+        public String boundDeviceId = "";
+        public String gamesJson = "";
+        public String adminTelegram = "";
+        public String redeemedGame = "";
+        public String redeemedTitle = "";
+        public long serverTime = 0L;
+        public HashMap<String, GameLicInfo> gameLicenses = new HashMap<>();
+    }
+
+    public static String getRegisterWebUrl() {
+        return "https://ppmods.netlify.app/";
+    }
+
+    public static String getGoogleStartUrl(Context ctx, String sid) {
+        JSONObject cfg = getVaultConfig(ctx);
+        if (cfg == null) return "";
+        String u1 = cfg.optString("u1", "");
+        if (u1.isEmpty()) u1 = cfg.optString("u2", "");
+        if (u1.isEmpty()) return "";
+        String appVer = "2.0";
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            if (pi != null && pi.versionName != null) appVer = pi.versionName;
+        } catch (Throwable ignored) {}
+        try {
+            String model = (Build.MANUFACTURER + " " + Build.MODEL).trim();
+            return u1 + "/api/lhp/auth/google/start?sid=" + java.net.URLEncoder.encode(sid, "UTF-8")
+                    + "&device_id=" + java.net.URLEncoder.encode(getDeviceId(ctx), "UTF-8")
+                    + "&model=" + java.net.URLEncoder.encode(model, "UTF-8")
+                    + "&app_version=" + java.net.URLEncoder.encode(appVer, "UTF-8");
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static String callServerPath(Context ctx, String pathAndQuery, String method, JSONObject body) {
+        if (!verify(ctx)) return "{\"ok\":false,\"code\":\"SEC_FAIL\",\"error\":\"Integrity protection triggered.\"}";
+        JSONObject cfg = getVaultConfig(ctx);
+        if (cfg == null) return "{\"ok\":false,\"code\":\"VAULT_FAIL\",\"error\":\"Security vault locked.\"}";
+        String u1 = cfg.optString("u1", "");
+        String u2 = cfg.optString("u2", "");
+        for (String base : new String[]{u1, u2}) {
+            if (base == null || base.isEmpty()) continue;
+            try {
+                String raw = httpRequestDirect(base + pathAndQuery, method, body == null ? null : body.toString());
+                if (raw != null && raw.trim().startsWith("{")) return raw;
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    private static AccountResult parseAccountResponse(String rawResp) {
+        AccountResult out = new AccountResult();
+        if (rawResp == null || rawResp.trim().isEmpty()) {
+            out.code = "NET_ERR";
+            out.error = "Unable to connect to server. Check internet connection.";
+            return out;
+        }
+        try {
+            JSONObject obj = new JSONObject(rawResp);
+            out.ok = obj.optBoolean("ok", false);
+            out.pending = obj.optBoolean("pending", false);
+            out.code = obj.optString("code", out.ok ? "OK" : "DENIED");
+            out.error = obj.optString("error", "");
+            out.serverTime = obj.optLong("server_time", System.currentTimeMillis() / 1000L);
+            out.redeemedGame = obj.optString("redeemed_game", "");
+            out.redeemedTitle = obj.optString("redeemed_game_title", "");
+
+            JSONObject acc = obj.optJSONObject("account");
+            if (acc != null) {
+                out.email = acc.optString("email", "");
+                out.uid = acc.optString("uid", "");
+                out.displayName = acc.optString("display_name", "");
+                out.authType = acc.optString("auth_type", "email");
+                out.boundDeviceId = acc.optString("bound_device_id", "");
+                JSONObject gl = acc.optJSONObject("game_licenses");
+                if (gl != null) {
+                    java.util.Iterator<String> keys = gl.keys();
+                    while (keys.hasNext()) {
+                        String gid = keys.next();
+                        JSONObject item = gl.optJSONObject(gid);
+                        if (item == null) continue;
+                        GameLicInfo info = new GameLicInfo();
+                        info.gameId = item.optString("game_id", gid).toLowerCase(Locale.US);
+                        info.key = item.optString("key", "");
+                        info.expiresAt = item.optLong("expires_at", 0L);
+                        info.durationDays = item.optInt("duration_days", 0);
+                        info.isExpired = item.optBoolean("is_expired", false);
+                        info.active = item.optBoolean("active", false);
+                        out.gameLicenses.put(info.gameId, info);
+                    }
+                }
+            }
+            JSONArray gamesArr = obj.optJSONArray("games");
+            if (gamesArr != null) out.gamesJson = gamesArr.toString();
+            JSONObject auObj = obj.optJSONObject("app_update");
+            if (auObj != null) out.adminTelegram = auObj.optString("admin_telegram", "").trim();
+        } catch (Throwable t) {
+            out.ok = false;
+            out.code = "PARSE_ERR";
+            out.error = "Invalid server response.";
+        }
+        return out;
+    }
+
+    public static AccountResult loginAccountWithEmail(Context ctx, String email, String password) {
+        String appVer = "2.0";
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            if (pi != null && pi.versionName != null) appVer = pi.versionName;
+        } catch (Throwable ignored) {}
+        JSONObject body = new JSONObject();
+        try {
+            body.put("email", email == null ? "" : email.trim().toLowerCase(Locale.US));
+            body.put("password", password == null ? "" : password);
+            body.put("device_id", getDeviceId(ctx));
+            body.put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim());
+            body.put("app_version", appVer);
+        } catch (Throwable ignored) {}
+        return parseAccountResponse(callServerPath(ctx, "/api/lhp/account/login", "POST", body));
+    }
+
+    public static AccountResult pollGoogleLogin(Context ctx, String sid) {
+        try {
+            String path = "/api/lhp/account/poll?sid=" + java.net.URLEncoder.encode(sid == null ? "" : sid, "UTF-8");
+            return parseAccountResponse(callServerPath(ctx, path, "GET", null));
+        } catch (Throwable t) {
+            return parseAccountResponse(null);
+        }
+    }
+
+    public static AccountResult checkAccountStatus(Context ctx, String email) {
+        String appVer = "2.0";
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            if (pi != null && pi.versionName != null) appVer = pi.versionName;
+        } catch (Throwable ignored) {}
+        JSONObject body = new JSONObject();
+        try {
+            body.put("email", email == null ? "" : email.trim().toLowerCase(Locale.US));
+            body.put("device_id", getDeviceId(ctx));
+            body.put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim());
+            body.put("app_version", appVer);
+        } catch (Throwable ignored) {}
+        return parseAccountResponse(callServerPath(ctx, "/api/lhp/account/status", "POST", body));
+    }
+
+    public static AccountResult redeemGameKey(Context ctx, String email, String redeemKey, String targetGameId) {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("email", email == null ? "" : email.trim().toLowerCase(Locale.US));
+            body.put("device_id", getDeviceId(ctx));
+            body.put("redeem_key", redeemKey == null ? "" : redeemKey.trim().toUpperCase(Locale.US));
+            body.put("game_id", targetGameId == null ? "" : targetGameId.trim().toLowerCase(Locale.US));
+        } catch (Throwable ignored) {}
+        return parseAccountResponse(callServerPath(ctx, "/api/lhp/account/redeem", "POST", body));
+    }
 }
