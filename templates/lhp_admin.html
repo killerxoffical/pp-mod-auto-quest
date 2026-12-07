@@ -361,14 +361,20 @@
         </div>
         <div>
           <label>Custom Key (Optional, 1 key only)</label>
-          <input id="keyCustomInput" type="text" placeholder="Auto e.g. PPLHP-XXXX-XXXX" style="text-transform:uppercase;">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="keyCustomInput" type="text" placeholder="Auto e.g. PPLHP-XXXX-XXXX" style="flex:1;min-width:0;text-transform:uppercase;">
+            <button type="button" class="btn btn-sky" style="white-space:nowrap;padding:8px 11px;font-size:12px;" onclick="fillAutoKeyCode()" title="Generate random code">🎲 Gen</button>
+          </div>
         </div>
         <div>
           <label>Note / Buyer</label>
           <input id="keyNoteInput" type="text" placeholder="Customer note">
         </div>
       </div>
-      <button type="button" class="btn btn-primary" onclick="createRedeemKeys()">🎟️ Create Redeem Key(s)</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-primary" onclick="createRedeemKeys()">🎟️ Create Redeem Key(s)</button>
+        <button type="button" class="btn btn-green" onclick="quickAutoGenAndCreate()">⚡ Auto Gen &amp; Create</button>
+      </div>
     </div>
 
     <div class="card">
@@ -975,6 +981,27 @@ function randomKeyCode() {
   return `PPLHP-${part()}-${part()}`;
 }
 
+function fillAutoKeyCode() {
+  let k = randomKeyCode();
+  while (store.licenses && store.licenses[k]) k = randomKeyCode();
+  const inp = document.getElementById("keyCustomInput");
+  if (inp) {
+    inp.value = k;
+    inp.focus();
+  }
+  showToast("Generated code: " + k, "ok");
+  return k;
+}
+
+async function quickAutoGenAndCreate() {
+  const inp = document.getElementById("keyCustomInput");
+  const qty = Math.max(1, Math.min(25, parseInt(document.getElementById("keyQtyInput")?.value || "1", 10)));
+  if (inp) {
+    inp.value = qty > 1 ? "" : fillAutoKeyCode();
+  }
+  await createRedeemKeys();
+}
+
 async function createRedeemKeys() {
   const gid = document.getElementById("keyGameSelect").value;
   if (!gid) return showToast("Select a target product first!", "err");
@@ -999,8 +1026,9 @@ async function createRedeemKeys() {
       created.push(k);
     }
     document.getElementById("keyCustomInput").value = "";
+    try { await navigator.clipboard.writeText(created.join("\n")); } catch (_) {}
     refreshUI();
-    showToast(`Created ${created.length} key(s): ${created[0]}`, "ok");
+    showToast(`Created & copied ${created.length} key(s): ${created[0]}`, "ok");
   } catch (e) {
     showToast("Create failed: " + e.message, "err");
   }
