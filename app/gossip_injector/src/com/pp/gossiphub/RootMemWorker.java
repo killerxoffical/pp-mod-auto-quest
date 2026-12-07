@@ -197,12 +197,19 @@ public final class RootMemWorker {
         return "chaoscruiser".equals(activeGameId) || "com.RayGaming.ChaosCruiser".equals(activeGamePkg);
     }
 
+    private static boolean isCmtMode() {
+        return "cryptominer".equals(activeGameId) || "com.mysterytag.cryptominer".equals(activeGamePkg);
+    }
+
     private static boolean isScannerGame() {
-        return isRocketHit() || isCcMode();
+        return isRocketHit() || isCcMode() || isCmtMode();
     }
 
     private static String activeGameLabel() {
-        return isRocketHit() ? "Rocket Hit" : (isCcMode() ? "Chaos Cruiser" : "Gossip Harbor");
+        if (isRocketHit()) return "Rocket Hit";
+        if (isCcMode()) return "Chaos Cruiser";
+        if (isCmtMode()) return "Crypto Miner Tycoon";
+        return "Gossip Harbor";
     }
 
     private static boolean findTargetProcess() {
@@ -223,7 +230,8 @@ public final class RootMemWorker {
             if (singleProc) {
                 if (activeGamePkg.equals(cmd)
                         || (isRocketHit() && "com.rocket.hit".equals(cmd))
-                        || (isCcMode() && "com.RayGaming.ChaosCruiser".equals(cmd))) {
+                        || (isCcMode() && "com.RayGaming.ChaosCruiser".equals(cmd))
+                        || (isCmtMode() && "com.mysterytag.cryptominer".equals(cmd))) {
                     try {
                         gamePid = Integer.parseInt(name);
                         gameName = cmd;
@@ -366,7 +374,7 @@ public final class RootMemWorker {
             handleAutoFindRocketHit();
             return;
         }
-        if (isCcMode()) {
+        if (isCcMode() || isCmtMode()) {
             handleAutoFindCc();
             return;
         }
@@ -948,8 +956,9 @@ public final class RootMemWorker {
         int coins = 0;
         int fuel = 100;
         int boost = 0;
-        File dir = new File("/data/data/com.RayGaming.ChaosCruiser/shared_prefs");
-        if (!dir.exists()) dir = new File("/data/user/0/com.RayGaming.ChaosCruiser/shared_prefs");
+        String pkgDir = isCmtMode() ? "com.mysterytag.cryptominer" : "com.RayGaming.ChaosCruiser";
+        File dir = new File("/data/data/" + pkgDir + "/shared_prefs");
+        if (!dir.exists()) dir = new File("/data/user/0/" + pkgDir + "/shared_prefs");
         File[] files = dir.listFiles();
         if (files != null) {
             for (File f : files) {
@@ -965,9 +974,9 @@ public final class RootMemWorker {
                     try { kv = Integer.parseInt(m.group(2)); } catch (Throwable ignored) {}
                     if (kn.contains("coin") || kn.contains("cash") || kn.contains("money") || kn.contains("gold")) {
                         if (kv > coins) coins = kv;
-                    } else if (kn.contains("fuel") || kn.contains("gas")) {
+                    } else if (kn.contains("fuel") || kn.contains("gas") || kn.contains("energy") || kn.contains("surge") || kn.contains("power")) {
                         if (kv > 0) fuel = kv;
-                    } else if (kn.contains("boost") || kn.contains("nitro") || kn.contains("score")) {
+                    } else if (kn.contains("boost") || kn.contains("nitro") || kn.contains("score") || kn.contains("gem") || kn.contains("diamond")) {
                         if (kv > boost) boost = kv;
                     }
                 }
@@ -1271,9 +1280,9 @@ public final class RootMemWorker {
             return;
         }
 
-        if (isCcMode()) {
+        if (isCcMode() || isCmtMode()) {
             if (!ensureAttached()) {
-                emit("E|Chaos Cruiser is not running");
+                emit("E|" + activeGameLabel() + " is not running");
                 return;
             }
             int cnt = "GOLD".equals(k) ? goldCount : ("GEM".equals(k) ? gemCount : hitCount);
@@ -1426,6 +1435,21 @@ public final class RootMemWorker {
                                 os.flush();
                             }
                             Thread.sleep(290 + rng.nextInt(160));
+                            continue;
+                        }
+                        if (isCmtMode()) {
+                            int fx = (tapX > 40) ? tapX : (screenW / 2);
+                            int fy = (tapY > 80) ? tapY : (int) Math.round(screenH * 0.48);
+                            int jx = fx + rng.nextInt(15) - 7;
+                            int jy = fy + rng.nextInt(15) - 7;
+                            boolean insidePopup = (popR > popL && popB > popT)
+                                    && (jx >= popL - 12 && jx <= popR + 12 && jy >= popT - 12 && jy <= popB + 12);
+                            if (!insidePopup) {
+                                String c = "input tap " + jx + " " + jy + "\n";
+                                os.write(c.getBytes("ASCII"));
+                                os.flush();
+                            }
+                            Thread.sleep(160 + rng.nextInt(80));
                             continue;
                         }
                         if (isCcMode()) {

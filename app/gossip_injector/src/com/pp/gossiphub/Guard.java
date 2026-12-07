@@ -71,6 +71,7 @@ public final class Guard {
         public long expiresAt = 0L;
         public String note = "";
         public String gamesJson = "";
+        public String adminTelegram = "";
     }
 
     public static String d(byte[] b, int k) {
@@ -545,6 +546,10 @@ public final class Guard {
             JSONArray gamesArr = obj.optJSONArray("games");
             if (gamesArr != null) {
                 out.gamesJson = gamesArr.toString();
+            }
+            JSONObject auObj = obj.optJSONObject("app_update");
+            if (auObj != null) {
+                out.adminTelegram = auObj.optString("admin_telegram", "").trim();
             }
         } catch (Throwable e) {
             out.ok = false;

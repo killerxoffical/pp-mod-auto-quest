@@ -191,6 +191,7 @@ def save_portal_services(data):
                     time.sleep(1)
 
         threading.Thread(target=_sync_cf, daemon=True).start()
+    return synced
 
 def find_portal_service(services, query_id):
     """
@@ -9253,7 +9254,8 @@ LHP_DEFAULT_GAMES = [
         "subtitle": "Energy • Coins • Gems • Smart AI",
         "access_mode": "ROOT",
         "min_version_code": 1,
-        "enabled": True
+        "enabled": True,
+        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
     },
     {
         "id": "rockethit",
@@ -9262,7 +9264,8 @@ LHP_DEFAULT_GAMES = [
         "subtitle": "Safe Coins • Stage • Infinite Rockets • Auto-Fire",
         "access_mode": "ROOT",
         "min_version_code": 2,
-        "enabled": True
+        "enabled": True,
+        "pricing": {"d7_usd": 2, "d7_bdt": 250, "d30_usd": 6, "d30_bdt": 700, "life_usd": 15, "life_bdt": 1800}
     },
     {
         "id": "chaoscruiser",
@@ -9271,22 +9274,53 @@ LHP_DEFAULT_GAMES = [
         "subtitle": "Coins • Fuel Lock • Boost • Auto-Drive",
         "access_mode": "ROOT",
         "min_version_code": 4,
-        "enabled": True
+        "enabled": True,
+        "pricing": {"d7_usd": 3, "d7_bdt": 300, "d30_usd": 7, "d30_bdt": 850, "life_usd": 18, "life_bdt": 2100}
+    },
+    {
+        "id": "cryptominer",
+        "title": "Crypto Miner Tycoon",
+        "package": "com.mysterytag.cryptominer",
+        "subtitle": "Coins • Gems • Energy Surge • Auto-Tap",
+        "access_mode": "ROOT",
+        "min_version_code": 7,
+        "enabled": True,
+        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
     }
 ]
 
 
+def _sanitize_lhp_pricing(raw, fallback=None):
+    fb = fallback if isinstance(fallback, dict) else {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+    src = raw if isinstance(raw, dict) else {}
+    def _num(k, dflt):
+        try:
+            v = float(src.get(k, dflt) if src.get(k) not in (None, "") else dflt)
+            return int(v) if v.is_integer() else round(v, 2)
+        except Exception:
+            return dflt
+    return {
+        "d7_usd": max(0, _num("d7_usd", fb.get("d7_usd", 3))),
+        "d7_bdt": max(0, _num("d7_bdt", fb.get("d7_bdt", 350))),
+        "d30_usd": max(0, _num("d30_usd", fb.get("d30_usd", 8))),
+        "d30_bdt": max(0, _num("d30_bdt", fb.get("d30_bdt", 950))),
+        "life_usd": max(0, _num("life_usd", fb.get("life_usd", 20))),
+        "life_bdt": max(0, _num("life_bdt", fb.get("life_bdt", 2400)))
+    }
+
+
 def _default_lhp_app_update():
     return {
-        "latest_version_code": 6,
-        "latest_version_name": "1.5",
-        "min_required_version_code": 6,
-        "latest_build_id": "D5E6940367D3",
-        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.5_b6_D5E6940367D3.apk",
-        "release_notes": "PP LHP v1.5 • Real Game Logos, License Game Icons, Fixed Header + Rounded-Top Bottom Nav (Home / Games / Settings) & Device Game Badges.",
+        "latest_version_code": 7,
+        "latest_version_name": "1.6",
+        "min_required_version_code": 7,
+        "latest_build_id": "44CF9A289C32",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.6_b7_44CF9A289C32.apk",
+        "release_notes": "PP LHP v1.6 • Added Crypto Miner Tycoon, Per-Game Pricing (USD/BDT), Realtime Lock, EN/BN Language Switch, Orange Vector Nav & Telegram Admin Contact.",
         "is_force_update": True,
         "maintenance_mode": False,
-        "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly."
+        "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly.",
+        "admin_telegram": "https://t.me/ppquest_bot"
     }
 
 
@@ -9344,17 +9378,31 @@ def load_lhp_store(force_refresh=False):
 
         if not isinstance(store.get("games"), list) or not store["games"]:
             store["games"] = [dict(g) for g in LHP_DEFAULT_GAMES]
+        def_by_id = {g["id"]: g for g in LHP_DEFAULT_GAMES}
         for g in store["games"]:
-            if isinstance(g, dict) and "min_version_code" not in g:
-                g["min_version_code"] = 1
+            if not isinstance(g, dict):
+                continue
+            gid_l = str(g.get("id", "")).strip().lower()
+            dg = def_by_id.get(gid_l, {})
+            if "min_version_code" not in g:
+                g["min_version_code"] = dg.get("min_version_code", 1)
+            if not g.get("access_mode"):
+                g["access_mode"] = dg.get("access_mode", "ROOT")
+            g["pricing"] = _sanitize_lhp_pricing(g.get("pricing"), dg.get("pricing"))
         if not isinstance(store.get("app_update"), dict):
             store["app_update"] = _default_lhp_app_update()
+        elif not str(store["app_update"].get("admin_telegram") or "").strip():
+            store["app_update"]["admin_telegram"] = _default_lhp_app_update()["admin_telegram"]
         if not isinstance(store.get("licenses"), dict):
             store["licenses"] = {}
         return store
 
 
+LHP_LAST_CLOUD_SYNC = False
+
+
 def save_lhp_store(store):
+    global LHP_LAST_CLOUD_SYNC
     with LHP_LOCK:
         now_ts = int(time.time())
         clean = {
@@ -9369,13 +9417,15 @@ def save_lhp_store(store):
         except Exception as e:
             print(f"[-] Error saving lhp_licenses.json: {e}")
 
+        cloud_ok = False
         try:
             ps = load_portal_services(force_refresh=False)
             if isinstance(ps, dict):
                 ps["__lhp_licenses__"] = clean
-                save_portal_services(ps)
+                cloud_ok = bool(save_portal_services(ps))
         except Exception as e:
             print(f"[-] Error syncing LHP store to Cloudflare D1: {e}")
+        LHP_LAST_CLOUD_SYNC = cloud_ok
         return clean
 
 
@@ -9435,11 +9485,11 @@ def verify_lhp_license():
     if not device_id or len(device_id) < 6:
         return jsonify({"ok": False, "code": "DEVICE_ID_INVALID", "error": "Invalid hardware device ID."}), 400
 
-    store = load_lhp_store(force_refresh=False)
+    need_fresh = (time.time() - PORTAL_SERVICES_CACHE_TIME) > 5
+    store = load_lhp_store(force_refresh=need_fresh)
     licenses = store.get("licenses") or {}
     lic = licenses.get(key)
-    if not isinstance(lic, dict):
-        # Retry with fresh cloud read once in case key was just created on another worker/admin session
+    if not isinstance(lic, dict) and not need_fresh:
         store = load_lhp_store(force_refresh=True)
         licenses = store.get("licenses") or {}
         lic = licenses.get(key)
@@ -9519,6 +9569,7 @@ def verify_lhp_license():
         "expires_at": exp_ts,
         "note": lic.get("note", ""),
         "games": store.get("games", []),
+        "app_update": store.get("app_update") or _default_lhp_app_update(),
         "server_time": now_ts
     }), 200
 
@@ -9565,7 +9616,7 @@ def admin_list_lhp_licenses():
 @app.route("/api/admin/lhp/licenses/create", methods=["POST"])
 def admin_create_lhp_license():
     data = request.get_json(silent=True) or {}
-    store = load_lhp_store(force_refresh=False)
+    store = load_lhp_store(force_refresh=True)
     licenses = store.get("licenses") or {}
 
     raw_key = _normalize_lhp_key(data.get("key") or data.get("license_key") or "")
@@ -9613,7 +9664,7 @@ def admin_update_lhp_license():
     if not key:
         return jsonify({"ok": False, "error": "Missing license key."}), 400
 
-    store = load_lhp_store(force_refresh=False)
+    store = load_lhp_store(force_refresh=True)
     licenses = store.get("licenses") or {}
     lic = licenses.get(key)
     if not isinstance(lic, dict):
@@ -9657,7 +9708,7 @@ def admin_unbind_lhp_device():
     device_id = str(data.get("device_id") or "").strip()
     unbind_all = bool(data.get("unbind_all", False))
 
-    store = load_lhp_store(force_refresh=False)
+    store = load_lhp_store(force_refresh=True)
     licenses = store.get("licenses") or {}
     lic = licenses.get(key)
     if not isinstance(lic, dict):
@@ -9682,7 +9733,7 @@ def admin_unbind_lhp_device():
 def admin_delete_lhp_license():
     data = request.get_json(silent=True) or {}
     key = _normalize_lhp_key(data.get("key") or data.get("license_key") or "")
-    store = load_lhp_store(force_refresh=False)
+    store = load_lhp_store(force_refresh=True)
     licenses = store.get("licenses") or {}
     if key not in licenses:
         return jsonify({"ok": False, "error": f"License '{key}' not found."}), 404
@@ -9700,7 +9751,7 @@ def admin_save_lhp_game():
     if not gid:
         return jsonify({"ok": False, "error": "Game ID (e.g. gossipharbor) is required."}), 400
 
-    store = load_lhp_store(force_refresh=False)
+    store = load_lhp_store(force_refresh=True)
     games = [g for g in (store.get("games") or []) if isinstance(g, dict)]
 
     if action == "delete":
@@ -9708,8 +9759,8 @@ def admin_save_lhp_game():
         if not games:
             games = [dict(g) for g in LHP_DEFAULT_GAMES]
         store["games"] = games
-        save_lhp_store(store)
-        return jsonify({"ok": True, "games": games, "message": f"Removed game '{gid}'."}), 200
+        saved = save_lhp_store(store)
+        return jsonify({"ok": True, "games": games, "cloud_synced": LHP_LAST_CLOUD_SYNC, "updated_at": saved.get("updated_at", 0), "message": f"Removed game '{gid}'."}), 200
 
     title = str(data.get("title") or gid).strip()[:64]
     package = str(data.get("package") or "").strip()[:128]
@@ -9732,6 +9783,10 @@ def admin_save_lhp_game():
             g["access_mode"] = access_mode
             g["min_version_code"] = min_ver
             g["enabled"] = enabled
+            if isinstance(data.get("pricing"), dict):
+                g["pricing"] = _sanitize_lhp_pricing(data.get("pricing"), g.get("pricing"))
+            else:
+                g["pricing"] = _sanitize_lhp_pricing(g.get("pricing"))
             updated = True
             break
     if not updated:
@@ -9742,17 +9797,18 @@ def admin_save_lhp_game():
             "subtitle": subtitle,
             "access_mode": access_mode,
             "min_version_code": min_ver,
-            "enabled": enabled
+            "enabled": enabled,
+            "pricing": _sanitize_lhp_pricing(data.get("pricing"))
         })
     store["games"] = games
-    save_lhp_store(store)
-    return jsonify({"ok": True, "games": games, "message": f"Saved LHP game '{title}'."}), 200
+    saved = save_lhp_store(store)
+    return jsonify({"ok": True, "games": games, "cloud_synced": LHP_LAST_CLOUD_SYNC, "updated_at": saved.get("updated_at", 0), "message": f"Saved LHP game '{title}'."}), 200
 
 
 @app.route("/api/admin/lhp/app/update", methods=["POST"])
 def admin_update_lhp_app():
     data = request.get_json(silent=True) or {}
-    store = load_lhp_store(force_refresh=False)
+    store = load_lhp_store(force_refresh=True)
     cfg = dict(store.get("app_update") or _default_lhp_app_update())
 
     if "latest_version_name" in data and str(data["latest_version_name"]).strip():
@@ -9779,10 +9835,15 @@ def admin_update_lhp_app():
         cfg["maintenance_mode"] = bool(data.get("maintenance_mode"))
     if "maintenance_message" in data and str(data["maintenance_message"]).strip():
         cfg["maintenance_message"] = str(data["maintenance_message"]).strip()[:300]
+    if "admin_telegram" in data and str(data["admin_telegram"]).strip():
+        tg = str(data["admin_telegram"]).strip()[:180]
+        if tg.startswith("@"):
+            tg = "https://t.me/" + tg.lstrip("@")
+        cfg["admin_telegram"] = tg
 
     store["app_update"] = cfg
-    save_lhp_store(store)
-    return jsonify({"ok": True, "app_update": cfg, "message": "PP LHP V1 OTA config updated."}), 200
+    saved = save_lhp_store(store)
+    return jsonify({"ok": True, "app_update": cfg, "cloud_synced": LHP_LAST_CLOUD_SYNC, "updated_at": saved.get("updated_at", 0), "message": "PP LHP V1 OTA config updated."}), 200
 
 
 if __name__ == "__main__":

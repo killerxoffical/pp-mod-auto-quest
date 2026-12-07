@@ -2975,7 +2975,7 @@
                         <p style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">Random / custom key generator, 1-device or multi-device limits, per-game access rules, device unbind &amp; live revoke.</p>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <a id="lhpHeaderDownloadLink" href="https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.5_b6_D5E6940367D3.apk" target="_blank" rel="noopener" class="lhp-btn-primary">⬇️ Download R2 APK</a>
+                        <a id="lhpHeaderDownloadLink" href="https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.6_b7_44CF9A289C32.apk" target="_blank" rel="noopener" class="lhp-btn-primary">⬇️ Download R2 APK</a>
                         <button type="button" class="lhp-btn-ghost" onclick="loadLhpLicenses(true)">🔄 Sync Cloud</button>
                     </div>
                 </div>
@@ -3080,9 +3080,32 @@
                             </select>
                             <input id="lhpGameMinVerInput" type="number" min="1" value="1" class="form-input-element" placeholder="Min Build" title="Minimum APK versionCode supporting this game" style="width:100%; height:38px; font-size:12px; font-weight:800; border-radius:3px;">
                         </div>
-                        <div style="display:flex; gap:8px; margin-bottom:12px;">
-                            <input id="lhpGameSubInput" type="text" class="form-input-element" placeholder="Features (e.g. Energy • Coins • Gems)" style="flex:1; height:38px; font-size:12px;">
-                            <button type="button" class="lhp-btn-primary" onclick="saveLhpGame()" style="height:38px; padding:0 16px;">+ Save Game</button>
+                        <div style="display:flex; gap:8px; margin-bottom:8px;">
+                            <input id="lhpGameSubInput" type="text" class="form-input-element" placeholder="Features (e.g. Energy • Coins • Gems)" style="flex:1; height:36px; font-size:12px;">
+                            <button id="lhpSaveGameBtn" type="button" class="lhp-btn-primary" onclick="saveLhpGame()" style="height:36px; padding:0 16px;">💾 Save Game</button>
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; padding:8px; border-radius:3px; border:1px solid var(--border-color); background:var(--bg-card-subtle); margin-bottom:10px;">
+                            <div>
+                                <div style="font-size:10px; font-weight:800; color:#0ea5e9; margin-bottom:4px;">7 Days ($ / ৳)</div>
+                                <div style="display:flex; gap:4px;">
+                                    <input id="lhpGameP7Usd" type="number" min="0" step="0.5" value="3" placeholder="$" class="form-input-element" style="width:45%; height:30px; font-size:11px; padding:0 6px;">
+                                    <input id="lhpGameP7Bdt" type="number" min="0" value="350" placeholder="৳" class="form-input-element" style="width:55%; height:30px; font-size:11px; padding:0 6px;">
+                                </div>
+                            </div>
+                            <div>
+                                <div style="font-size:10px; font-weight:800; color:#8b5cf6; margin-bottom:4px;">30 Days ($ / ৳)</div>
+                                <div style="display:flex; gap:4px;">
+                                    <input id="lhpGameP30Usd" type="number" min="0" step="0.5" value="8" placeholder="$" class="form-input-element" style="width:45%; height:30px; font-size:11px; padding:0 6px;">
+                                    <input id="lhpGameP30Bdt" type="number" min="0" value="950" placeholder="৳" class="form-input-element" style="width:55%; height:30px; font-size:11px; padding:0 6px;">
+                                </div>
+                            </div>
+                            <div>
+                                <div style="font-size:10px; font-weight:800; color:#10b981; margin-bottom:4px;">Lifetime ($ / ৳)</div>
+                                <div style="display:flex; gap:4px;">
+                                    <input id="lhpGamePLifeUsd" type="number" min="0" step="0.5" value="20" placeholder="$" class="form-input-element" style="width:45%; height:30px; font-size:11px; padding:0 6px;">
+                                    <input id="lhpGamePLifeBdt" type="number" min="0" value="2400" placeholder="৳" class="form-input-element" style="width:55%; height:30px; font-size:11px; padding:0 6px;">
+                                </div>
+                            </div>
                         </div>
                         <div id="lhpGamesList" style="display:flex; flex-direction:column; gap:8px; flex:1; max-height:240px; overflow-y:auto;"></div>
                     </div>
@@ -3155,9 +3178,9 @@
                     </div>
                     <div style="margin-bottom:10px;">
                         <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Cloudflare R2 Download URL (.apk)</label>
-                        <input id="lhpOtaDownloadUrl" type="url" value="https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.5_b6_D5E6940367D3.apk" class="form-input-element" style="width:100%; height:38px; font-family:'JetBrains Mono'; font-size:12px;">
+                        <input id="lhpOtaDownloadUrl" type="url" value="https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.6_b7_44CF9A289C32.apk" class="form-input-element" style="width:100%; height:38px; font-family:'JetBrains Mono'; font-size:12px;">
                     </div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
                         <div>
                             <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Release Notes</label>
                             <input id="lhpOtaNotes" type="text" placeholder="New games added & security upgrade" class="form-input-element" style="width:100%; height:38px; font-size:12px;">
@@ -3165,6 +3188,10 @@
                         <div>
                             <label style="font-size:11.5px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">Maintenance Message</label>
                             <input id="lhpOtaMaintMsg" type="text" placeholder="Server upgrading..." class="form-input-element" style="width:100%; height:38px; font-size:12px;">
+                        </div>
+                        <div>
+                            <label style="font-size:11.5px; font-weight:700; color:#0ea5e9; display:block; margin-bottom:4px;">Admin Telegram Link / @handle</label>
+                            <input id="lhpOtaTelegram" type="text" value="https://t.me/ppquest_bot" placeholder="https://t.me/your_username" class="form-input-element" style="width:100%; height:38px; font-size:12px; font-family:'JetBrains Mono';">
                         </div>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -3176,7 +3203,15 @@
                                 <input id="lhpOtaMaint" type="checkbox"> Maintenance Lock Mode
                             </label>
                         </div>
-                        <button type="button" class="lhp-btn-primary" onclick="saveLhpAppUpdate()" style="padding:10px 20px;">💾 Save R2 OTA &amp; Push</button>
+                        <button id="lhpSaveOtaBtn" type="button" class="lhp-btn-primary" onclick="saveLhpAppUpdate()" style="padding:10px 20px;">💾 Save R2 OTA &amp; Push</button>
+                    </div>
+                    <div id="lhpSaveBanner" style="display:none; margin-top:12px; padding:9px 12px; border-radius:3px; font-size:12px; font-weight:800;"></div>
+                    <div style="margin-top:12px; border:1px solid var(--border-color); border-radius:3px; background:var(--bg-card-subtle); padding:10px 12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                            <span style="font-size:11.5px; font-weight:800; color:var(--text-primary);">📜 Live Save &amp; Server Action Log</span>
+                            <button type="button" class="lhp-chip-btn" onclick="clearLhpLog()">Clear Log</button>
+                        </div>
+                        <div id="lhpActivityLog" style="font-family:'JetBrains Mono',monospace; font-size:11px; line-height:1.45; max-height:140px; overflow-y:auto; color:var(--text-secondary);">Ready. Every save / license action will log HTTP status &amp; Cloud D1 sync here.</div>
                     </div>
                 </div>
 
@@ -8388,92 +8423,6 @@
                 ev.currentTarget.style.outline = "";
                 ev.currentTarget.style.transform = "";
             }
-            const srcKey = _portalDraggedServiceKey || (ev.dataTransfer ? ev.dataTransfer.getData("text/plain") : "");
-            if (!srcKey || srcKey === String(targetKey)) return;
-
-            const questList = portalAllServices.filter(s => (s.section || "quest_unlocker") !== "level_up");
-            const ids = questList.map(_getServiceKey);
-            const fromIdx = ids.indexOf(String(srcKey));
-            const toIdx = ids.indexOf(String(targetKey));
-            if (fromIdx === -1 || toIdx === -1) return;
-
-            ids.splice(fromIdx, 1);
-            ids.splice(toIdx, 0, String(srcKey));
-            persistPortalCustomOrder(ids, `✅ গেমটি #${toIdx + 1} নম্বরে সরানো হয়েছে!`);
-        }
-        window.handlePortalCardDrop = handlePortalCardDrop;
-
-        function handlePortalCardDragEnd(ev) {
-            _portalDraggedServiceKey = null;
-            if (ev.currentTarget) {
-                ev.currentTarget.style.opacity = "";
-                ev.currentTarget.style.outline = "";
-                ev.currentTarget.style.transform = "";
-            }
-        }
-        window.handlePortalCardDragEnd = handlePortalCardDragEnd;
-
-        async function togglePortalServiceNoData(gameId) {
-            try {
-                const res = await fetch(`${API_BASE}/api/portal/services/toggle-no-data`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ game_id: gameId })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast(data.message || "Data mode updated.", "success");
-                    loadPortalServices();
-                } else {
-                    showToast(data.error || "Failed to update data mode.", "error");
-                }
-            } catch (e) {
-                showToast("Connection error updating data mode.", "error");
-            }
-        }
-
-        async function togglePortalService(gameId) {
-            try {
-                const res = await fetch(`${API_BASE}/api/portal/services/toggle`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ game_id: gameId })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast(data.message || "Service status updated.", "success");
-                    loadPortalServices();
-                } else {
-                    showToast(data.error || "Failed to toggle service.", "error");
-                }
-            } catch (e) {
-                showToast("Connection error updating service.", "error");
-            }
-        }
-
-        async function deletePortalService(gameId) {
-            if (!confirm("Are you sure you want to permanently remove this game service from the Public Portal?")) return;
-
-            try {
-                showToast("Removing service from Public Portal...", "info");
-                const res = await fetch(`${API_BASE}/api/portal/services/delete`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ game_id: gameId })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    showToast(data.message || "Service removed from Public Portal.", "success");
-                    await loadPortalServices();
-                } else {
-                    showToast(data.error || "Failed to remove service.", "error");
-                }
-            } catch (e) {
-                showToast("Connection error removing service.", "error");
-            }
-        }
-
-        async function clearAllPortalServices() {
             if (!confirm("Are you sure you want to remove ALL configured services from the Public Portal?\n\nThe Public Portal will be empty until you configure new games.")) return;
 
             try {
@@ -9398,10 +9347,34 @@
             return checked;
         }
 
+        const _lhpLogs = [];
+        function lhpLog(msg, ok = true) {
+            const ts = new Date().toLocaleTimeString();
+            _lhpLogs.unshift({ ts, msg, ok });
+            if (_lhpLogs.length > 40) _lhpLogs.pop();
+            const el = document.getElementById("lhpActivityLog");
+            if (el) {
+                el.innerHTML = _lhpLogs.map(x => `<div style="color:${x.ok ? '#10b981' : '#ef4444'};">[${escapeHtml(x.ts)}] ${x.ok ? '✓' : '✕'} ${escapeHtml(x.msg)}</div>`).join("");
+            }
+            const bn = document.getElementById("lhpSaveBanner");
+            if (bn) {
+                bn.style.display = "block";
+                bn.style.background = ok ? "rgba(16,185,129,0.12)" : "rgba(239,68,68,0.14)";
+                bn.style.border = ok ? "1px solid rgba(16,185,129,0.35)" : "1px solid rgba(239,68,68,0.35)";
+                bn.style.color = ok ? "#10b981" : "#ef4444";
+                bn.innerText = `[${ts}] ${msg}`;
+            }
+        }
+        function clearLhpLog() {
+            _lhpLogs.length = 0;
+            const el = document.getElementById("lhpActivityLog");
+            if (el) el.innerText = "Log cleared.";
+        }
+
         async function loadLhpLicenses(forceRefresh = false) {
             try {
-                const q = forceRefresh ? "?refresh=1" : "";
-                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses${q}`);
+                const q = forceRefresh ? "?refresh=1&_t=" + Date.now() : "?_t=" + Date.now();
+                const res = await fetch(`${API_BASE}/api/admin/lhp/licenses${q}`, { cache: "no-store" });
                 const data = await res.json();
                 if (!data.ok) throw new Error(data.error || "Failed to load licenses");
                 _lhpLicensesCache = Array.isArray(data.licenses) ? data.licenses : [];
@@ -9422,14 +9395,36 @@
                     if (document.getElementById("lhpHeaderDownloadLink") && au.download_url) document.getElementById("lhpHeaderDownloadLink").href = au.download_url;
                     if (document.getElementById("lhpOtaNotes")) document.getElementById("lhpOtaNotes").value = au.release_notes || "";
                     if (document.getElementById("lhpOtaMaintMsg")) document.getElementById("lhpOtaMaintMsg").value = au.maintenance_message || "";
+                    if (document.getElementById("lhpOtaTelegram")) document.getElementById("lhpOtaTelegram").value = au.admin_telegram || "https://t.me/ppquest_bot";
                     if (document.getElementById("lhpOtaForce")) document.getElementById("lhpOtaForce").checked = au.is_force_update !== false;
                     if (document.getElementById("lhpOtaMaint")) document.getElementById("lhpOtaMaint").checked = Boolean(au.maintenance_mode);
                 }
                 renderLhpGames();
                 renderLhpLicenses();
+                if (forceRefresh) lhpLog(`Synced ${_lhpGamesCache.length} games & ${_lhpLicensesCache.length} keys from server.`);
             } catch (e) {
+                lhpLog("Load failed: " + e.message, false);
                 if (typeof showToast === "function") showToast("LHP License load error: " + e.message, "error");
             }
+        }
+
+        function editLhpGame(id) {
+            const g = _lhpGamesCache.find(x => x.id === id);
+            if (!g) return;
+            const p = g.pricing || {};
+            if (document.getElementById("lhpGameIdInput")) document.getElementById("lhpGameIdInput").value = g.id || "";
+            if (document.getElementById("lhpGameTitleInput")) document.getElementById("lhpGameTitleInput").value = g.title || "";
+            if (document.getElementById("lhpGamePkgInput")) document.getElementById("lhpGamePkgInput").value = g.package || "";
+            if (document.getElementById("lhpGameSubInput")) document.getElementById("lhpGameSubInput").value = g.subtitle || "";
+            if (document.getElementById("lhpGameAccessInput")) document.getElementById("lhpGameAccessInput").value = (g.access_mode || "ROOT").toUpperCase();
+            if (document.getElementById("lhpGameMinVerInput")) document.getElementById("lhpGameMinVerInput").value = Number(g.min_version_code || 1);
+            if (document.getElementById("lhpGameP7Usd")) document.getElementById("lhpGameP7Usd").value = p.d7_usd ?? 3;
+            if (document.getElementById("lhpGameP7Bdt")) document.getElementById("lhpGameP7Bdt").value = p.d7_bdt ?? 350;
+            if (document.getElementById("lhpGameP30Usd")) document.getElementById("lhpGameP30Usd").value = p.d30_usd ?? 8;
+            if (document.getElementById("lhpGameP30Bdt")) document.getElementById("lhpGameP30Bdt").value = p.d30_bdt ?? 950;
+            if (document.getElementById("lhpGamePLifeUsd")) document.getElementById("lhpGamePLifeUsd").value = p.life_usd ?? 20;
+            if (document.getElementById("lhpGamePLifeBdt")) document.getElementById("lhpGamePLifeBdt").value = p.life_bdt ?? 2400;
+            lhpLog(`Loaded '${g.title || g.id}' into Game Editor.`);
         }
 
         function renderLhpGames() {
@@ -9440,14 +9435,18 @@
                 const minV = Number(g.min_version_code || 1);
                 const mode = String(g.access_mode || "ROOT").toUpperCase();
                 const isNonRoot = mode === "NON-ROOT";
+                const p = g.pricing || {};
+                const priceLine = `7d: $${p.d7_usd ?? 3}/৳${p.d7_bdt ?? 350} • 30d: $${p.d30_usd ?? 8}/৳${p.d30_bdt ?? 950} • Life: $${p.life_usd ?? 20}/৳${p.life_bdt ?? 2400}`;
                 return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 11px; border-radius:3px; border:1px solid var(--border-color); background:var(--bg-card-subtle);">
                     <div style="min-width:0;">
                         <div style="font-size:12.5px; font-weight:800; color:var(--text-primary);">${escapeHtml(g.title || g.id)} <span style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-muted);">(${escapeHtml(g.id)})</span> <span style="padding:1px 6px; border-radius:2px; font-size:10px; font-weight:800; background:${isNonRoot ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)'}; color:${isNonRoot ? '#10b981' : '#f59e0b'};">${escapeHtml(mode)}</span> <span style="padding:1px 6px; border-radius:2px; font-size:10px; background:rgba(14,165,233,0.14); color:#0ea5e9;">Build v${minV}+</span></div>
                         <div style="font-size:11px; color:var(--text-muted); font-family:'JetBrains Mono'; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(g.package || "No package set")}</div>
+                        <div style="font-size:10.5px; color:#10b981; font-weight:700; margin-top:2px;">💰 ${escapeHtml(priceLine)}</div>
                     </div>
-                    <div style="display:flex; gap:6px; flex-shrink:0;">
-                        <button type="button" onclick="toggleLhpGame('${escapeHtml(g.id)}', ${!enabled})" class="lhp-btn-ghost" style="padding:4px 9px; font-size:11px; color:${enabled ? '#10b981' : '#ef4444'};">${enabled ? "Active" : "Disabled"}</button>
-                        <button type="button" onclick="deleteLhpGame('${escapeHtml(g.id)}')" class="lhp-btn-ghost" style="padding:4px 9px; font-size:11px; color:#ef4444;">🗑️</button>
+                    <div style="display:flex; gap:5px; flex-shrink:0;">
+                        <button type="button" onclick="editLhpGame('${escapeHtml(g.id)}')" class="lhp-btn-ghost" style="padding:4px 8px; font-size:11px; color:#0ea5e9;">✏️ Edit</button>
+                        <button type="button" onclick="toggleLhpGame('${escapeHtml(g.id)}', ${!enabled})" class="lhp-btn-ghost" style="padding:4px 8px; font-size:11px; color:${enabled ? '#10b981' : '#ef4444'};">${enabled ? "Active" : "Disabled"}</button>
+                        <button type="button" onclick="deleteLhpGame('${escapeHtml(g.id)}')" class="lhp-btn-ghost" style="padding:4px 8px; font-size:11px; color:#ef4444;">🗑️</button>
                     </div>
                 </div>`;
             }).join("");
@@ -9551,8 +9550,10 @@
                     resBox.innerHTML = `✅ Created &amp; Copied: <code style="font-family:'JetBrains Mono';">${escapeHtml(createdKeys.join(", "))}</code>`;
                 }
                 if (typeof showToast === "function") showToast("🔑 Created " + createdKeys[0], "success");
-                await loadLhpLicenses();
+                lhpLog(`Created ${createdKeys.length} license key(s): ${createdKeys.join(", ")} (cloud synced)`);
+                await loadLhpLicenses(true);
             } catch (e) {
+                lhpLog("License create failed: " + e.message, false);
                 if (resBox) {
                     resBox.style.display = "block";
                     resBox.style.background = "rgba(239,68,68,0.14)";
@@ -9603,8 +9604,9 @@
                 if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
                 closeLhpEditModal();
                 if (typeof showToast === "function") showToast("✅ Updated " + _lhpEditTargetKey, "success");
-                await loadLhpLicenses();
-            } catch (e) { alert("Error: " + e.message); }
+                lhpLog(`Updated key ${_lhpEditTargetKey} (cloud=${Boolean(data.cloud_synced !== false)})`);
+                await loadLhpLicenses(true);
+            } catch (e) { lhpLog("Edit license error: " + e.message, false); alert("Error: " + e.message); }
         }
 
         async function toggleLhpLicenseActive(key, active) {
@@ -9616,8 +9618,9 @@
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Update failed");
-                await loadLhpLicenses();
-            } catch (e) { alert("Error: " + e.message); }
+                lhpLog(`${active ? "Enabled" : "Revoked"} key ${key}`);
+                await loadLhpLicenses(true);
+            } catch (e) { lhpLog("Toggle license error: " + e.message, false); alert("Error: " + e.message); }
         }
 
         async function unbindLhpDevice(key, deviceId, unbindAll = false) {
@@ -9631,8 +9634,9 @@
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Unbind failed");
                 if (typeof showToast === "function") showToast("🔓 Device slot released!", "success");
-                await loadLhpLicenses();
-            } catch (e) { alert("Error: " + e.message); }
+                lhpLog(`Unbound ${unbindAll ? "ALL" : deviceId} from ${key}`);
+                await loadLhpLicenses(true);
+            } catch (e) { lhpLog("Unbind error: " + e.message, false); alert("Error: " + e.message); }
         }
 
         async function deleteLhpLicense(key) {
@@ -9645,33 +9649,50 @@
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Delete failed");
-                await loadLhpLicenses();
-            } catch (e) { alert("Error: " + e.message); }
+                lhpLog(`Deleted license key ${key}`);
+                await loadLhpLicenses(true);
+            } catch (e) { lhpLog("Delete key error: " + e.message, false); alert("Error: " + e.message); }
         }
 
         async function saveLhpGame() {
+            const btn = document.getElementById("lhpSaveGameBtn");
             const id = (document.getElementById("lhpGameIdInput")?.value || "").trim().toLowerCase();
             const title = (document.getElementById("lhpGameTitleInput")?.value || "").trim();
             const pkg = (document.getElementById("lhpGamePkgInput")?.value || "").trim();
             const subtitle = (document.getElementById("lhpGameSubInput")?.value || "").trim() || "Mod Boost • Auto Play";
             const accessMode = (document.getElementById("lhpGameAccessInput")?.value || "ROOT").trim().toUpperCase();
             const minVer = Math.max(1, Number(document.getElementById("lhpGameMinVerInput")?.value || 1));
-            if (!id || !title) { alert("Game ID and Name are required."); return; }
+            const pricing = {
+                d7_usd: Number(document.getElementById("lhpGameP7Usd")?.value || 3),
+                d7_bdt: Number(document.getElementById("lhpGameP7Bdt")?.value || 350),
+                d30_usd: Number(document.getElementById("lhpGameP30Usd")?.value || 8),
+                d30_bdt: Number(document.getElementById("lhpGameP30Bdt")?.value || 950),
+                life_usd: Number(document.getElementById("lhpGamePLifeUsd")?.value || 20),
+                life_bdt: Number(document.getElementById("lhpGamePLifeBdt")?.value || 2400)
+            };
+            if (!id || !title) { lhpLog("Save Game aborted: ID & Title required.", false); alert("Game ID and Name are required."); return; }
+            if (btn) { btn.disabled = true; btn.innerText = "⏳ Saving..."; }
             try {
                 const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ id, title, package: pkg, subtitle, access_mode: accessMode, min_version_code: minVer, enabled: true })
+                    body: JSON.stringify({ id, title, package: pkg, subtitle, access_mode: accessMode, min_version_code: minVer, enabled: true, pricing })
                 });
                 const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || "Save failed");
+                if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
                 document.getElementById("lhpGameIdInput").value = "";
                 document.getElementById("lhpGameTitleInput").value = "";
                 document.getElementById("lhpGamePkgInput").value = "";
                 if (document.getElementById("lhpGameSubInput")) document.getElementById("lhpGameSubInput").value = "";
-                if (typeof showToast === "function") showToast("🎮 Game saved! Users will see it live.", "success");
-                await loadLhpLicenses();
-            } catch (e) { alert("Error: " + e.message); }
+                lhpLog(`Saved game '${title}' (${id}) • Cloud D1: ${data.cloud_synced ? 'OK' : 'Local Only'}`);
+                if (typeof showToast === "function") showToast(`🎮 Game '${title}' saved!`, "success");
+                await loadLhpLicenses(true);
+            } catch (e) {
+                lhpLog("Save Game FAILED: " + e.message, false);
+                alert("Save Error: " + e.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = "💾 Save Game"; }
+            }
         }
 
         async function toggleLhpGame(id, enabled) {
@@ -9680,12 +9701,13 @@
                 const res = await fetch(`${API_BASE}/api/admin/lhp/games/save`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ id, title: g.title, package: g.package || "", subtitle: g.subtitle || "", access_mode: g.access_mode || "ROOT", min_version_code: Number(g.min_version_code || 1), enabled })
+                    body: JSON.stringify({ id, title: g.title, package: g.package || "", subtitle: g.subtitle || "", access_mode: g.access_mode || "ROOT", min_version_code: Number(g.min_version_code || 1), enabled, pricing: g.pricing || {} })
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Toggle failed");
-                await loadLhpLicenses();
-            } catch (e) { alert("Error: " + e.message); }
+                lhpLog(`${enabled ? 'Enabled' : 'Disabled'} game '${g.title || id}' (Cloud D1: ${data.cloud_synced ? 'OK' : 'Local'})`);
+                await loadLhpLicenses(true);
+            } catch (e) { lhpLog("Toggle game failed: " + e.message, false); alert("Error: " + e.message); }
         }
 
         const LHP_R2_WORKER = "https://file-uploader.lizanislamlemon.workers.dev";
@@ -9786,6 +9808,7 @@
         }
 
         async function saveLhpAppUpdate() {
+            const btn = document.getElementById("lhpSaveOtaBtn");
             const payload = {
                 latest_version_name: (document.getElementById("lhpOtaVerName")?.value || "1.0").trim(),
                 latest_version_code: Math.max(1, Number(document.getElementById("lhpOtaVerCode")?.value || 1)),
@@ -9794,9 +9817,11 @@
                 download_url: (document.getElementById("lhpOtaDownloadUrl")?.value || "").trim(),
                 release_notes: (document.getElementById("lhpOtaNotes")?.value || "").trim(),
                 maintenance_message: (document.getElementById("lhpOtaMaintMsg")?.value || "").trim(),
+                admin_telegram: (document.getElementById("lhpOtaTelegram")?.value || "").trim(),
                 is_force_update: Boolean(document.getElementById("lhpOtaForce")?.checked),
                 maintenance_mode: Boolean(document.getElementById("lhpOtaMaint")?.checked)
             };
+            if (btn) { btn.disabled = true; btn.innerText = "⏳ Saving..."; }
             try {
                 const res = await fetch(`${API_BASE}/api/admin/lhp/app/update`, {
                     method: "POST",
@@ -9804,10 +9829,16 @@
                     body: JSON.stringify(payload)
                 });
                 const data = await res.json();
-                if (!res.ok || !data.ok) throw new Error(data.error || "Save failed");
-                if (typeof showToast === "function") showToast("🚀 Cloudflare R2 OTA pushed to all users!", "success");
-                await loadLhpLicenses();
-            } catch (e) { alert("Error: " + e.message); }
+                if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                lhpLog(`OTA & Admin Config saved (v${payload.latest_version_name} b${payload.latest_version_code}) • Cloud D1: ${data.cloud_synced ? 'OK' : 'Local Only'}`);
+                if (typeof showToast === "function") showToast("🚀 Cloudflare R2 OTA & Config saved!", "success");
+                await loadLhpLicenses(true);
+            } catch (e) {
+                lhpLog("OTA Save FAILED: " + e.message, false);
+                alert("Save Error: " + e.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = "💾 Save R2 OTA & Push"; }
+            }
         }
 
         async function deleteLhpGame(id) {
@@ -9820,8 +9851,9 @@
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) throw new Error(data.error || "Delete failed");
-                await loadLhpLicenses();
-            } catch (e) { alert("Error: " + e.message); }
+                lhpLog(`Deleted game '${id}' (Cloud D1: ${data.cloud_synced ? 'OK' : 'Local'})`);
+                await loadLhpLicenses(true);
+            } catch (e) { lhpLog("Delete game failed: " + e.message, false); alert("Error: " + e.message); }
         }
 
     </script>

@@ -104,12 +104,18 @@ public final class OverlayService extends Service {
         return "rockethit".equalsIgnoreCase(activeGameId) || "com.rocket.hit".equals(activeGamePkg);
     }
 
+    private ImageView bImgView;
+
     private boolean isCcMode() {
         return "chaoscruiser".equalsIgnoreCase(activeGameId) || "com.RayGaming.ChaosCruiser".equals(activeGamePkg);
     }
 
+    private boolean isCmtMode() {
+        return "cryptominer".equalsIgnoreCase(activeGameId) || "com.mysterytag.cryptominer".equals(activeGamePkg);
+    }
+
     private boolean isScannerGame() {
-        return isRocketHit() || isCcMode();
+        return isRocketHit() || isCcMode() || isCmtMode();
     }
 
     private void syncGameConfig(Intent intent) {
@@ -124,14 +130,18 @@ public final class OverlayService extends Service {
             String gt = intent.getStringExtra("game_title");
             if (gt != null && !gt.trim().isEmpty()) activeGameTitle = gt.trim();
         } else {
-            activeGameTitle = isRocketHit() ? "Rocket Hit" : (isCcMode() ? "Chaos Cruiser" : "Gossip Harbor");
+            activeGameTitle = isRocketHit() ? "Rocket Hit"
+                    : (isCcMode() ? "Chaos Cruiser"
+                    : (isCmtMode() ? "Crypto Miner Tycoon" : "Gossip Harbor"));
         }
 
         if (intent != null && intent.hasExtra("game_pkg")) {
             String gp = intent.getStringExtra("game_pkg");
             if (gp != null && !gp.trim().isEmpty()) activeGamePkg = gp.trim();
         } else {
-            activeGamePkg = isRocketHit() ? "com.rocket.hit" : (isCcMode() ? "com.RayGaming.ChaosCruiser" : "com.mergegames.gossipharbor");
+            activeGamePkg = isRocketHit() ? "com.rocket.hit"
+                    : (isCcMode() ? "com.RayGaming.ChaosCruiser"
+                    : (isCmtMode() ? "com.mysterytag.cryptominer" : "com.mergegames.gossipharbor"));
         }
     }
 
@@ -450,13 +460,14 @@ public final class OverlayService extends Service {
         ring.setElevation(dp(6));
 
         ImageView bImg = new ImageView(this);
-        bImg.setImageResource(R.drawable.app_icon);
         bImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
         bImg.setLayoutParams(new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
-        clipRounded(bImg, 12);
+        clipRounded(bImg, 3);
+        bImgView = bImg;
+        applyOverlayGameLogo(bImgView);
         ring.addView(bImg);
 
         View dot = new View(this);
@@ -882,6 +893,18 @@ public final class OverlayService extends Service {
             }
             return;
         }
+        if (isCmtMode()) {
+            if (isAutoPlaying) {
+                btnAutoPlay.setText("⛏️ Auto-Tap ON");
+                btnAutoPlay.setTextColor(Color.WHITE);
+                btnAutoPlay.setBackground(bg(0xFFF97316, 3, 0xFFEA580C, 1));
+            } else {
+                btnAutoPlay.setText("⛏️ Auto-Tap OFF");
+                btnAutoPlay.setTextColor(0xFF334155);
+                btnAutoPlay.setBackground(bg(0xFFF1F5F9, 3, 0xFFCBD5E1, 1));
+            }
+            return;
+        }
         if (isAutoPlaying) {
             btnAutoPlay.setText("🤖 Smart AI ON");
             btnAutoPlay.setTextColor(Color.WHITE);
@@ -967,11 +990,27 @@ public final class OverlayService extends Service {
         return b;
     }
 
+    private void applyOverlayGameLogo(ImageView iv) {
+        if (iv == null) return;
+        Drawable gameIcon = null;
+        if (activeGamePkg != null && !activeGamePkg.isEmpty()) {
+            try { gameIcon = getPackageManager().getApplicationIcon(activeGamePkg); } catch (Throwable ignored) {}
+        }
+        if (gameIcon != null) {
+            iv.setImageDrawable(gameIcon);
+            return;
+        }
+        String gid = activeGameId == null ? "" : activeGameId.toLowerCase();
+        if ("gossipharbor".equals(gid)) iv.setImageResource(R.drawable.ic_g_gh);
+        else if ("rockethit".equals(gid)) iv.setImageResource(R.drawable.ic_g_rh);
+        else if ("chaoscruiser".equals(gid)) iv.setImageResource(R.drawable.ic_g_cc);
+        else if ("cryptominer".equals(gid)) iv.setImageResource(R.drawable.ic_g_cmt);
+        else iv.setImageResource(R.drawable.app_icon);
+    }
+
     private void applyGameUiMode() {
-        try {
-            Drawable gameIcon = getPackageManager().getApplicationIcon(activeGamePkg);
-            if (ivGameBadge != null && gameIcon != null) ivGameBadge.setImageDrawable(gameIcon);
-        } catch (Throwable ignored) {}
+        applyOverlayGameLogo(ivGameBadge);
+        applyOverlayGameLogo(bImgView);
         if (tvPanelSub != null) tvPanelSub.setText(activeGameTitle);
         if (isRocketHit()) {
             energyDigits = "10";
@@ -990,6 +1029,16 @@ public final class OverlayService extends Service {
             tabEnergy.setText("💰 Coins");
             tabCoins.setText("⛽ Fuel");
             tabGems.setText("🚀 Boost");
+            btnAutoSync.setText("⚡  Sync Game & Prefs");
+            if (rhScanRow != null) rhScanRow.setVisibility(View.VISIBLE);
+            selectResourceTab("GOLD");
+        } else if (isCmtMode()) {
+            energyDigits = "999";
+            goldDigits = "100000";
+            gemDigits = "5000";
+            tabEnergy.setText("💰 Coins");
+            tabCoins.setText("⚡ Surge");
+            tabGems.setText("💎 Gems");
             btnAutoSync.setText("⚡  Sync Game & Prefs");
             if (rhScanRow != null) rhScanRow.setVisibility(View.VISIBLE);
             selectResourceTab("GOLD");
@@ -1018,6 +1067,10 @@ public final class OverlayService extends Service {
             if ("GOLD".equals(activeKind)) presets = new String[] { "500", "1000", "5000", "10000", "50000", "99999" };
             else if ("ENERGY".equals(activeKind)) presets = new String[] { "100", "250", "500", "999", "5000", "9999" };
             else presets = new String[] { "50", "100", "500", "999", "5000", "9999" };
+        } else if (isCmtMode()) {
+            if ("GOLD".equals(activeKind)) presets = new String[] { "1000", "5000", "10000", "50000", "100000", "999999" };
+            else if ("ENERGY".equals(activeKind)) presets = new String[] { "50", "100", "250", "500", "999", "9999" };
+            else presets = new String[] { "100", "500", "1000", "5000", "10000", "50000" };
         } else {
             presets = new String[] { "100", "500", "999", "2500", "5000", "10000" };
         }
@@ -1066,6 +1119,23 @@ public final class OverlayService extends Service {
             } else {
                 lblTarget.setText("BOOST / SCORE");
                 btnApply.setText("🚀 Apply Boost");
+                btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 3));
+            }
+            styleTab(tabEnergy, "GOLD".equals(kind), 0xFFD97706);
+            styleTab(tabCoins, "ENERGY".equals(kind), 0xFF059669);
+            styleTab(tabGems, "GEM".equals(kind), 0xFF4F46E5);
+        } else if (isCmtMode()) {
+            if ("GOLD".equals(kind)) {
+                lblTarget.setText("MINER COINS");
+                btnApply.setText("💰 Apply Coins");
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 3));
+            } else if ("ENERGY".equals(kind)) {
+                lblTarget.setText("POWER SURGE");
+                btnApply.setText("⚡ Apply Surge");
+                btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 3));
+            } else {
+                lblTarget.setText("CRYPTO GEMS");
+                btnApply.setText("💎 Apply Gems");
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 3));
             }
             styleTab(tabEnergy, "GOLD".equals(kind), 0xFFD97706);
