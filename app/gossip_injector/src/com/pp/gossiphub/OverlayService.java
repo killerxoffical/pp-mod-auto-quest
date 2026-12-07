@@ -714,7 +714,6 @@ public final class OverlayService extends Service {
         btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 10));
         btnApply.setElevation(dp(2));
         btnApply.setOnClickListener(v -> {
-            warnIfUnsafeGossipValue();
             String cmd = "SET|" + inputDigits + "|1|" + activeKind;
             if (!hasSync) triggerAutoSync(cmd);
             else sendCmd(cmd);
@@ -724,7 +723,6 @@ public final class OverlayService extends Service {
             if (isActiveLocked()) {
                 sendCmd("FREEZE|" + inputDigits + "|0|" + activeKind);
             } else {
-                warnIfUnsafeGossipValue();
                 String cmd = "FREEZE|" + inputDigits + "|1|" + activeKind;
                 if (!hasSync) triggerAutoSync(cmd);
                 else sendCmd(cmd);
@@ -1045,9 +1043,9 @@ public final class OverlayService extends Service {
             if (rhScanRow != null) rhScanRow.setVisibility(View.VISIBLE);
             selectResourceTab("GOLD");
         } else {
-            energyDigits = "100";
-            goldDigits = "2500";
-            gemDigits = "150";
+            energyDigits = "500";
+            goldDigits = "100000";
+            gemDigits = "1000000";
             tabEnergy.setText("⚡ Energy");
             tabCoins.setText("💰 Coins");
             tabGems.setText("💎 Gems");
@@ -1057,18 +1055,6 @@ public final class OverlayService extends Service {
         }
         updateAutoPlayBtn();
         if (tvStatus != null) tvStatus.setText("Connecting to " + activeGameTitle + "...");
-    }
-
-    private void warnIfUnsafeGossipValue() {
-        if (isScannerGame()) return;
-        try {
-            long val = Long.parseLong(inputDigits);
-            if (("GEM".equals(activeKind) && val > 500) || ("ENERGY".equals(activeKind) && val > 300)) {
-                final String msg = "⚠️ Keep Gems <= 400 & Energy <= 300 to avoid server ban! Use Smart AI.";
-                showCustomPillToast(msg);
-                ui.postDelayed(() -> showCustomPillToast(msg), 1600L);
-            }
-        } catch (Throwable ignored) {}
     }
 
     private void refreshPresetsForTab() {
@@ -1086,9 +1072,9 @@ public final class OverlayService extends Service {
             else if ("ENERGY".equals(activeKind)) presets = new String[] { "50", "100", "250", "500", "999", "9999" };
             else presets = new String[] { "100", "500", "1000", "5000", "10000", "50000" };
         } else {
-            if ("GOLD".equals(activeKind)) presets = new String[] { "500", "1000", "2500", "5000", "7500", "9999" };
-            else if ("GEM".equals(activeKind)) presets = new String[] { "50", "100", "150", "250", "400", "500" };
-            else presets = new String[] { "50", "100", "150", "200", "250", "300" };
+            if ("GOLD".equals(activeKind)) presets = new String[] { "1000", "5000", "25000", "100000", "500000", "1000000" };
+            else if ("GEM".equals(activeKind)) presets = new String[] { "500", "1000", "10000", "100000", "500000", "1000000" };
+            else presets = new String[] { "100", "300", "500", "999", "5000", "10000" };
         }
         for (int i = 0; i < presetBtns.length && i < presets.length; i++) {
             if (presetBtns[i] != null) presetBtns[i].setText(presets[i]);
@@ -1195,7 +1181,8 @@ public final class OverlayService extends Service {
         Button b = new Button(this);
         b.setText(txt);
         b.setTextColor(0xFF334155);
-        b.setTextSize(10);
+        b.setTextSize(8.5f);
+        b.setSingleLine(true);
         b.setAllCaps(false);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setPadding(0, 0, 0, 0);
@@ -1615,7 +1602,7 @@ public final class OverlayService extends Service {
             } else if ("GEM".equals(wk)) {
                 tvStatus.setText("💎 Gems set to " + parts[2] + "!");
                 tvInfo.setText("✨ Applied! Spend 1 Gem or reopen Shop to sync HUD.");
-                showCustomPillToast("💎 Gems boosted to " + parts[2] + "!");
+                showCustomPillToast("💎 Gems -> " + parts[2] + " (Spend 1 to sync HUD)");
             } else if ("GOLD".equals(wk)) {
                 tvStatus.setText("💰 Coins set to " + parts[2] + "!");
                 tvInfo.setText("✨ Applied! Collect or spend 1 Coin to sync HUD.");
