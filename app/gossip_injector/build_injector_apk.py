@@ -48,6 +48,7 @@ KEYSTORE_PATH = os.path.join(INJ_DIR, "release.keystore")
 KEY_ALIAS = "ghinjector"
 KEY_PASS = "ghinj_2026_sec"
 PACKAGE_NAME = "com.pp.gossiphub"
+ADMIN_PACKAGE_NAME = "com.pp.gossiphub.admin"
 VERSION_FILE = os.path.join(INJ_DIR, "version.json")
 R2_WORKER_URL = "https://file-uploader.lizanislamlemon.workers.dev"
 R2_PUBLIC_URL = "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev"
@@ -463,7 +464,7 @@ def xor_mask_bytes(raw_bytes, mask_byte):
     return "new byte[]{" + ",".join(arr) + "}"
 
 
-def inject_guard_constants(guard_path, cert_sha_bytes, manifest_sha_bytes, arsc_sha_bytes, pepper_bytes, admin_mode=False):
+def inject_guard_constants(guard_path, cert_sha_bytes, manifest_sha_bytes, arsc_sha_bytes, pepper_bytes, admin_mode=False, pkg_name=PACKAGE_NAME):
     with open(guard_path, "r", encoding="utf-8") as f:
         src = f.read()
     mask_byte = secrets.randbelow(200) + 17
@@ -478,7 +479,7 @@ def inject_guard_constants(guard_path, cert_sha_bytes, manifest_sha_bytes, arsc_
         (r"private static final byte\[\] ENC_ARSC_SHA256\s*=\s*new byte\[\]\s*\{[^}]+\};",
          f"private static final byte[] ENC_ARSC_SHA256 = {xor_mask_bytes(arsc_sha_bytes, mask_byte)};"),
         (r"private static final byte\[\] ENC_EXPECTED_PKG\s*=\s*new byte\[\]\s*\{[^}]+\};",
-         f"private static final byte[] ENC_EXPECTED_PKG = {xor_mask_bytes(PACKAGE_NAME.encode('utf-8'), mask_byte)};"),
+         f"private static final byte[] ENC_EXPECTED_PKG = {xor_mask_bytes(pkg_name.encode('utf-8'), mask_byte)};"),
         (r"private static final byte\[\] ENC_VAULT_PEPPER\s*=\s*new byte\[\]\s*\{[^}]+\};",
          f"private static final byte[] ENC_VAULT_PEPPER = {xor_mask_bytes(pepper_bytes, mask_byte)};"),
         (r"private static final int ADMIN_MODE_FLAG\s*=\s*[^;]+;",
@@ -613,15 +614,37 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes="", a
     ver_info["build_id"] = build_id
     apply_manifest_version(v_code, v_name)
 
+    target_pkg = ADMIN_PACKAGE_NAME if admin_mode else PACKAGE_NAME
+
     print("================================================================")
     tag = "ADMIN UNLOCKED" if admin_mode else "PROTECTED BUILD"
-    print(f">>> {tag}: PP LHP V1 v{v_name} (Build {v_code} | ID {build_id})")
+    app_label = "PP LHP Admin" if admin_mode else "PP LHP V1"
+    print(f">>> {tag}: {app_label} v{v_name} (Build {v_code} | ID {build_id} | Pkg {target_pkg})")
     print("================================================================")
     ensure_keystore()
 
     if os.path.exists(OUT_BUILD_DIR):
         shutil.rmtree(OUT_BUILD_DIR)
     os.makedirs(OUT_BUILD_DIR, exist_ok=True)
+
+    # Prepare build-scoped manifest and resources (allows separate Admin packageId & app label)
+    build_manifest = os.path.join(OUT_BUILD_DIR, "AndroidManifest.xml")
+    build_res = os.path.join(OUT_BUILD_DIR, "res")
+    shutil.copytree(RES_DIR, build_res)
+    with open(MANIFEST_PATH, "r", encoding="utf-8") as mf:
+        m_xml = mf.read()
+    if admin_mode:
+        m_xml = m_xml.replace(f'package="{PACKAGE_NAME}"', f'package="{target_pkg}"', 1)
+        m_xml = m_xml.replace(f'android:authorities="{PACKAGE_NAME}.provider"', f'android:authorities="{target_pkg}.provider"', 1)
+        strings_xml_path = os.path.join(build_res, "values", "strings.xml")
+        if os.path.exists(strings_xml_path):
+            with open(strings_xml_path, "r", encoding="utf-8") as sf:
+                s_xml = sf.read()
+            s_xml = re.sub(r'(<string name="app_name">)[^<]+(</string>)', rf'\1{app_label}\2', s_xml, count=1)
+            with open(strings_xml_path, "w", encoding="utf-8") as sf:
+                sf.write(s_xml)
+    with open(build_manifest, "w", encoding="utf-8") as mf:
+        mf.write(m_xml)
 
     # 1. Compile VaultTool & Extract certificate SHA-256
     tool_dir = os.path.join(OUT_BUILD_DIR, "vault_tool")
@@ -640,10 +663,10 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes="", a
     os.makedirs(gen_r, exist_ok=True)
     linked_apk = os.path.join(OUT_BUILD_DIR, "linked.apk")
     optimized_apk = os.path.join(OUT_BUILD_DIR, "optimized.apk")
-    run_cmd([AAPT2, "compile", "--dir", RES_DIR, "-o", res_zip])
+    run_cmd([AAPT2, "compile", "--dir", build_res, "-o", res_zip])
     run_cmd([
         AAPT2, "link",
-        "--manifest", MANIFEST_PATH,
+        "--manifest", build_manifest,
         "--custom-package", PACKAGE_NAME,
         "-I", ANDROID_JAR,
         "--java", gen_r,
@@ -682,7 +705,7 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes="", a
     v_dat_path = os.path.join(OUT_BUILD_DIR, "v.dat")
     vault_out = run_cmd([
         JAVA_BIN, "-cp", tool_dir, "VaultTool", "encrypt-dir",
-        src_vault, v_dat_path, cert_sha_hex, manifest_sha_hex, arsc_sha_hex, PACKAGE_NAME, pepper_hex
+        src_vault, v_dat_path, cert_sha_hex, manifest_sha_hex, arsc_sha_hex, target_pkg, pepper_hex
     ], capture=True)
     print(f">>> [Layer 1 & 6] Triple-Bound Vault -> {vault_out}")
 
@@ -692,7 +715,7 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes="", a
     shutil.copytree(SRC_JAVA_DIR, obf_src)
     inject_guard_constants(
         os.path.join(obf_src, "com", "pp", "gossiphub", "Guard.java"),
-        cert_sha_bytes, manifest_sha_bytes, arsc_sha_bytes, pepper_bytes, admin_mode=admin_mode
+        cert_sha_bytes, manifest_sha_bytes, arsc_sha_bytes, pepper_bytes, admin_mode=admin_mode, pkg_name=target_pkg
     )
 
     total_enc = 0
@@ -797,7 +820,7 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes="", a
     # 7. Layer 8 Vault Verification & Penetration Audit on built APK
     ver_out = run_cmd([
         JAVA_BIN, "-cp", tool_dir, "VaultTool", "verify-apk",
-        final_apk, src_vault, PACKAGE_NAME, pepper_hex
+        final_apk, src_vault, target_pkg, pepper_hex
     ], capture=True)
     print(f">>> [Layer 8] Self-Test -> {ver_out}")
 
