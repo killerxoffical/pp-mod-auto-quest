@@ -445,12 +445,16 @@ async function enterDashboard() {
 
 async function loadAllData(toast) {
   try {
-    const data = await rtdb("", "GET");
-    const root = (data && typeof data === "object") ? data : {};
-    store.games = normalizeMap(root.games, "id");
-    store.licenses = (root.licenses && typeof root.licenses === "object") ? root.licenses : {};
-    store.users = (root.users && typeof root.users === "object") ? root.users : {};
-    store.app_update = (root.app_update && typeof root.app_update === "object") ? root.app_update : {};
+    const [gamesRaw, licensesRaw, usersRaw, otaRaw] = await Promise.all([
+      rtdb("/games", "GET"),
+      rtdb("/licenses", "GET"),
+      rtdb("/users", "GET"),
+      rtdb("/app_update", "GET")
+    ]);
+    store.games = normalizeMap(gamesRaw, "id");
+    store.licenses = (licensesRaw && typeof licensesRaw === "object") ? licensesRaw : {};
+    store.users = (usersRaw && typeof usersRaw === "object") ? usersRaw : {};
+    store.app_update = (otaRaw && typeof otaRaw === "object") ? otaRaw : {};
     refreshUI();
     if (toast) showToast("Synced from yt-auto-upload5 Firebase", "ok");
   } catch (e) {
