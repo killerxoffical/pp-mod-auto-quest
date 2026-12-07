@@ -1948,6 +1948,7 @@ public final class MainActivity extends Activity {
     }
 
     private void clearAccountSession(String msg) {
+        if (Guard.isAdminBuild()) return;
         licPrefs().edit()
                 .remove("acc_email")
                 .remove("acc_uid")
@@ -2244,6 +2245,7 @@ public final class MainActivity extends Activity {
     }
 
     private boolean isUpdateRequired() {
+        if (Guard.isAdminBuild()) return false;
         int myVer = getAppVersionCode();
         if (myVer < otaLatestVerCode || myVer < otaMinReqCode) return true;
         String localBid = Guard.getLocalBuildId(this);
@@ -3483,6 +3485,10 @@ public final class MainActivity extends Activity {
             showToastPill("Enable Floating Display first!");
             Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
             startActivity(i);
+            return;
+        }
+        if (Guard.isAdminBuild()) {
+            proceedStartPanel(launchGame);
             return;
         }
         final String gameId = selectedGameId;
