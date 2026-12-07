@@ -179,7 +179,6 @@ public final class MainActivity extends Activity {
     private TextView tvCorePill;
     private TextView tvLicensePill;
     private TextView tvDetailGamePill;
-    private TextView tvCardStatusPill;
     private ImageView ivDetIcon;
     private TextView tvDetName;
     private TextView tvDetSub;
@@ -1502,7 +1501,6 @@ public final class MainActivity extends Activity {
         } else {
             setPill(tPill, "NOT INSTALLED", 0xFF64748B, 0xFFF1F5F9, 0xFFCBD5E1);
         }
-        if (g.id.equals(selectedGameId) && topBadgeOverride == null) tvCardStatusPill = tPill;
 
         TextView mPill = new TextView(this);
         boolean isNonRoot = "NON-ROOT".equals(g.accessMode);
@@ -2092,14 +2090,8 @@ public final class MainActivity extends Activity {
 
         boolean gameInstalled = isPkgInstalled(selectedGamePkg);
         if (gameInstalled) {
-            if (tvCardStatusPill != null && getAppVersionCode() >= selectedGameMinVer) {
-                setPill(tvCardStatusPill, "✓ READY", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
-            }
             setPill(tvDetailGamePill, "✓ Installed & Ready", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
         } else {
-            if (tvCardStatusPill != null && getAppVersionCode() >= selectedGameMinVer) {
-                setPill(tvCardStatusPill, "NOT FOUND", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
-            }
             setPill(tvDetailGamePill, "Not Installed", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
         }
     }

@@ -9311,12 +9311,12 @@ def _sanitize_lhp_pricing(raw, fallback=None):
 
 def _default_lhp_app_update():
     return {
-        "latest_version_code": 7,
-        "latest_version_name": "1.6",
-        "min_required_version_code": 7,
-        "latest_build_id": "44CF9A289C32",
-        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.6_b7_44CF9A289C32.apk",
-        "release_notes": "PP LHP v1.6 • Added Crypto Miner Tycoon, Per-Game Pricing (USD/BDT), Realtime Lock, EN/BN Language Switch, Orange Vector Nav & Telegram Admin Contact.",
+        "latest_version_code": 8,
+        "latest_version_name": "1.7",
+        "min_required_version_code": 8,
+        "latest_build_id": "56DCE0091F80",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.7_b8_56DCE0091F80.apk",
+        "release_notes": "PP LHP v1.7 • Crypto Miner Tycoon, Per-Game Pricing (USD/BDT), Realtime Lock, Orange Vector Nav, EN/BN Language Switch & Telegram Admin Contact.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly.",
