@@ -25,6 +25,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -159,6 +162,96 @@ public final class MainActivity extends Activity {
         @Override public void setAlpha(int alpha) { fillPaint.setAlpha(alpha); strokePaint.setAlpha(alpha); }
         @Override public void setColorFilter(ColorFilter cf) { fillPaint.setColorFilter(cf); strokePaint.setColorFilter(cf); }
         @Override @SuppressWarnings("deprecation") public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    private static final class TelegramBadgeDrawable extends Drawable {
+        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint planePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint foldPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        TelegramBadgeDrawable() {
+            ringPaint.setStyle(Paint.Style.STROKE);
+            ringPaint.setColor(0xFFFFFFFF);
+            circlePaint.setStyle(Paint.Style.FILL);
+            circlePaint.setColor(0xFF229ED9);
+            planePaint.setStyle(Paint.Style.FILL);
+            planePaint.setColor(0xFFFFFFFF);
+            foldPaint.setStyle(Paint.Style.FILL);
+            foldPaint.setColor(0xFFC8E6FA);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            float w = b.width();
+            float h = b.height();
+            if (w <= 0 || h <= 0) return;
+            float cx = b.left + w * 0.5f;
+            float cy = b.top + h * 0.5f;
+            float r = Math.min(w, h) * 0.46f;
+
+            canvas.drawCircle(cx, cy, r, circlePaint);
+            ringPaint.setStrokeWidth(Math.max(1.2f, r * 0.12f));
+            canvas.drawCircle(cx, cy, r, ringPaint);
+
+            Path plane = new Path();
+            plane.moveTo(cx + r * 0.44f, cy - r * 0.34f);
+            plane.lineTo(cx - r * 0.54f, cy + r * 0.04f);
+            plane.lineTo(cx - r * 0.16f, cy + r * 0.17f);
+            plane.lineTo(cx + r * 0.30f, cy - r * 0.21f);
+            plane.lineTo(cx - r * 0.04f, cy + r * 0.21f);
+            plane.lineTo(cx + r * 0.23f, cy + r * 0.42f);
+            plane.close();
+            canvas.drawPath(plane, planePaint);
+
+            Path fold = new Path();
+            fold.moveTo(cx - r * 0.16f, cy + r * 0.17f);
+            fold.lineTo(cx - r * 0.08f, cy + r * 0.41f);
+            fold.lineTo(cx + r * 0.06f, cy + r * 0.27f);
+            fold.lineTo(cx - r * 0.04f, cy + r * 0.21f);
+            fold.close();
+            canvas.drawPath(fold, foldPaint);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            ringPaint.setAlpha(alpha);
+            circlePaint.setAlpha(alpha);
+            planePaint.setAlpha(alpha);
+            foldPaint.setAlpha(alpha);
+        }
+
+        @Override public void setColorFilter(ColorFilter cf) {
+            ringPaint.setColorFilter(cf);
+            circlePaint.setColorFilter(cf);
+            planePaint.setColorFilter(cf);
+            foldPaint.setColorFilter(cf);
+        }
+
+        @Override @SuppressWarnings("deprecation") public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    private CharSequence tgLabel(String text) {
+        TelegramBadgeDrawable d = new TelegramBadgeDrawable();
+        int sz = dp(17);
+        d.setBounds(0, 0, sz, sz);
+        SpannableStringBuilder sb = new SpannableStringBuilder("  " + text);
+        ImageSpan span = new ImageSpan(d) {
+            @Override
+            public void draw(Canvas canvas, CharSequence txt, int start, int end,
+                             float x, int top, int y, int bottom, Paint paint) {
+                Drawable dr = getDrawable();
+                canvas.save();
+                Paint.FontMetricsInt fm = paint.getFontMetricsInt();
+                int centerY = y + (fm.ascent + fm.descent) / 2;
+                int transY = centerY - dr.getBounds().height() / 2;
+                canvas.translate(x, transY);
+                dr.draw(canvas);
+                canvas.restore();
+            }
+        };
+        sb.setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
     }
 
     private FrameLayout rootHost;
@@ -403,7 +496,7 @@ public final class MainActivity extends Activity {
         spTitle.setTypeface(Typeface.DEFAULT_BOLD);
 
         TextView spVer = new TextView(this);
-        spVer.setText(" v1");
+        spVer.setText(" V" + getAppVersionName());
         spVer.setTextColor(0xFF94A3B8);
         spVer.setTextSize(13f);
         spVer.setTypeface(Typeface.DEFAULT_BOLD);
@@ -963,7 +1056,7 @@ public final class MainActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
 
         TextView titleVer = new TextView(this);
-        titleVer.setText(" v1");
+        titleVer.setText(" V" + getAppVersionName());
         titleVer.setTextColor(0xFF94A3B8);
         titleVer.setTextSize(11f);
         titleVer.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1089,7 +1182,7 @@ public final class MainActivity extends Activity {
         btnLicenseMgr.setOnClickListener(v -> showLicenseInfoPanel());
 
         Button btnHomeAdminTg = new Button(this);
-        btnHomeAdminTg.setText(tr("✈ অ্যাডমিন কন্টাক্ট (Telegram)", "✈ Contact Admin (Telegram)"));
+        btnHomeAdminTg.setText(tgLabel(tr("অ্যাডমিন কন্টাক্ট (Telegram)", "Contact Admin (Telegram)")));
         btnHomeAdminTg.setTextColor(0xFF0369A1);
         btnHomeAdminTg.setTextSize(12);
         btnHomeAdminTg.setAllCaps(false);
@@ -1325,7 +1418,7 @@ public final class MainActivity extends Activity {
         setToolsCard.addView(space(8));
 
         Button btnSetTg = new Button(this);
-        btnSetTg.setText(tr("✈ অ্যাডমিন কন্টাক্ট (Telegram)", "✈ Contact Admin (Telegram)"));
+        btnSetTg.setText(tgLabel(tr("অ্যাডমিন কন্টাক্ট (Telegram)", "Contact Admin (Telegram)")));
         btnSetTg.setTextColor(0xFFFFFFFF);
         btnSetTg.setTextSize(12.5f);
         btnSetTg.setAllCaps(false);
@@ -1418,19 +1511,6 @@ public final class MainActivity extends Activity {
         LinearLayout detSec = new LinearLayout(this);
         detSec.setOrientation(LinearLayout.VERTICAL);
         detSec.setVisibility(View.GONE);
-
-        Button btnBack = new Button(this);
-        btnBack.setText("← Back");
-        btnBack.setTextColor(0xFF4F46E5);
-        btnBack.setTextSize(12.5f);
-        btnBack.setAllCaps(false);
-        btnBack.setTypeface(Typeface.DEFAULT_BOLD);
-        btnBack.setPadding(dp(12), dp(6), dp(12), dp(6));
-        btnBack.setBackground(cardBg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
-        btnBack.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        btnBack.setOnClickListener(v -> showGamePanel(false));
-        detSec.addView(btnBack);
-        detSec.addView(space(12));
 
         // Game Panel Hero Card
         LinearLayout detCard = new LinearLayout(this);
@@ -1586,8 +1666,9 @@ public final class MainActivity extends Activity {
         detailLockedWrap.addView(detailPriceRows);
         detailLockedWrap.addView(space(8));
 
-        btnDetBuyTg = makeGradBtn(tr("✈ কিনতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "✈ Buy / Contact Admin (Telegram)"),
+        btnDetBuyTg = makeGradBtn(tr("কিনতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "Buy / Contact Admin (Telegram)"),
                 0xFF0284C7, 0xFF0EA5E9, v -> openAdminTelegram());
+        btnDetBuyTg.setText(tgLabel(tr("কিনতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "Buy / Contact Admin (Telegram)")));
         btnDetActivateKey = new Button(this);
         btnDetActivateKey.setText(tr("🎟️ রিডিম কোড / লাইসেন্স দিন", "🎟️ Redeem Game Key"));
         btnDetActivateKey.setTextColor(0xFF4F46E5);
@@ -1706,6 +1787,21 @@ public final class MainActivity extends Activity {
         guide.addView(tvGuideHdr);
         guide.addView(tvGuideBody);
         detSec.addView(guide);
+        detSec.addView(space(14));
+
+        Button btnBack = new Button(this);
+        btnBack.setText("← Back");
+        btnBack.setTextColor(0xFF4F46E5);
+        btnBack.setTextSize(13f);
+        btnBack.setAllCaps(false);
+        btnBack.setTypeface(Typeface.DEFAULT_BOLD);
+        btnBack.setPadding(dp(14), dp(10), dp(14), dp(10));
+        btnBack.setGravity(Gravity.CENTER);
+        btnBack.setBackground(cardBg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
+        btnBack.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        btnBack.setOnClickListener(v -> showGamePanel(false));
+        detSec.addView(btnBack);
 
         gameDetailSection = detSec;
         root.addView(gameDetailSection);
@@ -2380,8 +2476,9 @@ public final class MainActivity extends Activity {
         final AlertDialog dlg = new AlertDialog.Builder(this).setView(box).setCancelable(true).create();
         if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 
-        Button btnBuyTg = makeGradBtn(tr("✈ কিনতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "✈ Buy Now • Contact Admin (Telegram)"),
+        Button btnBuyTg = makeGradBtn(tr("কিনতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "Buy Now • Contact Admin (Telegram)"),
                 0xFF0284C7, 0xFF0EA5E9, v -> openAdminTelegram());
+        btnBuyTg.setText(tgLabel(tr("কিনতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "Buy Now • Contact Admin (Telegram)")));
         Button btnEnterKey = new Button(this);
         btnEnterKey.setText(tr("🔑 লাইসেন্স কী আছে? এখনি দিন", "🔑 Already Have Key? Activate"));
         btnEnterKey.setTextColor(0xFF4F46E5);
@@ -3386,7 +3483,7 @@ public final class MainActivity extends Activity {
         });
 
         Button btnTg = new Button(this);
-        btnTg.setText(tr("✈ অ্যাডমিন", "✈ Admin"));
+        btnTg.setText(tgLabel(tr("অ্যাডমিন", "Admin")));
         btnTg.setTextColor(0xFF0369A1);
         btnTg.setTextSize(12f);
         btnTg.setAllCaps(false);
@@ -3596,7 +3693,7 @@ public final class MainActivity extends Activity {
         box.addView(btnRow);
         box.addView(space(8));
         Button btnBuyTgKey = new Button(this);
-        btnBuyTgKey.setText(tr("✈ লাইসেন্স নিতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "✈ Get Key • Contact Admin (Telegram)"));
+        btnBuyTgKey.setText(tgLabel(tr("লাইসেন্স নিতে অ্যাডমিনকে মেসেজ দিন (Telegram)", "Get Key • Contact Admin (Telegram)")));
         btnBuyTgKey.setTextColor(0xFF0369A1);
         btnBuyTgKey.setTextSize(11.5f);
         btnBuyTgKey.setAllCaps(false);

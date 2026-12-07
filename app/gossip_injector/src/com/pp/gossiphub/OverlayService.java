@@ -9,9 +9,15 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
 import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -456,34 +462,28 @@ public final class OverlayService extends Service {
         topPromoView = new LinearLayout(this);
         topPromoView.setOrientation(LinearLayout.HORIZONTAL);
         topPromoView.setGravity(Gravity.CENTER_VERTICAL);
-        topPromoView.setPadding(dp(10), dp(3), dp(10), dp(3));
-        topPromoView.setBackground(gradBg(0xD90F172A, 0xD9312E81, 8));
-        topPromoView.setElevation(dp(6));
+        topPromoView.setPadding(dp(4), dp(2), dp(4), dp(2));
+        topPromoView.setBackground(null);
+        topPromoView.setElevation(0f);
 
         ImageView pLogo = new ImageView(this);
         pLogo.setImageResource(R.drawable.app_icon);
         pLogo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(15), dp(15));
-        plp.setMarginEnd(dp(6));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(14), dp(14));
+        plp.setMarginEnd(dp(5));
         pLogo.setLayoutParams(plp);
         clipRounded(pLogo, 3);
 
         TextView tvPromo = new TextView(this);
-        tvPromo.setText("PP LHP");
+        tvPromo.setText("PP LHP " + getOverlayVerTag());
         tvPromo.setTextColor(0xFFFFFFFF);
-        tvPromo.setTextSize(11f);
+        tvPromo.setTextSize(11.5f);
         tvPromo.setTypeface(Typeface.DEFAULT_BOLD);
-        tvPromo.setLetterSpacing(0.10f);
-
-        TextView tvTag = new TextView(this);
-        tvTag.setText("  •  PRO");
-        tvTag.setTextColor(0xFF38BDF8);
-        tvTag.setTextSize(9f);
-        tvTag.setTypeface(Typeface.DEFAULT_BOLD);
+        tvPromo.setLetterSpacing(0.08f);
+        tvPromo.setShadowLayer(4.5f, 0f, 1.5f, 0xE6000000);
 
         topPromoView.addView(pLogo);
         topPromoView.addView(tvPromo);
-        topPromoView.addView(tvTag);
         try { wm.addView(topPromoView, lpPromo); } catch (Throwable ignored) {}
     }
 
@@ -496,7 +496,7 @@ public final class OverlayService extends Service {
                 PixelFormat.TRANSLUCENT
         );
         lpToast.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        lpToast.y = dp(42);
+        lpToast.y = dp(48);
 
         toastPill = new LinearLayout(this);
         toastPill.setOrientation(LinearLayout.HORIZONTAL);
@@ -672,34 +672,34 @@ public final class OverlayService extends Service {
         });
         bubbleView = bWrap;
 
-        // 2. Expanded Sharp Box Server-Style Panel
+        // 2. Expanded Compact Scrollable Panel
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(12), dp(10), dp(12), dp(10));
+        panel.setPadding(dp(9), dp(7), dp(9), dp(7));
         panel.setBackground(bg(0xFAFFFFFF, 3, 0xFFCBD5E1, 1));
         panel.setElevation(dp(8));
-        panel.setLayoutParams(new FrameLayout.LayoutParams(dp(278), LinearLayout.LayoutParams.WRAP_CONTENT));
+        panel.setLayoutParams(new FrameLayout.LayoutParams(dp(258), LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        // Header Bar: Dual Logo + PP LHP v1 + Game + READY + Large Refresh & Close
+        // Header Bar: Dual Logo + PP LHP V2.x + Game + READY + Compact Refresh & Close
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(2), dp(1), dp(2), dp(7));
+        header.setPadding(dp(2), dp(1), dp(2), dp(6));
 
         FrameLayout dualLogo = new FrameLayout(this);
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(40), dp(30));
-        dlp.setMarginEnd(dp(7));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(34), dp(26));
+        dlp.setMarginEnd(dp(5));
         dualLogo.setLayoutParams(dlp);
 
         ImageView ivPp = new ImageView(this);
         ivPp.setImageResource(R.drawable.app_icon);
         ivPp.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        ivPp.setLayoutParams(new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.START | Gravity.CENTER_VERTICAL));
+        ivPp.setLayoutParams(new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.START | Gravity.CENTER_VERTICAL));
         clipRounded(ivPp, 3);
         dualLogo.addView(ivPp);
 
         FrameLayout gameBadge = new FrameLayout(this);
-        gameBadge.setLayoutParams(new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.END | Gravity.BOTTOM));
+        gameBadge.setLayoutParams(new FrameLayout.LayoutParams(dp(17), dp(17), Gravity.END | Gravity.BOTTOM));
         gameBadge.setPadding(dp(1), dp(1), dp(1), dp(1));
         gameBadge.setBackground(bg(0xFFFFFFFF, 2, 0xFFCBD5E1, 1));
         ivGameBadge = new ImageView(this);
@@ -722,12 +722,14 @@ public final class OverlayService extends Service {
         TextView title = new TextView(this);
         title.setText("PP LHP");
         title.setTextColor(0xFF0F172A);
-        title.setTextSize(13f);
+        title.setTextSize(11.5f);
+        title.setSingleLine(true);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         TextView titleVer = new TextView(this);
-        titleVer.setText(" v1");
+        titleVer.setText(" " + getOverlayVerTag());
         titleVer.setTextColor(0xFF94A3B8);
-        titleVer.setTextSize(9.5f);
+        titleVer.setTextSize(9f);
+        titleVer.setSingleLine(true);
         titleVer.setTypeface(Typeface.DEFAULT_BOLD);
         hTitRow.addView(title);
         hTitRow.addView(titleVer);
@@ -735,7 +737,9 @@ public final class OverlayService extends Service {
         tvPanelSub = new TextView(this);
         tvPanelSub.setText(activeGameTitle);
         tvPanelSub.setTextColor(0xFF64748B);
-        tvPanelSub.setTextSize(9.5f);
+        tvPanelSub.setTextSize(9f);
+        tvPanelSub.setSingleLine(true);
+        tvPanelSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tvPanelSub.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
 
         nameCol.addView(hTitRow);
@@ -760,39 +764,52 @@ public final class OverlayService extends Service {
         mainControlsWrap = new LinearLayout(this);
         mainControlsWrap.setOrientation(LinearLayout.VERTICAL);
 
+        int compactScrollH = Math.min(dp(196),
+                Math.max(dp(135), (int) (getResources().getDisplayMetrics().heightPixels * 0.31f)));
+        ScrollView mainScroll = new ScrollView(this);
+        mainScroll.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, compactScrollH));
+        mainScroll.setVerticalScrollBarEnabled(true);
+        mainScroll.setScrollbarFadingEnabled(false);
+
+        LinearLayout mainScrollBody = new LinearLayout(this);
+        mainScrollBody.setOrientation(LinearLayout.VERTICAL);
+        mainScroll.addView(mainScrollBody);
+        mainControlsWrap.addView(mainScroll);
+
         // Status Card
         tvStatus = new TextView(this);
         tvStatus.setText("Connecting to " + activeGameTitle + "...");
         tvStatus.setTextColor(0xFF334155);
-        tvStatus.setTextSize(10.5f);
+        tvStatus.setTextSize(10f);
         tvStatus.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
-        tvStatus.setPadding(dp(10), dp(6), dp(10), dp(6));
-        tvStatus.setBackground(bg(0xFFF1F5F9, 9, 0xFFE2E8F0, 1));
-        mainControlsWrap.addView(tvStatus);
-        mainControlsWrap.addView(spaceH(6));
+        tvStatus.setPadding(dp(8), dp(5), dp(8), dp(5));
+        tvStatus.setBackground(bg(0xFFF1F5F9, 8, 0xFFE2E8F0, 1));
+        mainScrollBody.addView(tvStatus);
+        mainScrollBody.addView(spaceH(4));
 
         // Primary Sync CTA
         btnAutoSync = new Button(this);
         btnAutoSync.setText("⚡  Auto Sync All");
         btnAutoSync.setTextColor(Color.WHITE);
-        btnAutoSync.setTextSize(11.5f);
+        btnAutoSync.setTextSize(11f);
         btnAutoSync.setAllCaps(false);
         btnAutoSync.setTypeface(Typeface.DEFAULT_BOLD);
-        btnAutoSync.setPadding(dp(10), 0, dp(10), 0);
+        btnAutoSync.setPadding(dp(8), 0, dp(8), 0);
         btnAutoSync.setMinHeight(0);
-        btnAutoSync.setMinimumHeight(dp(32));
-        btnAutoSync.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 10));
+        btnAutoSync.setMinimumHeight(dp(29));
+        btnAutoSync.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
         btnAutoSync.setElevation(dp(2));
-        btnAutoSync.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(32)));
+        btnAutoSync.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(29)));
         btnAutoSync.setOnClickListener(v -> triggerAutoSync(null));
-        mainControlsWrap.addView(btnAutoSync);
-        mainControlsWrap.addView(spaceH(5));
+        mainScrollBody.addView(btnAutoSync);
+        mainScrollBody.addView(spaceH(4));
 
         // 4-Tab Resource & Level Bypass Selector
         LinearLayout tabRow = new LinearLayout(this);
         tabRow.setOrientation(LinearLayout.HORIZONTAL);
         tabRow.setPadding(dp(3), dp(3), dp(3), dp(3));
-        tabRow.setBackground(bg(0xFFF1F5F9, 9, 0xFFE2E8F0, 1));
+        tabRow.setBackground(bg(0xFFF1F5F9, 8, 0xFFE2E8F0, 1));
         tabEnergy = tabBtn("⚡ Energy", v -> selectResourceTab(isScannerGame() ? "GOLD" : "ENERGY"));
         tabCoins = tabBtn("💰 Coins", v -> selectResourceTab(isScannerGame() ? "ENERGY" : "GOLD"));
         tabGems = tabBtn("💎 Gems", v -> selectResourceTab("GEM"));
@@ -804,35 +821,35 @@ public final class OverlayService extends Service {
         tabRow.addView(tabGems);
         tabRow.addView(spaceW(2));
         tabRow.addView(tabLevel);
-        mainControlsWrap.addView(tabRow);
-        mainControlsWrap.addView(spaceH(5));
+        mainScrollBody.addView(tabRow);
+        mainScrollBody.addView(spaceH(4));
 
         // Target Value Box
         LinearLayout valRow = new LinearLayout(this);
         valRow.setOrientation(LinearLayout.HORIZONTAL);
         valRow.setGravity(Gravity.CENTER_VERTICAL);
-        valRow.setPadding(dp(10), dp(4), dp(10), dp(4));
-        valRow.setBackground(bg(0xFFFFFFFF, 10, 0xFFCBD5E1, 1));
+        valRow.setPadding(dp(8), dp(3), dp(8), dp(3));
+        valRow.setBackground(bg(0xFFFFFFFF, 8, 0xFFCBD5E1, 1));
 
         lblTarget = new TextView(this);
         lblTarget.setText("ENERGY");
         lblTarget.setTextColor(0xFF64748B);
-        lblTarget.setTextSize(10);
+        lblTarget.setTextSize(9.5f);
         lblTarget.setTypeface(Typeface.DEFAULT_BOLD);
         lblTarget.setLetterSpacing(0.06f);
 
         tvValue = new TextView(this);
         tvValue.setText(inputDigits);
         tvValue.setTextColor(0xFF0F172A);
-        tvValue.setTextSize(17.5f);
+        tvValue.setTextSize(16f);
         tvValue.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         tvValue.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         tvValue.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         valRow.addView(lblTarget);
         valRow.addView(tvValue);
-        mainControlsWrap.addView(valRow);
-        mainControlsWrap.addView(spaceH(5));
+        mainScrollBody.addView(valRow);
+        mainScrollBody.addView(spaceH(4));
 
         // Presets
         LinearLayout presetRow = new LinearLayout(this);
@@ -845,8 +862,8 @@ public final class OverlayService extends Service {
             presetBtns[idx] = pb;
             presetRow.addView(pb);
         }
-        mainControlsWrap.addView(presetRow);
-        mainControlsWrap.addView(spaceH(5));
+        mainScrollBody.addView(presetRow);
+        mainScrollBody.addView(spaceH(4));
 
         // Tactile Numpad
         LinearLayout pad1 = new LinearLayout(this);
@@ -857,8 +874,8 @@ public final class OverlayService extends Service {
             pad1.addView(spaceW(3));
         }
         pad1.addView(padBtn("⌫", true, v -> backspaceDigit()));
-        mainControlsWrap.addView(pad1);
-        mainControlsWrap.addView(spaceH(3));
+        mainScrollBody.addView(pad1);
+        mainScrollBody.addView(spaceH(3));
 
         LinearLayout pad2 = new LinearLayout(this);
         pad2.setOrientation(LinearLayout.HORIZONTAL);
@@ -870,8 +887,8 @@ public final class OverlayService extends Service {
         pad2.addView(padBtn("0", false, v -> appendDigit("0")));
         pad2.addView(spaceW(3));
         pad2.addView(padBtn("C", true, v -> setDigits("0")));
-        mainControlsWrap.addView(pad2);
-        mainControlsWrap.addView(spaceH(6));
+        mainScrollBody.addView(pad2);
+        mainScrollBody.addView(spaceH(5));
 
         // Action Row 1: Apply Resource | Unlimited Lock
         LinearLayout actRow = new LinearLayout(this);
@@ -945,8 +962,8 @@ public final class OverlayService extends Service {
         actRow.addView(btnApply);
         actRow.addView(spaceW(5));
         actRow.addView(btnLock);
-        mainControlsWrap.addView(actRow);
-        mainControlsWrap.addView(spaceH(5));
+        mainScrollBody.addView(actRow);
+        mainScrollBody.addView(spaceH(4));
 
         // Action Row 2: Target | Speed | Smart AI Toggle
         LinearLayout autoRow = new LinearLayout(this);
@@ -961,69 +978,83 @@ public final class OverlayService extends Service {
         autoRow.addView(btnSpeed);
         autoRow.addView(spaceW(4));
         autoRow.addView(btnAutoPlay);
-        mainControlsWrap.addView(autoRow);
+        mainScrollBody.addView(autoRow);
 
         tvInfo = new TextView(this);
         tvInfo.setTextColor(0xFF059669);
-        tvInfo.setTextSize(10f);
+        tvInfo.setTextSize(9.5f);
         tvInfo.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         tvInfo.setGravity(Gravity.CENTER);
-        tvInfo.setPadding(dp(4), dp(5), dp(4), dp(1));
+        tvInfo.setPadding(dp(4), dp(4), dp(4), dp(2));
         tvInfo.setVisibility(View.GONE);
-        mainControlsWrap.addView(tvInfo);
+        mainScrollBody.addView(tvInfo);
 
-        // Dedicated Bottom Minimize Button
+        // Pinned Compact Minimize Button
         btnMinimize = new Button(this);
         btnMinimize.setText("▼  Minimize Panel");
         btnMinimize.setTextColor(0xFF334155);
-        btnMinimize.setTextSize(11f);
+        btnMinimize.setTextSize(10.5f);
         btnMinimize.setAllCaps(false);
         btnMinimize.setTypeface(Typeface.DEFAULT_BOLD);
         btnMinimize.setPadding(dp(8), 0, dp(8), 0);
         btnMinimize.setMinHeight(0);
-        btnMinimize.setMinimumHeight(dp(30));
+        btnMinimize.setMinimumHeight(dp(27));
         btnMinimize.setBackground(bg(0xFFF1F5F9, 3, 0xFFCBD5E1, 1));
-        LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(30));
-        mLp.topMargin = dp(6);
+        LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(27));
+        mLp.topMargin = dp(5);
         btnMinimize.setLayoutParams(mLp);
         btnMinimize.setOnClickListener(v -> minimizeWithStealthCheck());
         mainControlsWrap.addView(btnMinimize);
 
-        // Promo Footer Below Minimize: Owner Username + Info Button (i)
+        // Promo Footer Below Minimize: Real Telegram Logo + Owner Handle + Info Button (i)
         LinearLayout footerRow = new LinearLayout(this);
         footerRow.setOrientation(LinearLayout.HORIZONTAL);
         footerRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        flp.topMargin = dp(6);
+        flp.topMargin = dp(5);
         footerRow.setLayoutParams(flp);
-        footerRow.setPadding(dp(8), dp(5), dp(6), dp(5));
+        footerRow.setPadding(dp(6), dp(4), dp(5), dp(4));
         footerRow.setBackground(bg(0xFFF8FAFC, 3, 0xFFE2E8F0, 1));
 
+        LinearLayout tgHandleWrap = new LinearLayout(this);
+        tgHandleWrap.setOrientation(LinearLayout.HORIZONTAL);
+        tgHandleWrap.setGravity(Gravity.CENTER_VERTICAL);
+        tgHandleWrap.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        tgHandleWrap.setOnClickListener(v -> openPromoHandle());
+
+        ImageView ivTgBadge = new ImageView(this);
+        ivTgBadge.setImageDrawable(new TelegramLogoDrawable());
+        LinearLayout.LayoutParams tgIconLp = new LinearLayout.LayoutParams(dp(17), dp(17));
+        tgIconLp.setMarginEnd(dp(5));
+        ivTgBadge.setLayoutParams(tgIconLp);
+
         tvPromoUser = new TextView(this);
-        tvPromoUser.setText("👤 " + resolvePromoHandle());
-        tvPromoUser.setTextColor(0xFF0F172A);
-        tvPromoUser.setTextSize(11f);
+        tvPromoUser.setText(resolvePromoHandle());
+        tvPromoUser.setTextColor(0xFF0369A1);
+        tvPromoUser.setTextSize(10.5f);
+        tvPromoUser.setSingleLine(true);
         tvPromoUser.setTypeface(Typeface.DEFAULT_BOLD);
-        tvPromoUser.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        tvPromoUser.setOnClickListener(v -> openPromoHandle());
+
+        tgHandleWrap.addView(ivTgBadge);
+        tgHandleWrap.addView(tvPromoUser);
 
         Button btnInfoIcon = new Button(this);
         btnInfoIcon.setText("ⓘ");
         btnInfoIcon.setTextColor(0xFF4F46E5);
-        btnInfoIcon.setTextSize(13.5f);
+        btnInfoIcon.setTextSize(13f);
         btnInfoIcon.setTypeface(Typeface.DEFAULT_BOLD);
         btnInfoIcon.setAllCaps(false);
         btnInfoIcon.setPadding(0, 0, 0, 0);
         btnInfoIcon.setMinWidth(0);
-        btnInfoIcon.setMinimumWidth(dp(28));
+        btnInfoIcon.setMinimumWidth(dp(26));
         btnInfoIcon.setMinHeight(0);
-        btnInfoIcon.setMinimumHeight(dp(26));
-        btnInfoIcon.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(26)));
+        btnInfoIcon.setMinimumHeight(dp(24));
+        btnInfoIcon.setLayoutParams(new LinearLayout.LayoutParams(dp(28), dp(24)));
         btnInfoIcon.setBackground(bg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
         btnInfoIcon.setOnClickListener(v -> showInfoGuidePage(true));
 
-        footerRow.addView(tvPromoUser);
+        footerRow.addView(tgHandleWrap);
         footerRow.addView(btnInfoIcon);
         mainControlsWrap.addView(footerRow);
         panel.addView(mainControlsWrap);
@@ -1036,46 +1067,31 @@ public final class OverlayService extends Service {
         LinearLayout infoTopBar = new LinearLayout(this);
         infoTopBar.setOrientation(LinearLayout.HORIZONTAL);
         infoTopBar.setGravity(Gravity.CENTER_VERTICAL);
-        infoTopBar.setPadding(0, dp(2), 0, dp(6));
-
-        Button btnInfoBackTop = new Button(this);
-        btnInfoBackTop.setText("← Back");
-        btnInfoBackTop.setTextColor(0xFF4F46E5);
-        btnInfoBackTop.setTextSize(11f);
-        btnInfoBackTop.setAllCaps(false);
-        btnInfoBackTop.setTypeface(Typeface.DEFAULT_BOLD);
-        btnInfoBackTop.setPadding(dp(10), 0, dp(10), 0);
-        btnInfoBackTop.setMinWidth(0);
-        btnInfoBackTop.setMinimumWidth(0);
-        btnInfoBackTop.setMinHeight(0);
-        btnInfoBackTop.setMinimumHeight(dp(28));
-        btnInfoBackTop.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(28)));
-        btnInfoBackTop.setBackground(bg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
-        btnInfoBackTop.setOnClickListener(v -> showInfoGuidePage(false));
+        infoTopBar.setPadding(dp(2), dp(2), dp(2), dp(6));
 
         tvInfoGuideTitle = new TextView(this);
-        tvInfoGuideTitle.setText("  ℹ️ Features Guide");
+        tvInfoGuideTitle.setText("ℹ️ Features Guide");
         tvInfoGuideTitle.setTextColor(0xFF0F172A);
-        tvInfoGuideTitle.setTextSize(12f);
+        tvInfoGuideTitle.setTextSize(11.5f);
         tvInfoGuideTitle.setTypeface(Typeface.DEFAULT_BOLD);
         tvInfoGuideTitle.setLayoutParams(new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        infoTopBar.addView(btnInfoBackTop);
         infoTopBar.addView(tvInfoGuideTitle);
         infoGuideWrap.addView(infoTopBar);
 
         ScrollView infoSv = new ScrollView(this);
         infoSv.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(245)));
+                LinearLayout.LayoutParams.MATCH_PARENT, compactScrollH));
+        infoSv.setVerticalScrollBarEnabled(true);
+        infoSv.setScrollbarFadingEnabled(false);
         infoGuideList = new LinearLayout(this);
         infoGuideList.setOrientation(LinearLayout.VERTICAL);
         infoSv.addView(infoGuideList);
         infoGuideWrap.addView(infoSv);
 
         Button btnInfoBackBottom = new Button(this);
-        btnInfoBackBottom.setText("← Back to Controls");
+        btnInfoBackBottom.setText("← Back");
         btnInfoBackBottom.setTextColor(Color.WHITE);
         btnInfoBackBottom.setTextSize(11f);
         btnInfoBackBottom.setAllCaps(false);
@@ -1084,9 +1100,9 @@ public final class OverlayService extends Service {
         btnInfoBackBottom.setMinWidth(0);
         btnInfoBackBottom.setMinimumWidth(0);
         btnInfoBackBottom.setMinHeight(0);
-        btnInfoBackBottom.setMinimumHeight(dp(32));
+        btnInfoBackBottom.setMinimumHeight(dp(30));
         LinearLayout.LayoutParams ibLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(32));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(30));
         ibLp.topMargin = dp(6);
         btnInfoBackBottom.setLayoutParams(ibLp);
         btnInfoBackBottom.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 3));
@@ -1259,9 +1275,9 @@ public final class OverlayService extends Service {
         if (tvConnBadge == null) return;
         tvConnBadge.setText(txt);
         tvConnBadge.setTextColor(textColor);
-        tvConnBadge.setTextSize(9.5f);
+        tvConnBadge.setTextSize(8.5f);
         tvConnBadge.setTypeface(Typeface.DEFAULT_BOLD);
-        tvConnBadge.setPadding(dp(7), dp(3), dp(7), dp(3));
+        tvConnBadge.setPadding(dp(5), dp(2), dp(5), dp(2));
         tvConnBadge.setBackground(bg(fill, 7, stroke, 1));
     }
 
@@ -1281,14 +1297,14 @@ public final class OverlayService extends Service {
         Button b = new Button(this);
         b.setText(txt);
         b.setTextColor(textColor);
-        b.setTextSize(14f);
+        b.setTextSize(12.5f);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setPadding(0, 0, 0, 0);
         b.setMinWidth(0);
-        b.setMinimumWidth(dp(34));
+        b.setMinimumWidth(dp(26));
         b.setMinHeight(0);
-        b.setMinimumHeight(dp(30));
-        b.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(30)));
+        b.setMinimumHeight(dp(26));
+        b.setLayoutParams(new LinearLayout.LayoutParams(dp(26), dp(26)));
         b.setBackground(bg(fill, 3, stroke, 1));
         b.setOnClickListener(oc);
         return b;
@@ -1333,7 +1349,7 @@ public final class OverlayService extends Service {
         applyOverlayGameLogo(ivGameBadge);
         applyOverlayGameLogo(bImgView);
         if (tvPanelSub != null) tvPanelSub.setText(activeGameTitle);
-        if (tvPromoUser != null) tvPromoUser.setText("👤 " + resolvePromoHandle());
+        if (tvPromoUser != null) tvPromoUser.setText(resolvePromoHandle());
         if (infoGuideWrap != null && infoGuideWrap.getVisibility() == View.VISIBLE) populateInfoGuideCards();
         dynamicGameMaxLevel = 0;
         currentCurLevel = 1;
@@ -1746,8 +1762,8 @@ public final class OverlayService extends Service {
     private void populateInfoGuideCards() {
         if (infoGuideList == null) return;
         infoGuideList.removeAllViews();
-        if (tvInfoGuideTitle != null) tvInfoGuideTitle.setText("  ℹ️ " + activeGameTitle + " Guide");
-        if (tvPromoUser != null) tvPromoUser.setText("👤 " + resolvePromoHandle());
+        if (tvInfoGuideTitle != null) tvInfoGuideTitle.setText("ℹ️ " + activeGameTitle + " Guide");
+        if (tvPromoUser != null) tvPromoUser.setText(resolvePromoHandle());
 
         addGuideRow("⚡ Auto Sync All",
                 "Connects to " + activeGameTitle + " live RAM & game saves automatically — zero manual scan needed.");
@@ -2208,5 +2224,77 @@ public final class OverlayService extends Service {
                 setDotColor(0xFFEF4444);
             }
         }
+    }
+
+    private String getOverlayVerTag() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi != null && pi.versionName != null) {
+                String v = pi.versionName.trim();
+                if (v.startsWith("v") || v.startsWith("V")) v = v.substring(1).trim();
+                if (!v.isEmpty()) return "V" + v;
+            }
+        } catch (Throwable ignored) {}
+        return "V1";
+    }
+
+    private static final class TelegramLogoDrawable extends Drawable {
+        private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint planePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint foldPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        TelegramLogoDrawable() {
+            circlePaint.setStyle(Paint.Style.FILL);
+            circlePaint.setColor(0xFF229ED9);
+            planePaint.setStyle(Paint.Style.FILL);
+            planePaint.setColor(0xFFFFFFFF);
+            foldPaint.setStyle(Paint.Style.FILL);
+            foldPaint.setColor(0xFFC8E6FA);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            float w = b.width();
+            float h = b.height();
+            if (w <= 0 || h <= 0) return;
+            float cx = b.left + w * 0.5f;
+            float cy = b.top + h * 0.5f;
+            float r = Math.min(w, h) * 0.48f;
+
+            canvas.drawCircle(cx, cy, r, circlePaint);
+
+            Path plane = new Path();
+            plane.moveTo(cx + r * 0.45f, cy - r * 0.34f);
+            plane.lineTo(cx - r * 0.54f, cy + r * 0.04f);
+            plane.lineTo(cx - r * 0.16f, cy + r * 0.17f);
+            plane.lineTo(cx + r * 0.30f, cy - r * 0.21f);
+            plane.lineTo(cx - r * 0.04f, cy + r * 0.21f);
+            plane.lineTo(cx + r * 0.23f, cy + r * 0.42f);
+            plane.close();
+            canvas.drawPath(plane, planePaint);
+
+            Path fold = new Path();
+            fold.moveTo(cx - r * 0.16f, cy + r * 0.17f);
+            fold.lineTo(cx - r * 0.08f, cy + r * 0.41f);
+            fold.lineTo(cx + r * 0.06f, cy + r * 0.27f);
+            fold.lineTo(cx - r * 0.04f, cy + r * 0.21f);
+            fold.close();
+            canvas.drawPath(fold, foldPaint);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            circlePaint.setAlpha(alpha);
+            planePaint.setAlpha(alpha);
+            foldPaint.setAlpha(alpha);
+        }
+
+        @Override public void setColorFilter(ColorFilter cf) {
+            circlePaint.setColorFilter(cf);
+            planePaint.setColorFilter(cf);
+            foldPaint.setColorFilter(cf);
+        }
+
+        @Override @SuppressWarnings("deprecation") public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }
