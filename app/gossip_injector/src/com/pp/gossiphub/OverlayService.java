@@ -1,5 +1,9 @@
 package com.pp.gossiphub;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -11,6 +15,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -26,6 +31,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.BufferedReader;
@@ -56,6 +62,29 @@ public final class OverlayService extends Service {
     private final Runnable hideToastTask = () -> {
         if (toastPill != null) toastPill.setVisibility(View.GONE);
     };
+
+    // Top Screen Brand Promo Watermark ("PP LHP")
+    private WindowManager.LayoutParams lpPromo;
+    private LinearLayout topPromoView;
+
+    // Animated Floating Bubble Cycle (10s Game Icon <-> 5s App Logo)
+    private FrameLayout bubbleRing;
+    private boolean showingAppPromoLogo = false;
+    private final Runnable bubbleCycleTask = new Runnable() {
+        @Override
+        public void run() {
+            if (!isRunning || bubbleView == null || bubbleView.getVisibility() != View.VISIBLE || bubbleHidden) return;
+            boolean nextToApp = !showingAppPromoLogo;
+            playGijimijiMorphAnimation(nextToApp);
+            ui.postDelayed(this, nextToApp ? 5000L : 10000L);
+        }
+    };
+
+    private LinearLayout mainControlsWrap;
+    private LinearLayout infoGuideWrap;
+    private LinearLayout infoGuideList;
+    private TextView tvInfoGuideTitle;
+    private TextView tvPromoUser;
 
     private TextView tvConnBadge;
     private TextView tvPanelSub;
@@ -120,7 +149,7 @@ public final class OverlayService extends Service {
     }
 
     private boolean isGossipMode() {
-        return "gossipharbor".equalsIgnoreCase(activeGameId) || "com.mergegames.gossipharbor".equals(activeGamePkg);
+        return "gossipharbor".equalsIgnoreCase(activeGameId);
     }
 
     private boolean isScannerGame() {
@@ -150,22 +179,28 @@ public final class OverlayService extends Service {
         if (gid == null || gid.trim().isEmpty()) gid = "gossipharbor";
         activeGameId = gid.trim().toLowerCase();
 
-        if (intent != null && intent.hasExtra("game_title")) {
-            String gt = intent.getStringExtra("game_title");
-            if (gt != null && !gt.trim().isEmpty()) activeGameTitle = gt.trim();
+        String gt = (intent != null && intent.hasExtra("game_title"))
+                ? intent.getStringExtra("game_title")
+                : sp.getString("verified_game_title", "");
+        if (gt != null && !gt.trim().isEmpty()) {
+            activeGameTitle = gt.trim();
         } else {
             activeGameTitle = isRocketHit() ? "Rocket Hit"
                     : (isCcMode() ? "Chaos Cruiser"
-                    : (isCmtMode() ? "Crypto Miner Tycoon" : "Gossip Harbor"));
+                    : (isCmtMode() ? "Crypto Miner Tycoon"
+                    : (isGossipMode() ? "Gossip Harbor" : activeGameId)));
         }
 
-        if (intent != null && intent.hasExtra("game_pkg")) {
-            String gp = intent.getStringExtra("game_pkg");
-            if (gp != null && !gp.trim().isEmpty()) activeGamePkg = gp.trim();
+        String gp = (intent != null && intent.hasExtra("game_pkg"))
+                ? intent.getStringExtra("game_pkg")
+                : sp.getString("verified_game_pkg", "");
+        if (gp != null && !gp.trim().isEmpty()) {
+            activeGamePkg = gp.trim();
         } else {
             activeGamePkg = isRocketHit() ? "com.rocket.hit"
                     : (isCcMode() ? "com.RayGaming.ChaosCruiser"
-                    : (isCmtMode() ? "com.mysterytag.cryptominer" : "com.mergegames.gossipharbor"));
+                    : (isCmtMode() ? "com.mysterytag.cryptominer"
+                    : (isGossipMode() ? "com.mergegames.gossipharbor" : "")));
         }
     }
 
@@ -287,6 +322,7 @@ public final class OverlayService extends Service {
             return;
         }
         try {
+            buildTopPromoWatermark();
             buildOverlayUi();
             buildTargetCrosshair();
             buildCustomToastPill();
@@ -306,13 +342,17 @@ public final class OverlayService extends Service {
         }
         if (intent != null && intent.hasExtra("game_id")) {
             String prevId = activeGameId;
+            String prevPkg = activeGamePkg;
             syncGameConfig(intent);
-            if (!activeGameId.equals(prevId) && panelView != null) {
+            startForegroundSafe();
+            if (panelView != null && (!activeGameId.equals(prevId) || !activeGamePkg.equals(prevPkg))) {
                 hasSync = false;
                 energyLocked = false;
                 goldLocked = false;
                 gemLocked = false;
+                showInfoGuidePage(false);
                 applyGameUiMode();
+                restartBubbleLogoCycle();
                 sendCmd("SETGAME|" + activeGameId + "|" + activeGamePkg);
                 sendCmd("ATTACH");
             }
@@ -323,7 +363,11 @@ public final class OverlayService extends Service {
     @Override
     public void onDestroy() {
         isRunning = false;
+        ui.removeCallbacks(bubbleCycleTask);
+        ui.removeCallbacks(fadeHiddenHintTask);
+        ui.removeCallbacks(hideToastTask);
         stopCoreDaemon();
+        try { if (wm != null && topPromoView != null) wm.removeView(topPromoView); } catch (Throwable ignored) {}
         try { if (wm != null && rootContainer != null) wm.removeView(rootContainer); } catch (Throwable ignored) {}
         try { if (wm != null && targetView != null) wm.removeView(targetView); } catch (Throwable ignored) {}
         try { if (wm != null && toastPill != null) wm.removeView(toastPill); } catch (Throwable ignored) {}
@@ -392,6 +436,51 @@ public final class OverlayService extends Service {
                 : WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
     }
 
+    private void buildTopPromoWatermark() {
+        lpPromo = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                overlayWindowType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT
+        );
+        lpPromo.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        lpPromo.y = dp(6);
+
+        topPromoView = new LinearLayout(this);
+        topPromoView.setOrientation(LinearLayout.HORIZONTAL);
+        topPromoView.setGravity(Gravity.CENTER_VERTICAL);
+        topPromoView.setPadding(dp(10), dp(3), dp(10), dp(3));
+        topPromoView.setBackground(gradBg(0xD90F172A, 0xD9312E81, 8));
+        topPromoView.setElevation(dp(6));
+
+        ImageView pLogo = new ImageView(this);
+        pLogo.setImageResource(R.drawable.app_icon);
+        pLogo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(15), dp(15));
+        plp.setMarginEnd(dp(6));
+        pLogo.setLayoutParams(plp);
+        clipRounded(pLogo, 3);
+
+        TextView tvPromo = new TextView(this);
+        tvPromo.setText("PP LHP");
+        tvPromo.setTextColor(0xFFFFFFFF);
+        tvPromo.setTextSize(11f);
+        tvPromo.setTypeface(Typeface.DEFAULT_BOLD);
+        tvPromo.setLetterSpacing(0.10f);
+
+        TextView tvTag = new TextView(this);
+        tvTag.setText("  •  PRO");
+        tvTag.setTextColor(0xFF38BDF8);
+        tvTag.setTextSize(9f);
+        tvTag.setTypeface(Typeface.DEFAULT_BOLD);
+
+        topPromoView.addView(pLogo);
+        topPromoView.addView(tvPromo);
+        topPromoView.addView(tvTag);
+        try { wm.addView(topPromoView, lpPromo); } catch (Throwable ignored) {}
+    }
+
     private void buildCustomToastPill() {
         lpToast = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -401,7 +490,7 @@ public final class OverlayService extends Service {
                 PixelFormat.TRANSLUCENT
         );
         lpToast.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        lpToast.y = dp(34);
+        lpToast.y = dp(42);
 
         toastPill = new LinearLayout(this);
         toastPill.setOrientation(LinearLayout.HORIZONTAL);
@@ -534,6 +623,7 @@ public final class OverlayService extends Service {
         ring.setPadding(dp(2), dp(2), dp(2), dp(2));
         ring.setBackground(bg(0xFFFFFFFF, 14, 0xFF4F46E5, 2));
         ring.setElevation(dp(6));
+        bubbleRing = ring;
 
         ImageView bImg = new ImageView(this);
         bImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -661,6 +751,9 @@ public final class OverlayService extends Service {
         attachDragTouch(header, null);
         panel.addView(header);
 
+        mainControlsWrap = new LinearLayout(this);
+        mainControlsWrap.setOrientation(LinearLayout.VERTICAL);
+
         // Status Card
         tvStatus = new TextView(this);
         tvStatus.setText("Connecting to " + activeGameTitle + "...");
@@ -669,8 +762,8 @@ public final class OverlayService extends Service {
         tvStatus.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         tvStatus.setPadding(dp(10), dp(6), dp(10), dp(6));
         tvStatus.setBackground(bg(0xFFF1F5F9, 9, 0xFFE2E8F0, 1));
-        panel.addView(tvStatus);
-        panel.addView(spaceH(6));
+        mainControlsWrap.addView(tvStatus);
+        mainControlsWrap.addView(spaceH(6));
 
         // Primary Sync CTA
         btnAutoSync = new Button(this);
@@ -686,8 +779,8 @@ public final class OverlayService extends Service {
         btnAutoSync.setElevation(dp(2));
         btnAutoSync.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(32)));
         btnAutoSync.setOnClickListener(v -> triggerAutoSync(null));
-        panel.addView(btnAutoSync);
-        panel.addView(spaceH(5));
+        mainControlsWrap.addView(btnAutoSync);
+        mainControlsWrap.addView(spaceH(5));
 
         // 4-Tab Resource & Level Bypass Selector
         LinearLayout tabRow = new LinearLayout(this);
@@ -705,8 +798,8 @@ public final class OverlayService extends Service {
         tabRow.addView(tabGems);
         tabRow.addView(spaceW(2));
         tabRow.addView(tabLevel);
-        panel.addView(tabRow);
-        panel.addView(spaceH(5));
+        mainControlsWrap.addView(tabRow);
+        mainControlsWrap.addView(spaceH(5));
 
         // Target Value Box
         LinearLayout valRow = new LinearLayout(this);
@@ -732,8 +825,8 @@ public final class OverlayService extends Service {
 
         valRow.addView(lblTarget);
         valRow.addView(tvValue);
-        panel.addView(valRow);
-        panel.addView(spaceH(5));
+        mainControlsWrap.addView(valRow);
+        mainControlsWrap.addView(spaceH(5));
 
         // Presets
         LinearLayout presetRow = new LinearLayout(this);
@@ -746,8 +839,8 @@ public final class OverlayService extends Service {
             presetBtns[idx] = pb;
             presetRow.addView(pb);
         }
-        panel.addView(presetRow);
-        panel.addView(spaceH(5));
+        mainControlsWrap.addView(presetRow);
+        mainControlsWrap.addView(spaceH(5));
 
         // Tactile Numpad
         LinearLayout pad1 = new LinearLayout(this);
@@ -758,8 +851,8 @@ public final class OverlayService extends Service {
             pad1.addView(spaceW(3));
         }
         pad1.addView(padBtn("⌫", true, v -> backspaceDigit()));
-        panel.addView(pad1);
-        panel.addView(spaceH(3));
+        mainControlsWrap.addView(pad1);
+        mainControlsWrap.addView(spaceH(3));
 
         LinearLayout pad2 = new LinearLayout(this);
         pad2.setOrientation(LinearLayout.HORIZONTAL);
@@ -771,8 +864,8 @@ public final class OverlayService extends Service {
         pad2.addView(padBtn("0", false, v -> appendDigit("0")));
         pad2.addView(spaceW(3));
         pad2.addView(padBtn("C", true, v -> setDigits("0")));
-        panel.addView(pad2);
-        panel.addView(spaceH(6));
+        mainControlsWrap.addView(pad2);
+        mainControlsWrap.addView(spaceH(6));
 
         // Action Row 1: Apply Resource | Unlimited Lock
         LinearLayout actRow = new LinearLayout(this);
@@ -846,8 +939,8 @@ public final class OverlayService extends Service {
         actRow.addView(btnApply);
         actRow.addView(spaceW(5));
         actRow.addView(btnLock);
-        panel.addView(actRow);
-        panel.addView(spaceH(5));
+        mainControlsWrap.addView(actRow);
+        mainControlsWrap.addView(spaceH(5));
 
         // Action Row 2: Target | Speed | Smart AI Toggle
         LinearLayout autoRow = new LinearLayout(this);
@@ -862,7 +955,7 @@ public final class OverlayService extends Service {
         autoRow.addView(btnSpeed);
         autoRow.addView(spaceW(4));
         autoRow.addView(btnAutoPlay);
-        panel.addView(autoRow);
+        mainControlsWrap.addView(autoRow);
 
         tvInfo = new TextView(this);
         tvInfo.setTextColor(0xFF059669);
@@ -871,7 +964,7 @@ public final class OverlayService extends Service {
         tvInfo.setGravity(Gravity.CENTER);
         tvInfo.setPadding(dp(4), dp(5), dp(4), dp(1));
         tvInfo.setVisibility(View.GONE);
-        panel.addView(tvInfo);
+        mainControlsWrap.addView(tvInfo);
 
         // Dedicated Bottom Minimize Button
         btnMinimize = new Button(this);
@@ -888,7 +981,110 @@ public final class OverlayService extends Service {
         mLp.topMargin = dp(6);
         btnMinimize.setLayoutParams(mLp);
         btnMinimize.setOnClickListener(v -> minimizeWithStealthCheck());
-        panel.addView(btnMinimize);
+        mainControlsWrap.addView(btnMinimize);
+
+        // Promo Footer Below Minimize: Owner Username + Info Button (i)
+        LinearLayout footerRow = new LinearLayout(this);
+        footerRow.setOrientation(LinearLayout.HORIZONTAL);
+        footerRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        flp.topMargin = dp(6);
+        footerRow.setLayoutParams(flp);
+        footerRow.setPadding(dp(8), dp(5), dp(6), dp(5));
+        footerRow.setBackground(bg(0xFFF8FAFC, 3, 0xFFE2E8F0, 1));
+
+        tvPromoUser = new TextView(this);
+        tvPromoUser.setText("👤 " + resolvePromoHandle());
+        tvPromoUser.setTextColor(0xFF0F172A);
+        tvPromoUser.setTextSize(11f);
+        tvPromoUser.setTypeface(Typeface.DEFAULT_BOLD);
+        tvPromoUser.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        tvPromoUser.setOnClickListener(v -> openPromoHandle());
+
+        Button btnInfoIcon = new Button(this);
+        btnInfoIcon.setText("ⓘ");
+        btnInfoIcon.setTextColor(0xFF4F46E5);
+        btnInfoIcon.setTextSize(13.5f);
+        btnInfoIcon.setTypeface(Typeface.DEFAULT_BOLD);
+        btnInfoIcon.setAllCaps(false);
+        btnInfoIcon.setPadding(0, 0, 0, 0);
+        btnInfoIcon.setMinWidth(0);
+        btnInfoIcon.setMinimumWidth(dp(28));
+        btnInfoIcon.setMinHeight(0);
+        btnInfoIcon.setMinimumHeight(dp(26));
+        btnInfoIcon.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(26)));
+        btnInfoIcon.setBackground(bg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
+        btnInfoIcon.setOnClickListener(v -> showInfoGuidePage(true));
+
+        footerRow.addView(tvPromoUser);
+        footerRow.addView(btnInfoIcon);
+        mainControlsWrap.addView(footerRow);
+        panel.addView(mainControlsWrap);
+
+        // In-Panel Feature & Usage Guide Page (Hidden until user taps i)
+        infoGuideWrap = new LinearLayout(this);
+        infoGuideWrap.setOrientation(LinearLayout.VERTICAL);
+        infoGuideWrap.setVisibility(View.GONE);
+
+        LinearLayout infoTopBar = new LinearLayout(this);
+        infoTopBar.setOrientation(LinearLayout.HORIZONTAL);
+        infoTopBar.setGravity(Gravity.CENTER_VERTICAL);
+        infoTopBar.setPadding(0, dp(2), 0, dp(6));
+
+        Button btnInfoBackTop = new Button(this);
+        btnInfoBackTop.setText("← Back");
+        btnInfoBackTop.setTextColor(0xFF4F46E5);
+        btnInfoBackTop.setTextSize(11f);
+        btnInfoBackTop.setAllCaps(false);
+        btnInfoBackTop.setTypeface(Typeface.DEFAULT_BOLD);
+        btnInfoBackTop.setPadding(dp(10), 0, dp(10), 0);
+        btnInfoBackTop.setMinWidth(0);
+        btnInfoBackTop.setMinimumWidth(0);
+        btnInfoBackTop.setMinHeight(0);
+        btnInfoBackTop.setMinimumHeight(dp(28));
+        btnInfoBackTop.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(28)));
+        btnInfoBackTop.setBackground(bg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
+        btnInfoBackTop.setOnClickListener(v -> showInfoGuidePage(false));
+
+        tvInfoGuideTitle = new TextView(this);
+        tvInfoGuideTitle.setText("  ℹ️ Features Guide");
+        tvInfoGuideTitle.setTextColor(0xFF0F172A);
+        tvInfoGuideTitle.setTextSize(12f);
+        tvInfoGuideTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        tvInfoGuideTitle.setLayoutParams(new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        infoTopBar.addView(btnInfoBackTop);
+        infoTopBar.addView(tvInfoGuideTitle);
+        infoGuideWrap.addView(infoTopBar);
+
+        ScrollView infoSv = new ScrollView(this);
+        infoSv.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(245)));
+        infoGuideList = new LinearLayout(this);
+        infoGuideList.setOrientation(LinearLayout.VERTICAL);
+        infoSv.addView(infoGuideList);
+        infoGuideWrap.addView(infoSv);
+
+        Button btnInfoBackBottom = new Button(this);
+        btnInfoBackBottom.setText("← Back to Controls");
+        btnInfoBackBottom.setTextColor(Color.WHITE);
+        btnInfoBackBottom.setTextSize(11f);
+        btnInfoBackBottom.setAllCaps(false);
+        btnInfoBackBottom.setTypeface(Typeface.DEFAULT_BOLD);
+        btnInfoBackBottom.setMinHeight(0);
+        btnInfoBackBottom.setMinimumHeight(dp(30));
+        LinearLayout.LayoutParams ibLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(30));
+        ibLp.topMargin = dp(6);
+        btnInfoBackBottom.setLayoutParams(ibLp);
+        btnInfoBackBottom.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 3));
+        btnInfoBackBottom.setOnClickListener(v -> showInfoGuidePage(false));
+        infoGuideWrap.addView(btnInfoBackBottom);
+
+        panel.addView(infoGuideWrap);
 
         applyGameUiMode();
         panel.setVisibility(View.GONE);
@@ -897,6 +1093,7 @@ public final class OverlayService extends Service {
         rootContainer.addView(bubbleView);
         rootContainer.addView(panelView);
         wm.addView(rootContainer, lp);
+        restartBubbleLogoCycle();
     }
 
     private void toggleTargetCrosshair() {
@@ -1127,6 +1324,8 @@ public final class OverlayService extends Service {
         applyOverlayGameLogo(ivGameBadge);
         applyOverlayGameLogo(bImgView);
         if (tvPanelSub != null) tvPanelSub.setText(activeGameTitle);
+        if (tvPromoUser != null) tvPromoUser.setText("👤 " + resolvePromoHandle());
+        if (infoGuideWrap != null && infoGuideWrap.getVisibility() == View.VISIBLE) populateInfoGuideCards();
         dynamicGameMaxLevel = 0;
         currentCurLevel = 1;
         if (isRocketHit()) {
@@ -1445,15 +1644,179 @@ public final class OverlayService extends Service {
         }
     }
 
+    private String resolvePromoHandle() {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("pp_lhp_lic", MODE_PRIVATE);
+            String tg = sp.getString("admin_telegram", "").trim();
+            if (!tg.isEmpty() && !tg.toLowerCase().contains("bot")) {
+                if (tg.startsWith("https://t.me/")) tg = "@" + tg.substring("https://t.me/".length());
+                else if (!tg.startsWith("@") && !tg.contains("/")) tg = "@" + tg;
+                if (tg.startsWith("@") && tg.length() > 2) return tg;
+            }
+        } catch (Throwable ignored) {}
+        return "@Blackmoney54";
+    }
+
+    private void openPromoHandle() {
+        String h = resolvePromoHandle().replace("@", "").trim();
+        String url = "https://t.me/" + h;
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            showCustomPillToast("👤 " + resolvePromoHandle());
+        }
+    }
+
+    private void restartBubbleLogoCycle() {
+        ui.removeCallbacks(bubbleCycleTask);
+        showingAppPromoLogo = false;
+        if (bImgView != null) applyOverlayGameLogo(bImgView);
+        if (bubbleRing != null) bubbleRing.setBackground(bg(0xFFFFFFFF, 14, 0xFF4F46E5, 2));
+        if (isRunning && bubbleView != null && bubbleView.getVisibility() == View.VISIBLE && !bubbleHidden) {
+            ui.postDelayed(bubbleCycleTask, 10000L);
+        }
+    }
+
+    private void playGijimijiMorphAnimation(final boolean toAppLogo) {
+        if (bubbleRing == null || bImgView == null) return;
+        bubbleRing.animate().cancel();
+        bImgView.animate().cancel();
+
+        ObjectAnimator j1 = ObjectAnimator.ofFloat(bubbleRing, "rotation", 0f, -15f, 15f, -11f, 11f, -6f, 0f);
+        j1.setDuration(260L);
+        ObjectAnimator flipHalf = ObjectAnimator.ofFloat(bubbleRing, "rotationY", 0f, 90f);
+        flipHalf.setDuration(170L);
+        ObjectAnimator sx1 = ObjectAnimator.ofFloat(bubbleRing, "scaleX", 1f, 1.18f, 0.86f);
+        sx1.setDuration(220L);
+        ObjectAnimator sy1 = ObjectAnimator.ofFloat(bubbleRing, "scaleY", 1f, 0.86f, 1.16f);
+        sy1.setDuration(220L);
+
+        AnimatorSet phase1 = new AnimatorSet();
+        phase1.playTogether(j1, flipHalf, sx1, sy1);
+        phase1.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (!isRunning || bImgView == null || bubbleRing == null) return;
+                showingAppPromoLogo = toAppLogo;
+                if (toAppLogo) {
+                    bImgView.setImageResource(R.drawable.app_icon);
+                    bubbleRing.setBackground(bg(0xFFFFFFFF, 14, 0xFFF59E0B, 2));
+                } else {
+                    applyOverlayGameLogo(bImgView);
+                    bubbleRing.setBackground(bg(0xFFFFFFFF, 14, 0xFF4F46E5, 2));
+                }
+                bubbleRing.setRotationY(270f);
+                ObjectAnimator flipEnd = ObjectAnimator.ofFloat(bubbleRing, "rotationY", 270f, 360f);
+                flipEnd.setDuration(210L);
+                ObjectAnimator popX = ObjectAnimator.ofFloat(bubbleRing, "scaleX", 0.84f, 1.14f, 1.0f);
+                popX.setDuration(240L);
+                ObjectAnimator popY = ObjectAnimator.ofFloat(bubbleRing, "scaleY", 0.84f, 1.14f, 1.0f);
+                popY.setDuration(240L);
+                AnimatorSet phase2 = new AnimatorSet();
+                phase2.playTogether(flipEnd, popX, popY);
+                phase2.start();
+            }
+        });
+        phase1.start();
+    }
+
+    private void showInfoGuidePage(boolean show) {
+        if (mainControlsWrap == null || infoGuideWrap == null) return;
+        if (show) {
+            populateInfoGuideCards();
+            mainControlsWrap.setVisibility(View.GONE);
+            infoGuideWrap.setVisibility(View.VISIBLE);
+        } else {
+            infoGuideWrap.setVisibility(View.GONE);
+            mainControlsWrap.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void populateInfoGuideCards() {
+        if (infoGuideList == null) return;
+        infoGuideList.removeAllViews();
+        if (tvInfoGuideTitle != null) tvInfoGuideTitle.setText("  ℹ️ " + activeGameTitle + " Guide");
+        if (tvPromoUser != null) tvPromoUser.setText("👤 " + resolvePromoHandle());
+
+        addGuideRow("⚡ Auto Sync All",
+                "Connects to " + activeGameTitle + " live RAM & game saves automatically — zero manual scan needed.");
+
+        if (isRocketHit()) {
+            addGuideRow("💰 Coins & 🎯 Rockets",
+                    "Tap any preset or type your own custom Coins / Rockets count on the keypad and press Apply or 🔒 Lock ON.");
+            addGuideRow("🆙 Stage Bypass (Max Lv. 250)",
+                    "Switch to '🆙 Stage', enter target stage (1–250) and tap Unlock Lv. Invalid stages above 250 are safely blocked.");
+            addGuideRow("🚀 Auto-Fire & Speed Control",
+                    "Drag 🎯 Target onto fire spot, cycle ⚡ Speed (Safe / Fast / Turbo) and turn ON 🚀 Auto-Fire!");
+        } else if (isCcMode()) {
+            addGuideRow("💰 Coins, ⛽ Fuel & 🚀 Boost",
+                    "Enter any desired Coins, Fuel or Boost amount directly and tap Apply or 🔒 Lock ON for infinite hold.");
+            addGuideRow("🆙 Level Bypass (Max Lv. 100)",
+                    "Open '🆙 Level' tab, enter target level (1–100) and tap Unlock Lv. Levels beyond 100 are blocked.");
+            addGuideRow("🚗 Auto-Drive & ⚡ Boost All",
+                    "Use '⚡ Boost All' on Level tab to refill Coins + Fuel + Boost in 1 tap, or turn ON 🚗 Auto-Drive.");
+        } else if (isCmtMode()) {
+            addGuideRow("💰 Coins, ⚡ Surge & 💎 Gems",
+                    "Pick any tab, type your custom amount or preset, and hit Apply or 🔒 Lock ON.");
+            addGuideRow("🆙 Level Bypass (Max Lv. 200)",
+                    "Switch to '🆙 Level', enter level (1–200) and tap Unlock Lv. Higher unsupported levels are rejected safely.");
+            addGuideRow("⛏️ Auto-Tap & Speed",
+                    "Place 🎯 Target on the miner tap area, choose Safe/Fast/Turbo speed and toggle ⛏️ Auto-Tap ON.");
+        } else {
+            addGuideRow("⚡ Energy, 💰 Coins & 💎 Gems",
+                    "Auto-syncs on board. Type any custom amount & tap Apply or 🔒 Lock ON. (Anti-Ban tip: Gems <= 400, Energy <= 300).");
+            addGuideRow("🆙 Level Bypass (Max Lv. 200)",
+                    "Open '🆙 Level' tab, enter level (1–200) and tap Unlock Lv. Levels above game cap (200) are blocked.");
+            addGuideRow("🤖 Smart AI & Speed Control",
+                    "Toggle 🤖 Smart AI ON to automatically craft & serve orders on the board. Cycle ⚡ Fast/Turbo/Safe speed anytime.");
+        }
+        addGuideRow("💾 Save Backup & Restore",
+                "Use Backup Save on the app's game page before big edits so you can restore in 1 tap anytime.");
+    }
+
+    private void addGuideRow(String head, String body) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(9), dp(7), dp(9), dp(7));
+        card.setBackground(bg(0xFFF8FAFC, 3, 0xFFE2E8F0, 1));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        clp.bottomMargin = dp(5);
+        card.setLayoutParams(clp);
+
+        TextView th = new TextView(this);
+        th.setText(head);
+        th.setTextColor(0xFF1E293B);
+        th.setTextSize(10.5f);
+        th.setTypeface(Typeface.DEFAULT_BOLD);
+
+        TextView tb = new TextView(this);
+        tb.setText(body);
+        tb.setTextColor(0xFF475569);
+        tb.setTextSize(9.5f);
+        tb.setPadding(0, dp(2), 0, 0);
+
+        card.addView(th);
+        card.addView(tb);
+        infoGuideList.addView(card);
+    }
+
     private void toggleExpanded(boolean open) {
         if (open) {
             bubbleHidden = false;
             stealthTapCount = 0;
             ui.removeCallbacks(fadeHiddenHintTask);
+            ui.removeCallbacks(bubbleCycleTask);
             if (bubbleView != null) bubbleView.setAlpha(1.0f);
+            showInfoGuidePage(false);
         }
         bubbleView.setVisibility(open ? View.GONE : View.VISIBLE);
         panelView.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (!open) {
+            restartBubbleLogoCycle();
+        }
         try { wm.updateViewLayout(rootContainer, lp); } catch (Throwable ignored) {}
         ui.postDelayed(() -> sendPopupBounds(), 60);
     }

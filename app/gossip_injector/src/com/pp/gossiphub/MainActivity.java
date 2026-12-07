@@ -1892,6 +1892,16 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private static String defaultPkgForId(String id) {
+        if (id == null) return "com.mergegames.gossipharbor";
+        String k = id.trim().toLowerCase(Locale.US);
+        if ("rockethit".equals(k)) return "com.rocket.hit";
+        if ("chaoscruiser".equals(k)) return "com.RayGaming.ChaosCruiser";
+        if ("cryptominer".equals(k)) return "com.mysterytag.cryptominer";
+        if ("gossipharbor".equals(k)) return "com.mergegames.gossipharbor";
+        return "";
+    }
+
     private void parseCatalogGamesJson(String rawArray) {
         try {
             JSONArray arr = new JSONArray(rawArray);
@@ -1903,7 +1913,9 @@ public final class MainActivity extends Activity {
                 if (!en) continue;
                 String id = o.optString("id", "").trim();
                 String title = o.optString("title", id).trim();
-                String pkg = o.optString("package", "").trim();
+                String pkg = o.optString("package_name", "").trim();
+                if (pkg.isEmpty()) pkg = o.optString("package", "").trim();
+                if (pkg.isEmpty()) pkg = defaultPkgForId(id);
                 String sub = o.optString("subtitle", "Mod Boost • Auto Play").trim();
                 String mode = o.optString("access_mode", "ROOT").trim();
                 String lastUpd = o.optString("last_updated", "07 Dec 2026").trim();
@@ -3657,15 +3669,23 @@ public final class MainActivity extends Activity {
             if (ge != null) showLockedGamePricingDialog(ge);
             return;
         }
+        String usePkg = (selectedGamePkg == null || selectedGamePkg.trim().isEmpty())
+                ? defaultPkgForId(selectedGameId)
+                : selectedGamePkg.trim();
+        licPrefs().edit()
+                .putString("verified_game", selectedGameId)
+                .putString("verified_game_title", selectedGameTitle)
+                .putString("verified_game_pkg", usePkg)
+                .apply();
         Intent svc = new Intent(this, OverlayService.class);
         svc.putExtra("game_id", selectedGameId);
         svc.putExtra("game_title", selectedGameTitle);
-        svc.putExtra("game_pkg", selectedGamePkg);
+        svc.putExtra("game_pkg", usePkg);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
         else startService(svc);
 
         if (launchGame) {
-            Intent gi = !selectedGamePkg.isEmpty() ? getPackageManager().getLaunchIntentForPackage(selectedGamePkg) : null;
+            Intent gi = !usePkg.isEmpty() ? getPackageManager().getLaunchIntentForPackage(usePkg) : null;
             if (gi != null) {
                 gi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(gi);
