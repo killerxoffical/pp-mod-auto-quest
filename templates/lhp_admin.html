@@ -389,7 +389,7 @@
             <option value="ready">Ready (Unused)</option>
             <option value="redeemed">Redeemed</option>
           </select>
-          <input id="keySearch" type="text" placeholder="Search key or email..." style="width:185px;" oninput="renderKeys()">
+          <input id="keySearch" name="lhp_key_search_box" autocomplete="off" type="search" placeholder="Search key or email..." style="width:185px;" oninput="renderKeys()">
         </div>
       </h3>
       <div id="keysList"></div>
@@ -401,11 +401,12 @@
     <div class="card">
       <h3>
         <span>👤 Registered Accounts, 1-Device Lock &amp; Ban System</span>
-        <div style="display:flex; gap:7px; flex-wrap:wrap;">
+        <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
           <select id="userGameFilter" style="width:auto;" onchange="renderUsers()">
             <option value="all">All Users</option>
           </select>
-          <input id="userSearch" type="text" placeholder="Search email / device ID..." style="width:210px;" oninput="renderUsers()">
+          <input id="userSearch" name="lhp_user_search_box" autocomplete="off" type="search" placeholder="Search email / device ID..." style="width:210px;" oninput="renderUsers()">
+          <button id="userSearchClearBtn" type="button" class="btn btn-sm btn-ghost hidden" onclick="clearUserFilter()">✕ Clear</button>
         </div>
       </h3>
       <div id="usersList"></div>
@@ -685,6 +686,8 @@ async function enterDashboard() {
   document.getElementById("authSection").classList.add("hidden");
   document.getElementById("mainSection").classList.remove("hidden");
   document.getElementById("adminWho").textContent = `${s.email} • Connected to yt-auto-upload5`;
+  const uSrch = document.getElementById("userSearch"); if (uSrch) uSrch.value = "";
+  const kSrch = document.getElementById("keySearch"); if (kSrch) kSrch.value = "";
   await loadAllData(false);
 }
 
@@ -1095,10 +1098,23 @@ async function deleteKey(k) {
   showToast(`Deleted key ${k}`, "ok");
 }
 
+function clearUserFilter() {
+  const s = document.getElementById("userSearch");
+  const g = document.getElementById("userGameFilter");
+  if (s) s.value = "";
+  if (g) g.value = "all";
+  renderUsers();
+}
+
 function renderUsers() {
   const box = document.getElementById("usersList");
-  const gf = document.getElementById("userGameFilter").value;
-  const q = document.getElementById("userSearch").value.trim().toLowerCase();
+  const gfEl = document.getElementById("userGameFilter");
+  const sEl = document.getElementById("userSearch");
+  const clrBtn = document.getElementById("userSearchClearBtn");
+  const gf = gfEl ? gfEl.value : "all";
+  const rawQ = sEl ? sEl.value.trim() : "";
+  const q = rawQ.toLowerCase();
+  if (clrBtn) clrBtn.classList.toggle("hidden", !rawQ && gf === "all");
   const now = Math.floor(Date.now() / 1000);
   let arr = Object.values(store.users).filter(Boolean).sort((a, b) => (b.last_login || 0) - (a.last_login || 0));
   if (gf && gf !== "all") {
@@ -1107,8 +1123,24 @@ function renderUsers() {
       return gl && gl.active !== false && (!gl.expires_at || gl.expires_at >= now);
     });
   }
-  if (q) arr = arr.filter(u => JSON.stringify(u).toLowerCase().includes(q));
-  if (!arr.length) { box.innerHTML = `<div style="color:var(--muted);font-size:13px;">No matching users found.</div>`; return; }
+  if (q) {
+    arr = arr.filter(u => {
+      const glTitles = u.game_licenses && typeof u.game_licenses === "object"
+        ? Object.keys(u.game_licenses).map(gid => getTitleForGame(gid)).join(" ")
+        : "";
+      return (JSON.stringify(u) + " " + glTitles).toLowerCase().includes(q);
+    });
+  }
+  if (!arr.length) {
+    const hasFilter = !!(rawQ || (gf && gf !== "all"));
+    box.innerHTML = hasFilter
+      ? `<div style="color:var(--muted);font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+           <span>No users match filter <b>"${esc(rawQ || gf)}"</b> (${Object.keys(store.users).length} total users hidden).</span>
+           <button type="button" class="btn btn-sm btn-primary" onclick="clearUserFilter()">Reset Filter</button>
+         </div>`
+      : `<div style="color:var(--muted);font-size:13px;">No registered users found yet.</div>`;
+    return;
+  }
 
   const gamesOpts = (Object.values(store.games).length ? Object.values(store.games) : Object.values(DEFAULT_GAMES))
     .map(g => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join("");
