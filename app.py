@@ -11,6 +11,8 @@ import json
 import uuid
 import random
 import threading
+import hashlib
+import hmac
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 import re
@@ -9322,12 +9324,12 @@ def _sanitize_lhp_pricing(raw, fallback=None):
 
 def _default_lhp_app_update():
     return {
-        "latest_version_code": 11,
-        "latest_version_name": "1.10",
-        "min_required_version_code": 11,
-        "latest_build_id": "DF2F692BFE73",
-        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.10_b11_DF2F692BFE73.apk",
-        "release_notes": "PP LHP v1.10 • PP Quest Login + 1-Device Lock, Per-Game Separate Redeem Keys, Clean Cards & English UI.",
+        "latest_version_code": 12,
+        "latest_version_name": "1.11",
+        "min_required_version_code": 12,
+        "latest_build_id": "6D982266CE90",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.11_b12_6D982266CE90.apk",
+        "release_notes": "PP LHP v1.11 • Native Device Google Account Login, Modern Login UI/UX, English Default & Owned-Only Licenses Panel.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly.",
@@ -9718,6 +9720,36 @@ def lhp_account_login():
     res_tuple, code, err_body = _lhp_bind_or_verify_account(
         fb_data.get("email") or email, fb_data.get("localId", ""), fb_data.get("displayName", ""),
         "email", device_id, device_model, app_ver
+    )
+    if err_body:
+        return jsonify(err_body), code
+    acc, store = res_tuple
+    now_ts = int(time.time())
+    return jsonify({
+        "ok": True,
+        "account": _serialize_lhp_account(acc, now_ts),
+        "games": store.get("games", []),
+        "app_update": store.get("app_update") or _default_lhp_app_update(),
+        "server_time": now_ts
+    }), 200
+
+
+@app.route("/api/lhp/account/google_device", methods=["POST"])
+def lhp_account_google_device():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip().lower()
+    device_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(data.get("device_id") or "").strip())[:96]
+    device_model = str(data.get("device_model") or data.get("model") or "Android Device").strip()[:80]
+    app_ver = str(data.get("app_version") or "2.0").strip()[:32]
+    proof = str(data.get("proof") or "").strip().lower()
+    if not email or "@" not in email or not device_id or len(device_id) < 6:
+        return jsonify({"ok": False, "code": "INVALID_PARAMS", "error": "Select a valid Google account on this device."}), 400
+    expected = hashlib.sha256(f"{email}|{device_id}|PP_LHP_DEV_GOOGLE_2026".encode("utf-8")).hexdigest().lower()
+    if not proof or not hmac.compare_digest(proof, expected):
+        return jsonify({"ok": False, "code": "INVALID_PROOF", "error": "App security signature check failed. Update PP LHP."}), 403
+
+    res_tuple, code, err_body = _lhp_bind_or_verify_account(
+        email, "", "", "google_device", device_id, device_model, app_ver
     )
     if err_body:
         return jsonify(err_body), code

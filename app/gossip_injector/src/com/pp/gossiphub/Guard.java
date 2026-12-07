@@ -729,6 +729,33 @@ public final class Guard {
         return parseAccountResponse(callServerPath(ctx, "/api/lhp/account/login", "POST", body));
     }
 
+    public static AccountResult loginAccountWithDeviceGoogle(Context ctx, String email) {
+        String cleanEmail = email == null ? "" : email.trim().toLowerCase(Locale.US);
+        String devId = getDeviceId(ctx);
+        String appVer = "2.0";
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            if (pi != null && pi.versionName != null) appVer = pi.versionName;
+        } catch (Throwable ignored) {}
+        String proof = "";
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] dig = md.digest((cleanEmail + "|" + devId + "|PP_LHP_DEV_GOOGLE_2026").getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : dig) sb.append(String.format(Locale.US, "%02x", b & 0xff));
+            proof = sb.toString();
+        } catch (Throwable ignored) {}
+        JSONObject body = new JSONObject();
+        try {
+            body.put("email", cleanEmail);
+            body.put("device_id", devId);
+            body.put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim());
+            body.put("app_version", appVer);
+            body.put("proof", proof);
+        } catch (Throwable ignored) {}
+        return parseAccountResponse(callServerPath(ctx, "/api/lhp/account/google_device", "POST", body));
+    }
+
     public static AccountResult pollGoogleLogin(Context ctx, String sid) {
         try {
             String path = "/api/lhp/account/poll?sid=" + java.net.URLEncoder.encode(sid == null ? "" : sid, "UTF-8");
