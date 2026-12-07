@@ -647,7 +647,7 @@ async function getValidToken() {
   return s.idToken;
 }
 
-async function rtdb(path, method = "GET", body = undefined) {
+async function rtdb(path, method = "GET", body = undefined, optional = false) {
   const tok = await getValidToken();
   if (!tok) throw new Error("Not signed in");
   const url = `${FB_DB_BASE}${path}.json?auth=${encodeURIComponent(tok)}`;
@@ -661,10 +661,14 @@ async function rtdb(path, method = "GET", body = undefined) {
   let parsed = null;
   try { parsed = txt ? JSON.parse(txt) : null; } catch { parsed = txt; }
   if (!r.ok) {
+    if (optional && r.status === 401) {
+      store._bannedPermDenied = true;
+      return null;
+    }
     if (r.status === 401) document.getElementById("rulesAlert").classList.remove("hidden");
     throw new Error((parsed && parsed.error) || `HTTP ${r.status}`);
   }
-  document.getElementById("rulesAlert").classList.add("hidden");
+  if (!optional) document.getElementById("rulesAlert").classList.add("hidden");
   return parsed;
 }
 
@@ -686,12 +690,13 @@ async function enterDashboard() {
 
 async function loadAllData(toast) {
   try {
+    store._bannedPermDenied = false;
     const [gamesRaw, licensesRaw, usersRaw, bannedRaw, otaRaw] = await Promise.all([
-      rtdb("/games", "GET"),
+      rtdb("/games", "GET").catch(() => null),
       rtdb("/licenses", "GET"),
       rtdb("/users", "GET"),
-      rtdb("/banned_devices", "GET"),
-      rtdb("/app_update", "GET")
+      rtdb("/banned_devices", "GET", undefined, true).catch(() => null),
+      rtdb("/app_update", "GET").catch(() => null)
     ]);
     store.games = normalizeMap(gamesRaw, "id");
     store.licenses = (licensesRaw && typeof licensesRaw === "object") ? licensesRaw : {};
@@ -1240,6 +1245,12 @@ async function banDeviceByInput() {
 function renderBannedDevices() {
   const box = document.getElementById("bannedDevicesList");
   if (!box) return;
+  if (store._bannedPermDenied) {
+    box.innerHTML = `<div style="color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:12px;">
+      ℹ️ <b>Hardware Ban List Needs Rule Update:</b> Click <b>"🛡️ Copy & View Anti-Scam Firebase Rules"</b> at the bottom of the page and Publish in Firebase RTDB Rules if you want hardware device bans synced. (Users &amp; Devices above work normally!)
+    </div>`;
+    return;
+  }
   const arr = Object.values(store.banned_devices || {}).filter(x => x && x.banned !== false);
   if (!arr.length) {
     box.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">No banned hardware devices.</div>`;

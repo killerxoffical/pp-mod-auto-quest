@@ -373,6 +373,10 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!Guard.verify(this)) {
+            finish();
+            return;
+        }
         renderGameCatalogCards();
         renderHomeLastUsedGame();
         refreshChecks();
@@ -2209,6 +2213,7 @@ public final class MainActivity extends Activity {
 
     private String getAccountEmail() {
         if (Guard.isAdminBuild()) return "admin@ppquest.local";
+        if (!Guard.verifySignedAccountPrefs(this)) return "";
         String em = licPrefs().getString("acc_email", "");
         return em == null ? "" : em.trim().toLowerCase(Locale.US);
     }
@@ -2222,6 +2227,7 @@ public final class MainActivity extends Activity {
     private long getGameExpirySec(String gameId) {
         if (Guard.isAdminBuild()) return 0L;
         if (!isAccountLoggedIn() || gameId == null || gameId.trim().isEmpty()) return -1L;
+        if (!Guard.isSignedGameLicensed(this, gameId)) return -1L;
         String raw = licPrefs().getString("acc_game_licenses_json", "");
         if (raw == null || raw.trim().isEmpty()) return -1L;
         try {
@@ -2283,6 +2289,9 @@ public final class MainActivity extends Activity {
                 .remove("acc_refresh_token")
                 .remove("acc_token_exp")
                 .remove("acc_game_licenses_json")
+                .remove("acc_seal")
+                .remove("license_key")
+                .remove("verified_at")
                 .apply();
         refreshLicenseBadge();
         renderGameCatalogCards();
@@ -4100,12 +4109,14 @@ public final class MainActivity extends Activity {
             ed.putString("admin_telegram", res.adminTelegram.trim());
         }
         if (res.ok && res.email != null && !res.email.trim().isEmpty()) {
-            ed.putString("acc_email", res.email.trim().toLowerCase(Locale.US));
-            ed.putString("acc_uid", res.uid == null ? "" : res.uid);
+            String cleanEmail = res.email.trim().toLowerCase(Locale.US);
+            String cleanUid = res.uid == null ? "" : res.uid;
             ed.putString("acc_name", res.displayName == null ? "" : res.displayName);
             if (res.idToken != null && !res.idToken.isEmpty()) ed.putString("acc_id_token", res.idToken);
             if (res.refreshToken != null && !res.refreshToken.isEmpty()) ed.putString("acc_refresh_token", res.refreshToken);
             if (res.tokenExpiresAt > 0L) ed.putLong("acc_token_exp", res.tokenExpiresAt);
+            ed.apply();
+            String glJsonStr = "{}";
             try {
                 JSONObject glObj = new JSONObject();
                 for (java.util.Map.Entry<String, Guard.GameLicInfo> en : res.gameLicenses.entrySet()) {
@@ -4120,8 +4131,10 @@ public final class MainActivity extends Activity {
                     item.put("is_expired", info.isExpired);
                     glObj.put(info.gameId, item);
                 }
-                ed.putString("acc_game_licenses_json", glObj.toString());
+                glJsonStr = glObj.toString();
             } catch (Throwable ignored) {}
+            Guard.saveSignedAccountPrefs(this, cleanEmail, cleanUid, glJsonStr);
+            return;
         }
         ed.apply();
     }

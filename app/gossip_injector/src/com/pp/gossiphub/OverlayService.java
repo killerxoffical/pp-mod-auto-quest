@@ -223,32 +223,9 @@ public final class OverlayService extends Service {
     }
 
     private boolean hasValidRecentLicense() {
-        if (Guard.isAdminBuild()) return true;
-        try {
-            android.content.SharedPreferences sp = getSharedPreferences("pp_lhp_lic", MODE_PRIVATE);
-            String accEmail = sp.getString("acc_email", "");
-            if (accEmail != null && !accEmail.trim().isEmpty()) {
-                String rawGl = sp.getString("acc_game_licenses_json", "");
-                if (rawGl != null && !rawGl.trim().isEmpty()) {
-                    org.json.JSONObject obj = new org.json.JSONObject(rawGl);
-                    String gid = (activeGameId == null || activeGameId.trim().isEmpty()) ? "gossipharbor" : activeGameId.trim().toLowerCase(java.util.Locale.US);
-                    org.json.JSONObject item = obj.optJSONObject(gid);
-                    if (item != null && item.optBoolean("active", false)) {
-                        long expAt = item.optLong("expires_at", 0L);
-                        long nowSec = System.currentTimeMillis() / 1000L;
-                        if (expAt == 0L || nowSec <= expAt) return true;
-                    }
-                }
-            }
-            String key = sp.getString("license_key", "");
-            long vAt = sp.getLong("verified_at", 0L);
-            if (key != null && !key.trim().isEmpty()) {
-                return (System.currentTimeMillis() - vAt) < 300_000L;
-            }
-            return false;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        if (Guard.isAdminBuild()) return Guard.verify(this);
+        String gid = (activeGameId == null || activeGameId.trim().isEmpty()) ? "gossipharbor" : activeGameId.trim().toLowerCase(java.util.Locale.US);
+        return Guard.isSignedGameLicensed(this, gid);
     }
 
     private void verifyLicensePeriodic() {
@@ -282,7 +259,7 @@ public final class OverlayService extends Service {
                                 o.put("active", info.active);
                                 map.put(info.gameId, o);
                             }
-                            sp.edit().putString("acc_game_licenses_json", map.toString()).apply();
+                            Guard.writeSignedGameLicenses(OverlayService.this, map.toString());
                             Guard.GameLicInfo curG = aRes.gameLicenses.get(activeGameId == null ? "" : activeGameId.toLowerCase(java.util.Locale.US));
                             long nowSec = System.currentTimeMillis() / 1000L;
                             if (curG == null || !curG.active || (curG.expiresAt > 0L && nowSec > curG.expiresAt)) {
@@ -340,14 +317,20 @@ public final class OverlayService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if ((intent != null && "STOP".equals(intent.getAction())) || !Guard.verify(this) || !hasValidRecentLicense()) {
+        if (intent != null && "STOP".equals(intent.getAction())) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        String prevId = activeGameId;
+        String prevPkg = activeGamePkg;
+        if (intent != null && intent.hasExtra("game_id")) {
+            syncGameConfig(intent);
+        }
+        if (!Guard.verify(this) || !hasValidRecentLicense()) {
             stopSelf();
             return START_NOT_STICKY;
         }
         if (intent != null && intent.hasExtra("game_id")) {
-            String prevId = activeGameId;
-            String prevPkg = activeGamePkg;
-            syncGameConfig(intent);
             startForegroundSafe();
             if (panelView != null && (!activeGameId.equals(prevId) || !activeGamePkg.equals(prevPkg))) {
                 hasSync = false;

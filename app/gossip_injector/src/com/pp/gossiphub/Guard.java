@@ -233,11 +233,23 @@ public final class Guard {
             } catch (Throwable ignored) {}
         }
 
+        try (BufferedReader br = new BufferedReader(new FileReader("/proc/self/status"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (line.startsWith("TracerPid:")) {
+                    String val = line.substring("TracerPid:".length()).trim();
+                    if (!val.isEmpty() && !"0".equals(val)) return true;
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {}
+
         try (BufferedReader br = new BufferedReader(new FileReader("/proc/self/maps"))) {
             String line;
             while ((line = br.readLine()) != null) {
                 String low = line.toLowerCase(Locale.US);
                 if (low.contains("frida")
+                        || low.contains("gum-js-loop")
                         || low.contains("xposed")
                         || low.contains("lsposed")
                         || low.contains("edxposed")
@@ -255,6 +267,13 @@ public final class Guard {
     public static synchronized boolean verify(Context ctx) {
         if (ctx == null) return false;
         try {
+            if (sVerifiedOk) {
+                ApplicationInfo aiFast = ctx.getApplicationInfo();
+                if (aiFast == null || (aiFast.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) return false;
+                if (Debug.isDebuggerConnected() || Debug.waitingForDebugger()) return false;
+                if (detectHookFrameworks(ctx)) return false;
+                return true;
+            }
             Context appCtx = ctx.getApplicationContext();
             if (appCtx == null) return false;
             String expectedPkg = new String(unmask(ENC_EXPECTED_PKG), "UTF-8");
@@ -445,6 +464,124 @@ public final class Guard {
             return sb.toString();
         } catch (Throwable t) {
             return "LHP-0000000000000000";
+        }
+    }
+
+    private static String computeAccountSeal(Context ctx, String email, String uid, String glJson) {
+        if (!verify(ctx) || sLiveCertSha == null || sLiveManifestSha == null) return "";
+        try {
+            MessageDigest kd = MessageDigest.getInstance("SHA-256");
+            kd.update("SEAL|".getBytes("UTF-8"));
+            kd.update(sLiveCertSha);
+            kd.update((byte) '|');
+            kd.update(sLiveManifestSha);
+            kd.update((byte) '|');
+            kd.update(unmask(ENC_VAULT_PEPPER));
+            byte[] keyBytes = kd.digest();
+
+            String payload = "LHP|" + getDeviceId(ctx) + "|"
+                    + (email == null ? "" : email.trim().toLowerCase(Locale.US)) + "|"
+                    + (uid == null ? "" : uid.trim()) + "|"
+                    + (glJson == null ? "" : glJson);
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(keyBytes, "HmacSHA256"));
+            byte[] tag = mac.doFinal(payload.getBytes("UTF-8"));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : tag) hex.append(String.format(Locale.US, "%02x", b & 0xff));
+            return hex.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    public static void writeSignedGameLicenses(Context ctx, String glJson) {
+        if (ctx == null) return;
+        android.content.SharedPreferences sp = ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE);
+        String em = sp.getString("acc_email", "");
+        String uid = sp.getString("acc_uid", "");
+        String cleanGl = glJson == null ? "{}" : glJson;
+        String seal = computeAccountSeal(ctx, em, uid, cleanGl);
+        sp.edit()
+                .putString("acc_game_licenses_json", cleanGl)
+                .putString("acc_seal", seal)
+                .apply();
+    }
+
+    public static void saveSignedAccountPrefs(Context ctx, String email, String uid, String glJson) {
+        if (ctx == null) return;
+        String cleanEm = email == null ? "" : email.trim().toLowerCase(Locale.US);
+        String cleanUid = uid == null ? "" : uid.trim();
+        String cleanGl = glJson == null ? "{}" : glJson;
+        String seal = computeAccountSeal(ctx, cleanEm, cleanUid, cleanGl);
+        ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE).edit()
+                .putString("acc_email", cleanEm)
+                .putString("acc_uid", cleanUid)
+                .putString("acc_game_licenses_json", cleanGl)
+                .putString("acc_seal", seal)
+                .apply();
+    }
+
+    public static boolean verifySignedAccountPrefs(Context ctx) {
+        if (ctx == null) return false;
+        if (isAdminBuild()) return verify(ctx);
+        if (!verify(ctx)) return false;
+        android.content.SharedPreferences sp = ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE);
+        String em = sp.getString("acc_email", "");
+        if (em == null || em.trim().isEmpty()) return false;
+        String uid = sp.getString("acc_uid", "");
+        String glJson = sp.getString("acc_game_licenses_json", "");
+        String storedSeal = sp.getString("acc_seal", "");
+        String expectedSeal = computeAccountSeal(ctx, em, uid, glJson);
+        if (storedSeal == null || storedSeal.isEmpty() || expectedSeal.isEmpty()) {
+            wipeTamperedAccountPrefs(sp);
+            return false;
+        }
+        try {
+            byte[] a = storedSeal.getBytes("UTF-8");
+            byte[] b = expectedSeal.getBytes("UTF-8");
+            if (!MessageDigest.isEqual(a, b)) {
+                wipeTamperedAccountPrefs(sp);
+                return false;
+            }
+            return true;
+        } catch (Throwable ignored) {
+            wipeTamperedAccountPrefs(sp);
+            return false;
+        }
+    }
+
+    private static void wipeTamperedAccountPrefs(android.content.SharedPreferences sp) {
+        if (sp == null) return;
+        sp.edit()
+                .remove("acc_email")
+                .remove("acc_uid")
+                .remove("acc_name")
+                .remove("acc_id_token")
+                .remove("acc_refresh_token")
+                .remove("acc_token_exp")
+                .remove("acc_game_licenses_json")
+                .remove("acc_seal")
+                .remove("license_key")
+                .remove("verified_at")
+                .apply();
+    }
+
+    public static boolean isSignedGameLicensed(Context ctx, String gameId) {
+        if (ctx == null) return false;
+        if (isAdminBuild()) return verify(ctx);
+        if (!verifySignedAccountPrefs(ctx) || gameId == null || gameId.trim().isEmpty()) return false;
+        try {
+            String rawGl = ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE)
+                    .getString("acc_game_licenses_json", "");
+            if (rawGl == null || rawGl.trim().isEmpty()) return false;
+            JSONObject obj = new JSONObject(rawGl);
+            JSONObject item = obj.optJSONObject(gameId.trim().toLowerCase(Locale.US));
+            if (item == null || !item.optBoolean("active", false)) return false;
+            long expAt = item.optLong("expires_at", 0L);
+            long nowSec = System.currentTimeMillis() / 1000L;
+            return expAt == 0L || nowSec <= expAt;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
