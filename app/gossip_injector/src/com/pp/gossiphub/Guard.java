@@ -451,7 +451,12 @@ public final class Guard {
         conn.setInstanceFollowRedirects(false);
         conn.setConnectTimeout(7000);
         conn.setReadTimeout(9000);
-        conn.setRequestMethod(method);
+        if ("PATCH".equalsIgnoreCase(method)) {
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("X-HTTP-Method-Override", "PATCH");
+        } else {
+            conn.setRequestMethod(method);
+        }
         conn.setRequestProperty("Accept", "application/json");
         conn.setRequestProperty("User-Agent", "PPLHP-Client/1.0");
         if (jsonBody != null) {
@@ -463,104 +468,84 @@ public final class Guard {
         }
         int code = conn.getResponseCode();
         InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
-        if (is == null) return "{\"ok\":false,\"error\":\"HTTP " + code + "\"}";
+        if (is == null) return "{\"_http\":" + code + ",\"error\":\"HTTP " + code + "\"}";
         byte[] resp = readAll(is);
         is.close();
         conn.disconnect();
-        return new String(resp, "UTF-8");
+        String s = new String(resp, "UTF-8").trim();
+        if (code >= 400 && s.startsWith("{") && !s.contains("\"_http\"")) {
+            s = "{\"_http\":" + code + "," + s.substring(1);
+        }
+        return s;
+    }
+
+    private static JSONArray normalizeGamesNode(String rawGames) {
+        JSONArray out = new JSONArray();
+        if (rawGames == null) return out;
+        String t = rawGames.trim();
+        if (t.isEmpty() || "null".equals(t)) return out;
+        try {
+            if (t.startsWith("[")) {
+                return new JSONArray(t);
+            }
+            if (t.startsWith("{")) {
+                JSONObject obj = new JSONObject(t);
+                java.util.Iterator<String> keys = obj.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    JSONObject g = obj.optJSONObject(k);
+                    if (g != null) {
+                        if (!g.has("id")) g.put("id", k);
+                        out.put(g);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    private static String appendAuth(String baseUrl, String idToken) {
+        if (idToken == null || idToken.trim().isEmpty()) return baseUrl;
+        try {
+            String sep = baseUrl.contains("?") ? "&" : "?";
+            return baseUrl + sep + "auth=" + java.net.URLEncoder.encode(idToken.trim(), "UTF-8");
+        } catch (Throwable t) {
+            return baseUrl;
+        }
+    }
+
+    private static String extractFirebaseError(String raw, String fallback) {
+        if (raw == null || raw.trim().isEmpty()) return fallback;
+        try {
+            JSONObject obj = new JSONObject(raw);
+            if (obj.has("error")) {
+                Object errObj = obj.get("error");
+                if (errObj instanceof JSONObject) {
+                    String m = ((JSONObject) errObj).optString("message", "");
+                    if (m.contains("EMAIL_EXISTS")) return "Email already exists. Switch to Sign In.";
+                    if (m.contains("EMAIL_NOT_FOUND") || m.contains("INVALID_LOGIN_CREDENTIALS") || m.contains("INVALID_PASSWORD")) {
+                        return "Invalid email or password.";
+                    }
+                    if (m.contains("WEAK_PASSWORD")) return "Password must be at least 6 characters.";
+                    if (m.contains("INVALID_EMAIL")) return "Please enter a valid email address.";
+                    if (m.contains("TOO_MANY_ATTEMPTS")) return "Too many attempts. Wait a minute and try again.";
+                    if (!m.isEmpty()) return m;
+                } else if (errObj instanceof String) {
+                    String es = (String) errObj;
+                    if (es.toLowerCase(Locale.US).contains("permission denied")) {
+                        return "Firebase RTDB permission denied. Publish PP LHP RTDB rules in Firebase Console.";
+                    }
+                    return es;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return fallback;
     }
 
     public static LicenseResult verifyLicenseWithServer(Context ctx, String licenseKey, String gameId) {
         LicenseResult out = new LicenseResult();
-        if (!verify(ctx)) {
-            out.code = "SEC_FAIL";
-            out.error = "Integrity protection triggered. Reinstall official APK.";
-            return out;
-        }
-        JSONObject cfg = getVaultConfig(ctx);
-        if (cfg == null) {
-            out.code = "VAULT_FAIL";
-            out.error = "Security vault locked.";
-            return out;
-        }
-        String u1 = cfg.optString("u1", "");
-        String u2 = cfg.optString("u2", "");
-        String path = cfg.optString("p_v", "");
-        if (path.isEmpty() || (u1.isEmpty() && u2.isEmpty())) {
-            out.code = "CFG_ERR";
-            out.error = "Configuration unavailable.";
-            return out;
-        }
-
-        String appVer = "1.0";
-        try {
-            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            if (pi != null && pi.versionName != null) appVer = pi.versionName;
-        } catch (Throwable ignored) {}
-
-        JSONObject body = new JSONObject();
-        try {
-            body.put("license_key", licenseKey == null ? "" : licenseKey.trim().toUpperCase(Locale.US));
-            body.put("device_id", getDeviceId(ctx));
-            body.put("game_id", gameId == null ? "" : gameId.trim().toLowerCase(Locale.US));
-            body.put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim());
-            body.put("app_version", appVer);
-        } catch (Throwable ignored) {}
-
-        String rawResp = null;
-        String lastErr = "";
-        String[] bases = {u1, u2};
-        for (String base : bases) {
-            if (base == null || base.isEmpty()) continue;
-            try {
-                rawResp = httpRequestDirect(base + path, "POST", body.toString());
-                if (rawResp != null && rawResp.trim().startsWith("{")) break;
-            } catch (Throwable e) {
-                lastErr = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-            }
-        }
-
-        if (rawResp == null || rawResp.trim().isEmpty()) {
-            out.code = "NET_ERR";
-            out.error = "Unable to connect to license server. Check internet connection.";
-            return out;
-        }
-
-        try {
-            JSONObject obj = new JSONObject(rawResp);
-            out.ok = obj.optBoolean("ok", false) && obj.optBoolean("valid", false);
-            out.code = obj.optString("code", out.ok ? "OK" : "DENIED");
-            out.error = obj.optString("error", "");
-            out.licenseKey = obj.optString("license_key", licenseKey == null ? "" : licenseKey.trim().toUpperCase(Locale.US));
-            out.maxDevices = obj.optInt("max_devices", 1);
-            out.devicesUsed = obj.optInt("devices_used", 0);
-            out.expiresAt = obj.optLong("expires_at", 0L);
-            out.note = obj.optString("note", "");
-            JSONArray ag = obj.optJSONArray("allowed_games");
-            if (ag != null) {
-                out.allowedGames = new String[ag.length()];
-                StringBuilder csv = new StringBuilder();
-                for (int i = 0; i < ag.length(); i++) {
-                    String g = ag.optString(i, "");
-                    out.allowedGames[i] = g;
-                    if (i > 0) csv.append(",");
-                    csv.append(g);
-                }
-                out.allowedGamesCsv = csv.toString();
-            }
-            JSONArray gamesArr = obj.optJSONArray("games");
-            if (gamesArr != null) {
-                out.gamesJson = gamesArr.toString();
-            }
-            JSONObject auObj = obj.optJSONObject("app_update");
-            if (auObj != null) {
-                out.adminTelegram = auObj.optString("admin_telegram", "").trim();
-            }
-        } catch (Throwable e) {
-            out.ok = false;
-            out.code = "PARSE_ERR";
-            out.error = "Invalid server response.";
-        }
+        out.code = "DEPRECATED";
+        out.error = "Use account login & redeem.";
         return out;
     }
 
@@ -568,18 +553,21 @@ public final class Guard {
         if (!verify(ctx)) return null;
         JSONObject cfg = getVaultConfig(ctx);
         if (cfg == null) return null;
-        String u1 = cfg.optString("u1", "");
-        String u2 = cfg.optString("u2", "");
-        String path = cfg.optString("p_g", "");
-        if (path.isEmpty()) return null;
-        for (String base : new String[]{u1, u2}) {
-            if (base == null || base.isEmpty()) continue;
-            try {
-                String raw = httpRequestDirect(base + path, "GET", null);
-                JSONObject obj = new JSONObject(raw);
-                if (obj.optBoolean("ok", false)) return raw;
-            } catch (Throwable ignored) {}
-        }
+        String fbDb = cfg.optString("fb_db", "");
+        if (fbDb.isEmpty()) return null;
+        String tok = ensureFreshIdToken(ctx);
+        try {
+            String rawG = httpRequestDirect(appendAuth(fbDb + "/games.json", tok), "GET", null);
+            String rawAu = httpRequestDirect(appendAuth(fbDb + "/app_update.json", tok), "GET", null);
+            JSONObject wrap = new JSONObject();
+            wrap.put("ok", true);
+            JSONArray arr = normalizeGamesNode(rawG);
+            if (arr.length() > 0) wrap.put("games", arr);
+            if (rawAu != null && rawAu.trim().startsWith("{") && !rawAu.contains("\"_http\"")) {
+                wrap.put("app_update", new JSONObject(rawAu));
+            }
+            if (arr.length() > 0 || wrap.has("app_update")) return wrap.toString();
+        } catch (Throwable ignored) {}
         return null;
     }
 
@@ -605,13 +593,14 @@ public final class Guard {
 
     public static final class AccountResult {
         public boolean ok = false;
-        public boolean pending = false;
         public String code = "";
         public String error = "";
         public String email = "";
         public String uid = "";
         public String displayName = "";
-        public String authType = "email";
+        public String idToken = "";
+        public String refreshToken = "";
+        public long tokenExpiresAt = 0L;
         public String boundDeviceId = "";
         public String gamesJson = "";
         public String adminTelegram = "";
@@ -621,179 +610,447 @@ public final class Guard {
         public HashMap<String, GameLicInfo> gameLicenses = new HashMap<>();
     }
 
-    public static String getRegisterWebUrl() {
-        return "https://ppmods.netlify.app/";
+    private static String ensureFreshIdToken(Context ctx) {
+        try {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE);
+            String tok = sp.getString("acc_id_token", "");
+            String ref = sp.getString("acc_refresh_token", "");
+            long expAt = sp.getLong("acc_token_exp", 0L);
+            long now = System.currentTimeMillis() / 1000L;
+            if (tok != null && !tok.isEmpty() && expAt > (now + 120L)) {
+                return tok;
+            }
+            if (ref == null || ref.isEmpty()) return tok == null ? "" : tok;
+            JSONObject cfg = getVaultConfig(ctx);
+            if (cfg == null) return tok == null ? "" : tok;
+            String fbTok = cfg.optString("fb_tok", "");
+            String fbKey = cfg.optString("fb_key", "");
+            if (fbTok.isEmpty() || fbKey.isEmpty()) return tok == null ? "" : tok;
+            JSONObject body = new JSONObject();
+            body.put("grant_type", "refresh_token");
+            body.put("refresh_token", ref);
+            String raw = httpRequestDirect(fbTok + "?key=" + fbKey, "POST", body.toString());
+            JSONObject r = new JSONObject(raw);
+            String newId = r.optString("id_token", "");
+            String newRef = r.optString("refresh_token", ref);
+            long expIn = 3600L;
+            try { expIn = Long.parseLong(r.optString("expires_in", "3600")); } catch (Throwable ignored) {}
+            if (!newId.isEmpty()) {
+                sp.edit()
+                        .putString("acc_id_token", newId)
+                        .putString("acc_refresh_token", newRef)
+                        .putLong("acc_token_exp", now + expIn)
+                        .apply();
+                return newId;
+            }
+            return tok == null ? "" : tok;
+        } catch (Throwable ignored) {}
+        return "";
     }
 
-    public static String getGoogleStartUrl(Context ctx, String sid) {
-        JSONObject cfg = getVaultConfig(ctx);
-        if (cfg == null) return "";
-        String u1 = cfg.optString("u1", "");
-        if (u1.isEmpty()) u1 = cfg.optString("u2", "");
-        if (u1.isEmpty()) return "";
-        String appVer = "2.0";
+    private static String getAppVerSafe(Context ctx) {
         try {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            if (pi != null && pi.versionName != null) appVer = pi.versionName;
+            if (pi != null && pi.versionName != null) return pi.versionName;
+        } catch (Throwable ignored) {}
+        return "2.0";
+    }
+
+    private static void populateUserLicenses(AccountResult out, JSONObject userObj) {
+        if (out == null || userObj == null) return;
+        out.email = userObj.optString("email", out.email).toLowerCase(Locale.US);
+        out.uid = userObj.optString("uid", out.uid);
+        out.displayName = userObj.optString("display_name", out.displayName);
+        out.boundDeviceId = userObj.optString("bound_device_id", out.boundDeviceId);
+        JSONObject gl = userObj.optJSONObject("game_licenses");
+        long nowSec = System.currentTimeMillis() / 1000L;
+        if (gl != null) {
+            java.util.Iterator<String> keys = gl.keys();
+            while (keys.hasNext()) {
+                String gid = keys.next();
+                JSONObject item = gl.optJSONObject(gid);
+                if (item == null) continue;
+                GameLicInfo info = new GameLicInfo();
+                info.gameId = item.optString("game_id", gid).toLowerCase(Locale.US);
+                info.key = item.optString("key", "");
+                info.expiresAt = item.optLong("expires_at", 0L);
+                info.durationDays = item.optInt("duration_days", 0);
+                info.isExpired = info.expiresAt > 0L && nowSec > info.expiresAt;
+                info.active = item.optBoolean("active", true) && !info.isExpired;
+                out.gameLicenses.put(info.gameId, info);
+            }
+        }
+    }
+
+    private static void fetchCatalogIntoAccountResult(String fbDb, String tok, AccountResult out) {
+        try {
+            String rawG = httpRequestDirect(appendAuth(fbDb + "/games.json", tok), "GET", null);
+            JSONArray arr = normalizeGamesNode(rawG);
+            if (arr.length() > 0) out.gamesJson = arr.toString();
         } catch (Throwable ignored) {}
         try {
-            String model = (Build.MANUFACTURER + " " + Build.MODEL).trim();
-            return u1 + "/api/lhp/auth/google/start?sid=" + java.net.URLEncoder.encode(sid, "UTF-8")
-                    + "&device_id=" + java.net.URLEncoder.encode(getDeviceId(ctx), "UTF-8")
-                    + "&model=" + java.net.URLEncoder.encode(model, "UTF-8")
-                    + "&app_version=" + java.net.URLEncoder.encode(appVer, "UTF-8");
-        } catch (Throwable t) {
-            return "";
-        }
+            String rawAu = httpRequestDirect(appendAuth(fbDb + "/app_update.json", tok), "GET", null);
+            if (rawAu != null && rawAu.trim().startsWith("{") && !rawAu.contains("\"_http\"")) {
+                JSONObject au = new JSONObject(rawAu);
+                out.adminTelegram = au.optString("admin_telegram", "").trim();
+            }
+        } catch (Throwable ignored) {}
     }
 
-    private static String callServerPath(Context ctx, String pathAndQuery, String method, JSONObject body) {
-        if (!verify(ctx)) return "{\"ok\":false,\"code\":\"SEC_FAIL\",\"error\":\"Integrity protection triggered.\"}";
-        JSONObject cfg = getVaultConfig(ctx);
-        if (cfg == null) return "{\"ok\":false,\"code\":\"VAULT_FAIL\",\"error\":\"Security vault locked.\"}";
-        String u1 = cfg.optString("u1", "");
-        String u2 = cfg.optString("u2", "");
-        for (String base : new String[]{u1, u2}) {
-            if (base == null || base.isEmpty()) continue;
-            try {
-                String raw = httpRequestDirect(base + pathAndQuery, method, body == null ? null : body.toString());
-                if (raw != null && raw.trim().startsWith("{")) return raw;
-            } catch (Throwable ignored) {}
-        }
-        return null;
-    }
-
-    private static AccountResult parseAccountResponse(String rawResp) {
+    private static AccountResult authAndBindDevice(Context ctx, String mode, String name, String email, String password) {
         AccountResult out = new AccountResult();
-        if (rawResp == null || rawResp.trim().isEmpty()) {
-            out.code = "NET_ERR";
-            out.error = "Unable to connect to server. Check internet connection.";
+        if (!verify(ctx)) {
+            out.code = "SEC_FAIL";
+            out.error = "Integrity protection triggered.";
             return out;
         }
-        try {
-            JSONObject obj = new JSONObject(rawResp);
-            out.ok = obj.optBoolean("ok", false);
-            out.pending = obj.optBoolean("pending", false);
-            out.code = obj.optString("code", out.ok ? "OK" : "DENIED");
-            out.error = obj.optString("error", "");
-            out.serverTime = obj.optLong("server_time", System.currentTimeMillis() / 1000L);
-            out.redeemedGame = obj.optString("redeemed_game", "");
-            out.redeemedTitle = obj.optString("redeemed_game_title", "");
+        JSONObject cfg = getVaultConfig(ctx);
+        if (cfg == null) {
+            out.code = "VAULT_FAIL";
+            out.error = "Security vault locked.";
+            return out;
+        }
+        String fbAuth = cfg.optString("fb_auth", "");
+        String fbKey = cfg.optString("fb_key", "");
+        String fbDb = cfg.optString("fb_db", "");
+        if (fbAuth.isEmpty() || fbKey.isEmpty() || fbDb.isEmpty()) {
+            out.code = "CFG_ERR";
+            out.error = "Firebase configuration missing.";
+            return out;
+        }
 
-            JSONObject acc = obj.optJSONObject("account");
-            if (acc != null) {
-                out.email = acc.optString("email", "");
-                out.uid = acc.optString("uid", "");
-                out.displayName = acc.optString("display_name", "");
-                out.authType = acc.optString("auth_type", "email");
-                out.boundDeviceId = acc.optString("bound_device_id", "");
-                JSONObject gl = acc.optJSONObject("game_licenses");
-                if (gl != null) {
-                    java.util.Iterator<String> keys = gl.keys();
-                    while (keys.hasNext()) {
-                        String gid = keys.next();
-                        JSONObject item = gl.optJSONObject(gid);
-                        if (item == null) continue;
-                        GameLicInfo info = new GameLicInfo();
-                        info.gameId = item.optString("game_id", gid).toLowerCase(Locale.US);
-                        info.key = item.optString("key", "");
-                        info.expiresAt = item.optLong("expires_at", 0L);
-                        info.durationDays = item.optInt("duration_days", 0);
-                        info.isExpired = item.optBoolean("is_expired", false);
-                        info.active = item.optBoolean("active", false);
-                        out.gameLicenses.put(info.gameId, info);
-                    }
-                }
+        String cleanEmail = email == null ? "" : email.trim().toLowerCase(Locale.US);
+        String cleanName = name == null ? "" : name.trim();
+        if (cleanName.isEmpty() && cleanEmail.contains("@")) {
+            cleanName = cleanEmail.substring(0, cleanEmail.indexOf('@'));
+        }
+        String devId = getDeviceId(ctx);
+        String devModel = (Build.MANUFACTURER + " " + Build.MODEL).trim();
+        String appVer = getAppVerSafe(ctx);
+        long nowSec = System.currentTimeMillis() / 1000L;
+
+        try {
+            String ep = "signup".equals(mode) ? "/accounts:signUp?key=" : "/accounts:signInWithPassword?key=";
+            JSONObject authBody = new JSONObject();
+            authBody.put("email", cleanEmail);
+            authBody.put("password", password == null ? "" : password);
+            authBody.put("returnSecureToken", true);
+            String authRaw = httpRequestDirect(fbAuth + ep + fbKey, "POST", authBody.toString());
+            JSONObject authRes = new JSONObject(authRaw);
+            String uid = authRes.optString("localId", "");
+            String idTok = authRes.optString("idToken", "");
+            String refTok = authRes.optString("refreshToken", "");
+            long expIn = 3600L;
+            try { expIn = Long.parseLong(authRes.optString("expiresIn", "3600")); } catch (Throwable ignored) {}
+            if (uid.isEmpty() || idTok.isEmpty()) {
+                out.code = "AUTH_ERR";
+                out.error = extractFirebaseError(authRaw, "Authentication failed.");
+                return out;
             }
-            JSONArray gamesArr = obj.optJSONArray("games");
-            if (gamesArr != null) out.gamesJson = gamesArr.toString();
-            JSONObject auObj = obj.optJSONObject("app_update");
-            if (auObj != null) out.adminTelegram = auObj.optString("admin_telegram", "").trim();
+
+            out.uid = uid;
+            out.email = authRes.optString("email", cleanEmail).toLowerCase(Locale.US);
+            out.displayName = cleanName;
+            out.idToken = idTok;
+            out.refreshToken = refTok;
+            out.tokenExpiresAt = nowSec + expIn;
+            out.serverTime = nowSec;
+
+            String userUrl = appendAuth(fbDb + "/users/" + uid + ".json", idTok);
+            String curRaw = httpRequestDirect(userUrl, "GET", null);
+            if (curRaw != null && curRaw.contains("\"_http\"")) {
+                out.code = "RTDB_ERR";
+                out.error = extractFirebaseError(curRaw, "Unable to access user database.");
+                return out;
+            }
+
+            if (curRaw == null || curRaw.trim().isEmpty() || "null".equals(curRaw.trim())) {
+                JSONObject newUser = new JSONObject();
+                newUser.put("uid", uid);
+                newUser.put("email", out.email);
+                newUser.put("display_name", cleanName);
+                newUser.put("bound_device_id", devId);
+                newUser.put("device_model", devModel);
+                newUser.put("app_version", appVer);
+                newUser.put("active", true);
+                newUser.put("created_at", nowSec);
+                newUser.put("last_login", nowSec);
+                newUser.put("game_licenses", new JSONObject());
+                String putRaw = httpRequestDirect(userUrl, "PUT", newUser.toString());
+                if (putRaw != null && putRaw.contains("\"_http\"")) {
+                    out.code = "RTDB_WRITE_ERR";
+                    out.error = extractFirebaseError(putRaw, "Failed to save device binding.");
+                    return out;
+                }
+                out.boundDeviceId = devId;
+            } else {
+                JSONObject uObj = new JSONObject(curRaw);
+                if (!uObj.optBoolean("active", true)) {
+                    out.code = "ACCOUNT_DISABLED";
+                    out.error = "This account has been disabled by Admin.";
+                    return out;
+                }
+                String boundId = uObj.optString("bound_device_id", "").trim();
+                if (!boundId.isEmpty() && !boundId.equals(devId)) {
+                    String prevModel = uObj.optString("device_model", boundId);
+                    out.code = "ACCOUNT_DEVICE_LOCKED";
+                    out.boundDeviceId = boundId;
+                    out.error = "Account locked to another device (" + prevModel + "). Multi-device login is not allowed. Contact admin to unbind.";
+                    return out;
+                }
+                JSONObject patch = new JSONObject();
+                patch.put("bound_device_id", devId);
+                patch.put("device_model", devModel);
+                patch.put("app_version", appVer);
+                patch.put("last_login", nowSec);
+                patch.put("email", out.email);
+                httpRequestDirect(userUrl, "PATCH", patch.toString());
+                populateUserLicenses(out, uObj);
+                out.boundDeviceId = devId;
+            }
+
+            fetchCatalogIntoAccountResult(fbDb, idTok, out);
+            out.ok = true;
+            out.code = "OK";
+            return out;
         } catch (Throwable t) {
             out.ok = false;
-            out.code = "PARSE_ERR";
-            out.error = "Invalid server response.";
+            out.code = "NET_ERR";
+            out.error = "Unable to connect to Firebase. Check internet connection.";
+            return out;
         }
-        return out;
     }
 
     public static AccountResult loginAccountWithEmail(Context ctx, String email, String password) {
-        String appVer = "2.0";
-        try {
-            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            if (pi != null && pi.versionName != null) appVer = pi.versionName;
-        } catch (Throwable ignored) {}
-        JSONObject body = new JSONObject();
-        try {
-            body.put("email", email == null ? "" : email.trim().toLowerCase(Locale.US));
-            body.put("password", password == null ? "" : password);
-            body.put("device_id", getDeviceId(ctx));
-            body.put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim());
-            body.put("app_version", appVer);
-        } catch (Throwable ignored) {}
-        return parseAccountResponse(callServerPath(ctx, "/api/lhp/account/login", "POST", body));
+        return authAndBindDevice(ctx, "login", "", email, password);
     }
 
-    public static AccountResult loginAccountWithDeviceGoogle(Context ctx, String email) {
-        String cleanEmail = email == null ? "" : email.trim().toLowerCase(Locale.US);
-        String devId = getDeviceId(ctx);
-        String appVer = "2.0";
-        try {
-            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            if (pi != null && pi.versionName != null) appVer = pi.versionName;
-        } catch (Throwable ignored) {}
-        String proof = "";
-        try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] dig = md.digest((cleanEmail + "|" + devId + "|PP_LHP_DEV_GOOGLE_2026").getBytes("UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            for (byte b : dig) sb.append(String.format(Locale.US, "%02x", b & 0xff));
-            proof = sb.toString();
-        } catch (Throwable ignored) {}
-        JSONObject body = new JSONObject();
-        try {
-            body.put("email", cleanEmail);
-            body.put("device_id", devId);
-            body.put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim());
-            body.put("app_version", appVer);
-            body.put("proof", proof);
-        } catch (Throwable ignored) {}
-        return parseAccountResponse(callServerPath(ctx, "/api/lhp/account/google_device", "POST", body));
-    }
-
-    public static AccountResult pollGoogleLogin(Context ctx, String sid) {
-        try {
-            String path = "/api/lhp/account/poll?sid=" + java.net.URLEncoder.encode(sid == null ? "" : sid, "UTF-8");
-            return parseAccountResponse(callServerPath(ctx, path, "GET", null));
-        } catch (Throwable t) {
-            return parseAccountResponse(null);
-        }
+    public static AccountResult registerAccountWithEmail(Context ctx, String name, String email, String password) {
+        return authAndBindDevice(ctx, "signup", name, email, password);
     }
 
     public static AccountResult checkAccountStatus(Context ctx, String email) {
-        String appVer = "2.0";
+        AccountResult out = new AccountResult();
+        if (!verify(ctx)) {
+            out.code = "SEC_FAIL";
+            out.error = "Integrity protection triggered.";
+            return out;
+        }
+        JSONObject cfg = getVaultConfig(ctx);
+        if (cfg == null) {
+            out.code = "VAULT_FAIL";
+            out.error = "Security vault locked.";
+            return out;
+        }
+        String fbDb = cfg.optString("fb_db", "");
+        android.content.SharedPreferences sp = ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE);
+        String uid = sp.getString("acc_uid", "");
+        String tok = ensureFreshIdToken(ctx);
+        if (uid == null || uid.trim().isEmpty() || tok.isEmpty()) {
+            out.code = "NOT_LOGGED_IN";
+            out.error = "Please sign in again.";
+            return out;
+        }
+        String devId = getDeviceId(ctx);
+        long nowSec = System.currentTimeMillis() / 1000L;
         try {
-            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            if (pi != null && pi.versionName != null) appVer = pi.versionName;
-        } catch (Throwable ignored) {}
-        JSONObject body = new JSONObject();
-        try {
-            body.put("email", email == null ? "" : email.trim().toLowerCase(Locale.US));
-            body.put("device_id", getDeviceId(ctx));
-            body.put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim());
-            body.put("app_version", appVer);
-        } catch (Throwable ignored) {}
-        return parseAccountResponse(callServerPath(ctx, "/api/lhp/account/status", "POST", body));
+            String raw = httpRequestDirect(appendAuth(fbDb + "/users/" + uid + ".json", tok), "GET", null);
+            if (raw == null || raw.trim().isEmpty()) {
+                out.code = "NET_ERR";
+                out.error = "Network unavailable.";
+                return out;
+            }
+            if (raw.contains("\"_http\"")) {
+                if (raw.contains("\"_http\":401")) {
+                    out.code = "AUTH_EXPIRED";
+                    out.error = "Session expired or database rules denied.";
+                } else {
+                    out.code = "NET_ERR";
+                    out.error = extractFirebaseError(raw, "Server check failed.");
+                }
+                return out;
+            }
+            if ("null".equals(raw.trim())) {
+                out.code = "ACCOUNT_NOT_FOUND";
+                out.error = "Account record removed by Admin.";
+                return out;
+            }
+            JSONObject uObj = new JSONObject(raw);
+            if (!uObj.optBoolean("active", true)) {
+                out.code = "ACCOUNT_DISABLED";
+                out.error = "This account is disabled by Admin.";
+                return out;
+            }
+            String bound = uObj.optString("bound_device_id", "").trim();
+            if (!bound.isEmpty() && !bound.equals(devId)) {
+                out.code = "ACCOUNT_DEVICE_LOCKED";
+                out.error = "Account is bound to another device. Contact Admin to unbind.";
+                return out;
+            }
+            out.uid = uid;
+            out.email = sp.getString("acc_email", "");
+            out.idToken = tok;
+            out.serverTime = nowSec;
+            populateUserLicenses(out, uObj);
+            fetchCatalogIntoAccountResult(fbDb, tok, out);
+            out.ok = true;
+            out.code = "OK";
+            return out;
+        } catch (Throwable t) {
+            out.code = "NET_ERR";
+            out.error = "Unable to sync with Firebase.";
+            return out;
+        }
     }
 
     public static AccountResult redeemGameKey(Context ctx, String email, String redeemKey, String targetGameId) {
-        JSONObject body = new JSONObject();
+        AccountResult out = new AccountResult();
+        if (!verify(ctx)) {
+            out.code = "SEC_FAIL";
+            out.error = "Integrity protection triggered.";
+            return out;
+        }
+        JSONObject cfg = getVaultConfig(ctx);
+        if (cfg == null) {
+            out.code = "VAULT_FAIL";
+            out.error = "Security vault locked.";
+            return out;
+        }
+        String fbDb = cfg.optString("fb_db", "");
+        String cleanKey = redeemKey == null ? "" : redeemKey.trim().toUpperCase(Locale.US).replaceAll("[^A-Z0-9_-]", "");
+        String targetGid = targetGameId == null ? "" : targetGameId.trim().toLowerCase(Locale.US);
+        if (cleanKey.isEmpty()) {
+            out.code = "KEY_REQUIRED";
+            out.error = "Please enter a valid redeem key.";
+            return out;
+        }
+        android.content.SharedPreferences sp = ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE);
+        String uid = sp.getString("acc_uid", "");
+        String tok = ensureFreshIdToken(ctx);
+        if (uid == null || uid.trim().isEmpty() || tok.isEmpty()) {
+            out.code = "NOT_LOGGED_IN";
+            out.error = "Please sign in first.";
+            return out;
+        }
+        String devId = getDeviceId(ctx);
+        long nowSec = System.currentTimeMillis() / 1000L;
+
         try {
-            body.put("email", email == null ? "" : email.trim().toLowerCase(Locale.US));
-            body.put("device_id", getDeviceId(ctx));
-            body.put("redeem_key", redeemKey == null ? "" : redeemKey.trim().toUpperCase(Locale.US));
-            body.put("game_id", targetGameId == null ? "" : targetGameId.trim().toLowerCase(Locale.US));
-        } catch (Throwable ignored) {}
-        return parseAccountResponse(callServerPath(ctx, "/api/lhp/account/redeem", "POST", body));
+            String uRaw = httpRequestDirect(appendAuth(fbDb + "/users/" + uid + ".json", tok), "GET", null);
+            if (uRaw == null || "null".equals(uRaw.trim()) || uRaw.contains("\"_http\"")) {
+                out.code = "ACCOUNT_INVALID";
+                out.error = extractFirebaseError(uRaw, "Account check failed. Sign in again.");
+                return out;
+            }
+            JSONObject uObj = new JSONObject(uRaw);
+            if (!uObj.optBoolean("active", true)) {
+                out.code = "ACCOUNT_DISABLED";
+                out.error = "This account is disabled.";
+                return out;
+            }
+            String bound = uObj.optString("bound_device_id", "").trim();
+            if (!bound.isEmpty() && !bound.equals(devId)) {
+                out.code = "ACCOUNT_DEVICE_LOCKED";
+                out.error = "Account is locked to another device.";
+                return out;
+            }
+
+            String kRaw = httpRequestDirect(appendAuth(fbDb + "/licenses/" + cleanKey + ".json", tok), "GET", null);
+            if (kRaw == null || "null".equals(kRaw.trim())) {
+                out.code = "KEY_NOT_FOUND";
+                out.error = "Redeem code not found. Check code or contact Admin.";
+                return out;
+            }
+            if (kRaw.contains("\"_http\"")) {
+                out.code = "RTDB_ERR";
+                out.error = extractFirebaseError(kRaw, "Failed to verify code.");
+                return out;
+            }
+            JSONObject lic = new JSONObject(kRaw);
+            if (!lic.optBoolean("active", true)) {
+                out.code = "KEY_REVOKED";
+                out.error = "This redeem code has been disabled.";
+                return out;
+            }
+            if (lic.optBoolean("redeemed", false)) {
+                out.code = "KEY_ALREADY_REDEEMED";
+                out.error = "This redeem code has already been used.";
+                return out;
+            }
+            String licGame = lic.optString("game_id", "").trim().toLowerCase(Locale.US);
+            if (licGame.isEmpty()) {
+                JSONArray ag = lic.optJSONArray("allowed_games");
+                if (ag != null && ag.length() > 0) licGame = ag.optString(0, "").trim().toLowerCase(Locale.US);
+            }
+            if (licGame.isEmpty() || "all".equals(licGame) || "*".equals(licGame)) {
+                out.code = "MULTI_GAME_DISABLED";
+                out.error = "Global 'All Games' keys are disabled. Only per-product keys are valid.";
+                return out;
+            }
+            if (!targetGid.isEmpty() && !targetGid.equals(licGame)) {
+                out.code = "GAME_MISMATCH";
+                out.error = "This key is for '" + licGame + "', not '" + targetGid + "'.";
+                return out;
+            }
+
+            int durDays = lic.optInt("duration_days", 0);
+            JSONObject curGl = uObj.optJSONObject("game_licenses");
+            long curExp = 0L;
+            if (curGl != null && curGl.optJSONObject(licGame) != null) {
+                curExp = curGl.optJSONObject(licGame).optLong("expires_at", 0L);
+            }
+            long newExp = 0L;
+            if (durDays > 0) {
+                long baseTs = (curExp > nowSec) ? curExp : nowSec;
+                newExp = baseTs + ((long) durDays * 86400L);
+            }
+
+            JSONObject licPatch = new JSONObject();
+            licPatch.put("redeemed", true);
+            licPatch.put("redeemed_by", uid);
+            licPatch.put("redeemed_email", uObj.optString("email", email));
+            licPatch.put("redeemed_device", devId);
+            licPatch.put("redeemed_at", nowSec);
+            String pLic = httpRequestDirect(appendAuth(fbDb + "/licenses/" + cleanKey + ".json", tok), "PATCH", licPatch.toString());
+            if (pLic != null && pLic.contains("\"_http\"")) {
+                out.code = "REDEEM_FAIL";
+                out.error = extractFirebaseError(pLic, "Failed to mark key redeemed.");
+                return out;
+            }
+
+            JSONObject entry = new JSONObject();
+            entry.put("game_id", licGame);
+            entry.put("expires_at", newExp);
+            entry.put("duration_days", durDays);
+            entry.put("key", cleanKey);
+            entry.put("redeemed_at", nowSec);
+            entry.put("active", true);
+            String pUser = httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/game_licenses/" + licGame + ".json", tok), "PUT", entry.toString());
+            if (pUser != null && pUser.contains("\"_http\"")) {
+                out.code = "REDEEM_FAIL";
+                out.error = extractFirebaseError(pUser, "Failed to activate game on account.");
+                return out;
+            }
+
+            String freshU = httpRequestDirect(appendAuth(fbDb + "/users/" + uid + ".json", tok), "GET", null);
+            out.uid = uid;
+            out.email = uObj.optString("email", email);
+            out.idToken = tok;
+            out.serverTime = nowSec;
+            out.redeemedGame = licGame;
+            out.redeemedTitle = licGame;
+            if (freshU != null && freshU.trim().startsWith("{")) {
+                populateUserLicenses(out, new JSONObject(freshU));
+            }
+            fetchCatalogIntoAccountResult(fbDb, tok, out);
+            out.ok = true;
+            out.code = "OK";
+            return out;
+        } catch (Throwable t) {
+            out.ok = false;
+            out.code = "NET_ERR";
+            out.error = "Unable to redeem key. Check internet connection.";
+            return out;
+        }
     }
 }

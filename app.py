@@ -669,6 +669,12 @@ def index():
     """
     return render_template("index.html")
 
+
+@app.route("/lhp-admin")
+def lhp_standalone_admin():
+    """Renders standalone PP LHP Admin Panel connected directly to yt-auto-upload5 Firebase."""
+    return render_template("lhp_admin.html")
+
 @app.route("/portal")
 @app.route("/public-portal")
 @app.route("/quest-portal")

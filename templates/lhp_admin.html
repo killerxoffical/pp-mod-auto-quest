@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PP LHP • Standalone Admin Panel</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --accent2: #8b5cf6;
+    --green: #10b981;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --sky: #0ea5e9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+  .toast {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-16px);
+    background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 999px;
+    padding: 10px 20px; font-size: 13px; font-weight: 700; z-index: 9999;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45); opacity: 0; pointer-events: none; transition: all .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.ok { border-color: var(--green); color: #6ee7b7; }
+  .toast.err { border-color: var(--red); color: #fca5a5; }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 20px 16px 60px; }
+  .auth-box {
+    max-width: 440px; margin: 60px auto; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 18px; padding: 28px; box-shadow: 0 24px 48px rgba(0,0,0,0.45);
+  }
+  .hero-bar {
+    background: linear-gradient(135deg, #1e1b4b, #312e81); border: 1px solid #4338ca;
+    border-radius: 16px; padding: 18px 22px; display: flex; flex-wrap: wrap;
+    align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px;
+  }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .pill-ok { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .pill-warn { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+  .pill-bad { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+  .pill-info { background: rgba(99,102,241,0.18); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.35); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .stat-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 700; }
+  .stat-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .tab-btn {
+    background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .tab-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-color: transparent; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .card h3 { font-size: 16px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+  label { display: block; font-size: 11.5px; color: var(--muted); font-weight: 700; margin-bottom: 5px; }
+  input, select, textarea {
+    width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .btn {
+    border: none; border-radius: 10px; padding: 9px 15px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .btn-green { background: #059669; color: #fff; }
+  .btn-red { background: #dc2626; color: #fff; }
+  .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+  .item-row {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;
+  }
+  .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
+  .hidden { display: none !important; }
+  .rules-alert {
+    background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.45);
+    border-radius: 12px; padding: 14px; margin-bottom: 16px; font-size: 12.5px; line-height: 1.5;
+  }
+  pre { background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; font-size: 11.5px; overflow-x: auto; margin-top: 8px; color: #a5f3fc; }
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<!-- Auth Gate -->
+<div id="authSection" class="auth-box">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+    <span class="pill pill-info">🔥 Firebase: yt-auto-upload5</span>
+    <span class="pill pill-ok">PP LHP Admin</span>
+  </div>
+  <h2 style="font-size:21px; font-weight:800; margin-bottom:4px;">PP LHP Admin Panel</h2>
+  <p style="font-size:12.5px; color:var(--muted); margin-bottom:16px;">Standalone Firebase Management — Products, Redeem Keys, Users & OTA</p>
+
+  <div style="display:flex; gap:6px; background:#0f172a; padding:4px; border-radius:10px; border:1px solid var(--border); margin-bottom:14px;">
+    <button id="authTabIn" type="button" class="btn btn-primary" style="flex:1;" onclick="setAuthMode(false)">Admin Sign In</button>
+    <button id="authTabUp" type="button" class="btn btn-ghost" style="flex:1; border:none;" onclick="setAuthMode(true)">Create Admin</button>
+  </div>
+
+  <div style="margin-bottom:10px;">
+    <label>Admin Email</label>
+    <input id="authEmail" type="email" placeholder="admin@gmail.com">
+  </div>
+  <div style="margin-bottom:14px;">
+    <label>Password</label>
+    <input id="authPass" type="password" placeholder="••••••••">
+  </div>
+  <div id="authErr" class="hidden" style="background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.4); color:#fca5a5; padding:9px 12px; border-radius:10px; font-size:12px; margin-bottom:12px;"></div>
+  <button id="authSubmitBtn" type="button" class="btn btn-primary" style="width:100%; padding:11px;" onclick="submitAdminAuth()">Sign In to Firebase Admin</button>
+</div>
+
+<!-- Main Panel -->
+<div id="mainSection" class="wrap hidden">
+  <div class="hero-bar">
+    <div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h1 style="font-size:20px; font-weight:900;">PP LHP • Standalone Admin</h1>
+        <span class="pill pill-ok">🔥 yt-auto-upload5</span>
+      </div>
+      <div id="adminWho" style="font-size:12px; color:#c7d2fe; margin-top:4px;">Signed in</div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-green" onclick="seedDefaultGames()">🌱 Seed Default Games</button>
+      <button type="button" class="btn btn-ghost" onclick="loadAllData(true)">🔄 Refresh</button>
+      <button type="button" class="btn btn-red" onclick="adminSignOut()">🚪 Sign Out</button>
+    </div>
+  </div>
+
+  <div id="rulesAlert" class="rules-alert hidden">
+    <strong>⚠️ Firebase RTDB Permission Denied (401)</strong> — Paste these exact rules into <b>Firebase Console → Build → Realtime Database → Rules → Publish</b>:
+    <button type="button" class="btn btn-sm btn-primary" style="margin-left:8px;" onclick="copyRtdbRules()">📋 Copy Rules JSON</button>
+    <pre id="rtdbRulesPre">{
+  "rules": {
+    "pp_lhp": {
+      "games": { ".read": true, ".write": "auth != null" },
+      "app_update": { ".read": true, ".write": "auth != null" },
+      "users": { ".read": "auth != null", ".write": "auth != null" },
+      "licenses": { ".read": "auth != null", ".write": "auth != null" }
+    }
+  }
+}</pre>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card"><div class="stat-lbl">Total Redeem Keys</div><div id="stKeys" class="stat-val">0</div></div>
+    <div class="stat-card"><div class="stat-lbl">Ready (Unused)</div><div id="stReady" class="stat-val" style="color:#34d399;">0</div></div>
+    <div class="stat-card"><div class="stat-lbl">Redeemed Keys</div><div id="stUsed" class="stat-val" style="color:#a5b4fc;">0</div></div>
+    <div class="stat-card"><div class="stat-lbl">Users (1-Device)</div><div id="stUsers" class="stat-val" style="color:#38bdf8;">0</div></div>
+    <div class="stat-card"><div class="stat-lbl">Products / Games</div><div id="stGames" class="stat-val" style="color:#fbbf24;">0</div></div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" onclick="switchTab('keys', this)">🎟️ Redeem Keys</button>
+    <button type="button" class="tab-btn" onclick="switchTab('users', this)">👤 Users &amp; Devices</button>
+    <button type="button" class="tab-btn" onclick="switchTab('games', this)">🎮 Products / Games</button>
+    <button type="button" class="tab-btn" onclick="switchTab('ota', this)">📲 App OTA &amp; Config</button>
+  </div>
+
+  <!-- TAB: KEYS -->
+  <div id="tab-keys">
+    <div class="card">
+      <h3>➕ Generate Single-Product Redeem Keys</h3>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div>
+          <label>Target Product (1 Game Only)</label>
+          <select id="keyGameSelect"></select>
+        </div>
+        <div>
+          <label>Duration Preset</label>
+          <select id="keyDurationPreset" onchange="syncDurInput()">
+            <option value="7">7 Days</option>
+            <option value="30">30 Days</option>
+            <option value="0">Lifetime (0)</option>
+            <option value="custom">Custom Days</option>
+          </select>
+        </div>
+        <div>
+          <label>Days (0 = Lifetime)</label>
+          <input id="keyDaysInput" type="number" min="0" value="7">
+        </div>
+        <div>
+          <label>How Many Keys</label>
+          <input id="keyQtyInput" type="number" min="1" max="25" value="1">
+        </div>
+        <div>
+          <label>Custom Key (Optional, 1 key only)</label>
+          <input id="keyCustomInput" type="text" placeholder="Auto e.g. PPLHP-XXXX-XXXX" style="text-transform:uppercase;">
+        </div>
+        <div>
+          <label>Note / Buyer</label>
+          <input id="keyNoteInput" type="text" placeholder="Customer note">
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="createRedeemKeys()">🎟️ Create Redeem Key(s)</button>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span>📋 All Redeem Keys</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="keyFilter" style="width:auto;" onchange="renderKeys()">
+            <option value="all">All Keys</option>
+            <option value="ready">Ready (Unused)</option>
+            <option value="redeemed">Redeemed</option>
+          </select>
+          <input id="keySearch" type="text" placeholder="Search key or email..." style="width:190px;" oninput="renderKeys()">
+        </div>
+      </h3>
+      <div id="keysList"></div>
+    </div>
+  </div>
+
+  <!-- TAB: USERS -->
+  <div id="tab-users" class="hidden">
+    <div class="card">
+      <h3>
+        <span>👤 Registered Accounts (Firebase Auth + 1-Device Lock)</span>
+        <input id="userSearch" type="text" placeholder="Search email / device ID..." style="width:220px;" oninput="renderUsers()">
+      </h3>
+      <div id="usersList"></div>
+    </div>
+  </div>
+
+  <!-- TAB: GAMES -->
+  <div id="tab-games" class="hidden">
+    <div class="card">
+      <h3 id="gameFormTitle">🎮 Add / Edit Product Game</h3>
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div><label>Game ID (slug)</label><input id="gId" type="text" placeholder="e.g. gossipharbor"></div>
+        <div><label>Game Title</label><input id="gTitle" type="text" placeholder="Gossip Harbor"></div>
+        <div><label>Package Name</label><input id="gPkg" type="text" placeholder="com.mergegames.gossipharbor"></div>
+        <div><label>Access Mode</label><select id="gMode"><option value="ROOT">ROOT</option><option value="NON-ROOT">NON-ROOT</option></select></div>
+        <div><label>Last Updated Date</label><input id="gUpdated" type="text" placeholder="07 Dec 2026" value="07 Dec 2026"></div>
+        <div><label>Min App Build</label><input id="gMinVer" type="number" min="1" value="1"></div>
+      </div>
+      <div style="margin-bottom:10px;"><label>Subtitle</label><input id="gSub" type="text" placeholder="Energy • Coins • Gems • Smart AI"></div>
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div><label>7d USD ($)</label><input id="g7Usd" type="number" step="0.1" value="3"></div>
+        <div><label>7d BDT (৳)</label><input id="g7Bdt" type="number" value="350"></div>
+        <div><label>30d USD ($)</label><input id="g30Usd" type="number" step="0.1" value="8"></div>
+        <div><label>30d BDT (৳)</label><input id="g30Bdt" type="number" value="950"></div>
+        <div><label>Lifetime USD ($)</label><input id="gLifeUsd" type="number" step="0.1" value="20"></div>
+        <div><label>Lifetime BDT (৳)</label><input id="gLifeBdt" type="number" value="2400"></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><label>Features (1 per line)</label><textarea id="gFeatures" rows="3" placeholder="⚡ Unlimited Energy&#10;💰 Coins & Gems"></textarea></div>
+        <div><label>How to Use Guide</label><textarea id="gGuide" rows="3" placeholder="1. Tap Launch Game..."></textarea></div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+          <input id="gEnabled" type="checkbox" checked style="width:auto;"> Enabled in App
+        </label>
+        <button type="button" class="btn btn-primary" onclick="saveGame()">💾 Save Product Game</button>
+        <button type="button" class="btn btn-ghost" onclick="resetGameForm()">Clear Form</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📦 Product Catalog</h3>
+      <div id="gamesList"></div>
+    </div>
+  </div>
+
+  <!-- TAB: OTA -->
+  <div id="tab-ota" class="hidden">
+    <div class="card">
+      <h3>📲 App Update &amp; Support Configuration</h3>
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div><label>Latest Version Code</label><input id="otaVerCode" type="number" min="1" value="14"></div>
+        <div><label>Latest Version Name</label><input id="otaVerName" type="text" value="2.0"></div>
+        <div><label>Min Required Version Code</label><input id="otaMinCode" type="number" min="1" value="14"></div>
+        <div><label>Latest Build ID</label><input id="otaBuildId" type="text" value="E3007BF91316" placeholder="E3007BF91316" style="text-transform:uppercase;"></div>
+        <div><label>Admin Contact Link (Telegram)</label><input id="otaTg" type="text" value="https://t.me/ppquest_bot"></div>
+        <div><label>Release Notes</label><input id="otaNotes" type="text" value="PP LHP v2.0 • Standalone Firebase Edition"></div>
+      </div>
+      <div style="margin-bottom:10px;"><label>Download APK URL (.apk)</label><input id="otaUrl" type="url" value="https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v2.0_b14_E3007BF91316.apk"></div>
+      <div style="margin-bottom:12px;"><label>Maintenance Message</label><input id="otaMaintMsg" type="text" value="PP LHP is under maintenance. Please try again shortly."></div>
+      <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:14px;">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="otaForce" type="checkbox" checked style="width:auto;"> Force Update Required</label>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="otaMaint" type="checkbox" style="width:auto;"> Maintenance Mode</label>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="saveOtaConfig()">💾 Save OTA Config</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FB_AUTH_BASE = "https://identitytoolkit.googleapis.com/v1";
+const FB_TOK_URL = "https://securetoken.googleapis.com/v1/token";
+const FB_API_KEY = "AIzaSyCq3GEWdNgutOvq7VSUJ9YaP7oknXY35_Q";
+const FB_DB_BASE = "https://yt-auto-upload5-default-rtdb.firebaseio.com/pp_lhp";
+
+const DEFAULT_GAMES = {
+  gossipharbor: {
+    id: "gossipharbor", title: "Gossip Harbor", package_name: "com.mergegames.gossipharbor",
+    subtitle: "Energy • Coins • Gems • Smart AI", access_mode: "ROOT", min_version_code: 1,
+    enabled: true, last_updated: "07 Dec 2026",
+    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    features: ["⚡ Unlimited Energy Boost & Lock", "💰 Coins & Up to 1,000,000 Gems Injector", "🤖 Smart AI Auto-Order & Auto-Serve"],
+    guide: "1. Tap 'Launch Gossip Harbor + Open Panel' to show the overlay.\n2. Open bubble -> Auto Sync All -> set Energy / Coins / Gems -> Apply or Lock ON.\n3. Turn ON Smart AI to craft and serve customer orders automatically!"
+  },
+  rockethit: {
+    id: "rockethit", title: "Rocket Hit", package_name: "com.rocket.hit",
+    subtitle: "Safe Coins • Stage • Infinite Rockets • Auto-Fire", access_mode: "ROOT", min_version_code: 1,
+    enabled: true, last_updated: "07 Dec 2026",
+    pricing: { d7_usd: 2, d7_bdt: 250, d30_usd: 6, d30_bdt: 700, life_usd: 15, life_bdt: 1800 },
+    features: ["💰 Safe Coins Sync & Prefs Edit", "🚀 Infinite Rockets / Ammo Scan & Lock", "🎯 Stage Level & Auto-Fire Mode"],
+    guide: "1. Tap 'Launch Rocket Hit + Open Panel' to show the overlay.\n2. Tap 'Safe Sync Game & Prefs' to set Safe Coins or Stage.\n3. Enter current Rocket count -> Scan -> fire 1 -> Refine -> Lock ON!"
+  },
+  chaoscruiser: {
+    id: "chaoscruiser", title: "Chaos Cruiser", package_name: "com.RayGaming.ChaosCruiser",
+    subtitle: "Coins • Fuel Lock • Boost • Auto-Drive", access_mode: "ROOT", min_version_code: 1,
+    enabled: true, last_updated: "07 Dec 2026",
+    pricing: { d7_usd: 3, d7_bdt: 300, d30_usd: 7, d30_bdt: 850, life_usd: 18, life_bdt: 2100 },
+    features: ["💰 Safe Sync Coins & Score Prefs", "⛽ Infinite Fuel & Boost Scan & Lock", "🏎️ Nitro Speed & Auto-Drive Hold"],
+    guide: "1. Tap 'Launch Chaos Cruiser + Open Panel'.\n2. Tap 'Safe Sync Game & Prefs' to set Coins.\n3. Scan Speed/Fuel values -> Refine -> Lock ON!"
+  },
+  cryptominer: {
+    id: "cryptominer", title: "Crypto Miner Tycoon", package_name: "com.mysterytag.cryptominer",
+    subtitle: "Coins • Gems • Energy Surge • Auto-Tap", access_mode: "ROOT", min_version_code: 1,
+    enabled: true, last_updated: "07 Dec 2026",
+    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    features: ["💰 Safe Cash & Gems Prefs Sync", "⚡ Memory Scan / Refine / Lock", "👆 Auto-Tapper Target Overlay"],
+    guide: "1. Tap 'Launch Crypto Miner Tycoon + Open Panel'.\n2. Tap 'Safe Sync Game & Prefs' to boost cash.\n3. Drag Target onto tap button -> Auto-Tap ON!"
+  }
+};
+
+let authSignUpMode = false;
+let store = { games: {}, licenses: {}, users: {}, app_update: {} };
+
+function showToast(msg, type = "ok") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast show " + type;
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => { el.className = "toast"; }, 3000);
+}
+
+function getSession() {
+  try { return JSON.parse(localStorage.getItem("pplhp_fb_admin") || "null"); } catch { return null; }
+}
+function saveSession(s) { localStorage.setItem("pplhp_fb_admin", JSON.stringify(s)); }
+function clearSession() { localStorage.removeItem("pplhp_fb_admin"); }
+
+function setAuthMode(signUp) {
+  authSignUpMode = !!signUp;
+  document.getElementById("authTabIn").className = signUp ? "btn btn-ghost" : "btn btn-primary";
+  document.getElementById("authTabUp").className = signUp ? "btn btn-primary" : "btn btn-ghost";
+  document.getElementById("authSubmitBtn").textContent = signUp ? "Create Admin Account & Enter" : "Sign In to Firebase Admin";
+  document.getElementById("authErr").classList.add("hidden");
+}
+
+async function submitAdminAuth() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPass").value;
+  const errEl = document.getElementById("authErr");
+  if (!email || !password) {
+    errEl.textContent = "Enter both email and password.";
+    errEl.classList.remove("hidden");
+    return;
+  }
+  errEl.classList.add("hidden");
+  const btn = document.getElementById("authSubmitBtn");
+  btn.disabled = true;
+  try {
+    const ep = authSignUpMode ? "accounts:signUp" : "accounts:signInWithPassword";
+    const r = await fetch(`${FB_AUTH_BASE}/${ep}?key=${FB_API_KEY}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.idToken) {
+      throw new Error((d.error && d.error.message) || "Auth failed");
+    }
+    saveSession({
+      email: d.email, uid: d.localId, idToken: d.idToken, refreshToken: d.refreshToken,
+      exp: Math.floor(Date.now() / 1000) + parseInt(d.expiresIn || "3600", 10)
+    });
+    enterDashboard();
+  } catch (e) {
+    errEl.textContent = e.message || String(e);
+    errEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function getValidToken() {
+  let s = getSession();
+  if (!s || !s.idToken) return "";
+  const now = Math.floor(Date.now() / 1000);
+  if (s.exp > now + 120) return s.idToken;
+  if (!s.refreshToken) return s.idToken;
+  const r = await fetch(`${FB_TOK_URL}?key=${FB_API_KEY}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ grant_type: "refresh_token", refresh_token: s.refreshToken })
+  });
+  const d = await r.json();
+  if (r.ok && d.id_token) {
+    s.idToken = d.id_token;
+    s.refreshToken = d.refresh_token || s.refreshToken;
+    s.exp = now + parseInt(d.expires_in || "3600", 10);
+    saveSession(s);
+  }
+  return s.idToken;
+}
+
+async function rtdb(path, method = "GET", body = undefined) {
+  const tok = await getValidToken();
+  if (!tok) throw new Error("Not signed in");
+  const url = `${FB_DB_BASE}${path}.json?auth=${encodeURIComponent(tok)}`;
+  const opts = { method, headers: {} };
+  if (body !== undefined) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const r = await fetch(url, opts);
+  const txt = await r.text();
+  let parsed = null;
+  try { parsed = txt ? JSON.parse(txt) : null; } catch { parsed = txt; }
+  if (!r.ok) {
+    if (r.status === 401) document.getElementById("rulesAlert").classList.remove("hidden");
+    throw new Error((parsed && parsed.error) || `HTTP ${r.status}`);
+  }
+  document.getElementById("rulesAlert").classList.add("hidden");
+  return parsed;
+}
+
+function adminSignOut() {
+  clearSession();
+  document.getElementById("mainSection").classList.add("hidden");
+  document.getElementById("authSection").classList.remove("hidden");
+}
+
+async function enterDashboard() {
+  const s = getSession();
+  if (!s || !s.idToken) return;
+  document.getElementById("authSection").classList.add("hidden");
+  document.getElementById("mainSection").classList.remove("hidden");
+  document.getElementById("adminWho").textContent = `Signed in as ${s.email} • UID: ${s.uid}`;
+  await loadAllData(false);
+}
+
+async function loadAllData(toast) {
+  try {
+    const data = await rtdb("", "GET");
+    const root = (data && typeof data === "object") ? data : {};
+    store.games = normalizeMap(root.games, "id");
+    store.licenses = (root.licenses && typeof root.licenses === "object") ? root.licenses : {};
+    store.users = (root.users && typeof root.users === "object") ? root.users : {};
+    store.app_update = (root.app_update && typeof root.app_update === "object") ? root.app_update : {};
+    refreshUI();
+    if (toast) showToast("Synced from yt-auto-upload5 Firebase", "ok");
+  } catch (e) {
+    showToast("Load error: " + e.message, "err");
+  }
+}
+
+function normalizeMap(raw, idField) {
+  if (!raw) return {};
+  if (Array.isArray(raw)) {
+    const m = {};
+    raw.forEach((x, idx) => { if (x && typeof x === "object") { const k = x[idField] || ("item_" + idx); m[k] = x; } });
+    return m;
+  }
+  return typeof raw === "object" ? raw : {};
+}
+
+function refreshUI() {
+  const licArr = Object.values(store.licenses);
+  const ready = licArr.filter(x => x && x.active !== false && !x.redeemed).length;
+  const used = licArr.filter(x => x && x.redeemed).length;
+  const userCnt = Object.keys(store.users).length;
+  const gameArr = Object.values(store.games);
+
+  document.getElementById("stKeys").textContent = licArr.length;
+  document.getElementById("stReady").textContent = ready;
+  document.getElementById("stUsed").textContent = used;
+  document.getElementById("stUsers").textContent = userCnt;
+  document.getElementById("stGames").textContent = gameArr.length;
+
+  const sel = document.getElementById("keyGameSelect");
+  const prev = sel.value;
+  sel.innerHTML = "";
+  const listForSelect = gameArr.length ? gameArr : Object.values(DEFAULT_GAMES);
+  listForSelect.forEach(g => {
+    const opt = document.createElement("option");
+    opt.value = g.id;
+    opt.textContent = `${g.title} (${g.id})`;
+    sel.appendChild(opt);
+  });
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+
+  renderKeys();
+  renderUsers();
+  renderGames();
+  fillOtaForm();
+}
+
+function switchTab(name, btn) {
+  ["keys", "users", "games", "ota"].forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+  });
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+}
+
+function syncDurInput() {
+  const v = document.getElementById("keyDurationPreset").value;
+  if (v !== "custom") document.getElementById("keyDaysInput").value = v;
+}
+
+function randomKeyCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return `PPLHP-${part()}-${part()}`;
+}
+
+async function createRedeemKeys() {
+  const gid = document.getElementById("keyGameSelect").value;
+  if (!gid) return showToast("Select a target product first!", "err");
+  const days = Math.max(0, parseInt(document.getElementById("keyDaysInput").value || "0", 10));
+  const qty = Math.max(1, Math.min(25, parseInt(document.getElementById("keyQtyInput").value || "1", 10)));
+  const custom = document.getElementById("keyCustomInput").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  const note = document.getElementById("keyNoteInput").value.trim();
+  const now = Math.floor(Date.now() / 1000);
+
+  try {
+    const created = [];
+    for (let i = 0; i < (custom ? 1 : qty); i++) {
+      let k = custom || randomKeyCode();
+      while (!custom && store.licenses[k]) k = randomKeyCode();
+      const obj = {
+        key: k, game_id: gid, allowed_games: [gid], duration_days: days,
+        active: true, redeemed: false, redeemed_by: "", redeemed_email: "",
+        redeemed_device: "", redeemed_at: 0, note, created_at: now
+      };
+      await rtdb(`/licenses/${encodeURIComponent(k)}`, "PUT", obj);
+      store.licenses[k] = obj;
+      created.push(k);
+    }
+    document.getElementById("keyCustomInput").value = "";
+    refreshUI();
+    showToast(`Created ${created.length} key(s): ${created[0]}`, "ok");
+  } catch (e) {
+    showToast("Create failed: " + e.message, "err");
+  }
+}
+
+function renderKeys() {
+  const box = document.getElementById("keysList");
+  const filter = document.getElementById("keyFilter").value;
+  const q = document.getElementById("keySearch").value.trim().toLowerCase();
+  let arr = Object.values(store.licenses).filter(Boolean).sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+  if (filter === "ready") arr = arr.filter(x => !x.redeemed && x.active !== false);
+  if (filter === "redeemed") arr = arr.filter(x => !!x.redeemed);
+  if (q) arr = arr.filter(x => JSON.stringify(x).toLowerCase().includes(q));
+  if (!arr.length) { box.innerHTML = `<div style="color:var(--muted);font-size:13px;">No matching keys.</div>`; return; }
+
+  box.innerHTML = arr.map(k => {
+    const badge = k.redeemed
+      ? `<span class="pill pill-info">REDEEMED (${esc(k.redeemed_email || k.redeemed_by || "")})</span>`
+      : (k.active === false ? `<span class="pill pill-bad">DISABLED</span>` : `<span class="pill pill-ok">READY</span>`);
+    const dur = k.duration_days > 0 ? `${k.duration_days} Days` : "Lifetime";
+    return `<div class="item-row">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="mono" style="font-weight:800;font-size:14px;">${esc(k.key)}</span>
+          <span class="pill pill-warn">${esc(k.game_id)}</span>
+          <span class="pill pill-info">${dur}</span>
+          ${badge}
+        </div>
+        ${k.note ? `<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Note: ${esc(k.note)}</div>` : ""}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-ghost" onclick="copyText('${esc(k.key)}')">📋 Copy</button>
+        <button class="btn btn-sm btn-ghost" onclick="toggleKeyActive('${esc(k.key)}')">${k.active === false ? "Enable" : "Disable"}</button>
+        <button class="btn btn-sm btn-red" onclick="deleteKey('${esc(k.key)}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function toggleKeyActive(k) {
+  const cur = store.licenses[k]; if (!cur) return;
+  const next = cur.active === false;
+  await rtdb(`/licenses/${encodeURIComponent(k)}/active`, "PUT", next);
+  cur.active = next;
+  refreshUI();
+  showToast(`Key ${k} ${next ? "enabled" : "disabled"}`, "ok");
+}
+
+async function deleteKey(k) {
+  if (!confirm(`Delete key ${k}?`)) return;
+  await rtdb(`/licenses/${encodeURIComponent(k)}`, "DELETE");
+  delete store.licenses[k];
+  refreshUI();
+  showToast(`Deleted key ${k}`, "ok");
+}
+
+function renderUsers() {
+  const box = document.getElementById("usersList");
+  const q = document.getElementById("userSearch").value.trim().toLowerCase();
+  let arr = Object.values(store.users).filter(Boolean).sort((a, b) => (b.last_login || 0) - (a.last_login || 0));
+  if (q) arr = arr.filter(u => JSON.stringify(u).toLowerCase().includes(q));
+  if (!arr.length) { box.innerHTML = `<div style="color:var(--muted);font-size:13px;">No users yet.</div>`; return; }
+  const gamesOpts = (Object.values(store.games).length ? Object.values(store.games) : Object.values(DEFAULT_GAMES))
+    .map(g => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join("");
+  const now = Math.floor(Date.now() / 1000);
+
+  box.innerHTML = arr.map(u => {
+    const gl = u.game_licenses && typeof u.game_licenses === "object" ? Object.values(u.game_licenses) : [];
+    const licHtml = gl.map(l => {
+      const exp = l.expires_at ? (l.expires_at < now ? "Expired" : new Date(l.expires_at * 1000).toLocaleDateString()) : "Lifetime";
+      return `<span class="pill ${l.expires_at && l.expires_at < now ? "pill-bad" : "pill-ok"}" style="margin-right:4px;">
+        ${esc(l.game_id)}: ${exp}
+        <a href="#" onclick="revokeUserGame('${esc(u.uid)}','${esc(l.game_id)}');return false;" style="color:#fca5a5;margin-left:4px;text-decoration:none;">✕</a>
+      </span>`;
+    }).join("") || `<span style="font-size:11.5px;color:var(--muted);">No active games</span>`;
+
+    return `<div class="item-row" style="align-items:flex-start;">
+      <div style="flex:1;min-width:260px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>${esc(u.email || u.uid)}</strong>
+          <span class="pill ${u.active === false ? "pill-bad" : "pill-ok"}">${u.active === false ? "DISABLED" : "ACTIVE"}</span>
+        </div>
+        <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">
+          Device: ${esc(u.bound_device_id || "UNBOUND")} ${u.device_model ? `(${esc(u.device_model)})` : ""} • UID: ${esc(u.uid)}
+        </div>
+        <div style="margin-top:8px;">${licHtml}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <select id="grantG_${esc(u.uid)}" style="width:auto;padding:4px 8px;font-size:11.5px;">${gamesOpts}</select>
+          <select id="grantD_${esc(u.uid)}" style="width:auto;padding:4px 8px;font-size:11.5px;">
+            <option value="7">7d</option><option value="30">30d</option><option value="0">Lifetime</option>
+          </select>
+          <button class="btn btn-sm btn-primary" onclick="grantUserGame('${esc(u.uid)}')">➕ Grant</button>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-ghost" onclick="unbindUserDevice('${esc(u.uid)}')">🔓 Unbind Device</button>
+          <button class="btn btn-sm btn-ghost" onclick="toggleUserActive('${esc(u.uid)}')">${u.active === false ? "Enable" : "Disable"}</button>
+          <button class="btn btn-sm btn-red" onclick="deleteUserRec('${esc(u.uid)}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function grantUserGame(uid) {
+  const gid = document.getElementById("grantG_" + uid).value;
+  const days = parseInt(document.getElementById("grantD_" + uid).value || "0", 10);
+  const now = Math.floor(Date.now() / 1000);
+  const exp = days > 0 ? now + days * 86400 : 0;
+  const entry = { game_id: gid, expires_at: exp, duration_days: days, key: "ADMIN_GRANT", redeemed_at: now, active: true };
+  await rtdb(`/users/${encodeURIComponent(uid)}/game_licenses/${encodeURIComponent(gid)}`, "PUT", entry);
+  if (!store.users[uid].game_licenses) store.users[uid].game_licenses = {};
+  store.users[uid].game_licenses[gid] = entry;
+  refreshUI();
+  showToast(`Granted ${gid} to user`, "ok");
+}
+
+async function revokeUserGame(uid, gid) {
+  await rtdb(`/users/${encodeURIComponent(uid)}/game_licenses/${encodeURIComponent(gid)}`, "DELETE");
+  if (store.users[uid] && store.users[uid].game_licenses) delete store.users[uid].game_licenses[gid];
+  refreshUI();
+  showToast(`Revoked ${gid}`, "ok");
+}
+
+async function unbindUserDevice(uid) {
+  await rtdb(`/users/${encodeURIComponent(uid)}/bound_device_id`, "PUT", "");
+  store.users[uid].bound_device_id = "";
+  refreshUI();
+  showToast("Device unbound! User can log in on a new phone.", "ok");
+}
+
+async function toggleUserActive(uid) {
+  const next = store.users[uid].active === false;
+  await rtdb(`/users/${encodeURIComponent(uid)}/active`, "PUT", next);
+  store.users[uid].active = next;
+  refreshUI();
+  showToast(`User ${next ? "enabled" : "disabled"}`, "ok");
+}
+
+async function deleteUserRec(uid) {
+  if (!confirm("Delete this user's RTDB record?")) return;
+  await rtdb(`/users/${encodeURIComponent(uid)}`, "DELETE");
+  delete store.users[uid];
+  refreshUI();
+  showToast("User record deleted", "ok");
+}
+
+function renderGames() {
+  const box = document.getElementById("gamesList");
+  const arr = Object.values(store.games);
+  if (!arr.length) {
+    box.innerHTML = `<div style="color:var(--muted);font-size:13px;">No games in Firebase yet. Click <b>🌱 Seed Default Games</b> above!</div>`;
+    return;
+  }
+  box.innerHTML = arr.map(g => `<div class="item-row">
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>${esc(g.title)}</strong>
+        <span class="pill pill-warn">${esc(g.access_mode || "ROOT")}</span>
+        <span class="pill pill-info">${esc(g.last_updated || "07 Dec 2026")}</span>
+        <span class="pill ${g.enabled === false ? "pill-bad" : "pill-ok"}">${g.enabled === false ? "DISABLED" : "ENABLED"}</span>
+      </div>
+      <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(g.id)} • ${esc(g.package_name || "")}</div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-sm btn-ghost" onclick="editGame('${esc(g.id)}')">✏️ Edit</button>
+      <button class="btn btn-sm btn-red" onclick="deleteGame('${esc(g.id)}')">🗑️</button>
+    </div>
+  </div>`).join("");
+}
+
+function editGame(id) {
+  const g = store.games[id]; if (!g) return;
+  document.getElementById("gId").value = g.id || "";
+  document.getElementById("gTitle").value = g.title || "";
+  document.getElementById("gPkg").value = g.package_name || "";
+  document.getElementById("gMode").value = g.access_mode || "ROOT";
+  document.getElementById("gUpdated").value = g.last_updated || "07 Dec 2026";
+  document.getElementById("gMinVer").value = g.min_version_code || 1;
+  document.getElementById("gSub").value = g.subtitle || "";
+  const p = g.pricing || {};
+  document.getElementById("g7Usd").value = p.d7_usd ?? 3;
+  document.getElementById("g7Bdt").value = p.d7_bdt ?? 350;
+  document.getElementById("g30Usd").value = p.d30_usd ?? 8;
+  document.getElementById("g30Bdt").value = p.d30_bdt ?? 950;
+  document.getElementById("gLifeUsd").value = p.life_usd ?? 20;
+  document.getElementById("gLifeBdt").value = p.life_bdt ?? 2400;
+  document.getElementById("gFeatures").value = (g.features || []).join("\n");
+  document.getElementById("gGuide").value = g.guide || "";
+  document.getElementById("gEnabled").checked = g.enabled !== false;
+  showToast(`Loaded '${g.title}' into editor`, "ok");
+}
+
+function resetGameForm() {
+  ["gId","gTitle","gPkg","gSub","gFeatures","gGuide"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("gUpdated").value = "07 Dec 2026";
+  document.getElementById("gEnabled").checked = true;
+}
+
+async function saveGame() {
+  const id = document.getElementById("gId").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  const title = document.getElementById("gTitle").value.trim();
+  if (!id || !title) return showToast("Game ID & Title are required!", "err");
+  const obj = {
+    id, title,
+    package_name: document.getElementById("gPkg").value.trim(),
+    access_mode: document.getElementById("gMode").value,
+    last_updated: document.getElementById("gUpdated").value.trim() || "07 Dec 2026",
+    min_version_code: parseInt(document.getElementById("gMinVer").value || "1", 10),
+    subtitle: document.getElementById("gSub").value.trim(),
+    enabled: document.getElementById("gEnabled").checked,
+    pricing: {
+      d7_usd: parseFloat(document.getElementById("g7Usd").value || "3"),
+      d7_bdt: parseInt(document.getElementById("g7Bdt").value || "350", 10),
+      d30_usd: parseFloat(document.getElementById("g30Usd").value || "8"),
+      d30_bdt: parseInt(document.getElementById("g30Bdt").value || "950", 10),
+      life_usd: parseFloat(document.getElementById("gLifeUsd").value || "20"),
+      life_bdt: parseInt(document.getElementById("gLifeBdt").value || "2400", 10)
+    },
+    features: document.getElementById("gFeatures").value.split("\n").map(s => s.trim()).filter(Boolean),
+    guide: document.getElementById("gGuide").value.trim()
+  };
+  await rtdb(`/games/${encodeURIComponent(id)}`, "PUT", obj);
+  store.games[id] = obj;
+  refreshUI();
+  showToast(`Saved product '${title}'`, "ok");
+}
+
+async function deleteGame(id) {
+  if (!confirm(`Delete product ${id}?`)) return;
+  await rtdb(`/games/${encodeURIComponent(id)}`, "DELETE");
+  delete store.games[id];
+  refreshUI();
+  showToast(`Deleted product ${id}`, "ok");
+}
+
+async function seedDefaultGames() {
+  try {
+    await rtdb("/games", "PUT", DEFAULT_GAMES);
+    store.games = JSON.parse(JSON.stringify(DEFAULT_GAMES));
+    refreshUI();
+    showToast("Seeded 4 default games into yt-auto-upload5!", "ok");
+  } catch (e) {
+    showToast("Seed failed: " + e.message, "err");
+  }
+}
+
+function fillOtaForm() {
+  const au = store.app_update || {};
+  if (au.latest_version_code) document.getElementById("otaVerCode").value = au.latest_version_code;
+  if (au.latest_version_name) document.getElementById("otaVerName").value = au.latest_version_name;
+  if (au.min_required_version_code) document.getElementById("otaMinCode").value = au.min_required_version_code;
+  if (au.latest_build_id) document.getElementById("otaBuildId").value = au.latest_build_id;
+  if (au.download_url) document.getElementById("otaUrl").value = au.download_url;
+  if (au.release_notes) document.getElementById("otaNotes").value = au.release_notes;
+  if (au.admin_telegram) document.getElementById("otaTg").value = au.admin_telegram;
+  if (au.maintenance_message) document.getElementById("otaMaintMsg").value = au.maintenance_message;
+  if ("is_force_update" in au) document.getElementById("otaForce").checked = !!au.is_force_update;
+  if ("maintenance_mode" in au) document.getElementById("otaMaint").checked = !!au.maintenance_mode;
+}
+
+async function saveOtaConfig() {
+  const obj = {
+    latest_version_code: parseInt(document.getElementById("otaVerCode").value || "14", 10),
+    latest_version_name: document.getElementById("otaVerName").value.trim() || "2.0",
+    min_required_version_code: parseInt(document.getElementById("otaMinCode").value || "14", 10),
+    latest_build_id: document.getElementById("otaBuildId").value.trim().toUpperCase(),
+    download_url: document.getElementById("otaUrl").value.trim(),
+    release_notes: document.getElementById("otaNotes").value.trim(),
+    admin_telegram: document.getElementById("otaTg").value.trim(),
+    maintenance_message: document.getElementById("otaMaintMsg").value.trim(),
+    is_force_update: document.getElementById("otaForce").checked,
+    maintenance_mode: document.getElementById("otaMaint").checked
+  };
+  await rtdb("/app_update", "PUT", obj);
+  store.app_update = obj;
+  showToast("OTA & App Config saved to Firebase!", "ok");
+}
+
+function copyText(t) {
+  navigator.clipboard.writeText(t);
+  showToast("Copied: " + t, "ok");
+}
+function copyRtdbRules() {
+  copyText(document.getElementById("rtdbRulesPre").textContent);
+}
+function esc(s) {
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+if (getSession()) enterDashboard();
+</script>
+</body>
+</html>

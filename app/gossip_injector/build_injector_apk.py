@@ -522,9 +522,7 @@ def load_or_update_version(bump=False, set_ver=None):
     v_name = str(info.get("version_name") or "1.0").strip().lstrip("vV")
     if set_ver:
         v_name = str(set_ver).strip().lstrip("vV")
-        nums = re.findall(r"\d+", v_name)
-        v_code = (int(nums[0]) * 10 + int(nums[1]) - 9) if len(nums) >= 2 else (v_code + 1)
-        v_code = max(1, v_code)
+        v_code = v_code + 1
     elif bump:
         v_code += 1
         parts = v_name.split(".")
@@ -672,10 +670,10 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes="", a
     src_vault = os.path.join(OUT_BUILD_DIR, "src_vault")
     os.makedirs(src_vault, exist_ok=True)
     vault_cfg = {
-        "u1": "https://pp-mod-auto-quest.onrender.com",
-        "u2": "https://ppmod-api.tredarskvt.workers.dev/render",
-        "p_v": "/api/lhp/license/verify",
-        "p_g": "/api/lhp/games",
+        "fb_auth": "https://identitytoolkit.googleapis.com/v1",
+        "fb_tok": "https://securetoken.googleapis.com/v1/token",
+        "fb_key": "AIzaSyCq3GEWdNgutOvq7VSUJ9YaP7oknXY35_Q",
+        "fb_db": "https://yt-auto-upload5-default-rtdb.firebaseio.com/pp_lhp",
         "build_id": build_id,
         "r2_pub": R2_PUBLIC_URL
     }

@@ -1,7 +1,5 @@
 package com.pp.gossiphub;
 
-import android.accounts.Account;
-import android.accounts.AccountManager;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -199,12 +197,7 @@ public final class MainActivity extends Activity {
     private TextView tvGuideBody, tvGuideHdr, tvDetModePill, tvDetLicPill, tvAuthErr;
     private LinearLayout detailFeaturesList, detailRunWrap, detailLockedWrap, detailPriceRows, detailBanFixWrap;
     private Button btnDetBuyTg, btnDetActivateKey, btnBanFixTool;
-    private static final int REQ_GOOGLE_PICKER = 9102;
-    private Button btnAuthGoogle;
     private volatile boolean verifyingLicense = false;
-    private String pendingGoogleSid = "";
-    private volatile boolean pendingGooglePollActive = false;
-    private int googlePollTicks = 0;
 
     private final List<GameEntry> catalogGames = new ArrayList<>();
     private String selectedGameId = "gossipharbor";
@@ -288,46 +281,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        if (intent != null && intent.getData() != null) {
-            Uri data = intent.getData();
-            if ("pplhp".equals(data.getScheme()) && "auth".equals(data.getHost())) {
-                String qSid = data.getQueryParameter("sid");
-                if (qSid != null && !qSid.trim().isEmpty()) {
-                    pendingGoogleSid = qSid.trim();
-                    pendingGooglePollActive = true;
-                }
-                pollPendingGoogleAuthNow();
-            }
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_GOOGLE_PICKER) {
-            if (resultCode == RESULT_OK && data != null) {
-                String selectedEmail = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
-                if (selectedEmail != null && !selectedEmail.trim().isEmpty()) {
-                    submitDeviceGoogleLogin(selectedEmail.trim());
-                    return;
-                }
-            }
-            if (btnAuthGoogle != null) {
-                btnAuthGoogle.setEnabled(true);
-                btnAuthGoogle.setText(tr("G   Google দিয়ে লগইন করুন (এই ডিভাইস)", "G   Continue with Google (This Device)"));
-            }
-        }
-    }
-
-    @Override
     protected void onResume() {
         super.onResume();
-        if (pendingGooglePollActive && !pendingGoogleSid.isEmpty()) {
-            pollPendingGoogleAuthNow();
-        }
         renderGameCatalogCards();
         renderHomeLastUsedGame();
         refreshChecks();
@@ -612,7 +567,7 @@ public final class MainActivity extends Activity {
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
 
         TextView tvVerTag = new TextView(this);
-        tvVerTag.setText("v1");
+        tvVerTag.setText("v2");
         tvVerTag.setTextColor(0xFF93C5FD);
         tvVerTag.setTextSize(11f);
         tvVerTag.setTypeface(Typeface.DEFAULT_BOLD);
@@ -627,7 +582,7 @@ public final class MainActivity extends Activity {
         titleLine.addView(tvVerTag);
 
         TextView tvSub = new TextView(this);
-        tvSub.setText(tr("PP Quest অ্যাকাউন্ট দিয়ে লগইন করুন", "Sign in with your PP Quest Account"));
+        tvSub.setText(tr("লগইন করুন অথবা নতুন অ্যাকাউন্ট খুলুন", "Sign in or create a new account"));
         tvSub.setTextColor(0xFFC7D2FE);
         tvSub.setTextSize(12.5f);
         tvSub.setPadding(0, dp(3), 0, 0);
@@ -673,10 +628,62 @@ public final class MainActivity extends Activity {
         devRow.addView(tvDevPill);
         devRow.addView(tvDevLock);
         card.addView(devRow);
-        card.addView(space(16));
+        card.addView(space(14));
+
+        // Mode Switcher: Sign In vs Create Account
+        LinearLayout modeBar = new LinearLayout(this);
+        modeBar.setOrientation(LinearLayout.HORIZONTAL);
+        modeBar.setPadding(dp(4), dp(4), dp(4), dp(4));
+        modeBar.setBackground(roundBox(0xFFF1F5F9, 12, 0xFFE2E8F0, 1));
+
+        final TextView tabSignIn = new TextView(this);
+        tabSignIn.setText(tr("লগইন", "Sign In"));
+        tabSignIn.setGravity(Gravity.CENTER);
+        tabSignIn.setTextSize(13f);
+        tabSignIn.setTypeface(Typeface.DEFAULT_BOLD);
+        tabSignIn.setPadding(dp(8), dp(9), dp(8), dp(9));
+        tabSignIn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView tabSignUp = new TextView(this);
+        tabSignUp.setText(tr("নতুন অ্যাকাউন্ট", "Create Account"));
+        tabSignUp.setGravity(Gravity.CENTER);
+        tabSignUp.setTextSize(13f);
+        tabSignUp.setTypeface(Typeface.DEFAULT_BOLD);
+        tabSignUp.setPadding(dp(8), dp(9), dp(8), dp(9));
+        tabSignUp.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        modeBar.addView(tabSignIn);
+        modeBar.addView(tabSignUp);
+        card.addView(modeBar);
+        card.addView(space(14));
+
+        // Name Input (Create Account only)
+        final LinearLayout nameWrap = new LinearLayout(this);
+        nameWrap.setOrientation(LinearLayout.VERTICAL);
+        TextView lblName = new TextView(this);
+        lblName.setText(tr("আপনার নাম", "Display Name"));
+        lblName.setTextColor(0xFF1E293B);
+        lblName.setTextSize(12f);
+        lblName.setTypeface(Typeface.DEFAULT_BOLD);
+        nameWrap.addView(lblName);
+        nameWrap.addView(space(5));
+
+        final EditText etName = new EditText(this);
+        etName.setHint("e.g. Alex");
+        etName.setSingleLine(true);
+        etName.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
+        etName.setTextColor(0xFF0F172A);
+        etName.setHintTextColor(0xFF94A3B8);
+        etName.setTextSize(14f);
+        etName.setPadding(dp(14), dp(12), dp(14), dp(12));
+        etName.setBackground(roundBox(0xFFF8FAFC, 12, 0xFFCBD5E1, 1));
+        nameWrap.addView(etName);
+        nameWrap.addView(space(12));
+        nameWrap.setVisibility(View.GONE);
+        card.addView(nameWrap);
 
         TextView lblEm = new TextView(this);
-        lblEm.setText(tr("PP Quest ইমেইল", "PP Quest Email"));
+        lblEm.setText(tr("ইমেইল", "Email Address"));
         lblEm.setTextColor(0xFF1E293B);
         lblEm.setTextSize(12f);
         lblEm.setTypeface(Typeface.DEFAULT_BOLD);
@@ -740,7 +747,32 @@ public final class MainActivity extends Activity {
         pwBox.addView(etPass);
         pwBox.addView(btnTogglePw);
         card.addView(pwBox);
-        card.addView(space(10));
+        card.addView(space(12));
+
+        // Confirm Password (Create Account only)
+        final LinearLayout pwConfirmWrap = new LinearLayout(this);
+        pwConfirmWrap.setOrientation(LinearLayout.VERTICAL);
+        TextView lblPw2 = new TextView(this);
+        lblPw2.setText(tr("পাসওয়ার্ড নিশ্চিত করুন", "Confirm Password"));
+        lblPw2.setTextColor(0xFF1E293B);
+        lblPw2.setTextSize(12f);
+        lblPw2.setTypeface(Typeface.DEFAULT_BOLD);
+        pwConfirmWrap.addView(lblPw2);
+        pwConfirmWrap.addView(space(5));
+
+        final EditText etPass2 = new EditText(this);
+        etPass2.setHint("••••••••");
+        etPass2.setSingleLine(true);
+        etPass2.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        etPass2.setTextColor(0xFF0F172A);
+        etPass2.setHintTextColor(0xFF94A3B8);
+        etPass2.setTextSize(14f);
+        etPass2.setPadding(dp(14), dp(12), dp(14), dp(12));
+        etPass2.setBackground(roundBox(0xFFF8FAFC, 12, 0xFFCBD5E1, 1));
+        pwConfirmWrap.addView(etPass2);
+        pwConfirmWrap.addView(space(10));
+        pwConfirmWrap.setVisibility(View.GONE);
+        card.addView(pwConfirmWrap);
 
         tvAuthErr = new TextView(this);
         tvAuthErr.setTextColor(0xFFDC2626);
@@ -752,107 +784,110 @@ public final class MainActivity extends Activity {
         card.addView(tvAuthErr);
         card.addView(space(8));
 
-        final Button btnEmailLogin = new Button(this);
-        btnEmailLogin.setText(tr("🔑 ইমেইল দিয়ে সাইন ইন করুন →", "🔑 Sign In with Email →"));
-        btnEmailLogin.setTextColor(0xFFFFFFFF);
-        btnEmailLogin.setTextSize(14f);
-        btnEmailLogin.setAllCaps(false);
-        btnEmailLogin.setTypeface(Typeface.DEFAULT_BOLD);
-        btnEmailLogin.setPadding(dp(14), dp(13), dp(14), dp(13));
-        btnEmailLogin.setBackground(roundGrad(0xFF4F46E5, 0xFF7C3AED, 12));
-        btnEmailLogin.setElevation(dp(3));
-        btnEmailLogin.setOnClickListener(v -> {
+        final boolean[] isSignUpMode = { false };
+        final Button btnEmailSubmit = new Button(this);
+        btnEmailSubmit.setTextColor(0xFFFFFFFF);
+        btnEmailSubmit.setTextSize(14f);
+        btnEmailSubmit.setAllCaps(false);
+        btnEmailSubmit.setTypeface(Typeface.DEFAULT_BOLD);
+        btnEmailSubmit.setPadding(dp(14), dp(13), dp(14), dp(13));
+        btnEmailSubmit.setElevation(dp(3));
+
+        final Runnable applyAuthModeUi = () -> {
+            tvAuthErr.setVisibility(View.GONE);
+            if (isSignUpMode[0]) {
+                tabSignIn.setBackground(null);
+                tabSignIn.setTextColor(0xFF64748B);
+                tabSignUp.setBackground(roundBox(0xFFFFFFFF, 9, 0xFFCBD5E1, 1));
+                tabSignUp.setTextColor(0xFF4F46E5);
+                nameWrap.setVisibility(View.VISIBLE);
+                pwConfirmWrap.setVisibility(View.VISIBLE);
+                btnEmailSubmit.setBackground(roundGrad(0xFF059669, 0xFF0D9488, 12));
+                btnEmailSubmit.setText(tr("✨ অ্যাকাউন্ট তৈরি করুন →", "✨ Create Account & Lock Device →"));
+            } else {
+                tabSignUp.setBackground(null);
+                tabSignUp.setTextColor(0xFF64748B);
+                tabSignIn.setBackground(roundBox(0xFFFFFFFF, 9, 0xFFCBD5E1, 1));
+                tabSignIn.setTextColor(0xFF4F46E5);
+                nameWrap.setVisibility(View.GONE);
+                pwConfirmWrap.setVisibility(View.GONE);
+                btnEmailSubmit.setBackground(roundGrad(0xFF4F46E5, 0xFF7C3AED, 12));
+                btnEmailSubmit.setText(tr("🔑 লগইন করুন →", "🔑 Sign In →"));
+            }
+        };
+        tabSignIn.setOnClickListener(v -> {
+            isSignUpMode[0] = false;
+            applyAuthModeUi.run();
+        });
+        tabSignUp.setOnClickListener(v -> {
+            isSignUpMode[0] = true;
+            applyAuthModeUi.run();
+        });
+        applyAuthModeUi.run();
+
+        btnEmailSubmit.setOnClickListener(v -> {
+            String nm = etName.getText() == null ? "" : etName.getText().toString().trim();
             String em = etEmail.getText() == null ? "" : etEmail.getText().toString().trim();
             String pw = etPass.getText() == null ? "" : etPass.getText().toString();
-            if (em.isEmpty() || pw.isEmpty()) {
+            String pw2 = etPass2.getText() == null ? "" : etPass2.getText().toString();
+            if (em.isEmpty() || !em.contains("@") || pw.isEmpty()) {
                 tvAuthErr.setTextColor(0xFFDC2626);
                 tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
-                tvAuthErr.setText(tr("⚠️ ইমেইল এবং পাসওয়ার্ড দিন", "⚠️ Please enter both email and password."));
+                tvAuthErr.setText(tr("⚠️ সঠিক ইমেইল এবং পাসওয়ার্ড দিন", "⚠️ Please enter a valid email and password."));
                 tvAuthErr.setVisibility(View.VISIBLE);
                 return;
             }
-            btnEmailLogin.setEnabled(false);
-            btnEmailLogin.setText(tr("⏳ সাইন ইন হচ্ছে...", "⏳ Signing in..."));
+            if (isSignUpMode[0]) {
+                if (pw.length() < 6) {
+                    tvAuthErr.setTextColor(0xFFDC2626);
+                    tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
+                    tvAuthErr.setText(tr("⚠️ পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে", "⚠️ Password must be at least 6 characters."));
+                    tvAuthErr.setVisibility(View.VISIBLE);
+                    return;
+                }
+                if (!pw.equals(pw2)) {
+                    tvAuthErr.setTextColor(0xFFDC2626);
+                    tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
+                    tvAuthErr.setText(tr("⚠️ পাসওয়ার্ড দুটো মেলেনি", "⚠️ Passwords do not match."));
+                    tvAuthErr.setVisibility(View.VISIBLE);
+                    return;
+                }
+            }
+            btnEmailSubmit.setEnabled(false);
+            btnEmailSubmit.setText(isSignUpMode[0]
+                    ? tr("⏳ অ্যাকাউন্ট তৈরি হচ্ছে...", "⏳ Creating account...")
+                    : tr("⏳ লগইন হচ্ছে...", "⏳ Signing in..."));
             tvAuthErr.setVisibility(View.GONE);
+            final boolean doSignUp = isSignUpMode[0];
             new Thread(() -> {
-                Guard.AccountResult res = Guard.loginAccountWithEmail(this, em, pw);
+                Guard.AccountResult res = doSignUp
+                        ? Guard.registerAccountWithEmail(this, nm, em, pw)
+                        : Guard.loginAccountWithEmail(this, em, pw);
                 ui.post(() -> {
-                    btnEmailLogin.setEnabled(true);
-                    btnEmailLogin.setText(tr("🔑 ইমেইল দিয়ে সাইন ইন করুন →", "🔑 Sign In with Email →"));
+                    btnEmailSubmit.setEnabled(true);
+                    applyAuthModeUi.run();
                     if (res.ok) {
                         onAccountLoginSuccess(res);
                     } else {
                         tvAuthErr.setTextColor(0xFFDC2626);
                         tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
-                        tvAuthErr.setText("⚠️ " + (res.error.isEmpty() ? "Login failed" : res.error));
+                        tvAuthErr.setText("⚠️ " + (res.error.isEmpty() ? "Authentication failed" : res.error));
                         tvAuthErr.setVisibility(View.VISIBLE);
                     }
                 });
             }).start();
         });
-        card.addView(btnEmailLogin);
-        card.addView(space(14));
+        card.addView(btnEmailSubmit);
+        card.addView(space(10));
 
-        // Divider
-        LinearLayout divRow = new LinearLayout(this);
-        divRow.setOrientation(LinearLayout.HORIZONTAL);
-        divRow.setGravity(Gravity.CENTER_VERTICAL);
-        View dL = new View(this);
-        dL.setBackgroundColor(0xFFE2E8F0);
-        dL.setLayoutParams(new LinearLayout.LayoutParams(0, dp(1), 1f));
-        TextView tvOr = new TextView(this);
-        tvOr.setText("  " + tr("অথবা", "OR QUICK DEVICE GOOGLE LOGIN") + "  ");
-        tvOr.setTextColor(0xFF94A3B8);
-        tvOr.setTextSize(10f);
-        tvOr.setTypeface(Typeface.DEFAULT_BOLD);
-        View dR = new View(this);
-        dR.setBackgroundColor(0xFFE2E8F0);
-        dR.setLayoutParams(new LinearLayout.LayoutParams(0, dp(1), 1f));
-        divRow.addView(dL);
-        divRow.addView(tvOr);
-        divRow.addView(dR);
-        card.addView(divRow);
-        card.addView(space(14));
-
-        // Native On-Device Google Account Picker Button (No Chrome!)
-        btnAuthGoogle = new Button(this);
-        btnAuthGoogle.setText(tr("G   Google দিয়ে লগইন করুন (এই ডিভাইস)", "G   Continue with Google (This Device)"));
-        btnAuthGoogle.setTextColor(0xFF0F172A);
-        btnAuthGoogle.setTextSize(13.5f);
-        btnAuthGoogle.setAllCaps(false);
-        btnAuthGoogle.setTypeface(Typeface.DEFAULT_BOLD);
-        btnAuthGoogle.setPadding(dp(14), dp(12), dp(14), dp(12));
-        btnAuthGoogle.setBackground(roundBox(0xFFFFFFFF, 12, 0xFFCBD5E1, 1));
-        btnAuthGoogle.setOnClickListener(v -> startDeviceGoogleLogin());
-        card.addView(btnAuthGoogle);
-
-        TextView tvGoogleHint = new TextView(this);
-        tvGoogleHint.setText(tr(
-                "আপনার এই ফোনে থাকা Google অ্যাকাউন্ট সরাসরি দেখাবে",
-                "Shows Google accounts signed in on this device directly"));
-        tvGoogleHint.setTextColor(0xFF64748B);
-        tvGoogleHint.setTextSize(10.5f);
-        tvGoogleHint.setGravity(Gravity.CENTER);
-        tvGoogleHint.setPadding(0, dp(6), 0, 0);
-        card.addView(tvGoogleHint);
-        card.addView(space(14));
-
-        Button btnRegWeb = new Button(this);
-        btnRegWeb.setText(tr("📝 নতুন অ্যাকাউন্ট তৈরি করুন (PP Quest Web) ↗", "📝 Don't have an account? Register on PP Quest ↗"));
-        btnRegWeb.setTextColor(0xFF0369A1);
-        btnRegWeb.setTextSize(12f);
-        btnRegWeb.setAllCaps(false);
-        btnRegWeb.setTypeface(Typeface.DEFAULT_BOLD);
-        btnRegWeb.setPadding(dp(12), dp(11), dp(12), dp(11));
-        btnRegWeb.setBackground(roundBox(0xFFF0F9FF, 12, 0xFFBAE6FD, 1));
-        btnRegWeb.setOnClickListener(v -> {
-            try {
-                Intent ri = new Intent(Intent.ACTION_VIEW, Uri.parse(Guard.getRegisterWebUrl()));
-                ri.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(ri);
-            } catch (Throwable ignored) {}
-        });
-        card.addView(btnRegWeb);
+        TextView tvHintFooter = new TextView(this);
+        tvHintFooter.setText(tr(
+                "অ্যাকাউন্ট লগইন করার পর প্রোডাক্ট কোড রিডিম করে যেকোনো গেম অ্যাক্টিভ করতে পারবেন।",
+                "After signing in, redeem a product key to activate your game license."));
+        tvHintFooter.setTextColor(0xFF64748B);
+        tvHintFooter.setTextSize(11f);
+        tvHintFooter.setGravity(Gravity.CENTER);
+        card.addView(tvHintFooter);
 
         wrap.addView(card);
         wrap.addView(space(14));
@@ -870,132 +905,8 @@ public final class MainActivity extends Activity {
         return sv;
     }
 
-    private void startDeviceGoogleLogin() {
-        if (tvAuthErr != null) tvAuthErr.setVisibility(View.GONE);
-        try {
-            Intent intent;
-            if (Build.VERSION.SDK_INT >= 23) {
-                intent = AccountManager.newChooseAccountIntent(
-                        null, null, new String[]{"com.google"}, null, null, null, null);
-            } else {
-                intent = AccountManager.newChooseAccountIntent(
-                        null, null, new String[]{"com.google"}, true, null, null, null, null);
-            }
-            if (btnAuthGoogle != null) {
-                btnAuthGoogle.setEnabled(false);
-                btnAuthGoogle.setText(tr("⏳ Google অ্যাকাউন্ট বাছুন...", "⏳ Select Google account..."));
-            }
-            startActivityForResult(intent, REQ_GOOGLE_PICKER);
-        } catch (Throwable t) {
-            showDeviceAccountFallbackDialog();
-        }
-    }
-
-    private void showDeviceAccountFallbackDialog() {
-        List<String> emails = new ArrayList<>();
-        try {
-            AccountManager am = AccountManager.get(this);
-            Account[] accounts = am.getAccountsByType("com.google");
-            if (accounts != null) {
-                for (Account acc : accounts) {
-                    if (acc != null && acc.name != null && acc.name.contains("@") && !emails.contains(acc.name)) {
-                        emails.add(acc.name);
-                    }
-                }
-            }
-        } catch (Throwable ignored) {}
-
-        if (emails.isEmpty()) {
-            if (tvAuthErr != null) {
-                tvAuthErr.setTextColor(0xFFDC2626);
-                tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
-                tvAuthErr.setText(tr(
-                        "⚠️ এই ডিভাইসে কোনো Google অ্যাকাউন্ট পাওয়া যায়নি। Settings থেকে যোগ করুন অথবা ইমেইল দিয়ে লগইন করুন।",
-                        "⚠️ No Google account found on this device. Add one in Android Settings or sign in with Email."));
-                tvAuthErr.setVisibility(View.VISIBLE);
-            }
-            return;
-        }
-
-        final CharSequence[] items = emails.toArray(new CharSequence[0]);
-        new AlertDialog.Builder(this)
-                .setTitle(tr("ডিভাইসের Google অ্যাকাউন্ট বাছুন", "Choose Google Account"))
-                .setItems(items, (d, which) -> {
-                    if (which >= 0 && which < emails.size()) {
-                        submitDeviceGoogleLogin(emails.get(which));
-                    }
-                })
-                .setNegativeButton(tr("বাতিল", "Cancel"), null)
-                .show();
-    }
-
-    private void submitDeviceGoogleLogin(final String email) {
-        if (email == null || email.trim().isEmpty()) return;
-        if (tvAuthErr != null) {
-            tvAuthErr.setText(tr("⏳ যাচাই করা হচ্ছে: ", "⏳ Verifying device & account: ") + email);
-            tvAuthErr.setTextColor(0xFF0369A1);
-            tvAuthErr.setBackground(roundBox(0xFFE0F2FE, 10, 0xFF7DD3FC, 1));
-            tvAuthErr.setVisibility(View.VISIBLE);
-        }
-        if (btnAuthGoogle != null) {
-            btnAuthGoogle.setEnabled(false);
-            btnAuthGoogle.setText(tr("⏳ সাইন ইন হচ্ছে...", "⏳ Signing in..."));
-        }
-        new Thread(() -> {
-            Guard.AccountResult res = Guard.loginAccountWithDeviceGoogle(this, email.trim());
-            ui.post(() -> {
-                if (btnAuthGoogle != null) {
-                    btnAuthGoogle.setEnabled(true);
-                    btnAuthGoogle.setText(tr("G   Google দিয়ে লগইন করুন (এই ডিভাইস)", "G   Continue with Google (This Device)"));
-                }
-                if (res.ok) {
-                    onAccountLoginSuccess(res);
-                } else if (tvAuthErr != null) {
-                    tvAuthErr.setTextColor(0xFFDC2626);
-                    tvAuthErr.setBackground(roundBox(0xFFFEF2F2, 10, 0xFFFECACA, 1));
-                    tvAuthErr.setText("⚠️ " + (res.error.isEmpty() ? "Google login failed" : res.error));
-                    tvAuthErr.setVisibility(View.VISIBLE);
-                }
-            });
-        }).start();
-    }
-
-    private void scheduleGooglePollTick() {
-        if (!pendingGooglePollActive || pendingGoogleSid.isEmpty() || googlePollTicks > 45) {
-            pendingGooglePollActive = false;
-            return;
-        }
-        googlePollTicks++;
-        ui.postDelayed(() -> {
-            if (!pendingGooglePollActive) return;
-            pollPendingGoogleAuthNow();
-            scheduleGooglePollTick();
-        }, 2000L);
-    }
-
-    private void pollPendingGoogleAuthNow() {
-        final String sid = pendingGoogleSid;
-        if (sid == null || sid.isEmpty()) return;
-        new Thread(() -> {
-            Guard.AccountResult res = Guard.pollGoogleLogin(this, sid);
-            if (res.pending) return;
-            pendingGooglePollActive = false;
-            ui.post(() -> {
-                if (res.ok) {
-                    onAccountLoginSuccess(res);
-                } else if (tvAuthErr != null && !res.error.isEmpty()) {
-                    tvAuthErr.setTextColor(0xFFDC2626);
-                    tvAuthErr.setBackground(cardBg(0xFFFEF2F2, 3, 0xFFFECACA, 1));
-                    tvAuthErr.setText("⚠️ " + res.error);
-                    tvAuthErr.setVisibility(View.VISIBLE);
-                }
-            });
-        }).start();
-    }
-
     private void onAccountLoginSuccess(Guard.AccountResult res) {
         saveAccountState(res);
-        pendingGooglePollActive = false;
         if (authView != null) authView.setVisibility(View.GONE);
         if (dashboardView != null) {
             rebuildDashboardPreservingTab(0);
@@ -1475,7 +1386,7 @@ public final class MainActivity extends Activity {
         String accMail = getAccountEmail();
         tvVerInfo.setText(Guard.isAdminBuild()
                 ? ("Admin Mode: Unlimited Access (All Games Unlocked • No Login)\nApp: PP LHP Admin v1  •  Build " + getAppVersionCode() + "\nDevice ID: " + Guard.getDeviceId(this))
-                : (tr("অ্যাকাউন্ট: ", "PP Quest Account: ") + (accMail.isEmpty() ? "-" : accMail) + "\n" +
+                : (tr("অ্যাকাউন্ট: ", "Account: ") + (accMail.isEmpty() ? "-" : accMail) + "\n" +
                 tr("ডিভাইস লক: সক্রিয় (১ ডিভাইস)\n", "Device Lock: Active (1 Device Only)\n") +
                 "App: PP LHP v1  •  Build " + getAppVersionCode() + "\nDevice ID: " + Guard.getDeviceId(this)));
         tvVerInfo.setTextColor(0xFF64748B);
@@ -2041,6 +1952,9 @@ public final class MainActivity extends Activity {
                 .remove("acc_email")
                 .remove("acc_uid")
                 .remove("acc_name")
+                .remove("acc_id_token")
+                .remove("acc_refresh_token")
+                .remove("acc_token_exp")
                 .remove("acc_game_licenses_json")
                 .apply();
         refreshLicenseBadge();
@@ -3237,7 +3151,7 @@ public final class MainActivity extends Activity {
 
         TextView tvDet = new TextView(this);
         tvDet.setText(
-                "• PP Quest:  " + email + "\n" +
+                "• Account:  " + email + "\n" +
                 "• Device ID:  " + Guard.getDeviceId(this) + " (" + tr("১-ডিভাইস লকড", "1-Device Locked") + ")");
         tvDet.setTextColor(0xFF334155);
         tvDet.setTextSize(11.5f);
@@ -3369,6 +3283,9 @@ public final class MainActivity extends Activity {
             ed.putString("acc_email", res.email.trim().toLowerCase(Locale.US));
             ed.putString("acc_uid", res.uid == null ? "" : res.uid);
             ed.putString("acc_name", res.displayName == null ? "" : res.displayName);
+            if (res.idToken != null && !res.idToken.isEmpty()) ed.putString("acc_id_token", res.idToken);
+            if (res.refreshToken != null && !res.refreshToken.isEmpty()) ed.putString("acc_refresh_token", res.refreshToken);
+            if (res.tokenExpiresAt > 0L) ed.putLong("acc_token_exp", res.tokenExpiresAt);
             try {
                 JSONObject glObj = new JSONObject();
                 for (java.util.Map.Entry<String, Guard.GameLicInfo> en : res.gameLicenses.entrySet()) {
@@ -3416,7 +3333,7 @@ public final class MainActivity extends Activity {
 
         TextView sub = new TextView(this);
         sub.setText(tr("একটি রিডিম কোড দিয়ে শুধু ১টি নির্দিষ্ট গেম আনলক হয় (আপনার অ্যাকাউন্টে সেভ থাকবে)।",
-                "Each key redeems 1 specific game onto your PP Quest account."));
+                "Each key redeems 1 specific game onto your account."));
         sub.setTextColor(0xFF475569);
         sub.setTextSize(12);
         sub.setPadding(0, dp(4), 0, dp(10));
