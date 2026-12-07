@@ -51,6 +51,9 @@ public final class VectorIcons {
     public static final int ICON_INFINITY = 30;
     public static final int ICON_SPARKLE  = 31;
     public static final int ICON_LOGOUT   = 32;
+    public static final int ICON_SEARCH   = 33;
+    public static final int ICON_SPINNER  = 34;
+    public static final int ICON_POWER    = 35;
 
     private VectorIcons() {}
 
@@ -498,6 +501,30 @@ public final class VectorIcons {
                     arr.lineTo(cx + s * 0.36f, cy);
                     arr.lineTo(cx + s * 0.18f, cy + s * 0.16f);
                     canvas.drawPath(arr, stroke);
+                    break;
+                }
+                case ICON_SEARCH: {
+                    float mr = s * 0.25f;
+                    float mcx = cx - s * 0.08f;
+                    float mcy = cy - s * 0.08f;
+                    canvas.drawCircle(mcx, mcy, mr, stroke);
+                    canvas.drawLine(mcx + mr * 0.72f, mcy + mr * 0.72f, cx + s * 0.36f, cy + s * 0.36f, stroke);
+                    break;
+                }
+                case ICON_SPINNER: {
+                    stroke.setStrokeWidth(Math.max(2f, s * 0.13f));
+                    RectF ring = new RectF(cx - s * 0.36f, cy - s * 0.36f, cx + s * 0.36f, cy + s * 0.36f);
+                    stroke.setColor((color & 0x00FFFFFF) | 0x33000000);
+                    canvas.drawCircle(cx, cy, s * 0.36f, stroke);
+                    stroke.setColor(color);
+                    canvas.drawArc(ring, -85f, 130f, false, stroke);
+                    break;
+                }
+                case ICON_POWER: {
+                    stroke.setStrokeWidth(Math.max(1.8f, s * 0.11f));
+                    RectF arc = new RectF(cx - s * 0.32f, cy - s * 0.30f, cx + s * 0.32f, cy + s * 0.34f);
+                    canvas.drawArc(arc, -55f, 290f, false, stroke);
+                    canvas.drawLine(cx, cy - s * 0.40f, cx, cy - s * 0.02f, stroke);
                     break;
                 }
             }

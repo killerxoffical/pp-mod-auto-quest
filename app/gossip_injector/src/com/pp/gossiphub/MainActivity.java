@@ -26,15 +26,18 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextWatcher;
 import android.text.style.ImageSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.animation.AlphaAnimation;
+import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.ScaleAnimation;
 import android.widget.Button;
@@ -204,12 +207,14 @@ public final class MainActivity extends Activity {
     private ImageView ivDetIcon;
     private TextView tvDetName;
     private TextView tvDetSub;
-    private Button btnLaunchGame;
     private Button btnPerm;
-    private Button btnCore;
-    private Button btnLicenseMgr;
     private Button btnStealthToggle;
     private Button btnLangToggle;
+    private LinearLayout homeMenuBox, detailMenuBox, detailAutoBox;
+    private EditText etGameSearch;
+    private String currentGameQuery = "";
+    private boolean libraryTabActive = false;
+    private TextView btnCatalogStore, btnCatalogLibrary;
     private TextView tvGuideBody, tvGuideHdr, tvDetModePill, tvDetLicPill, tvAuthErr;
     private LinearLayout detailFeaturesList, detailRunWrap, detailLockedWrap, detailPriceRows, detailBanFixWrap, detailSaveBackupWrap;
     private Button btnDetBuyTg, btnDetActivateKey, btnBanFixTool;
@@ -236,9 +241,13 @@ public final class MainActivity extends Activity {
     private AlertDialog activeUpdateDlg = null;
 
     private LinearLayout bannerToast;
+    private ImageView ivBannerSpinner;
+    private ObjectAnimator bannerSpinAnim;
     private TextView tvBannerToast;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable hideBannerTask = () -> {
+        if (bannerSpinAnim != null) bannerSpinAnim.cancel();
+        if (ivBannerSpinner != null) ivBannerSpinner.setVisibility(View.GONE);
         if (bannerToast != null) bannerToast.setVisibility(View.GONE);
     };
 
@@ -302,6 +311,7 @@ public final class MainActivity extends Activity {
         renderGameCatalogCards();
         renderHomeLastUsedGame();
         refreshChecks();
+        refreshMenuToggleTiles();
         verifySavedLicenseRealtime(false);
         checkPendingOtaPopups();
     }
@@ -349,9 +359,16 @@ public final class MainActivity extends Activity {
         bIcon.setImageResource(R.drawable.app_icon);
         bIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
         LinearLayout.LayoutParams biLp = new LinearLayout.LayoutParams(dp(22), dp(22));
-        biLp.setMarginEnd(dp(9));
+        biLp.setMarginEnd(dp(8));
         bIcon.setLayoutParams(biLp);
         clipRounded(bIcon, 3);
+
+        ivBannerSpinner = new ImageView(this);
+        ivBannerSpinner.setImageDrawable(VectorIcons.make(VectorIcons.ICON_SPINNER, 0xFF38BDF8));
+        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(dp(18), dp(18));
+        spLp.setMarginEnd(dp(8));
+        ivBannerSpinner.setLayoutParams(spLp);
+        ivBannerSpinner.setVisibility(View.GONE);
 
         tvBannerToast = new TextView(this);
         tvBannerToast.setTextColor(0xFFFFFFFF);
@@ -360,6 +377,7 @@ public final class MainActivity extends Activity {
         tvBannerToast.setMaxLines(3);
 
         bannerToast.addView(bIcon);
+        bannerToast.addView(ivBannerSpinner);
         bannerToast.addView(tvBannerToast);
 
         rootHost.addView(splashView);
@@ -1088,7 +1106,7 @@ public final class MainActivity extends Activity {
         btnPerm.setAllCaps(false);
         btnPerm.setTypeface(Typeface.DEFAULT_BOLD);
         btnPerm.setPadding(dp(12), dp(9), dp(12), dp(9));
-        btnPerm.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 3, 0, 0));
+        btnPerm.setBackground(roundBox(0xFFD97706, 12, 0xFFB45309, 1));
         btnPerm.setVisibility(View.GONE);
         btnPerm.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= 23) {
@@ -1096,97 +1114,143 @@ public final class MainActivity extends Activity {
             }
         });
 
-        btnCore = new Button(this);
-        btnCore.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF0F766E, "Check Boost Access"));
-        btnCore.setTextColor(0xFF0F766E);
-        btnCore.setTextSize(12);
-        btnCore.setAllCaps(false);
-        btnCore.setTypeface(Typeface.DEFAULT_BOLD);
-        btnCore.setPadding(dp(12), dp(8), dp(12), dp(8));
-        btnCore.setBackground(cardBg(0xFFF0FDFA, 3, 0xFF99F6E4, 1));
-        btnCore.setOnClickListener(v -> testOrOpenAccess());
+        LinearLayout homeGridRow1 = new LinearLayout(this);
+        homeGridRow1.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout homeBoxRoot = makeActionBoxTile(
+                0xFFF0FDFA, 0xFF99F6E4,
+                0xFF0F766E, VectorIcons.ICON_SHIELD, Color.WHITE,
+                tr("রুট চেক", "Root Check"), 0xFF0F766E,
+                tr("বুস্ট অ্যাক্সেস", "Boost Access"), 0xFF0D9488,
+                v -> testOrOpenAccess());
+        LinearLayout homeBoxLic = makeActionBoxTile(
+                0xFFEEF2FF, 0xFFC7D2FE,
+                0xFF4F46E5, VectorIcons.ICON_KEY, Color.WHITE,
+                tr("লাইসেন্স", "Licenses"), 0xFF3730A3,
+                tr("কী ও রিডিম", "Keys & Redeem"), 0xFF4F46E5,
+                v -> showLicenseInfoPanel());
+        homeGridRow1.addView(homeBoxRoot);
+        homeGridRow1.addView(spaceW(10));
+        homeGridRow1.addView(homeBoxLic);
 
-        btnLicenseMgr = new Button(this);
-        btnLicenseMgr.setText(iconTxt(VectorIcons.ICON_KEY, 0xFF4F46E5, tr("গেম লাইসেন্স ও রিডিম", "Licenses & Redeem Code")));
-        btnLicenseMgr.setTextColor(0xFF4F46E5);
-        btnLicenseMgr.setTextSize(12);
-        btnLicenseMgr.setAllCaps(false);
-        btnLicenseMgr.setTypeface(Typeface.DEFAULT_BOLD);
-        btnLicenseMgr.setPadding(dp(12), dp(8), dp(12), dp(8));
-        btnLicenseMgr.setBackground(cardBg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
-        btnLicenseMgr.setOnClickListener(v -> showLicenseInfoPanel());
+        LinearLayout homeGridRow2 = new LinearLayout(this);
+        homeGridRow2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout homeBoxTg = makeActionBoxTile(
+                0xFFE0F2FE, 0xFF7DD3FC,
+                0xFF0284C7, VectorIcons.ICON_TELEGRAM, Color.WHITE,
+                "Telegram", 0xFF0369A1,
+                tr("অ্যাডমিন কন্টাক্ট", "Contact Admin"), 0xFF0284C7,
+                v -> openAdminTelegram());
+        homeMenuBox = makeActionBoxTile(
+                0xFFECFDF5, 0xFF6EE7B7,
+                0xFF059669, VectorIcons.ICON_POWER, Color.WHITE,
+                "Start Menu", 0xFF065F46,
+                "Open Panel", 0xFF047857,
+                v -> toggleFloatingFromHome());
+        homeGridRow2.addView(homeBoxTg);
+        homeGridRow2.addView(spaceW(10));
+        homeGridRow2.addView(homeMenuBox);
+        refreshMenuToggleTiles();
 
-        Button btnHomeAdminTg = new Button(this);
-        btnHomeAdminTg.setText(tgLabel(tr("অ্যাডমিন কন্টাক্ট (Telegram)", "Contact Admin (Telegram)")));
-        btnHomeAdminTg.setTextColor(0xFF0369A1);
-        btnHomeAdminTg.setTextSize(12);
-        btnHomeAdminTg.setAllCaps(false);
-        btnHomeAdminTg.setTypeface(Typeface.DEFAULT_BOLD);
-        btnHomeAdminTg.setPadding(dp(12), dp(8), dp(12), dp(8));
-        btnHomeAdminTg.setBackground(cardBg(0xFFE0F2FE, 3, 0xFF7DD3FC, 1));
-        btnHomeAdminTg.setOnClickListener(v -> openAdminTelegram());
-
-        Button btnHomeCloseOv = new Button(this);
-        btnHomeCloseOv.setText(iconTxt(VectorIcons.ICON_CLOSE, 0xFFDC2626, tr("ফ্লোটিং প্যানেল বন্ধ করুন", "Close Floating Panel")));
-        btnHomeCloseOv.setTextColor(0xFFDC2626);
-        btnHomeCloseOv.setTextSize(12);
-        btnHomeCloseOv.setAllCaps(false);
-        btnHomeCloseOv.setTypeface(Typeface.DEFAULT_BOLD);
-        btnHomeCloseOv.setPadding(dp(12), dp(8), dp(12), dp(8));
-        btnHomeCloseOv.setBackground(cardBg(0xFFFEF2F2, 3, 0xFFFECACA, 1));
-        btnHomeCloseOv.setOnClickListener(v -> {
-            stopService(new Intent(this, OverlayService.class));
-            showToastPill(tr("ফ্লোটিং প্যানেল বন্ধ করা হয়েছে", "Floating panel closed"));
-        });
-
-        setupCard.addView(space(8));
+        setupCard.addView(space(10));
         setupCard.addView(btnPerm);
-        setupCard.addView(space(6));
-        setupCard.addView(btnCore);
-        setupCard.addView(space(6));
-        setupCard.addView(btnLicenseMgr);
-        setupCard.addView(space(6));
-        setupCard.addView(btnHomeAdminTg);
-        setupCard.addView(space(6));
-        setupCard.addView(btnHomeCloseOv);
+        setupCard.addView(space(8));
+        setupCard.addView(homeGridRow1);
+        setupCard.addView(space(10));
+        setupCard.addView(homeGridRow2);
         hSec.addView(setupCard);
 
         homeSection = hSec;
         root.addView(homeSection);
 
-        // Tab 1: GAMES LIST (Sync Card at TOP + All Games + Installed/Locked/Pricing Badges)
+        // Tab 1: STORE & MY LIBRARY (Search + Filter Switcher + Sync + Game Cards)
         LinearLayout listSec = new LinearLayout(this);
         listSec.setOrientation(LinearLayout.VERTICAL);
         listSec.setVisibility(View.GONE);
 
-        LinearLayout hdrRow = new LinearLayout(this);
-        hdrRow.setOrientation(LinearLayout.HORIZONTAL);
-        hdrRow.setGravity(Gravity.CENTER_VERTICAL);
-        hdrRow.setPadding(dp(2), 0, dp(2), dp(8));
+        // Search Box
+        LinearLayout searchWrap = new LinearLayout(this);
+        searchWrap.setOrientation(LinearLayout.HORIZONTAL);
+        searchWrap.setGravity(Gravity.CENTER_VERTICAL);
+        searchWrap.setPadding(dp(12), dp(4), dp(10), dp(4));
+        searchWrap.setBackground(roundBox(0xFFFFFFFF, 12, 0xFFCBD5E1, 1));
+        searchWrap.setElevation(dp(1));
 
-        TextView lblGames = new TextView(this);
-        lblGames.setText(tr("সব গেমস", "ALL GAMES"));
-        lblGames.setTextColor(0xFF64748B);
-        lblGames.setTextSize(10.5f);
-        lblGames.setTypeface(Typeface.DEFAULT_BOLD);
-        lblGames.setLetterSpacing(0.08f);
-        lblGames.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        ImageView ivSearchIco = new ImageView(this);
+        ivSearchIco.setImageDrawable(VectorIcons.make(VectorIcons.ICON_SEARCH, 0xFF64748B));
+        LinearLayout.LayoutParams siLp = new LinearLayout.LayoutParams(dp(17), dp(17));
+        siLp.setMarginEnd(dp(8));
+        ivSearchIco.setLayoutParams(siLp);
 
-        TextView lblSync = new TextView(this);
-        lblSync.setText(iconTxt(VectorIcons.ICON_GLOBE, 0xFF0284C7, "Live Catalog"));
-        lblSync.setTextColor(0xFF0284C7);
-        lblSync.setTextSize(10);
-        lblSync.setTypeface(Typeface.DEFAULT_BOLD);
-        hdrRow.addView(lblGames);
-        hdrRow.addView(lblSync);
-        listSec.addView(hdrRow);
+        etGameSearch = new EditText(this);
+        etGameSearch.setHint(tr("গেম সার্চ করুন...", "Search games..."));
+        etGameSearch.setSingleLine(true);
+        etGameSearch.setBackground(null);
+        etGameSearch.setTextColor(0xFF0F172A);
+        etGameSearch.setHintTextColor(0xFF94A3B8);
+        etGameSearch.setTextSize(13f);
+        etGameSearch.setPadding(0, dp(7), 0, dp(7));
+        etGameSearch.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        // Sync Online Games moved to TOP above games list
+        final ImageView ivSearchClear = new ImageView(this);
+        ivSearchClear.setImageDrawable(VectorIcons.make(VectorIcons.ICON_CLOSE, 0xFF64748B));
+        ivSearchClear.setPadding(dp(4), dp(4), dp(4), dp(4));
+        ivSearchClear.setLayoutParams(new LinearLayout.LayoutParams(dp(22), dp(22)));
+        ivSearchClear.setVisibility(View.GONE);
+        ivSearchClear.setOnClickListener(v -> etGameSearch.setText(""));
+
+        etGameSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                currentGameQuery = s == null ? "" : s.toString().trim().toLowerCase(Locale.US);
+                ivSearchClear.setVisibility(currentGameQuery.isEmpty() ? View.GONE : View.VISIBLE);
+                renderGameCatalogCards();
+            }
+        });
+
+        searchWrap.addView(ivSearchIco);
+        searchWrap.addView(etGameSearch);
+        searchWrap.addView(ivSearchClear);
+        listSec.addView(searchWrap);
+        listSec.addView(space(9));
+
+        // Segmented Switcher: Store | My Library
+        LinearLayout switchRow = new LinearLayout(this);
+        switchRow.setOrientation(LinearLayout.HORIZONTAL);
+        switchRow.setPadding(dp(4), dp(4), dp(4), dp(4));
+        switchRow.setBackground(roundBox(0xFFE2E8F0, 12, 0xFFCBD5E1, 1));
+
+        btnCatalogStore = new TextView(this);
+        btnCatalogStore.setText("Store");
+        btnCatalogStore.setGravity(Gravity.CENTER);
+        btnCatalogStore.setTextSize(12.5f);
+        btnCatalogStore.setTypeface(Typeface.DEFAULT_BOLD);
+        btnCatalogStore.setPadding(0, dp(8), 0, dp(8));
+        btnCatalogStore.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        btnCatalogStore.setOnClickListener(v -> switchCatalogFilter(false));
+
+        btnCatalogLibrary = new TextView(this);
+        btnCatalogLibrary.setText("My Library");
+        btnCatalogLibrary.setGravity(Gravity.CENTER);
+        btnCatalogLibrary.setTextSize(12.5f);
+        btnCatalogLibrary.setTypeface(Typeface.DEFAULT_BOLD);
+        btnCatalogLibrary.setPadding(0, dp(8), 0, dp(8));
+        btnCatalogLibrary.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        btnCatalogLibrary.setOnClickListener(v -> switchCatalogFilter(true));
+
+        switchRow.addView(btnCatalogStore);
+        switchRow.addView(spaceW(4));
+        switchRow.addView(btnCatalogLibrary);
+        listSec.addView(switchRow);
+        listSec.addView(space(9));
+        updateCatalogFilterTabsUi();
+
+        // Compact Live Sync Strip
         LinearLayout moreCard = new LinearLayout(this);
         moreCard.setOrientation(LinearLayout.HORIZONTAL);
         moreCard.setGravity(Gravity.CENTER_VERTICAL);
-        moreCard.setPadding(dp(12), dp(10), dp(12), dp(10));
-        moreCard.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFC7D2FE, 1));
+        moreCard.setPadding(dp(12), dp(9), dp(12), dp(9));
+        moreCard.setBackground(roundBox(0xFFFFFFFF, 12, 0xFFC7D2FE, 1));
 
         ImageView mBadge = new ImageView(this);
         mBadge.setImageDrawable(VectorIcons.make(VectorIcons.ICON_REFRESH, 0xFF4F46E5));
@@ -1225,11 +1289,7 @@ public final class MainActivity extends Activity {
         moreCard.addView(mBadge);
         moreCard.addView(mCol);
         moreCard.addView(mSoon);
-        moreCard.setOnClickListener(v -> {
-            showToastPill(iconTxt(VectorIcons.ICON_REFRESH, 0xFF38BDF8, tr("অনলাইন গেম ও লাইসেন্স সিঙ্ক হচ্ছে...", "Syncing games & license...")));
-            syncOnlineCatalog();
-            verifySavedLicenseRealtime(true);
-        });
+        moreCard.setOnClickListener(v -> syncOnlineCatalogWithUi());
         listSec.addView(moreCard);
         listSec.addView(space(10));
 
@@ -1392,11 +1452,7 @@ public final class MainActivity extends Activity {
         btnSetSync.setTypeface(Typeface.DEFAULT_BOLD);
         btnSetSync.setPadding(dp(12), dp(9), dp(12), dp(9));
         btnSetSync.setBackground(cardBg(0xFFEEF2FF, 3, 0xFFC7D2FE, 1));
-        btnSetSync.setOnClickListener(v -> {
-            showToastPill(iconTxt(VectorIcons.ICON_REFRESH, 0xFF38BDF8, tr("অনলাইন গেম সিঙ্ক হচ্ছে...", "Syncing online games...")));
-            syncOnlineCatalog();
-            verifySavedLicenseRealtime(true);
-        });
+        btnSetSync.setOnClickListener(v -> syncOnlineCatalogWithUi());
 
         Button btnSetCloseOv = new Button(this);
         btnSetCloseOv.setText(iconTxt(VectorIcons.ICON_CLOSE, 0xFFDC2626, tr("ফ্লোটিং প্যানেল বন্ধ করুন", "Close Active Floating Panel")));
@@ -1502,12 +1558,7 @@ public final class MainActivity extends Activity {
         detBadgesRow.setLayoutParams(dgLp);
 
         tvDetailGamePill = new TextView(this);
-        tvDetailGamePill.setText("✓ Installed");
-        tvDetailGamePill.setTextColor(0xFF059669);
-        tvDetailGamePill.setTextSize(10);
-        tvDetailGamePill.setTypeface(Typeface.DEFAULT_BOLD);
-        tvDetailGamePill.setPadding(dp(8), dp(2), dp(8), dp(2));
-        tvDetailGamePill.setBackground(cardBg(0xFFECFDF5, 2, 0xFFA7F3D0, 1));
+        tvDetailGamePill.setVisibility(View.GONE);
 
         tvDetModePill = new TextView(this);
         tvDetModePill.setText("ROOT");
@@ -1515,7 +1566,7 @@ public final class MainActivity extends Activity {
         tvDetModePill.setTextSize(10);
         tvDetModePill.setTypeface(Typeface.DEFAULT_BOLD);
         tvDetModePill.setPadding(dp(8), dp(2), dp(8), dp(2));
-        tvDetModePill.setBackground(cardBg(0xFFFEF3C7, 2, 0xFFFDE68A, 1));
+        tvDetModePill.setBackground(roundBox(0xFFFEF3C7, 6, 0xFFFDE68A, 1));
 
         tvDetLicPill = new TextView(this);
         tvDetLicPill.setText("LOCKED");
@@ -1523,10 +1574,8 @@ public final class MainActivity extends Activity {
         tvDetLicPill.setTextSize(10);
         tvDetLicPill.setTypeface(Typeface.DEFAULT_BOLD);
         tvDetLicPill.setPadding(dp(8), dp(2), dp(8), dp(2));
-        tvDetLicPill.setBackground(cardBg(0xFFFEF2F2, 2, 0xFFFECACA, 1));
+        tvDetLicPill.setBackground(roundBox(0xFFFEF2F2, 6, 0xFFFECACA, 1));
 
-        detBadgesRow.addView(tvDetailGamePill);
-        detBadgesRow.addView(spaceW(6));
         detBadgesRow.addView(tvDetModePill);
         detBadgesRow.addView(spaceW(6));
         detBadgesRow.addView(tvDetLicPill);
@@ -1557,28 +1606,38 @@ public final class MainActivity extends Activity {
         detailRunWrap = new LinearLayout(this);
         detailRunWrap.setOrientation(LinearLayout.VERTICAL);
 
-        btnLaunchGame = makeGradBtn(iconTxt(VectorIcons.ICON_ROCKET, Color.WHITE, "Launch " + selectedGameTitle + " + Open Panel"), 0xFF4F46E5, 0xFF7C3AED, v -> startPanel(true));
-        Button btnOpenOnly = makeGradBtn(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, "Open Floating Panel Now"), 0xFF059669, 0xFF10B981, v -> startPanel(false));
+        LinearLayout detBoxRow = new LinearLayout(this);
+        detBoxRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button btnStop = new Button(this);
-        btnStop.setText("Close Floating Panel");
-        btnStop.setTextColor(0xFFDC2626);
-        btnStop.setTextSize(13.5f);
-        btnStop.setAllCaps(false);
-        btnStop.setTypeface(Typeface.DEFAULT_BOLD);
-        btnStop.setPadding(dp(16), dp(12), dp(16), dp(12));
-        btnStop.setGravity(Gravity.CENTER);
-        btnStop.setBackground(cardBg(0xFFFEF2F2, 12, 0xFFFECACA, 1));
-        btnStop.setOnClickListener(v -> {
-            stopService(new Intent(this, OverlayService.class));
-            showToastPill("Floating panel closed");
-        });
+        detailMenuBox = makeActionBoxTile(
+                0xFFECFDF5, 0xFF6EE7B7,
+                0xFF059669, VectorIcons.ICON_POWER, Color.WHITE,
+                "Start Menu", 0xFF065F46,
+                "Open Panel", 0xFF047857,
+                v -> {
+                    if (OverlayService.isRunning) {
+                        stopService(new Intent(this, OverlayService.class));
+                        OverlayService.isRunning = false;
+                        refreshMenuToggleTiles();
+                        showToastPill(iconTxt(VectorIcons.ICON_CLOSE, 0xFFEF4444, tr("ফ্লোটিং মেনু বন্ধ হয়েছে", "Floating Menu OFF")));
+                    } else {
+                        startPanel(false);
+                    }
+                });
 
-        detailRunWrap.addView(btnLaunchGame);
-        detailRunWrap.addView(space(10));
-        detailRunWrap.addView(btnOpenOnly);
-        detailRunWrap.addView(space(10));
-        detailRunWrap.addView(btnStop);
+        detailAutoBox = makeActionBoxTile(
+                0xFFEEF2FF, 0xFFA5B4FC,
+                0xFF4F46E5, VectorIcons.ICON_ROCKET, Color.WHITE,
+                "Auto ON", 0xFF3730A3,
+                "Game + Menu", 0xFF4F46E5,
+                v -> startPanel(true));
+
+        detBoxRow.addView(detailMenuBox);
+        detBoxRow.addView(spaceW(10));
+        detBoxRow.addView(detailAutoBox);
+        refreshMenuToggleTiles();
+
+        detailRunWrap.addView(detBoxRow);
         detailRunWrap.addView(space(14));
         detSec.addView(detailRunWrap);
 
@@ -2120,9 +2179,23 @@ public final class MainActivity extends Activity {
     }
 
     private void syncOnlineCatalog() {
+        syncOnlineCatalogInternal(false);
+    }
+
+    private void syncOnlineCatalogWithUi() {
+        showLoadingToast(tr("আপডেট ও ক্যাটালগ চেক হচ্ছে...", "Checking updates & catalog..."));
+        syncOnlineCatalogInternal(true);
+    }
+
+    private void syncOnlineCatalogInternal(final boolean notifyOnDone) {
         new Thread(() -> {
             String raw = Guard.fetchGamesAndConfigFromServer(this);
-            if (raw == null || raw.trim().isEmpty()) return;
+            if (raw == null || raw.trim().isEmpty()) {
+                if (notifyOnDone) {
+                    ui.post(() -> showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("সার্ভার পাওয়া যায়নি", "Unable to reach server"))));
+                }
+                return;
+            }
             try {
                 JSONObject obj = new JSONObject(raw);
                 JSONArray gArr = obj.optJSONArray("games");
@@ -2150,8 +2223,15 @@ public final class MainActivity extends Activity {
                     renderHomeLastUsedGame();
                     refreshChecks();
                     checkPendingOtaPopups();
+                    if (notifyOnDone) {
+                        showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("গেম ও লাইসেন্স আপডেট সম্পন্ন!", "Catalog & license synced!")));
+                    }
                 });
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+                if (notifyOnDone) {
+                    ui.post(() -> showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("সিঙ্ক ব্যর্থ হয়েছে", "Sync failed"))));
+                }
+            }
         }).start();
     }
 
@@ -2195,40 +2275,30 @@ public final class MainActivity extends Activity {
     private LinearLayout createGameCardView(final GameEntry g, final CharSequence topBadgeOverride) {
         final int myVer = getAppVersionCode();
         final boolean needsUpdate = myVer < g.minVer;
-        final boolean installed = isPkgInstalled(g.pkg);
         final boolean licensed = isGameAllowedByLicense(g.id);
 
         LinearLayout outerCard = new LinearLayout(this);
         outerCard.setOrientation(LinearLayout.VERTICAL);
-        int borderCol = !licensed ? 0xFFFCA5A5 : (needsUpdate ? 0xFFFDE68A : (installed ? 0xFF6EE7B7 : 0xFFC7D2FE));
-        outerCard.setBackground(cardBg(0xFFFFFFFF, 3, borderCol, 1));
-        outerCard.setElevation(dp(3));
+        int borderCol = !licensed ? 0xFFFCA5A5 : (needsUpdate ? 0xFFFDE68A : 0xFFA7F3D0);
+        outerCard.setBackground(roundBox(0xFFFFFFFF, 14, borderCol, 1));
+        outerCard.setElevation(dp(2));
 
-        // Top Owned/Installed or Custom Highlight Badge Bar
-        if (installed || topBadgeOverride != null) {
+        // Optional Highlight Badge Bar (Home LAST USED / QUICK START only, zero Installed/Not Installed badges)
+        if (topBadgeOverride != null) {
             LinearLayout topStrip = new LinearLayout(this);
             topStrip.setOrientation(LinearLayout.HORIZONTAL);
             topStrip.setGravity(Gravity.CENTER_VERTICAL);
             topStrip.setPadding(dp(12), dp(5), dp(12), dp(5));
-            topStrip.setBackgroundColor(installed ? 0xFFECFDF5 : 0xFFEEF2FF);
+            topStrip.setBackgroundColor(licensed ? 0xFFECFDF5 : 0xFFEEF2FF);
 
             TextView tvOwn = new TextView(this);
-            tvOwn.setText(topBadgeOverride != null ? topBadgeOverride : iconTxt(VectorIcons.ICON_PHONE, 0xFF047857, tr("আপনার ডিভাইসে আছে • INSTALLED", "YOUR DEVICE • INSTALLED")));
-            tvOwn.setTextColor(installed ? 0xFF047857 : 0xFF4338CA);
+            tvOwn.setText(topBadgeOverride);
+            tvOwn.setTextColor(licensed ? 0xFF047857 : 0xFF4338CA);
             tvOwn.setTextSize(9.5f);
             tvOwn.setTypeface(Typeface.DEFAULT_BOLD);
             tvOwn.setLetterSpacing(0.05f);
             tvOwn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             topStrip.addView(tvOwn);
-
-            if (installed && topBadgeOverride != null) {
-                TextView tvInstMark = new TextView(this);
-                tvInstMark.setText(iconTxt(VectorIcons.ICON_PHONE, 0xFF047857, "INSTALLED"));
-                tvInstMark.setTextColor(0xFF047857);
-                tvInstMark.setTextSize(9.5f);
-                tvInstMark.setTypeface(Typeface.DEFAULT_BOLD);
-                topStrip.addView(tvInstMark);
-            }
             outerCard.addView(topStrip);
         }
 
@@ -2284,8 +2354,9 @@ public final class MainActivity extends Activity {
 
         long expSec = getGameExpirySec(g.id);
         TextView tSubStatus = new TextView(this);
-        tSubStatus.setText((installed ? tr("✓ ইনস্টল্ড", "✓ Installed") : tr("ইনস্টল নেই", "Not Installed"))
-                + "  •  " + formatGameRemainingShort(expSec));
+        tSubStatus.setText(licensed
+                ? (tr("আনলকড  •  ", "Unlocked  •  ") + formatGameRemainingShort(expSec))
+                : tr("লকড  •  প্ল্যান দেখুন", "Locked  •  View Plans"));
         tSubStatus.setTextColor(licensed ? 0xFF059669 : 0xFFDC2626);
         tSubStatus.setTextSize(10f);
         tSubStatus.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2340,12 +2411,76 @@ public final class MainActivity extends Activity {
         homeLastGameContainer.addView(createGameCardView(picked, badge));
     }
 
+    private void switchCatalogFilter(boolean toLibrary) {
+        libraryTabActive = toLibrary;
+        updateCatalogFilterTabsUi();
+        renderGameCatalogCards();
+    }
+
+    private void updateCatalogFilterTabsUi() {
+        int libCount = 0;
+        for (GameEntry g : catalogGames) {
+            if (isGameAllowedByLicense(g.id)) libCount++;
+        }
+        if (btnCatalogStore != null) {
+            btnCatalogStore.setText("Store (" + catalogGames.size() + ")");
+            btnCatalogStore.setTextColor(!libraryTabActive ? 0xFF4F46E5 : 0xFF64748B);
+            btnCatalogStore.setBackground(!libraryTabActive ? roundBox(0xFFFFFFFF, 9, 0xFFC7D2FE, 1) : null);
+        }
+        if (btnCatalogLibrary != null) {
+            btnCatalogLibrary.setText("My Library (" + libCount + ")");
+            btnCatalogLibrary.setTextColor(libraryTabActive ? 0xFF059669 : 0xFF64748B);
+            btnCatalogLibrary.setBackground(libraryTabActive ? roundBox(0xFFFFFFFF, 9, 0xFFA7F3D0, 1) : null);
+        }
+    }
+
     private void renderGameCatalogCards() {
+        updateCatalogFilterTabsUi();
         if (gamesContainer == null) return;
         gamesContainer.removeAllViews();
+        int shown = 0;
         for (final GameEntry g : catalogGames) {
+            if (libraryTabActive && !isGameAllowedByLicense(g.id)) continue;
+            if (!currentGameQuery.isEmpty()) {
+                String hay = (g.title + " " + g.id + " " + g.subtitle).toLowerCase(Locale.US);
+                if (!hay.contains(currentGameQuery)) continue;
+            }
             gamesContainer.addView(createGameCardView(g, null));
             gamesContainer.addView(space(10));
+            shown++;
+        }
+        if (shown == 0) {
+            LinearLayout empty = new LinearLayout(this);
+            empty.setOrientation(LinearLayout.VERTICAL);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(18), dp(22), dp(18), dp(22));
+            empty.setBackground(roundBox(0xFFFFFFFF, 14, 0xFFE2E8F0, 1));
+
+            TextView et = new TextView(this);
+            et.setText(libraryTabActive
+                    ? tr("কোনো আনলক করা গেম পাওয়া যায়নি", "No Unlocked Games Yet")
+                    : tr("এই নামে কোনো গেম পাওয়া যায়নি", "No Games Found"));
+            et.setTextColor(0xFF0F172A);
+            et.setTextSize(14f);
+            et.setTypeface(Typeface.DEFAULT_BOLD);
+            et.setGravity(Gravity.CENTER);
+            empty.addView(et);
+
+            TextView es = new TextView(this);
+            es.setText(libraryTabActive
+                    ? tr("Store থেকে গেম দেখুন অথবা হেডারের গিফট বক্স থেকে কোড রিডিম করুন।", "Browse Store or tap the Gift Box in header to redeem a game key.")
+                    : tr("অন্য নাম দিয়ে সার্চ করে দেখুন।", "Try another search keyword."));
+            es.setTextColor(0xFF64748B);
+            es.setTextSize(11.5f);
+            es.setGravity(Gravity.CENTER);
+            es.setPadding(0, dp(4), 0, dp(12));
+            empty.addView(es);
+
+            if (libraryTabActive) {
+                Button bBrowse = makeGradBtn(tr("Store দেখুন", "Browse Store"), 0xFF4F46E5, 0xFF7C3AED, v -> switchCatalogFilter(false));
+                empty.addView(bBrowse);
+            }
+            gamesContainer.addView(empty);
         }
     }
 
@@ -2507,7 +2642,7 @@ public final class MainActivity extends Activity {
                     nr ? 0xFFD1FAE5 : 0xFFFEF3C7,
                     nr ? 0xFFA7F3D0 : 0xFFFDE68A);
         }
-        if (btnLaunchGame != null) btnLaunchGame.setText(iconTxt(VectorIcons.ICON_ROCKET, Color.WHITE, "Launch " + g.title + " + Open Panel"));
+        refreshMenuToggleTiles();
         boolean isRh = "rockethit".equalsIgnoreCase(g.id) || "com.rocket.hit".equals(g.pkg);
         boolean isCc = "chaoscruiser".equalsIgnoreCase(g.id) || "com.RayGaming.ChaosCruiser".equals(g.pkg);
         boolean isCmt = "cryptominer".equalsIgnoreCase(g.id) || "com.mysterytag.cryptominer".equals(g.pkg);
@@ -2637,8 +2772,8 @@ public final class MainActivity extends Activity {
             showToastPill(tr("গেম সিলেক্ট করা নেই!", "No game selected!"));
             return;
         }
-        showToastPill(isRestore ? iconTxt(VectorIcons.ICON_RESTORE, 0xFF38BDF8, tr("সেভ রিস্টোর হচ্ছে...", "Restoring game save..."))
-                : iconTxt(VectorIcons.ICON_SAVE, 0xFF38BDF8, tr("সেভ ব্যাকআপ হচ্ছে...", "Backing up game save...")));
+        showLoadingToast(isRestore ? tr("সেভ রিস্টোর হচ্ছে...", "Restoring game save...")
+                : tr("সেভ ব্যাকআপ হচ্ছে...", "Backing up game save..."));
         new Thread(() -> {
             String[] suPaths = {
                 "/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su",
@@ -3061,9 +3196,141 @@ public final class MainActivity extends Activity {
         dlg.show();
     }
 
-    private void showToastPill(CharSequence msg) {
+    private LinearLayout makeActionBoxTile(
+            int fill, int stroke,
+            int iconBg, int iconKind, int iconColor,
+            String title, int titleColor,
+            String sub, int subColor,
+            View.OnClickListener oc) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(8), dp(13), dp(8), dp(13));
+        box.setBackground(roundBox(fill, 14, stroke, 1));
+        box.setElevation(dp(2));
+        box.setMinimumHeight(dp(92));
+        box.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        FrameLayout icoWrap = new FrameLayout(this);
+        icoWrap.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(36)));
+        icoWrap.setBackground(roundBox(iconBg, 10, 0, 0));
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(VectorIcons.make(iconKind, iconColor));
+        iv.setLayoutParams(new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        icoWrap.addView(iv);
+
+        TextView tvT = new TextView(this);
+        tvT.setText(title);
+        tvT.setTextColor(titleColor);
+        tvT.setTextSize(12.5f);
+        tvT.setSingleLine(true);
+        tvT.setGravity(Gravity.CENTER);
+        tvT.setTypeface(Typeface.DEFAULT_BOLD);
+        tvT.setPadding(0, dp(7), 0, dp(2));
+
+        TextView tvS = new TextView(this);
+        tvS.setText(sub);
+        tvS.setTextColor(subColor);
+        tvS.setTextSize(10f);
+        tvS.setSingleLine(true);
+        tvS.setGravity(Gravity.CENTER);
+
+        box.addView(icoWrap);
+        box.addView(tvT);
+        box.addView(tvS);
+        box.setOnClickListener(oc);
+        return box;
+    }
+
+    private void styleActionBoxTile(LinearLayout box, int fill, int stroke,
+            int iconBg, int iconKind, int iconColor,
+            String title, int titleColor, String sub, int subColor) {
+        if (box == null) return;
+        box.setBackground(roundBox(fill, 14, stroke, 1));
+        if (box.getChildCount() >= 3) {
+            View v0 = box.getChildAt(0);
+            if (v0 instanceof FrameLayout) {
+                v0.setBackground(roundBox(iconBg, 10, 0, 0));
+                if (((FrameLayout) v0).getChildCount() > 0 && ((FrameLayout) v0).getChildAt(0) instanceof ImageView) {
+                    ((ImageView) ((FrameLayout) v0).getChildAt(0)).setImageDrawable(VectorIcons.make(iconKind, iconColor));
+                }
+            }
+            if (box.getChildAt(1) instanceof TextView) {
+                TextView t = (TextView) box.getChildAt(1);
+                t.setText(title);
+                t.setTextColor(titleColor);
+            }
+            if (box.getChildAt(2) instanceof TextView) {
+                TextView s = (TextView) box.getChildAt(2);
+                s.setText(sub);
+                s.setTextColor(subColor);
+            }
+        }
+    }
+
+    private void refreshMenuToggleTiles() {
+        boolean running = OverlayService.isRunning;
+        int fill = running ? 0xFFFEF2F2 : 0xFFECFDF5;
+        int stroke = running ? 0xFFFCA5A5 : 0xFF6EE7B7;
+        int icoBg = running ? 0xFFDC2626 : 0xFF059669;
+        int icoKind = running ? VectorIcons.ICON_CLOSE : VectorIcons.ICON_POWER;
+        String tStr = running ? "OFF Menu" : "Start Menu";
+        int tCol = running ? 0xFF991B1B : 0xFF065F46;
+        String sStr = running ? tr("বন্ধ করতে ট্যাপ", "Tap to Close") : tr("ফ্লোটিং ওপেন", "Open Panel");
+        int sCol = running ? 0xFFDC2626 : 0xFF047857;
+        styleActionBoxTile(homeMenuBox, fill, stroke, icoBg, icoKind, Color.WHITE, tStr, tCol, sStr, sCol);
+        styleActionBoxTile(detailMenuBox, fill, stroke, icoBg, icoKind, Color.WHITE, tStr, tCol, sStr, sCol);
+    }
+
+    private void toggleFloatingFromHome() {
+        if (OverlayService.isRunning) {
+            stopService(new Intent(this, OverlayService.class));
+            OverlayService.isRunning = false;
+            refreshMenuToggleTiles();
+            showToastPill(iconTxt(VectorIcons.ICON_CLOSE, 0xFFEF4444, tr("ফ্লোটিং মেনু বন্ধ হয়েছে", "Floating Menu OFF")));
+            return;
+        }
+        String lastId = licPrefs().getString("last_game_id", "").trim();
+        GameEntry target = findGameById(lastId);
+        if (target == null && !catalogGames.isEmpty()) target = catalogGames.get(0);
+        if (target != null) {
+            selectedGameId = target.id;
+            selectedGameTitle = target.title;
+            selectedGamePkg = target.pkg;
+            selectedGameSub = target.subtitle;
+            selectedGameMode = target.accessMode;
+            selectedGameMinVer = target.minVer;
+        }
+        startPanel(false);
+    }
+
+    private void showLoadingToast(CharSequence msg) {
+        if (bannerSpinAnim != null) bannerSpinAnim.cancel();
+        if (ivBannerSpinner != null) {
+            ivBannerSpinner.setVisibility(View.VISIBLE);
+            bannerSpinAnim = ObjectAnimator.ofFloat(ivBannerSpinner, "rotation", 0f, 360f);
+            bannerSpinAnim.setDuration(720L);
+            bannerSpinAnim.setRepeatCount(ObjectAnimator.INFINITE);
+            bannerSpinAnim.setInterpolator(new LinearInterpolator());
+            bannerSpinAnim.start();
+        }
         tvBannerToast.setText(msg);
+        bannerToast.setAlpha(0f);
+        bannerToast.setTranslationY(-dp(10));
         bannerToast.setVisibility(View.VISIBLE);
+        bannerToast.animate().alpha(1f).translationY(0f).setDuration(220L).start();
+        ui.removeCallbacks(hideBannerTask);
+        ui.postDelayed(hideBannerTask, 12000L);
+    }
+
+    private void showToastPill(CharSequence msg) {
+        if (bannerSpinAnim != null) bannerSpinAnim.cancel();
+        if (ivBannerSpinner != null) ivBannerSpinner.setVisibility(View.GONE);
+        tvBannerToast.setText(msg);
+        bannerToast.setAlpha(0f);
+        bannerToast.setTranslationY(-dp(10));
+        bannerToast.setVisibility(View.VISIBLE);
+        bannerToast.animate().alpha(1f).translationY(0f).setDuration(220L).start();
         ui.removeCallbacks(hideBannerTask);
         ui.postDelayed(hideBannerTask, 4500L);
     }
@@ -3152,7 +3419,7 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshChecks() {
-        if (tvOverlayPill == null || btnPerm == null || tvDetailGamePill == null) return;
+        if (tvOverlayPill == null || btnPerm == null) return;
         boolean hasOverlay = (Build.VERSION.SDK_INT < 23) || Settings.canDrawOverlays(this);
         if (hasOverlay) {
             setPill(tvOverlayPill, "✓ Enabled", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
@@ -3161,17 +3428,11 @@ public final class MainActivity extends Activity {
         }
         btnPerm.setVisibility(hasOverlay ? View.GONE : View.VISIBLE);
         refreshLicenseBadge();
-
-        boolean gameInstalled = isPkgInstalled(selectedGamePkg);
-        if (gameInstalled) {
-            setPill(tvDetailGamePill, "✓ Installed & Ready", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
-        } else {
-            setPill(tvDetailGamePill, "Not Installed", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
-        }
     }
 
     private void testOrOpenAccess() {
         setPill(tvCorePill, "Checking...", 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
+        showLoadingToast(tr("রুট ও বুস্ট ইঞ্জিন চেক হচ্ছে...", "Checking Root & Boost Access..."));
         new Thread(() -> {
             boolean accessOk = false;
             boolean gameRunning = false;
@@ -3862,7 +4123,7 @@ public final class MainActivity extends Activity {
         }
         if (verifyingLicense) return;
         verifyingLicense = true;
-        showToastPill(iconTxt(VectorIcons.ICON_KEY, 0xFF38BDF8, tr("লাইসেন্স চেক হচ্ছে...", "Verifying license...")));
+        showLoadingToast(tr("লাইসেন্স চেক হচ্ছে...", "Verifying license..."));
         new Thread(() -> {
             Guard.AccountResult res = Guard.checkAccountStatus(this, email);
             ui.post(() -> {
@@ -3910,6 +4171,8 @@ public final class MainActivity extends Activity {
         svc.putExtra("game_pkg", usePkg);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
         else startService(svc);
+        OverlayService.isRunning = true;
+        refreshMenuToggleTiles();
 
         if (launchGame) {
             Intent gi = !usePkg.isEmpty() ? getPackageManager().getLaunchIntentForPackage(usePkg) : null;
@@ -3920,7 +4183,7 @@ public final class MainActivity extends Activity {
                 showToastPill(selectedGameTitle + " not found!");
             }
         } else {
-            showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, "Floating Panel Opened!"));
+            showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, "Floating Menu Started!"));
         }
     }
 }
