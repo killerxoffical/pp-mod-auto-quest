@@ -22,6 +22,7 @@ public final class RootMemWorker {
     private static final byte TYPE_I64 = 3;
     private static final byte TYPE_DB_NODE = 4;
     private static final byte TYPE_DB_BUY_NODE = 5;
+    private static final byte TYPE_FLT = 6;
     private static final int MAX_HITS = 150000;
 
     private static volatile long cachedPtrZero = 0L;
@@ -40,6 +41,28 @@ public final class RootMemWorker {
     private static long[] gemAddrs = new long[0];
     private static byte[] gemTypes = new byte[0];
     private static int gemCount = 0;
+    private static long[] levelAddrs = new long[0];
+    private static byte[] levelTypes = new byte[0];
+    private static int levelCount = 0;
+    private static long[] expAddrs = new long[0];
+    private static byte[] expTypes = new byte[0];
+    private static int expCount = 0;
+    private static volatile int cachedCurLevel = 1;
+    private static volatile int dynamicMaxLevelHint = 0;
+
+    private static final class PrefTarget {
+        final File file;
+        final String keyName;
+        final String valType; // "int", "long", "float", "str", "json"
+        final double curVal;
+        PrefTarget(File f, String k, String vt, double v) {
+            file = f; keyName = k; valType = vt; curVal = v;
+        }
+    }
+    private static final List<PrefTarget> prefEnTargets = new ArrayList<>();
+    private static final List<PrefTarget> prefGoldTargets = new ArrayList<>();
+    private static final List<PrefTarget> prefGemTargets = new ArrayList<>();
+    private static final List<PrefTarget> prefLevelTargets = new ArrayList<>();
 
     private static volatile boolean freezeEnOn = false;
     private static volatile double freezeEnVal = 999.0;
@@ -113,6 +136,10 @@ public final class RootMemWorker {
                         hitCount = 0; hitAddrs = new long[0]; hitTypes = new byte[0];
                         goldCount = 0; goldAddrs = new long[0]; goldTypes = new byte[0];
                         gemCount = 0; gemAddrs = new long[0]; gemTypes = new byte[0];
+                        levelCount = 0; levelAddrs = new long[0]; levelTypes = new byte[0];
+                        expCount = 0; expAddrs = new long[0]; expTypes = new byte[0];
+                        prefEnTargets.clear(); prefGoldTargets.clear(); prefGemTargets.clear(); prefLevelTargets.clear();
+                        cachedCurLevel = 1; dynamicMaxLevelHint = 0;
                     }
                 } else if ("ATTACH".equals(cmd)) {
                     handleAttach();
@@ -129,6 +156,13 @@ public final class RootMemWorker {
                     gemCount = 0;
                     gemAddrs = new long[0];
                     gemTypes = new byte[0];
+                    levelCount = 0;
+                    levelAddrs = new long[0];
+                    levelTypes = new byte[0];
+                    expCount = 0;
+                    expAddrs = new long[0];
+                    expTypes = new byte[0];
+                    prefEnTargets.clear(); prefGoldTargets.clear(); prefGemTargets.clear(); prefLevelTargets.clear();
                     emit("K|RESET");
                 } else if ("SCAN".equals(cmd) && parts.length >= 3) {
                     String skind = parts.length >= 4 ? parts[3] : "ENERGY";
@@ -140,6 +174,16 @@ public final class RootMemWorker {
                     boolean force = parts.length >= 3 && "1".equals(parts[2]);
                     String kind = parts.length >= 4 ? parts[3] : "ENERGY";
                     handleSet(parts[1], force, kind);
+                } else if ("SET_LEVEL".equals(cmd) && parts.length >= 2) {
+                    handleSetLevel(parts[1]);
+                } else if ("BOOST_ALL".equals(cmd) && parts.length >= 4) {
+                    handleBoostAll(parts[1], parts[2], parts[3]);
+                } else if ("SET_SPEED".equals(cmd) && parts.length >= 2) {
+                    try {
+                        int ms = Integer.parseInt(parts[1].trim());
+                        tapMs = Math.max(150, Math.min(1200, ms));
+                        emit("SPD|" + tapMs);
+                    } catch (Throwable ignored) {}
                 } else if ("FREEZE".equals(cmd) && parts.length >= 3) {
                     boolean on = "1".equals(parts[2]);
                     String kind = parts.length >= 4 ? parts[3] : "ENERGY";
@@ -201,15 +245,31 @@ public final class RootMemWorker {
         return "cryptominer".equals(activeGameId) || "com.mysterytag.cryptominer".equals(activeGamePkg);
     }
 
+    private static boolean isGossipMode() {
+        return "gossipharbor".equals(activeGameId) || "com.mergegames.gossipharbor".equals(activeGamePkg);
+    }
+
     private static boolean isScannerGame() {
-        return isRocketHit() || isCcMode() || isCmtMode();
+        return !isGossipMode();
+    }
+
+    private static int getGameMaxLevel() {
+        if (dynamicMaxLevelHint >= 5 && dynamicMaxLevelHint <= 1000) {
+            return dynamicMaxLevelHint;
+        }
+        if (isRocketHit()) return 250;
+        if (isCcMode()) return 100;
+        if (isCmtMode()) return 200;
+        if (isGossipMode()) return 200;
+        return 150;
     }
 
     private static String activeGameLabel() {
         if (isRocketHit()) return "Rocket Hit";
         if (isCcMode()) return "Chaos Cruiser";
         if (isCmtMode()) return "Crypto Miner Tycoon";
-        return "Gossip Harbor";
+        if (isGossipMode()) return "Gossip Harbor";
+        return activeGameId.isEmpty() ? "Game" : activeGameId;
     }
 
     private static boolean findTargetProcess() {
@@ -416,6 +476,10 @@ public final class RootMemWorker {
             final byte[] bGoldBuy = "gold_Buy".getBytes("ASCII");
             final byte[] bValueKey = "value".getBytes("ASCII");
 
+            final byte[] bLevel = "level".getBytes("ASCII");
+            final byte[] bUserLevel = "userLevel".getBytes("ASCII");
+            final byte[] bExp = "exp".getBytes("ASCII");
+
             // Pass 1: collect candidate xLua TString bases dynamically without lock contention
             final java.util.HashSet<Long> sEnergy = new java.util.HashSet<>();
             final java.util.HashSet<Long> sEnergyVal = new java.util.HashSet<>();
@@ -432,6 +496,8 @@ public final class RootMemWorker {
             final java.util.HashSet<Long> sGoldGive = new java.util.HashSet<>();
             final java.util.HashSet<Long> sGoldBuy = new java.util.HashSet<>();
             final java.util.HashSet<Long> sValueKey = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sLevelKey = new java.util.HashSet<>();
+            final java.util.HashSet<Long> sExpKey = new java.util.HashSet<>();
             final java.util.concurrent.atomic.AtomicLong foundZeroPtr = new java.util.concurrent.atomic.AtomicLong(0L);
 
             final int threads = 2;
@@ -442,8 +508,8 @@ public final class RootMemWorker {
                 f1.add(pool1.submit(() -> {
                     Thread.currentThread().setPriority(Thread.NORM_PRIORITY);
                     @SuppressWarnings("unchecked")
-                    java.util.HashSet<Long>[] loc = new java.util.HashSet[15];
-                    for (int k = 0; k < 15; k++) loc[k] = new java.util.HashSet<>();
+                    java.util.HashSet<Long>[] loc = new java.util.HashSet[17];
+                    for (int k = 0; k < 17; k++) loc[k] = new java.util.HashSet<>();
                     RandomAccessFile raf = null;
                     try {
                         raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
@@ -472,7 +538,13 @@ public final class RootMemWorker {
                                             loc[1].add(r[0] + off + i - 16); loc[1].add(r[0] + off + i - 24);
                                         } else if (matchCStr(buf, i, n, bPropType)) {
                                             loc[5].add(r[0] + off + i - 16); loc[5].add(r[0] + off + i - 24);
+                                        } else if (matchCStr(buf, i, n, bExp)) {
+                                            loc[16].add(r[0] + off + i - 16); loc[16].add(r[0] + off + i - 24);
                                         }
+                                    } else if (b0 == 'l' && matchCStr(buf, i, n, bLevel)) {
+                                        loc[15].add(r[0] + off + i - 16); loc[15].add(r[0] + off + i - 24);
+                                    } else if (b0 == 'u' && matchCStr(buf, i, n, bUserLevel)) {
+                                        loc[15].add(r[0] + off + i - 16); loc[15].add(r[0] + off + i - 24);
                                     } else if (b0 == 'm' && buf[i + 1] == '_') {
                                         if (matchCStr(buf, i, n, bMValue)) {
                                             loc[3].add(r[0] + off + i - 16); loc[3].add(r[0] + off + i - 24);
@@ -526,6 +598,7 @@ public final class RootMemWorker {
                 sGold.addAll(loc[6]); sGd.addAll(loc[7]); sGem.addAll(loc[8]); sFgem.addAll(loc[9]);
                 sGemGive.addAll(loc[10]); sGemBuy.addAll(loc[11]);
                 sGoldGive.addAll(loc[12]); sGoldBuy.addAll(loc[13]); sValueKey.addAll(loc[14]);
+                sLevelKey.addAll(loc[15]); sExpKey.addAll(loc[16]);
             }
             pool1.shutdown();
             cachedPtrZero = foundZeroPtr.get();
@@ -573,7 +646,21 @@ public final class RootMemWorker {
                                         if (en >= 0 && en <= 9999999L && lv >= 1 && lv <= 500L
                                                 && gm >= 0 && gm <= 99999999L && gd >= 0 && gd <= 99999999L
                                                 && (en > 0 || gd > 0 || gm > 0)) {
-                                            res.add(r[0] + off + i, TYPE_I64, 1, en, gd, gm);
+                                            res.add(r[0] + off + i, TYPE_I64, 1, en, gd, gm, lv);
+                                        }
+                                    }
+                                    // Pattern 1b: xLua level/exp key inside user table cluster
+                                    if (tt == 19 && (bb.getInt(i + 24) & 0x0f) == 4) {
+                                        if (sLevelKey.contains(kp64) || sLevelKey.contains(kp32)) {
+                                            long lvVal = bb.getLong(i);
+                                            if (lvVal >= 1 && lvVal <= 500L) {
+                                                res.add(r[0] + off + i, TYPE_I64, 30, -1, -1, -1, lvVal);
+                                            }
+                                        } else if (sExpKey.contains(kp64) || sExpKey.contains(kp32)) {
+                                            long exVal = bb.getLong(i);
+                                            if (exVal >= 0 && exVal <= 9999999L) {
+                                                res.add(r[0] + off + i, TYPE_I64, 31, -1, -1, -1, exVal);
+                                            }
                                         }
                                     }
                                     // Pattern 2: energyValue (authoritative live Energy in EnergyModel.m_dbTable) + m_lastEnergy
@@ -746,9 +833,14 @@ public final class RootMemWorker {
             java.util.Set<Long> seenEn = new java.util.HashSet<>();
             java.util.Set<Long> seenGd = new java.util.HashSet<>();
             java.util.Set<Long> seenGm = new java.util.HashSet<>();
+            java.util.Set<Long> seenLv = new java.util.HashSet<>();
+            java.util.Set<Long> seenExp = new java.util.HashSet<>();
             List<AutoHit> enList = new ArrayList<>();
             List<AutoHit> gdList = new ArrayList<>();
             List<AutoHit> gmList = new ArrayList<>();
+            List<AutoHit> lvList = new ArrayList<>();
+            List<AutoHit> expList = new ArrayList<>();
+            long refLv = (statsHit != null && statsHit.lvl >= 1) ? Math.round(statsHit.lvl) : -1;
 
             for (AutoHit h : all) {
                 if (h.kind >= 1 && h.kind <= 4) {
@@ -758,6 +850,8 @@ public final class RootMemWorker {
                     if (h.kind == 1 && h.coins >= 0) {
                         if (seenGd.add(h.addr + 96)) gdList.add(new AutoHit(h.addr + 96, TYPE_I64, 10, -1, h.coins, -1));
                         if (seenGm.add(h.addr + 64)) gmList.add(new AutoHit(h.addr + 64, TYPE_I64, 20, -1, -1, h.gems));
+                        if (h.lvl >= 1 && seenLv.add(h.addr + 16)) lvList.add(new AutoHit(h.addr + 16, TYPE_I64, 30, -1, -1, -1, h.lvl));
+                        if (seenExp.add(h.addr + 32)) expList.add(new AutoHit(h.addr + 32, TYPE_I64, 31, -1, -1, -1, 0));
                     }
                 } else if (h.kind >= 10 && h.kind <= 14) {
                     if (seenGd.add(h.addr) && (h.kind >= 12 || h.kind == 10 || refGold < 0 || Math.round(h.coins) == refGold)) {
@@ -767,12 +861,19 @@ public final class RootMemWorker {
                     if (seenGm.add(h.addr) && (h.kind >= 22 || h.kind == 20 || refGem < 0 || Math.round(h.gems) == refGem)) {
                         gmList.add(h);
                     }
+                } else if (h.kind == 30) {
+                    if (refLv < 0 || Math.round(h.lvl) == refLv) {
+                        if (seenLv.add(h.addr)) lvList.add(h);
+                        if (refLv < 0 && h.lvl >= 1) refLv = Math.round(h.lvl);
+                    }
+                } else if (h.kind == 31) {
+                    if (seenExp.add(h.addr)) expList.add(h);
                 }
             }
 
             long ms = System.currentTimeMillis() - t0;
-            if (enList.isEmpty() && gdList.isEmpty() && gmList.isEmpty()) {
-                emit("AF|0|" + ms + "|0|0|0|0|0");
+            if (enList.isEmpty() && gdList.isEmpty() && gmList.isEmpty() && lvList.isEmpty()) {
+                emit("AF|0|" + ms + "|0|0|0|0|0|1|" + getGameMaxLevel());
                 return;
             }
             hitCount = enList.size();
@@ -796,10 +897,25 @@ public final class RootMemWorker {
                 gemAddrs[i] = gmList.get(i).addr;
                 gemTypes[i] = gmList.get(i).type;
             }
+            levelCount = lvList.size();
+            levelAddrs = new long[levelCount];
+            levelTypes = new byte[levelCount];
+            for (int i = 0; i < levelCount; i++) {
+                levelAddrs[i] = lvList.get(i).addr;
+                levelTypes[i] = lvList.get(i).type;
+            }
+            expCount = expList.size();
+            expAddrs = new long[expCount];
+            expTypes = new byte[expCount];
+            for (int i = 0; i < expCount; i++) {
+                expAddrs[i] = expList.get(i).addr;
+                expTypes[i] = expList.get(i).type;
+            }
+            cachedCurLevel = (refLv >= 1) ? (int) refLv : 1;
             String enStr = (refEn >= 0) ? String.valueOf(refEn) : "0";
             String coinsStr = (refGold >= 0) ? String.valueOf(refGold) : "--";
             String gemsStr = (refGem >= 0) ? String.valueOf(refGem) : "--";
-            emit("AF|" + hitCount + "|" + ms + "|" + enStr + "|" + coinsStr + "|" + gemsStr + "|" + goldCount + "|" + gemCount);
+            emit("AF|" + hitCount + "|" + ms + "|" + enStr + "|" + coinsStr + "|" + gemsStr + "|" + goldCount + "|" + gemCount + "|" + cachedCurLevel + "|" + getGameMaxLevel());
         } catch (Throwable t) {
             emit("E|" + t.getMessage());
         }
@@ -894,26 +1010,129 @@ public final class RootMemWorker {
         }
     }
 
+    private static String upsertPrefXmlAuto(String xml, String key, String valType, double dVal) {
+        if (xml == null || xml.trim().isEmpty()) return xml;
+        long iv = Math.round(dVal);
+        String qKey = java.util.regex.Pattern.quote(key);
+        if ("float".equals(valType)) {
+            String entry = "    <float name=\"" + key + "\" value=\"" + formatNum(dVal) + "\" />";
+            String pat = "<float\\s+name=\"" + qKey + "\"\\s+value=\"[^\"]*\"\\s*/?>";
+            if (java.util.regex.Pattern.compile(pat).matcher(xml).find()) {
+                return xml.replaceAll(pat, java.util.regex.Matcher.quoteReplacement(entry.trim()));
+            }
+        } else if ("long".equals(valType)) {
+            String entry = "    <long name=\"" + key + "\" value=\"" + iv + "\" />";
+            String pat = "<long\\s+name=\"" + qKey + "\"\\s+value=\"[^\"]*\"\\s*/?>";
+            if (java.util.regex.Pattern.compile(pat).matcher(xml).find()) {
+                return xml.replaceAll(pat, java.util.regex.Matcher.quoteReplacement(entry.trim()));
+            }
+        } else if ("str".equals(valType)) {
+            String entry = "<string name=\"" + key + "\">" + iv + "</string>";
+            String pat = "<string\\s+name=\"" + qKey + "\"[^>]*>[^<]*</string>";
+            if (java.util.regex.Pattern.compile(pat).matcher(xml).find()) {
+                return xml.replaceAll(pat, java.util.regex.Matcher.quoteReplacement(entry));
+            }
+        } else {
+            return upsertIntPrefXml(xml, key, (int) iv);
+        }
+        return xml;
+    }
+
+    private static int writePrefTargetsSafe(List<PrefTarget> targets, double dVal) {
+        if (targets == null || targets.isEmpty()) return 0;
+        int okCount = 0;
+        String pkgDir = activeGamePkg;
+        java.util.Map<File, List<PrefTarget>> byFile = new java.util.LinkedHashMap<>();
+        for (PrefTarget pt : targets) {
+            if (pt == null || pt.file == null || !pt.file.exists()) continue;
+            byFile.computeIfAbsent(pt.file, k -> new ArrayList<>()).add(pt);
+        }
+        for (java.util.Map.Entry<File, List<PrefTarget>> en : byFile.entrySet()) {
+            File f = en.getKey();
+            try {
+                String content = readFileUtf8(f);
+                if (content.isEmpty()) continue;
+                String updated = content;
+                int hitsInFile = 0;
+                for (PrefTarget pt : en.getValue()) {
+                    if ("json".equals(pt.valType)) {
+                        String pat = "(\"" + java.util.regex.Pattern.quote(pt.keyName) + "\"\\s*:\\s*)(-?[0-9]+(?:\\.[0-9]+)?)";
+                        String numTxt = (Math.abs(dVal - Math.round(dVal)) < 0.0001 ? String.valueOf(Math.round(dVal)) : String.valueOf(dVal));
+                        String next = updated.replaceAll(pat, "$1" + numTxt);
+                        if (!next.equals(updated)) { updated = next; hitsInFile++; }
+                    } else {
+                        String next = upsertPrefXmlAuto(updated, pt.keyName, pt.valType, dVal);
+                        if (!next.equals(updated)) { updated = next; hitsInFile++; }
+                    }
+                }
+                if (hitsInFile > 0) {
+                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(f, false)) {
+                        fos.write(updated.getBytes("UTF-8"));
+                    }
+                    String baseDir = "/data/data/" + pkgDir;
+                    if (!new File(baseDir).exists()) baseDir = "/data/user/0/" + pkgDir;
+                    String parentDir = f.getParent();
+                    String fixCmd = "UID=$(stat -c %u:%g " + baseDir + " 2>/dev/null); "
+                            + "[ -n \"$UID\" ] && chown $UID \"" + parentDir + "\" \"" + f.getAbsolutePath() + "\"; "
+                            + "chmod 771 \"" + parentDir + "\"; chmod 660 \"" + f.getAbsolutePath() + "\"";
+                    Process p = Runtime.getRuntime().exec(new String[] { "sh", "-c", fixCmd });
+                    p.waitFor();
+                    okCount += hitsInFile;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return okCount;
+    }
+
     private static void handleAutoFindRocketHit() {
         long t0 = System.currentTimeMillis();
         String xml = readFileUtf8(rocketHitPrefsFile());
         int coins = readIntPrefFromXml(xml, "OFGAMES_TOTAL_COINS", 0);
         int stage = readIntPrefFromXml(xml, "OFGAMES_SAVED_NORMAL_LEVEL", 1);
         int wins = readIntPrefFromXml(xml, "PlayerWins", 0);
+        int rockets = 0;
+
+        prefEnTargets.clear(); prefGoldTargets.clear(); prefGemTargets.clear(); prefLevelTargets.clear();
+        File rf = rocketHitPrefsFile();
+        if (rf.exists()) {
+            prefGoldTargets.add(new PrefTarget(rf, "OFGAMES_TOTAL_COINS", "int", coins));
+            prefLevelTargets.add(new PrefTarget(rf, "OFGAMES_SAVED_NORMAL_LEVEL", "int", stage));
+            java.util.regex.Matcher rm = java.util.regex.Pattern
+                    .compile("<int\\s+name=\"([^\"]+)\"\\s+value=\"(-?\\d+)\"")
+                    .matcher(xml);
+            while (rm.find()) {
+                String kn = rm.group(1);
+                String low = kn.toLowerCase(java.util.Locale.US);
+                int kv = 0;
+                try { kv = Integer.parseInt(rm.group(2)); } catch (Throwable ignored) {}
+                if (low.contains("rocket") || low.contains("ammo") || low.contains("missile") || low.contains("bullet") || low.contains("shot")) {
+                    if (kv > rockets) rockets = kv;
+                    prefGemTargets.add(new PrefTarget(rf, kn, "int", kv));
+                } else if (low.contains("max") && (low.contains("level") || low.contains("stage")) && kv >= 10 && kv <= 1000) {
+                    dynamicMaxLevelHint = kv;
+                } else if ((low.contains("unlocked") && (low.contains("level") || low.contains("stage")))) {
+                    prefLevelTargets.add(new PrefTarget(rf, kn, "int", kv));
+                }
+            }
+        }
 
         goldCount = 0; goldAddrs = new long[0]; goldTypes = new byte[0];
         hitCount = 0; hitAddrs = new long[0]; hitTypes = new byte[0];
+        gemCount = 0; gemAddrs = new long[0]; gemTypes = new byte[0];
+        levelCount = 0; levelAddrs = new long[0]; levelTypes = new byte[0];
 
-        if (ensureAttached() && (coins >= 10 || stage >= 2)) {
+        if (ensureAttached() && (coins >= 1 || stage >= 2 || rockets >= 2)) {
             try {
                 final int pid = targetPid;
                 List<long[]> ranges = readWritableRanges(pid, false);
                 LocalHits coinHits = new LocalHits(256);
                 LocalHits stageHits = new LocalHits(256);
+                LocalHits rocketHits = new LocalHits(256);
                 RandomAccessFile raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
                 FileChannel ch = raf.getChannel();
                 byte[] bufArr = new byte[1048576];
                 ByteBuffer bb = ByteBuffer.wrap(bufArr).order(ByteOrder.LITTLE_ENDIAN);
+                int rBits = Float.floatToRawIntBits((float) rockets);
                 for (long[] r : ranges) {
                     long off = 0;
                     while (off < r[1]) {
@@ -930,80 +1149,8 @@ public final class RootMemWorker {
                             if (stage >= 2 && v == stage && stageHits.size < 256) {
                                 stageHits.add(r[0] + off + i, TYPE_INT);
                             }
-                        }
-                        off += n;
-                    }
-                }
-                raf.close();
-                if (coinHits.size > 0 && coinHits.size <= 160) {
-                    goldAddrs = java.util.Arrays.copyOf(coinHits.addrs, coinHits.size);
-                    goldTypes = java.util.Arrays.copyOf(coinHits.types, coinHits.size);
-                    goldCount = coinHits.size;
-                }
-                if (stageHits.size > 0 && stageHits.size <= 160) {
-                    hitAddrs = java.util.Arrays.copyOf(stageHits.addrs, stageHits.size);
-                    hitTypes = java.util.Arrays.copyOf(stageHits.types, stageHits.size);
-                    hitCount = stageHits.size;
-                }
-            } catch (Throwable ignored) {}
-        }
-        long ms = System.currentTimeMillis() - t0;
-        emit("AF|" + hitCount + "|" + ms + "|" + stage + "|" + coins + "|" + wins + "|" + goldCount + "|" + gemCount);
-    }
-
-    private static void handleAutoFindCc() {
-        long t0 = System.currentTimeMillis();
-        int coins = 0;
-        int fuel = 100;
-        int boost = 0;
-        String pkgDir = isCmtMode() ? "com.mysterytag.cryptominer" : "com.RayGaming.ChaosCruiser";
-        File dir = new File("/data/data/" + pkgDir + "/shared_prefs");
-        if (!dir.exists()) dir = new File("/data/user/0/" + pkgDir + "/shared_prefs");
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (File f : files) {
-                String fn = f.getName();
-                if (!fn.endsWith(".xml") || fn.contains("gms") || fn.contains("firebase")) continue;
-                String xml = readFileUtf8(f);
-                java.util.regex.Matcher m = java.util.regex.Pattern
-                        .compile("<int\\s+name=\"([^\"]+)\"\\s+value=\"(\\d+)\"")
-                        .matcher(xml);
-                while (m.find()) {
-                    String kn = m.group(1).toLowerCase(java.util.Locale.US);
-                    int kv = 0;
-                    try { kv = Integer.parseInt(m.group(2)); } catch (Throwable ignored) {}
-                    if (kn.contains("coin") || kn.contains("cash") || kn.contains("money") || kn.contains("gold")) {
-                        if (kv > coins) coins = kv;
-                    } else if (kn.contains("fuel") || kn.contains("gas") || kn.contains("energy") || kn.contains("surge") || kn.contains("power")) {
-                        if (kv > 0) fuel = kv;
-                    } else if (kn.contains("boost") || kn.contains("nitro") || kn.contains("score") || kn.contains("gem") || kn.contains("diamond")) {
-                        if (kv > boost) boost = kv;
-                    }
-                }
-            }
-        }
-        goldCount = 0; goldAddrs = new long[0]; goldTypes = new byte[0];
-        hitCount = 0; hitAddrs = new long[0]; hitTypes = new byte[0];
-        if (ensureAttached() && coins >= 10) {
-            try {
-                final int pid = targetPid;
-                List<long[]> ranges = readWritableRanges(pid, false);
-                LocalHits coinHits = new LocalHits(256);
-                RandomAccessFile raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
-                FileChannel ch = raf.getChannel();
-                byte[] bufArr = new byte[1048576];
-                ByteBuffer bb = ByteBuffer.wrap(bufArr).order(ByteOrder.LITTLE_ENDIAN);
-                for (long[] r : ranges) {
-                    long off = 0;
-                    while (off < r[1]) {
-                        int chunk = (int) Math.min(bufArr.length, r[1] - off);
-                        bb.clear(); bb.limit(chunk);
-                        int n;
-                        try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
-                        if (n <= 0) break;
-                        for (int i = 0; i <= n - 4; i += 4) {
-                            if (bb.getInt(i) == coins && coinHits.size < 256) {
-                                coinHits.add(r[0] + off + i, TYPE_INT);
+                            if (rockets >= 2 && (v == rockets || v == rBits) && rocketHits.size < 256) {
+                                rocketHits.add(r[0] + off + i, v == rockets ? TYPE_INT : TYPE_FLT);
                             }
                         }
                         off += n;
@@ -1015,10 +1162,215 @@ public final class RootMemWorker {
                     goldTypes = java.util.Arrays.copyOf(coinHits.types, coinHits.size);
                     goldCount = coinHits.size;
                 }
+                if (stageHits.size > 0 && stageHits.size <= 160) {
+                    levelAddrs = java.util.Arrays.copyOf(stageHits.addrs, stageHits.size);
+                    levelTypes = java.util.Arrays.copyOf(stageHits.types, stageHits.size);
+                    levelCount = stageHits.size;
+                    hitAddrs = levelAddrs;
+                    hitTypes = levelTypes;
+                    hitCount = levelCount;
+                }
+                if (rocketHits.size > 0 && rocketHits.size <= 160) {
+                    gemAddrs = java.util.Arrays.copyOf(rocketHits.addrs, rocketHits.size);
+                    gemTypes = java.util.Arrays.copyOf(rocketHits.types, rocketHits.size);
+                    gemCount = rocketHits.size;
+                }
             } catch (Throwable ignored) {}
         }
+        cachedCurLevel = Math.max(1, stage);
         long ms = System.currentTimeMillis() - t0;
-        emit("AF|" + hitCount + "|" + ms + "|" + fuel + "|" + coins + "|" + boost + "|" + goldCount + "|" + gemCount);
+        emit("AF|" + Math.max(hitCount, levelCount) + "|" + ms + "|" + stage + "|" + coins + "|" + rockets + "|" + goldCount + "|" + gemCount + "|" + cachedCurLevel + "|" + getGameMaxLevel());
+    }
+
+    private static void classifyPrefKey(File f, String keyName, String valType, double dv,
+            double[] bestVals /* [coins, fuel, gem, lv] */) {
+        if (Double.isNaN(dv) || Double.isInfinite(dv) || dv < 0 || dv > 1e12) return;
+        String kn = keyName.toLowerCase(java.util.Locale.US);
+        if (kn.contains("timestamp") || kn.contains("time") || kn.contains("version") || kn.contains("uuid")
+                || kn.contains("width") || kn.contains("height") || kn.contains("mute") || kn.contains("sound")
+                || kn.contains("music") || kn.contains("vibra") || kn.contains("consent") || kn.contains("gdpr")
+                || kn.contains("firstlaunch") || kn.contains("session") || kn.contains("adcount")) {
+            return;
+        }
+        if ((kn.contains("maxlevel") || kn.contains("max_level") || kn.contains("totallevel")
+                || kn.contains("total_level") || kn.contains("maxstage") || kn.contains("totalstage"))
+                && dv >= 5 && dv <= 1000) {
+            dynamicMaxLevelHint = (int) Math.round(dv);
+            return;
+        }
+        if (kn.contains("coin") || kn.contains("cash") || kn.contains("money") || kn.contains("gold")
+                || kn.contains("balance") || kn.contains("dollar") || kn.contains("credit") || kn.contains("currency")) {
+            prefGoldTargets.add(new PrefTarget(f, keyName, valType, dv));
+            if (dv > bestVals[0]) bestVals[0] = dv;
+        } else if (kn.contains("fuel") || kn.contains("gas") || kn.contains("energy") || kn.contains("surge")
+                || kn.contains("power") || kn.contains("stamina") || kn.contains("battery") || kn.contains("ammo")) {
+            prefEnTargets.add(new PrefTarget(f, keyName, valType, dv));
+            if (dv > bestVals[1]) bestVals[1] = dv;
+        } else if (kn.contains("boost") || kn.contains("nitro") || kn.contains("gem") || kn.contains("diamond")
+                || kn.contains("crystal") || kn.contains("token") || kn.contains("ticket") || kn.contains("rocket")) {
+            prefGemTargets.add(new PrefTarget(f, keyName, valType, dv));
+            if (dv > bestVals[2]) bestVals[2] = dv;
+        } else if (kn.contains("level") || kn.contains("stage") || kn.contains("wave") || kn.contains("zone")
+                || kn.contains("floor") || kn.contains("rank") || kn.contains("track") || kn.contains("mine")
+                || kn.contains("unlockedlevel") || kn.contains("currentlevel")) {
+            if (dv >= 1 && dv <= 1000) {
+                prefLevelTargets.add(new PrefTarget(f, keyName, valType, dv));
+                if (dv > bestVals[3]) bestVals[3] = dv;
+            }
+        }
+    }
+
+    private static void handleAutoFindCc() {
+        long t0 = System.currentTimeMillis();
+        double[] bestVals = new double[] { -1, -1, -1, -1 }; // coins, energy/fuel, gem/boost, level
+        prefEnTargets.clear(); prefGoldTargets.clear(); prefGemTargets.clear(); prefLevelTargets.clear();
+        dynamicMaxLevelHint = 0;
+
+        String pkgDir = activeGamePkg;
+        if (isCmtMode()) pkgDir = "com.mysterytag.cryptominer";
+        else if (isCcMode()) pkgDir = "com.RayGaming.ChaosCruiser";
+
+        File baseData = new File("/data/data/" + pkgDir);
+        if (!baseData.exists()) baseData = new File("/data/user/0/" + pkgDir);
+
+        File prefsDir = new File(baseData, "shared_prefs");
+        File[] pFiles = prefsDir.listFiles();
+        if (pFiles != null) {
+            for (File f : pFiles) {
+                String fn = f.getName().toLowerCase(java.util.Locale.US);
+                if (!fn.endsWith(".xml") || fn.contains("gms") || fn.contains("firebase")
+                        || fn.contains("applovin") || fn.contains("facebook") || fn.contains("admob")
+                        || fn.contains("appsflyer") || fn.contains("unity_notifications")) continue;
+                String xml = readFileUtf8(f);
+                java.util.regex.Matcher mi = java.util.regex.Pattern
+                        .compile("<(int|long|float)\\s+name=\"([^\"]+)\"\\s+value=\"(-?[0-9]+(?:\\.[0-9]+)?)\"")
+                        .matcher(xml);
+                while (mi.find()) {
+                    try {
+                        classifyPrefKey(f, mi.group(2), mi.group(1), Double.parseDouble(mi.group(3)), bestVals);
+                    } catch (Throwable ignored) {}
+                }
+                java.util.regex.Matcher ms = java.util.regex.Pattern
+                        .compile("<string\\s+name=\"([^\"]+)\"[^>]*>(-?[0-9]+(?:\\.[0-9]+)?)</string>")
+                        .matcher(xml);
+                while (ms.find()) {
+                    try {
+                        classifyPrefKey(f, ms.group(1), "str", Double.parseDouble(ms.group(2)), bestVals);
+                    } catch (Throwable ignored) {}
+                }
+            }
+        }
+
+        // Also scan JSON/XML/ES3/text save files inside /files/
+        File filesDir = new File(baseData, "files");
+        File[] fList = filesDir.listFiles();
+        if (fList != null) {
+            for (File f : fList) {
+                if (!f.isFile() || f.length() <= 2 || f.length() > 512L * 1024L) continue;
+                String fn = f.getName().toLowerCase(java.util.Locale.US);
+                if (fn.contains("il2cpp") || fn.contains("crash") || fn.contains("installation")
+                        || fn.contains("applovin") || fn.contains("firebase")) continue;
+                if (!(fn.endsWith(".json") || fn.endsWith(".sav") || fn.endsWith(".dat") || fn.endsWith(".es3") || fn.endsWith(".txt") || fn.endsWith(".xml"))) {
+                    continue;
+                }
+                String raw = readFileUtf8(f);
+                java.util.regex.Matcher mj = java.util.regex.Pattern
+                        .compile("\"([A-Za-z0-9_.-]{2,48})\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)")
+                        .matcher(raw);
+                while (mj.find()) {
+                    try {
+                        classifyPrefKey(f, mj.group(1), "json", Double.parseDouble(mj.group(2)), bestVals);
+                    } catch (Throwable ignored) {}
+                }
+            }
+        }
+
+        int coins = bestVals[0] >= 0 ? (int) Math.round(bestVals[0]) : 0;
+        int fuel = bestVals[1] >= 0 ? (int) Math.round(bestVals[1]) : 100;
+        int boost = bestVals[2] >= 0 ? (int) Math.round(bestVals[2]) : 0;
+        int curLv = bestVals[3] >= 1 ? (int) Math.round(bestVals[3]) : 1;
+
+        goldCount = 0; goldAddrs = new long[0]; goldTypes = new byte[0];
+        hitCount = 0; hitAddrs = new long[0]; hitTypes = new byte[0];
+        gemCount = 0; gemAddrs = new long[0]; gemTypes = new byte[0];
+        levelCount = 0; levelAddrs = new long[0]; levelTypes = new byte[0];
+
+        if (ensureAttached() && (coins >= 2 || (bestVals[1] >= 2) || (bestVals[2] >= 2) || curLv >= 2)) {
+            try {
+                final int pid = targetPid;
+                List<long[]> ranges = readWritableRanges(pid, false);
+                LocalHits coinHits = new LocalHits(256);
+                LocalHits enHits = new LocalHits(256);
+                LocalHits gemHits = new LocalHits(256);
+                LocalHits lvHits = new LocalHits(256);
+                RandomAccessFile raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
+                FileChannel ch = raf.getChannel();
+                byte[] bufArr = new byte[1048576];
+                ByteBuffer bb = ByteBuffer.wrap(bufArr).order(ByteOrder.LITTLE_ENDIAN);
+
+                boolean doCoins = coins >= 5;
+                boolean doEn = bestVals[1] >= 2;
+                boolean doGem = bestVals[2] >= 2;
+                boolean doLv = curLv >= 2;
+
+                int cFltBits = Float.floatToRawIntBits((float) coins);
+                int eVal = (int) Math.round(bestVals[1]);
+                int eFltBits = Float.floatToRawIntBits((float) bestVals[1]);
+                int gVal = (int) Math.round(bestVals[2]);
+                int gFltBits = Float.floatToRawIntBits((float) bestVals[2]);
+
+                for (long[] r : ranges) {
+                    long off = 0;
+                    while (off < r[1]) {
+                        int chunk = (int) Math.min(bufArr.length, r[1] - off);
+                        bb.clear(); bb.limit(chunk);
+                        int n;
+                        try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                        if (n <= 0) break;
+                        for (int i = 0; i <= n - 4; i += 4) {
+                            int v = bb.getInt(i);
+                            if (doCoins && (v == coins || v == cFltBits) && coinHits.size < 256) {
+                                coinHits.add(r[0] + off + i, v == coins ? TYPE_INT : TYPE_FLT);
+                            }
+                            if (doEn && (v == eVal || v == eFltBits) && enHits.size < 256) {
+                                enHits.add(r[0] + off + i, v == eVal ? TYPE_INT : TYPE_FLT);
+                            }
+                            if (doGem && (v == gVal || v == gFltBits) && gemHits.size < 256) {
+                                gemHits.add(r[0] + off + i, v == gVal ? TYPE_INT : TYPE_FLT);
+                            }
+                            if (doLv && v == curLv && lvHits.size < 256) {
+                                lvHits.add(r[0] + off + i, TYPE_INT);
+                            }
+                        }
+                        off += n;
+                    }
+                }
+                raf.close();
+                if (coinHits.size > 0 && coinHits.size <= 180) {
+                    goldAddrs = java.util.Arrays.copyOf(coinHits.addrs, coinHits.size);
+                    goldTypes = java.util.Arrays.copyOf(coinHits.types, coinHits.size);
+                    goldCount = coinHits.size;
+                }
+                if (enHits.size > 0 && enHits.size <= 180) {
+                    hitAddrs = java.util.Arrays.copyOf(enHits.addrs, enHits.size);
+                    hitTypes = java.util.Arrays.copyOf(enHits.types, enHits.size);
+                    hitCount = enHits.size;
+                }
+                if (gemHits.size > 0 && gemHits.size <= 180) {
+                    gemAddrs = java.util.Arrays.copyOf(gemHits.addrs, gemHits.size);
+                    gemTypes = java.util.Arrays.copyOf(gemHits.types, gemHits.size);
+                    gemCount = gemHits.size;
+                }
+                if (lvHits.size > 0 && lvHits.size <= 180) {
+                    levelAddrs = java.util.Arrays.copyOf(lvHits.addrs, lvHits.size);
+                    levelTypes = java.util.Arrays.copyOf(lvHits.types, lvHits.size);
+                    levelCount = lvHits.size;
+                }
+            } catch (Throwable ignored) {}
+        }
+        cachedCurLevel = curLv;
+        long ms = System.currentTimeMillis() - t0;
+        emit("AF|" + hitCount + "|" + ms + "|" + fuel + "|" + coins + "|" + boost + "|" + goldCount + "|" + gemCount + "|" + cachedCurLevel + "|" + getGameMaxLevel());
     }
 
     private static void handleScan(String valStr, String mode, String kind) {
@@ -1230,8 +1582,123 @@ public final class RootMemWorker {
         }
     }
 
+    private static void handleSetLevel(String valStr) {
+        long lvTarget;
+        try {
+            lvTarget = Math.round(Double.parseDouble(valStr.trim()));
+        } catch (Throwable t) {
+            emit("E|Invalid level number");
+            return;
+        }
+        int maxCap = getGameMaxLevel();
+        if (lvTarget < 1L) {
+            emit("E|Level must be at least 1");
+            return;
+        }
+        if (lvTarget > (long) maxCap) {
+            emit("LEVEL_CAP|" + lvTarget + "|" + maxCap + "|" + cachedCurLevel);
+            return;
+        }
+
+        if (isRocketHit()) {
+            boolean prefOk = writeRocketHitPrefsSafe(-1, (int) lvTarget);
+            int prefExtra = writePrefTargetsSafe(prefLevelTargets, (double) lvTarget);
+            int wrote = 0;
+            if (ensureAttached() && levelCount > 0) {
+                wrote = writeAddrArray((double) lvTarget, levelAddrs, levelTypes, levelCount);
+            }
+            if (wrote <= 0 && !prefOk && prefExtra <= 0) {
+                emit("E|Open game stage screen & tap ⚡ Auto Sync All");
+                return;
+            }
+            cachedCurLevel = (int) lvTarget;
+            emit("LV|" + Math.max(wrote, (prefOk || prefExtra > 0) ? 1 : 0) + "|" + lvTarget + "|" + maxCap);
+            return;
+        }
+
+        if (!isGossipMode()) {
+            int prefWrote = writePrefTargetsSafe(prefLevelTargets, (double) lvTarget);
+            int memWrote = 0;
+            if (ensureAttached() && levelCount > 0) {
+                memWrote = writeAddrArray((double) lvTarget, levelAddrs, levelTypes, levelCount);
+            }
+            if (prefWrote <= 0 && memWrote <= 0) {
+                emit("E|Complete 1 level action in game & tap ⚡ Auto Sync All");
+                return;
+            }
+            cachedCurLevel = (int) lvTarget;
+            emit("LV|" + Math.max(memWrote, prefWrote) + "|" + lvTarget + "|" + maxCap);
+            return;
+        }
+
+        if (!ensureAttached()) {
+            emit("E|Gossip Harbor is not running");
+            return;
+        }
+        if (levelCount <= 0) {
+            emit("E|Enter Gossip Harbor board first & tap ⚡ Auto Sync All");
+            return;
+        }
+        int wrote = writeAddrArray((double) lvTarget, levelAddrs, levelTypes, levelCount);
+        if (expCount > 0) {
+            writeAddrArray(0.0, expAddrs, expTypes, expCount);
+        }
+        cachedCurLevel = (int) lvTarget;
+        emit("LV|" + wrote + "|" + lvTarget + "|" + maxCap);
+    }
+
+    private static void handleBoostAll(String enStr, String goldStr, String gemStr) {
+        if (!ensureAttached() && prefGoldTargets.isEmpty() && prefEnTargets.isEmpty() && prefGemTargets.isEmpty()) {
+            emit("E|" + activeGameLabel() + " is not running");
+            return;
+        }
+        int okParts = 0;
+        if (!isRocketHit()) {
+            okParts += tryQuickApply("ENERGY", enStr);
+        }
+        okParts += tryQuickApply("GOLD", goldStr);
+        okParts += tryQuickApply("GEM", gemStr);
+        if (okParts <= 0) {
+            emit("E|Play 1 action in game & tap ⚡ Auto Sync All");
+            return;
+        }
+        emit("BA|" + okParts + "|" + enStr + "|" + goldStr + "|" + gemStr);
+    }
+
+    private static int tryQuickApply(String kind, String valStr) {
+        try {
+            double dVal = Double.parseDouble(valStr.trim());
+            if (isRocketHit()) {
+                long iv = Math.max(0L, Math.min("GOLD".equals(kind) ? 99999999L : 9999L, Math.round(dVal)));
+                dVal = iv;
+                int wrote = 0;
+                int cnt = "GOLD".equals(kind) ? goldCount : ("GEM".equals(kind) ? gemCount : levelCount);
+                if (targetPid > 0 && cnt > 0) wrote = writeHitsForKind(dVal, kind);
+                boolean pOk = "GOLD".equals(kind) && writeRocketHitPrefsSafe((int) iv, -1);
+                int xOk = writePrefTargetsSafe("GOLD".equals(kind) ? prefGoldTargets : ("GEM".equals(kind) ? prefGemTargets : prefLevelTargets), dVal);
+                return (wrote > 0 || pOk || xOk > 0) ? 1 : 0;
+            }
+            if (!isGossipMode()) {
+                List<PrefTarget> pts = "GOLD".equals(kind) ? prefGoldTargets : ("GEM".equals(kind) ? prefGemTargets : prefEnTargets);
+                int pw = writePrefTargetsSafe(pts, dVal);
+                int mw = (targetPid > 0) ? writeHitsForKind(dVal, kind) : 0;
+                return (pw > 0 || mw > 0) ? 1 : 0;
+            }
+            int cnt = "GOLD".equals(kind) ? goldCount : ("GEM".equals(kind) ? gemCount : hitCount);
+            if (cnt <= 0) return 0;
+            if ("GOLD".equals(kind) || "GEM".equals(kind)) refreshCachedNumTStr(Math.round(dVal));
+            return writeHitsForKind(dVal, kind) > 0 ? 1 : 0;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     private static void handleSet(String valStr, boolean force, String kind) {
         String k = (kind == null) ? "ENERGY" : kind.trim().toUpperCase();
+        if ("LEVEL".equals(k)) {
+            handleSetLevel(valStr);
+            return;
+        }
         double dVal;
         try {
             dVal = Double.parseDouble(valStr.trim());
@@ -1243,14 +1710,14 @@ public final class RootMemWorker {
         if (isRocketHit()) {
             long iv = Math.round(dVal);
             if ("GOLD".equals(k)) {
-                iv = Math.max(0L, Math.min(50000L, iv));
+                iv = Math.max(0L, Math.min(99999999L, iv));
                 dVal = iv;
             } else if ("GEM".equals(k)) {
-                iv = Math.max(1L, Math.min(999L, iv));
+                iv = Math.max(1L, Math.min(9999L, iv));
                 dVal = iv;
             } else {
-                iv = Math.max(1L, Math.min(999L, iv));
-                dVal = iv;
+                handleSetLevel(valStr);
+                return;
             }
             boolean hasProc = ensureAttached();
             int wrote = 0;
@@ -1263,42 +1730,43 @@ public final class RootMemWorker {
                 wrote = writeHitsForKind(dVal, k);
             }
             boolean prefOk = false;
+            int extraPrefOk = 0;
             if ("GOLD".equals(k)) {
                 prefOk = writeRocketHitPrefsSafe((int) iv, -1);
                 if (freezeGoldOn) freezeGoldVal = dVal;
-            } else if ("ENERGY".equals(k)) {
-                prefOk = writeRocketHitPrefsSafe(-1, (int) iv);
-                if (freezeEnOn) freezeEnVal = dVal;
-            } else if (freezeGemOn) {
-                freezeGemVal = dVal;
+            } else {
+                extraPrefOk = writePrefTargetsSafe(prefGemTargets, dVal);
+                if (freezeGemOn) freezeGemVal = dVal;
             }
-            if (wrote == 0 && !prefOk) {
-                emit("E|Rocket Hit not running or Scan value first");
+            if (wrote == 0 && !prefOk && extraPrefOk == 0) {
+                emit("E|Open Rocket Hit & tap ⚡ Auto Sync All");
                 return;
             }
-            emit("W|" + Math.max(wrote, prefOk ? 1 : 0) + "|" + formatNum(dVal) + "|" + k);
+            emit("W|" + Math.max(wrote, (prefOk || extraPrefOk > 0) ? 1 : 0) + "|" + formatNum(dVal) + "|" + k);
             return;
         }
 
-        if (isCcMode() || isCmtMode()) {
-            if (!ensureAttached()) {
-                emit("E|" + activeGameLabel() + " is not running");
-                return;
-            }
+        if (!isGossipMode()) {
+            List<PrefTarget> pts = "GOLD".equals(k) ? prefGoldTargets : ("GEM".equals(k) ? prefGemTargets : prefEnTargets);
+            int prefWrote = writePrefTargetsSafe(pts, dVal);
+            boolean hasProc = ensureAttached();
             int cnt = "GOLD".equals(k) ? goldCount : ("GEM".equals(k) ? gemCount : hitCount);
-            if (cnt <= 0) {
-                emit("E|Enter value in game & tap 🔍 Scan first");
+            int memWrote = 0;
+            if (hasProc && cnt > 0) {
+                if (cnt > 250 && !force) {
+                    emit("NEED_SYNC|" + cnt);
+                    return;
+                }
+                memWrote = writeHitsForKind(dVal, k);
+            }
+            if (prefWrote <= 0 && memWrote <= 0) {
+                emit("E|Play 1 move in " + activeGameLabel() + " & tap ⚡ Auto Sync All");
                 return;
             }
-            if (cnt > 250 && !force) {
-                emit("NEED_SYNC|" + cnt);
-                return;
-            }
-            int wrote = writeHitsForKind(dVal, k);
             if ("GOLD".equals(k) && freezeGoldOn) freezeGoldVal = dVal;
             else if ("GEM".equals(k) && freezeGemOn) freezeGemVal = dVal;
             else if ("ENERGY".equals(k) && freezeEnOn) freezeEnVal = dVal;
-            emit("W|" + wrote + "|" + formatNum(dVal) + "|" + k);
+            emit("W|" + Math.max(memWrote, prefWrote) + "|" + formatNum(dVal) + "|" + k);
             return;
         }
 
@@ -1308,7 +1776,7 @@ public final class RootMemWorker {
         }
         int cnt = "GOLD".equals(k) ? goldCount : ("GEM".equals(k) ? gemCount : hitCount);
         if (cnt <= 0) {
-            emit("E|Tap Auto Sync first");
+            emit("E|Tap Auto Sync All first");
             return;
         }
         if (cnt > 150 && !force) {
@@ -1341,7 +1809,7 @@ public final class RootMemWorker {
         }
         int cnt = "GOLD".equals(k) ? goldCount : ("GEM".equals(k) ? gemCount : hitCount);
         if (cnt <= 0) {
-            emit("E|" + (isScannerGame() ? "Scan or Sync value first" : "Tap Auto Sync first"));
+            emit("E|Tap ⚡ Auto Sync All first");
             return;
         }
         if (cnt > 250) {
@@ -1351,8 +1819,8 @@ public final class RootMemWorker {
         double fv;
         try { fv = Double.parseDouble(valStr.trim()); } catch (Throwable t) { fv = 999.0; }
         if (isRocketHit()) {
-            if ("GOLD".equals(k)) fv = Math.max(0.0, Math.min(50000.0, Math.round(fv)));
-            else fv = Math.max(1.0, Math.min(999.0, Math.round(fv)));
+            if ("GOLD".equals(k)) fv = Math.max(0.0, Math.min(99999999.0, Math.round(fv)));
+            else fv = Math.max(1.0, Math.min(9999.0, Math.round(fv)));
         }
         if (!isScannerGame() && ("GOLD".equals(k) || "GEM".equals(k))) {
             refreshCachedNumTStr(Math.round(fv));
@@ -1409,7 +1877,7 @@ public final class RootMemWorker {
             tapY = Integer.parseInt(sy.trim());
             screenW = Math.max(200, Integer.parseInt(sw.trim()));
             screenH = Math.max(200, Integer.parseInt(sh.trim()));
-            tapMs = Math.max(250, Math.min(3000, Integer.parseInt(sms.trim())));
+            tapMs = Math.max(150, Math.min(3000, Integer.parseInt(sms.trim())));
         } catch (Throwable ignored) {}
         autoTapping = true;
         if (tapThread == null || !tapThread.isAlive()) {
@@ -1434,7 +1902,7 @@ public final class RootMemWorker {
                                 os.write(c.getBytes("ASCII"));
                                 os.flush();
                             }
-                            Thread.sleep(290 + rng.nextInt(160));
+                            Thread.sleep(Math.max(140, tapMs - 80) + rng.nextInt(120));
                             continue;
                         }
                         if (isCmtMode()) {
@@ -1449,7 +1917,7 @@ public final class RootMemWorker {
                                 os.write(c.getBytes("ASCII"));
                                 os.flush();
                             }
-                            Thread.sleep(160 + rng.nextInt(80));
+                            Thread.sleep(Math.max(110, tapMs / 2) + rng.nextInt(70));
                             continue;
                         }
                         if (isCcMode()) {
@@ -2588,10 +3056,14 @@ public final class RootMemWorker {
     }
 
     private static int writeHitsForKind(double dVal, String kind) {
+        long[] addrs = "GOLD".equals(kind) ? goldAddrs : ("GEM".equals(kind) ? gemAddrs : ("LEVEL".equals(kind) ? levelAddrs : hitAddrs));
+        byte[] types = "GOLD".equals(kind) ? goldTypes : ("GEM".equals(kind) ? gemTypes : ("LEVEL".equals(kind) ? levelTypes : hitTypes));
+        int cnt = "GOLD".equals(kind) ? goldCount : ("GEM".equals(kind) ? gemCount : ("LEVEL".equals(kind) ? levelCount : hitCount));
+        return writeAddrArray(dVal, addrs, types, cnt);
+    }
+
+    private static int writeAddrArray(double dVal, long[] addrs, byte[] types, int cnt) {
         int pid = targetPid;
-        long[] addrs = "GOLD".equals(kind) ? goldAddrs : ("GEM".equals(kind) ? gemAddrs : hitAddrs);
-        byte[] types = "GOLD".equals(kind) ? goldTypes : ("GEM".equals(kind) ? gemTypes : hitTypes);
-        int cnt = "GOLD".equals(kind) ? goldCount : ("GEM".equals(kind) ? gemCount : hitCount);
         if (pid <= 0 || cnt <= 0 || addrs == null || types == null) return 0;
         long lVal = Math.round(dVal);
         int iVal = (int) lVal;
@@ -2633,6 +3105,11 @@ public final class RootMemWorker {
                         }
                         bb12.flip();
                         ch.write(bb12, addr);
+                    } else if (tp == TYPE_FLT) {
+                        bb4.clear();
+                        bb4.putFloat((float) dVal);
+                        bb4.flip();
+                        ch.write(bb4, addr);
                     } else if (tp == TYPE_DBL) {
                         bb8.clear();
                         bb8.putDouble(dVal);
@@ -2673,30 +3150,41 @@ public final class RootMemWorker {
         final long addr;
         final byte type;
         final int kind;
-        final double en, coins, gems;
+        final double en, coins, gems, lvl;
         AutoHit(long a, byte tp, int k, double e, double c, double g) {
-            addr = a; type = tp; kind = k; en = e; coins = c; gems = g;
+            this(a, tp, k, e, c, g, -1);
+        }
+        AutoHit(long a, byte tp, int k, double e, double c, double g, double lv) {
+            addr = a; type = tp; kind = k; en = e; coins = c; gems = g; lvl = lv;
         }
     }
 
     private static final class AutoHitList {
         final List<AutoHit> items = new ArrayList<>();
-        int enCnt = 0, gdCnt = 0, gmCnt = 0;
+        int enCnt = 0, gdCnt = 0, gmCnt = 0, lvCnt = 0;
         void add(long a, byte tp, int k, double e, double c, double g) {
+            add(a, tp, k, e, c, g, -1);
+        }
+        void add(long a, byte tp, int k, double e, double c, double g, double lv) {
             if (k >= 1 && k <= 4) {
                 if (k >= 3 || k == 1 || enCnt < 96) {
-                    items.add(new AutoHit(a, tp, k, e, c, g));
+                    items.add(new AutoHit(a, tp, k, e, c, g, lv));
                     enCnt++;
                 }
             } else if (k >= 10 && k <= 14) {
                 if (k == 12 || k == 13 || gdCnt < 96) {
-                    items.add(new AutoHit(a, tp, k, e, c, g));
+                    items.add(new AutoHit(a, tp, k, e, c, g, lv));
                     gdCnt++;
                 }
             } else if (k >= 20 && k <= 24) {
                 if (k == 22 || k == 23 || gmCnt < 96) {
-                    items.add(new AutoHit(a, tp, k, e, c, g));
+                    items.add(new AutoHit(a, tp, k, e, c, g, lv));
                     gmCnt++;
+                }
+            } else if (k == 30 || k == 31) {
+                if (lvCnt < 96) {
+                    items.add(new AutoHit(a, tp, k, e, c, g, lv));
+                    lvCnt++;
                 }
             }
         }

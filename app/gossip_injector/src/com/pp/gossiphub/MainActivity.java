@@ -195,7 +195,7 @@ public final class MainActivity extends Activity {
     private Button btnStealthToggle;
     private Button btnLangToggle;
     private TextView tvGuideBody, tvGuideHdr, tvDetModePill, tvDetLicPill, tvAuthErr;
-    private LinearLayout detailFeaturesList, detailRunWrap, detailLockedWrap, detailPriceRows, detailBanFixWrap;
+    private LinearLayout detailFeaturesList, detailRunWrap, detailLockedWrap, detailPriceRows, detailBanFixWrap, detailSaveBackupWrap;
     private Button btnDetBuyTg, btnDetActivateKey, btnBanFixTool;
     private volatile boolean verifyingLicense = false;
 
@@ -1636,6 +1636,51 @@ public final class MainActivity extends Activity {
         detailBanFixWrap.setVisibility(View.GONE);
         detSec.addView(detailBanFixWrap);
 
+        // Save Backup & Restore Tool (Shown for ALL licensed games)
+        detailSaveBackupWrap = new LinearLayout(this);
+        detailSaveBackupWrap.setOrientation(LinearLayout.VERTICAL);
+        detailSaveBackupWrap.setPadding(dp(14), dp(12), dp(14), dp(12));
+        detailSaveBackupWrap.setBackground(cardBg(0xFFF0FDF4, 12, 0xFFBBF7D0, 1));
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sbLp.bottomMargin = dp(14);
+        detailSaveBackupWrap.setLayoutParams(sbLp);
+
+        TextView tvSbTitle = new TextView(this);
+        tvSbTitle.setText(tr("💾 স্মার্ট সেভ ব্যাকআপ ও রিস্টোর (Root)", "💾 Smart Save Backup & Restore (Root)"));
+        tvSbTitle.setTextColor(0xFF166534);
+        tvSbTitle.setTextSize(12.5f);
+        tvSbTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        detailSaveBackupWrap.addView(tvSbTitle);
+
+        TextView tvSbSub = new TextView(this);
+        tvSbSub.setText(tr(
+                "কয়েন/লেভেল বাইপাস করার আগে সেভ ডেটা ব্যাকআপ রাখুন — চাইলে ১ ট্যাপে আগের অবস্থায় ফিরে যেতে পারবেন:",
+                "Snapshot game save files before Level Bypass / Boost — restore in 1 tap anytime:"));
+        tvSbSub.setTextColor(0xFF15803D);
+        tvSbSub.setTextSize(11f);
+        tvSbSub.setPadding(0, dp(3), 0, dp(9));
+        detailSaveBackupWrap.addView(tvSbSub);
+
+        LinearLayout sbBtnRow = new LinearLayout(this);
+        sbBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button btnSbBackup = makeGradBtn(tr("💾 ব্যাকআপ নিন", "💾 Backup Save"), 0xFF059669, 0xFF10B981,
+                v -> runGameSaveAction(false));
+        LinearLayout.LayoutParams sbb1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        btnSbBackup.setLayoutParams(sbb1);
+
+        Button btnSbRestore = makeGradBtn(tr("♻️ রিস্টোর করুন", "♻️ Restore Save"), 0xFF0284C7, 0xFF0EA5E9,
+                v -> runGameSaveAction(true));
+        LinearLayout.LayoutParams sbb2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        sbb2.leftMargin = dp(8);
+        btnSbRestore.setLayoutParams(sbb2);
+
+        sbBtnRow.addView(btnSbBackup);
+        sbBtnRow.addView(btnSbRestore);
+        detailSaveBackupWrap.addView(sbBtnRow);
+        detailSaveBackupWrap.setVisibility(View.GONE);
+        detSec.addView(detailSaveBackupWrap);
+
         LinearLayout guide = new LinearLayout(this);
         guide.setOrientation(LinearLayout.VERTICAL);
         guide.setPadding(dp(15), dp(13), dp(15), dp(13));
@@ -1837,13 +1882,13 @@ public final class MainActivity extends Activity {
         }
         if (catalogGames.isEmpty()) {
             catalogGames.add(new GameEntry("gossipharbor", "Gossip Harbor", "com.mergegames.gossipharbor",
-                    "Energy • Coins • Gems • Smart AI", "ROOT", 1, true, 3, 350, 8, 950, 20, 2400, "07 Dec 2026"));
+                    "Energy • Coins • Gems • Level Bypass • Smart AI", "ROOT", 1, true, 3, 350, 8, 950, 20, 2400, "07 Dec 2026"));
             catalogGames.add(new GameEntry("rockethit", "Rocket Hit", "com.rocket.hit",
-                    "Coins • Stage • Infinite Rockets • Auto-Fire", "ROOT", 2, true, 2, 250, 6, 700, 15, 1800, "07 Dec 2026"));
+                    "Coins • Rockets • Stage Bypass • Auto-Fire", "ROOT", 2, true, 2, 250, 6, 700, 15, 1800, "07 Dec 2026"));
             catalogGames.add(new GameEntry("chaoscruiser", "Chaos Cruiser", "com.RayGaming.ChaosCruiser",
-                    "Coins • Fuel Lock • Boost • Auto-Drive", "ROOT", 4, true, 3, 300, 7, 850, 18, 2100, "07 Dec 2026"));
+                    "Auto Coins • Fuel Lock • Boost • Level Bypass", "ROOT", 4, true, 3, 300, 7, 850, 18, 2100, "07 Dec 2026"));
             catalogGames.add(new GameEntry("cryptominer", "Crypto Miner Tycoon", "com.mysterytag.cryptominer",
-                    "Coins • Gems • Energy Surge • Auto-Tap", "ROOT", 7, true, 3, 350, 8, 950, 20, 2400, "07 Dec 2026"));
+                    "Auto Coins • Gems • Surge • Level Bypass", "ROOT", 7, true, 3, 350, 8, 950, 20, 2400, "07 Dec 2026"));
         }
     }
 
@@ -2413,27 +2458,27 @@ public final class MainActivity extends Activity {
             String[] lines;
             if (isRh) {
                 lines = new String[] {
-                    tr("• 💰 সেফ কয়েনস সিঙ্ক ও প্রিফস এডিট", "• 💰 Safe Coins Sync & Prefs Edit"),
-                    tr("• 🚀 আনলিমিটেড রকেট / অ্যামো স্ক্যান ও লক", "• 🚀 Infinite Rockets / Ammo Scan & Lock"),
-                    tr("• 🎯 স্টেজ লেভেল ও অটো-ফায়ার মোড", "• 🎯 Stage Level & Auto-Fire Mode")
+                    tr("• 💰 অটো কয়েনস ও রকেট/অ্যামো ইনজেক্ট", "• 💰 Auto Coins & Rockets / Ammo Boost"),
+                    tr("• 🆙 স্মার্ট স্টেজ / লেভেল বাইপাস (Lv. ১-২৫০)", "• 🆙 Smart Stage / Level Bypass (Lv. 1–250)"),
+                    tr("• 🚀 অটো-ফায়ার ও স্পিড কন্ট্রোল (Safe/Fast/Turbo)", "• 🚀 Auto-Fire & Speed Selector (Safe/Fast/Turbo)")
                 };
             } else if (isCc) {
                 lines = new String[] {
-                    tr("• 💰 কয়েন ও ক্যাশ লাইভ স্ক্যানার", "• 💰 Coins & Cash Live Memory Scanner"),
+                    tr("• 💰 অটো কয়েন ও ক্যাশ বুস্টার", "• 💰 Auto Coins & Cash Injector"),
                     tr("• ⛽ আনলিমিটেড ফুয়েল লক ও বুস্ট", "• ⛽ Unlimited Fuel Lock & Score Boost"),
-                    tr("• 🚗 অটো-ড্রাইভ মোড", "• 🚗 Auto-Drive Automated Mode")
+                    tr("• 🆙 স্মার্ট লেভেল বাইপাস (Lv. ১-১০০) + অটো-ড্রাইভ", "• 🆙 Smart Level Bypass (Lv. 1–100) + Auto-Drive")
                 };
             } else if (isCmt) {
                 lines = new String[] {
-                    tr("• 💰 মাইনার কয়েনস ও জেমস স্ক্যানার", "• 💰 Miner Coins & Crypto Gems Scanner"),
-                    tr("• ⚡ পাওয়ার সার্জ বুস্ট ও লক", "• ⚡ Power Surge Boost & Lock"),
-                    tr("• ⛏️ কন্টিনিউয়াস অটো-ট্যাপ মাইনিং", "• ⛏️ Continuous Auto-Tap Mining")
+                    tr("• 💰 অটো মাইনার কয়েনস ও জেমস", "• 💰 Auto Miner Coins & Crypto Gems"),
+                    tr("• ⚡ পাওয়ার সার্জ বুস্ট ও ফুল বুস্ট", "• ⚡ Power Surge Boost & 1-Tap Boost All"),
+                    tr("• 🆙 স্মার্ট লেভেল বাইপাস (Lv. ১-২০০) + অটো-ট্যাপ", "• 🆙 Smart Level Bypass (Lv. 1–200) + Auto-Tap")
                 };
             } else {
                 lines = new String[] {
-                    tr("• ⚡ এনার্জি বুস্ট ও ফিক্সড লক", "• ⚡ Unlimited Energy Boost & Lock"),
-                    tr("• 💰 কয়েনস ও ১০ লাখ (1000000) পর্যন্ত জেমস", "• 💰 Coins & Up to 1,000,000 Gems Injector"),
-                    tr("• 🤖 স্মার্ট AI অটো অর্ডার ও সার্ভ", "• 🤖 Smart AI Auto-Order & Auto-Serve")
+                    tr("• ⚡ এনার্জি, কয়েনস ও কাস্টম জেমস অটো ইনজেক্ট", "• ⚡ Auto Energy, Coins & Custom Gems Injector"),
+                    tr("• 🆙 স্মার্ট লেভেল বাইপাস (Lv. ১-২০০ ম্যাক্স ক্যাপ)", "• 🆙 Smart Level Bypass (Lv. 1–200 Max Cap)"),
+                    tr("• 🤖 স্মার্ট AI অটো অর্ডার ও স্পিড কন্ট্রোল", "• 🤖 Smart AI Auto-Serve & Speed Control")
                 };
             }
             for (String line : lines) {
@@ -2452,39 +2497,39 @@ public final class MainActivity extends Activity {
         if (tvGuideBody != null) {
             if (isRh) {
                 tvGuideBody.setText(tr(
-                        "১. 'Launch Rocket Hit + Open Panel' চাপলে গেমের ওপর PP বাবল চলে আসবে।\n" +
-                        "২. '🛡️ Safe Sync Game & Prefs' চেপে Safe Coins বা Stage (Lv.) সেট করুন (ID সেফ)।\n" +
-                        "৩. রকেট আনলিমিটেড করতে স্ক্রিনের রকেট সংখ্যা লিখে 🔍 Scan -> ১টা ছুড়ে ⚡ Refine -> Lock ON দিন!",
-                        "1. Tap 'Launch Rocket Hit + Open Panel' to show the overlay bubble.\n" +
-                        "2. Tap 'Safe Sync Game & Prefs' to set Safe Coins or Stage.\n" +
-                        "3. Enter current Rocket count -> 🔍 Scan -> fire 1 -> ⚡ Refine -> Lock ON!"
+                        "১. 'Launch Rocket Hit + Open Panel' চাপলে গেমের ওপর PP বাবল চলে আসবে ও অটো-সিঙ্ক হবে।\n" +
+                        "২. Coins বা Rockets ট্যাবে আপনার ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock ON দিন।\n" +
+                        "৩. '🆙 Stage' ট্যাব দিয়ে না খেলেই কাঙ্ক্ষিত স্টেজ (ম্যাক্স ২৫০) আনলক করুন!",
+                        "1. Tap 'Launch Rocket Hit + Open Panel' — panel auto-syncs with the game.\n" +
+                        "2. Enter any custom Coins or Rockets amount and tap Apply or Lock ON.\n" +
+                        "3. Use '🆙 Stage' tab to bypass stages cleanly (up to game max Lv. 250)!"
                 ));
             } else if (isCc) {
                 tvGuideBody.setText(tr(
-                        "১. 'Launch Chaos Cruiser + Open Panel' চাপলে গেমের ওপর PP বাবল চলে আসবে।\n" +
-                        "২. Coins/Fuel/Boost ট্যাবে স্ক্রিনের সংখ্যা লিখে 🔍 Scan -> বদলালে ⚡ Refine -> Apply বা Lock ON দিন!\n" +
-                        "৩. '🚗 Auto-Drive' অন করলে গাড়ি অটো চলবে ও খেলবে!",
-                        "1. Tap 'Launch Chaos Cruiser + Open Panel' to show the overlay bubble.\n" +
-                        "2. Enter Coins/Fuel/Boost value -> 🔍 Scan -> change in game -> ⚡ Refine -> Apply/Lock!\n" +
-                        "3. Enable '🚗 Auto-Drive' to hold drive automatically!"
+                        "১. 'Launch Chaos Cruiser + Open Panel' চাপলে গেমের ওপর PP বাবল চলে আসবে ও অটো-সিঙ্ক হবে।\n" +
+                        "২. Coins / Fuel / Boost ট্যাবে ইচ্ছামতো সংখ্যা লিখে Apply অথবা '⚡ Boost All' দিন।\n" +
+                        "৩. '🆙 Level' ট্যাব দিয়ে না খেলেই লেভেল আনলক করুন এবং '🚗 Auto-Drive' ব্যবহার করুন!",
+                        "1. Tap 'Launch Chaos Cruiser + Open Panel' — auto-syncs automatically.\n" +
+                        "2. Enter any custom Coins / Fuel / Boost amount and tap Apply or Boost All.\n" +
+                        "3. Use '🆙 Level' tab for Level Bypass (Max Lv. 100) & toggle Auto-Drive!"
                 ));
             } else if (isCmt) {
                 tvGuideBody.setText(tr(
-                        "১. 'Launch Crypto Miner Tycoon + Open Panel' চাপলে গেমের ওপর বাবল আসবে।\n" +
-                        "২. Coins / Surge / Gems ট্যাবে বর্তমান সংখ্যা লিখে 🔍 Scan -> বদলালে ⚡ Refine -> Apply দিন!\n" +
-                        "৩. '⛏️ Auto-Tap' অন করলে অটো মাইনিং ট্যাপ চলবে!",
-                        "1. Tap 'Launch Crypto Miner Tycoon + Open Panel' to launch.\n" +
-                        "2. Enter Coins / Surge / Gems value -> 🔍 Scan -> change in game -> ⚡ Refine -> Apply!\n" +
-                        "3. Turn ON '⛏️ Auto-Tap' for continuous automatic mining clicks!"
+                        "১. 'Launch Crypto Miner Tycoon + Open Panel' চাপলে গেমের ওপর বাবল আসবে ও অটো-সিঙ্ক হবে।\n" +
+                        "২. Coins / Surge / Gems ট্যাবে আপনার ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock ON দিন।\n" +
+                        "৩. '🆙 Level' ট্যাব দিয়ে লেভেল আনলক (ম্যাক্স ২০০) ও '⛏️ Auto-Tap' স্পিড কন্ট্রোল করুন!",
+                        "1. Tap 'Launch Crypto Miner Tycoon + Open Panel' to auto-connect.\n" +
+                        "2. Enter any custom Coins / Surge / Gems and tap Apply or Lock ON.\n" +
+                        "3. Use '🆙 Level' tab for Level Bypass (Max Lv. 200) & Speed Selector!"
                 ));
             } else {
                 tvGuideBody.setText(tr(
-                        "১. 'Launch Gossip Harbor + Open Panel' চাপলে গেমের ওপর PP লোগো চলে আসবে।\n" +
-                        "২. বাবল খুলে '⚡ Auto Sync All' চাপুন -> Energy / Coins / Gems ট্যাব বেছে নিয়ে Apply বা Lock ON দিন।\n" +
-                        "৩. '🤖 Smart AI ON' চাপলে কাস্টমারের অর্ডার দেখে অটো আইটেম বানাবে ও সার্ভ করবে!",
-                        "1. Tap 'Launch Gossip Harbor + Open Panel' to show the overlay.\n" +
-                        "2. Open bubble -> '⚡ Auto Sync All' -> select Energy / Coins / Gems -> Apply or Lock ON.\n" +
-                        "3. Turn ON '🤖 Smart AI' to craft and serve customer orders automatically!"
+                        "১. 'Launch Gossip Harbor + Open Panel' চাপলে গেমের ওপর PP লোগো চলে আসবে ও অটো-সিঙ্ক হবে।\n" +
+                        "২. Energy / Coins / Gems ট্যাবে আপনার পছন্দমতো সংখ্যা লিখে Apply বা Lock ON দিন।\n" +
+                        "৩. '🆙 Level' ট্যাবে লেভেল বাইপাস (ম্যাক্স ২০০) ও '🤖 Smart AI' স্পিড নিয়ন্ত্রণ করুন!",
+                        "1. Tap 'Launch Gossip Harbor + Open Panel' to open and auto-sync.\n" +
+                        "2. Enter custom Energy / Coins / Gems -> tap Apply or Lock ON.\n" +
+                        "3. Use '🆙 Level' for Level Bypass (Max Lv. 200) & '🤖 Smart AI' Speed Control!"
                 ));
             }
         }
@@ -2522,6 +2567,78 @@ public final class MainActivity extends Activity {
             boolean isGh = "gossipharbor".equalsIgnoreCase(g.id) || "com.mergegames.gossipharbor".equals(g.pkg);
             detailBanFixWrap.setVisibility((isGh && licensed) ? View.VISIBLE : View.GONE);
         }
+        if (detailSaveBackupWrap != null) {
+            detailSaveBackupWrap.setVisibility(licensed ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void runGameSaveAction(final boolean isRestore) {
+        final String pkg = selectedGamePkg == null ? "" : selectedGamePkg.trim();
+        final String gid = selectedGameId == null ? "game" : selectedGameId.trim().toLowerCase(Locale.US);
+        if (pkg.isEmpty()) {
+            showToastPill(tr("গেম সিলেক্ট করা নেই!", "No game selected!"));
+            return;
+        }
+        showToastPill(isRestore ? tr("♻️ সেভ রিস্টোর হচ্ছে...", "♻️ Restoring game save...")
+                : tr("💾 সেভ ব্যাকআপ হচ্ছে...", "💾 Backing up game save..."));
+        new Thread(() -> {
+            String[] suPaths = {
+                "/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su",
+                "/vendor/bin/su", "/data/adb/ksu/bin/su", "/data/adb/ap/bin/su", "su"
+            };
+            String suBin = "su";
+            for (String sp : suPaths) {
+                if (!"su".equals(sp) && new java.io.File(sp).exists()) { suBin = sp; break; }
+            }
+            String bDir = "/data/local/tmp/pp_lhp_save_backups/" + gid;
+            String dDir = "/data/data/" + pkg;
+            String sh = isRestore ? (
+                "if [ ! -d '" + bDir + "' ]; then echo 'NO_BACKUP'; exit 0; fi\n" +
+                "DATA_D='" + dDir + "'\n" +
+                "[ ! -d \"$DATA_D\" ] && DATA_D='/data/user/0/" + pkg + "'\n" +
+                "if [ ! -d \"$DATA_D\" ]; then echo 'NO_GAME'; exit 0; fi\n" +
+                "am force-stop '" + pkg + "' >/dev/null 2>&1\n" +
+                "UID=$(stat -c %u:%g \"$DATA_D\" 2>/dev/null)\n" +
+                "[ -d '" + bDir + "/shared_prefs' ] && cp -af '" + bDir + "/shared_prefs/.' \"$DATA_D/shared_prefs/\" 2>/dev/null || true\n" +
+                "[ -d '" + bDir + "/files' ] && cp -af '" + bDir + "/files/.' \"$DATA_D/files/\" 2>/dev/null || true\n" +
+                "[ -n \"$UID\" ] && chown -R $UID \"$DATA_D/shared_prefs\" \"$DATA_D/files\" 2>/dev/null || true\n" +
+                "chmod 771 \"$DATA_D/shared_prefs\" \"$DATA_D/files\" 2>/dev/null || true\n" +
+                "chmod 660 \"$DATA_D/shared_prefs\"/*.xml 2>/dev/null || true\n" +
+                "echo 'RESTORE_OK'\n"
+            ) : (
+                "DATA_D='" + dDir + "'\n" +
+                "[ ! -d \"$DATA_D\" ] && DATA_D='/data/user/0/" + pkg + "'\n" +
+                "if [ ! -d \"$DATA_D\" ]; then echo 'NO_GAME'; exit 0; fi\n" +
+                "rm -rf '" + bDir + "' && mkdir -p '" + bDir + "/shared_prefs' '" + bDir + "/files'\n" +
+                "[ -d \"$DATA_D/shared_prefs\" ] && cp -af \"$DATA_D/shared_prefs/.\" '" + bDir + "/shared_prefs/' 2>/dev/null || true\n" +
+                "[ -d \"$DATA_D/files\" ] && cp -af \"$DATA_D/files/.\" '" + bDir + "/files/' 2>/dev/null || true\n" +
+                "echo 'BACKUP_OK'\n"
+            );
+            StringBuilder out = new StringBuilder();
+            try {
+                Process p = Runtime.getRuntime().exec(new String[] { suBin, "-c", sh });
+                BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                String l;
+                while ((l = br.readLine()) != null) out.append(l).append('\n');
+                p.waitFor();
+            } catch (Throwable e) {
+                out.append("ERR: ").append(e.getMessage());
+            }
+            final String res = out.toString().trim();
+            ui.post(() -> {
+                if (res.contains("BACKUP_OK")) {
+                    showToastPill(tr("✅ " + selectedGameTitle + " সেভ ব্যাকআপ সফল!", "✅ " + selectedGameTitle + " save backed up!"));
+                } else if (res.contains("RESTORE_OK")) {
+                    showToastPill(tr("✅ সেভ রিস্টোর সফল! এখন গেম ওপেন করুন", "✅ Save restored! Launch game now"));
+                } else if (res.contains("NO_BACKUP")) {
+                    showToastPill(tr("⚠️ আগে ব্যাকআপ নিন!", "⚠️ No backup found yet — tap Backup first"));
+                } else if (res.contains("NO_GAME")) {
+                    showToastPill(tr("⚠️ গেমটি ইনস্টল বা একবার ওপেন করা নেই", "⚠️ Game data folder not found (open game once first)"));
+                } else {
+                    showToastPill(tr("⚠️ রুট পারমিশন দিন (" + res + ")", "⚠️ Root permission required"));
+                }
+            });
+        }).start();
     }
 
     private void showDeviceResetDialog() {
