@@ -97,23 +97,16 @@
     <span class="pill pill-ok">PP LHP Admin</span>
   </div>
   <h2 style="font-size:21px; font-weight:800; margin-bottom:4px;">PP LHP Admin Panel</h2>
-  <p style="font-size:12.5px; color:var(--muted); margin-bottom:16px;">Standalone Firebase Management — Products, Redeem Keys, Users & OTA</p>
+  <p style="font-size:12.5px; color:var(--muted); margin-bottom:18px;">Enter Admin PIN to manage Products, Redeem Keys, Users &amp; OTA</p>
 
-  <div style="display:flex; gap:6px; background:#0f172a; padding:4px; border-radius:10px; border:1px solid var(--border); margin-bottom:14px;">
-    <button id="authTabIn" type="button" class="btn btn-primary" style="flex:1;" onclick="setAuthMode(false)">Admin Sign In</button>
-    <button id="authTabUp" type="button" class="btn btn-ghost" style="flex:1; border:none;" onclick="setAuthMode(true)">Create Admin</button>
-  </div>
-
-  <div style="margin-bottom:10px;">
-    <label>Admin Email</label>
-    <input id="authEmail" type="email" placeholder="admin@gmail.com">
-  </div>
   <div style="margin-bottom:14px;">
-    <label>Password</label>
-    <input id="authPass" type="password" placeholder="••••••••">
+    <label>Admin Access PIN</label>
+    <input id="authPin" type="password" inputmode="numeric" placeholder="••••" maxlength="12"
+      style="text-align:center; font-size:22px; letter-spacing:8px; font-weight:800; padding:12px;"
+      onkeydown="if(event.key==='Enter') submitAdminAuth()">
   </div>
   <div id="authErr" class="hidden" style="background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.4); color:#fca5a5; padding:9px 12px; border-radius:10px; font-size:12px; margin-bottom:12px;"></div>
-  <button id="authSubmitBtn" type="button" class="btn btn-primary" style="width:100%; padding:11px;" onclick="submitAdminAuth()">Sign In to Firebase Admin</button>
+  <button id="authSubmitBtn" type="button" class="btn btn-primary" style="width:100%; padding:12px; font-size:14px;" onclick="submitAdminAuth()">🔓 Unlock Admin Panel</button>
 </div>
 
 <!-- Main Panel -->
@@ -332,7 +325,9 @@ const DEFAULT_GAMES = {
   }
 };
 
-let authSignUpMode = false;
+const ADMIN_PIN = "5449";
+const ADMIN_FB_EMAIL = "pplhp.admin.console@ytapp-internal.com";
+const ADMIN_FB_PASS = "PpLhp#Yt5449@Adm!";
 let store = { games: {}, licenses: {}, users: {}, app_update: {} };
 
 function showToast(msg, type = "ok") {
@@ -344,43 +339,42 @@ function showToast(msg, type = "ok") {
 }
 
 function getSession() {
-  try { return JSON.parse(localStorage.getItem("pplhp_fb_admin") || "null"); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem("pplhp_fb_admin_v2") || "null"); } catch { return null; }
 }
-function saveSession(s) { localStorage.setItem("pplhp_fb_admin", JSON.stringify(s)); }
-function clearSession() { localStorage.removeItem("pplhp_fb_admin"); }
-
-function setAuthMode(signUp) {
-  authSignUpMode = !!signUp;
-  document.getElementById("authTabIn").className = signUp ? "btn btn-ghost" : "btn btn-primary";
-  document.getElementById("authTabUp").className = signUp ? "btn btn-primary" : "btn btn-ghost";
-  document.getElementById("authSubmitBtn").textContent = signUp ? "Create Admin Account & Enter" : "Sign In to Firebase Admin";
-  document.getElementById("authErr").classList.add("hidden");
-}
+function saveSession(s) { localStorage.setItem("pplhp_fb_admin_v2", JSON.stringify(s)); }
+function clearSession() { localStorage.removeItem("pplhp_fb_admin_v2"); }
 
 async function submitAdminAuth() {
-  const email = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPass").value;
+  const pin = document.getElementById("authPin").value.trim();
   const errEl = document.getElementById("authErr");
-  if (!email || !password) {
-    errEl.textContent = "Enter both email and password.";
+  if (pin !== ADMIN_PIN) {
+    errEl.textContent = "Invalid Admin PIN. Try again.";
     errEl.classList.remove("hidden");
     return;
   }
   errEl.classList.add("hidden");
   const btn = document.getElementById("authSubmitBtn");
   btn.disabled = true;
+  btn.textContent = "⏳ Connecting Firebase...";
   try {
-    const ep = authSignUpMode ? "accounts:signUp" : "accounts:signInWithPassword";
-    const r = await fetch(`${FB_AUTH_BASE}/${ep}?key=${FB_API_KEY}`, {
+    let r = await fetch(`${FB_AUTH_BASE}/accounts:signInWithPassword?key=${FB_API_KEY}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, returnSecureToken: true })
+      body: JSON.stringify({ email: ADMIN_FB_EMAIL, password: ADMIN_FB_PASS, returnSecureToken: true })
     });
-    const d = await r.json();
+    let d = await r.json();
+    const errMsg = (d.error && d.error.message) || "";
+    if ((!r.ok || !d.idToken) && (errMsg.includes("EMAIL_NOT_FOUND") || errMsg.includes("INVALID_LOGIN_CREDENTIALS"))) {
+      r = await fetch(`${FB_AUTH_BASE}/accounts:signUp?key=${FB_API_KEY}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: ADMIN_FB_EMAIL, password: ADMIN_FB_PASS, returnSecureToken: true })
+      });
+      d = await r.json();
+    }
     if (!r.ok || !d.idToken) {
-      throw new Error((d.error && d.error.message) || "Auth failed");
+      throw new Error((d.error && d.error.message) || "Firebase auth failed");
     }
     saveSession({
-      email: d.email, uid: d.localId, idToken: d.idToken, refreshToken: d.refreshToken,
+      email: "Admin (PIN)", uid: d.localId, idToken: d.idToken, refreshToken: d.refreshToken,
       exp: Math.floor(Date.now() / 1000) + parseInt(d.expiresIn || "3600", 10)
     });
     enterDashboard();
@@ -389,6 +383,7 @@ async function submitAdminAuth() {
     errEl.classList.remove("hidden");
   } finally {
     btn.disabled = false;
+    btn.textContent = "🔓 Unlock Admin Panel";
   }
 }
 
