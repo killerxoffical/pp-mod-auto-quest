@@ -623,6 +623,8 @@ public final class Guard {
         public String adminTelegram = "";
         public String redeemedGame = "";
         public String redeemedTitle = "";
+        public int redeemedDays = 0;
+        public long redeemedExpiresAt = 0L;
         public long serverTime = 0L;
         public HashMap<String, GameLicInfo> gameLicenses = new HashMap<>();
     }
@@ -1080,6 +1082,8 @@ public final class Guard {
             out.serverTime = nowSec;
             out.redeemedGame = licGame;
             out.redeemedTitle = licGame;
+            out.redeemedDays = durDays;
+            out.redeemedExpiresAt = newExp;
             if (freshU != null && freshU.trim().startsWith("{")) {
                 populateUserLicenses(out, new JSONObject(freshU));
             }

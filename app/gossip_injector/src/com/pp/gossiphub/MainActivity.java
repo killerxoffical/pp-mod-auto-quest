@@ -1,5 +1,7 @@
 package com.pp.gossiphub;
 
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -33,6 +35,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.animation.AlphaAnimation;
+import android.view.animation.OvershootInterpolator;
 import android.view.animation.ScaleAnimation;
 import android.widget.Button;
 import android.widget.EditText;
@@ -48,7 +51,9 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -252,6 +257,93 @@ public final class MainActivity extends Activity {
         };
         sb.setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return sb;
+    }
+
+    private static final class GiftBoxDrawable extends Drawable {
+        private final Paint boxPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint lidPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ribbonPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GiftBoxDrawable() {
+            boxPaint.setStyle(Paint.Style.FILL);
+            boxPaint.setColor(0xFF6D28D9);
+            shadePaint.setStyle(Paint.Style.FILL);
+            shadePaint.setColor(0xFF5B21B6);
+            lidPaint.setStyle(Paint.Style.FILL);
+            lidPaint.setColor(0xFF8B5CF6);
+            ribbonPaint.setStyle(Paint.Style.FILL);
+            ribbonPaint.setColor(0xFFFBBF24);
+            bowPaint.setStyle(Paint.Style.STROKE);
+            bowPaint.setStrokeCap(Paint.Cap.ROUND);
+            bowPaint.setStrokeJoin(Paint.Join.ROUND);
+            bowPaint.setColor(0xFFF59E0B);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            float w = b.width();
+            float h = b.height();
+            if (w <= 0 || h <= 0) return;
+            float cx = b.left + w * 0.5f;
+            float s = Math.min(w, h);
+            float top = b.top + (h - s) * 0.5f;
+
+            // Main Gift Box Body
+            float bw = s * 0.68f;
+            RectF body = new RectF(cx - bw * 0.5f, top + s * 0.42f, cx + bw * 0.5f, top + s * 0.90f);
+            canvas.drawRoundRect(body, s * 0.08f, s * 0.08f, boxPaint);
+
+            // Soft 3D right shadow on box
+            RectF shade = new RectF(cx, top + s * 0.42f, cx + bw * 0.5f, top + s * 0.90f);
+            canvas.drawRoundRect(shade, s * 0.06f, s * 0.06f, shadePaint);
+
+            // Overhanging Lid
+            float lw = s * 0.78f;
+            RectF lid = new RectF(cx - lw * 0.5f, top + s * 0.27f, cx + lw * 0.5f, top + s * 0.44f);
+            canvas.drawRoundRect(lid, s * 0.06f, s * 0.06f, lidPaint);
+
+            // Vertical Golden Ribbon
+            float rw = s * 0.14f;
+            RectF vRib = new RectF(cx - rw * 0.5f, top + s * 0.27f, cx + rw * 0.5f, top + s * 0.90f);
+            canvas.drawRect(vRib, ribbonPaint);
+
+            // Horizontal Golden Band on Lid
+            RectF hRib = new RectF(cx - lw * 0.5f, top + s * 0.33f, cx + lw * 0.5f, top + s * 0.39f);
+            canvas.drawRect(hRib, ribbonPaint);
+
+            // Twin Golden Bow Loops at top
+            bowPaint.setStrokeWidth(Math.max(2f, s * 0.085f));
+            Path leftBow = new Path();
+            leftBow.moveTo(cx, top + s * 0.28f);
+            leftBow.cubicTo(cx - s * 0.22f, top + s * 0.06f, cx - s * 0.30f, top + s * 0.27f, cx - s * 0.02f, top + s * 0.28f);
+            canvas.drawPath(leftBow, bowPaint);
+
+            Path rightBow = new Path();
+            rightBow.moveTo(cx, top + s * 0.28f);
+            rightBow.cubicTo(cx + s * 0.22f, top + s * 0.06f, cx + s * 0.30f, top + s * 0.27f, cx + s * 0.02f, top + s * 0.28f);
+            canvas.drawPath(rightBow, bowPaint);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            boxPaint.setAlpha(alpha);
+            shadePaint.setAlpha(alpha);
+            lidPaint.setAlpha(alpha);
+            ribbonPaint.setAlpha(alpha);
+            bowPaint.setAlpha(alpha);
+        }
+
+        @Override public void setColorFilter(ColorFilter cf) {
+            boxPaint.setColorFilter(cf);
+            shadePaint.setColorFilter(cf);
+            lidPaint.setColorFilter(cf);
+            ribbonPaint.setColorFilter(cf);
+            bowPaint.setColorFilter(cf);
+        }
+
+        @Override @SuppressWarnings("deprecation") public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     private FrameLayout rootHost;
@@ -1074,6 +1166,17 @@ public final class MainActivity extends Activity {
         hTitleCol.addView(hTitleRow);
         hTitleCol.addView(sub);
 
+        FrameLayout btnHeaderGift = new FrameLayout(this);
+        LinearLayout.LayoutParams giftBtnLp = new LinearLayout.LayoutParams(dp(34), dp(34));
+        giftBtnLp.setMarginEnd(dp(7));
+        btnHeaderGift.setLayoutParams(giftBtnLp);
+        btnHeaderGift.setBackground(cardBg(0xFFFFFBEB, 8, 0xFFFCD34D, 1));
+        ImageView ivHeaderGift = new ImageView(this);
+        ivHeaderGift.setImageDrawable(new GiftBoxDrawable());
+        ivHeaderGift.setLayoutParams(new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        btnHeaderGift.addView(ivHeaderGift);
+        btnHeaderGift.setOnClickListener(v -> showLicenseDialog("", null, false, false));
+
         tvTopBadge = new TextView(this);
         tvTopBadge.setText("🔑 CHECKING");
         tvTopBadge.setTextColor(0xFFD97706);
@@ -1085,6 +1188,7 @@ public final class MainActivity extends Activity {
 
         header.addView(ivLogo);
         header.addView(hTitleCol);
+        header.addView(btnHeaderGift);
         header.addView(tvTopBadge);
         headerWrap.addView(header);
         dashRoot.addView(headerWrap);
@@ -1191,6 +1295,19 @@ public final class MainActivity extends Activity {
         btnHomeAdminTg.setBackground(cardBg(0xFFE0F2FE, 3, 0xFF7DD3FC, 1));
         btnHomeAdminTg.setOnClickListener(v -> openAdminTelegram());
 
+        Button btnHomeCloseOv = new Button(this);
+        btnHomeCloseOv.setText(tr("🛑 ফ্লোটিং প্যানেল বন্ধ করুন", "🛑 Close Floating Panel"));
+        btnHomeCloseOv.setTextColor(0xFFDC2626);
+        btnHomeCloseOv.setTextSize(12);
+        btnHomeCloseOv.setAllCaps(false);
+        btnHomeCloseOv.setTypeface(Typeface.DEFAULT_BOLD);
+        btnHomeCloseOv.setPadding(dp(12), dp(8), dp(12), dp(8));
+        btnHomeCloseOv.setBackground(cardBg(0xFFFEF2F2, 3, 0xFFFECACA, 1));
+        btnHomeCloseOv.setOnClickListener(v -> {
+            stopService(new Intent(this, OverlayService.class));
+            showToastPill(tr("ফ্লোটিং প্যানেল বন্ধ করা হয়েছে", "Floating panel closed"));
+        });
+
         setupCard.addView(space(8));
         setupCard.addView(btnPerm);
         setupCard.addView(space(6));
@@ -1199,6 +1316,8 @@ public final class MainActivity extends Activity {
         setupCard.addView(btnLicenseMgr);
         setupCard.addView(space(6));
         setupCard.addView(btnHomeAdminTg);
+        setupCard.addView(space(6));
+        setupCard.addView(btnHomeCloseOv);
         hSec.addView(setupCard);
 
         homeSection = hSec;
@@ -3551,24 +3670,46 @@ public final class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(16), dp(18), dp(14));
-        box.setBackground(cardBg(0xFFFFFFFF, 3, 0xFFE2E8F0, 1));
+        box.setBackground(cardBg(0xFFFFFFFF, 14, 0xFFE2E8F0, 1));
+
+        LinearLayout giftHdr = new LinearLayout(this);
+        giftHdr.setOrientation(LinearLayout.HORIZONTAL);
+        giftHdr.setGravity(Gravity.CENTER_VERTICAL);
+
+        FrameLayout giftIconBox = new FrameLayout(this);
+        LinearLayout.LayoutParams gibLp = new LinearLayout.LayoutParams(dp(42), dp(42));
+        gibLp.setMarginEnd(dp(10));
+        giftIconBox.setLayoutParams(gibLp);
+        giftIconBox.setBackground(cardBg(0xFFFFFBEB, 10, 0xFFFCD34D, 1));
+        ImageView ivPopGift = new ImageView(this);
+        ivPopGift.setImageDrawable(new GiftBoxDrawable());
+        ivPopGift.setLayoutParams(new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+        giftIconBox.addView(ivPopGift);
+
+        LinearLayout giftTitCol = new LinearLayout(this);
+        giftTitCol.setOrientation(LinearLayout.VERTICAL);
+        giftTitCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView title = new TextView(this);
         title.setText(targetEntry != null && gameId != null && !gameId.trim().isEmpty()
-                ? tr("🎟️ রিডিম: ", "🎟️ Redeem: ") + targetEntry.title
-                : tr("🎟️ গেম কী রিডিম করুন", "🎟️ Redeem Game Key"));
+                ? tr("রিডিম গিফট: ", "Redeem Gift: ") + targetEntry.title
+                : tr("গিফট কী রিডিম করুন", "Redeem Gift Key"));
         title.setTextColor(0xFF0F172A);
-        title.setTextSize(17);
+        title.setTextSize(16.5f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        box.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText(tr("একটি রিডিম কোড দিয়ে শুধু ১টি নির্দিষ্ট গেম আনলক হয় (আপনার অ্যাকাউন্টে সেভ থাকবে)।",
-                "Each key redeems 1 specific game onto your account."));
-        sub.setTextColor(0xFF475569);
-        sub.setTextSize(12);
-        sub.setPadding(0, dp(4), 0, dp(10));
-        box.addView(sub);
+        sub.setText(tr("একটি কোড দিয়ে ১টি গেম আপনার অ্যাকাউন্টে আনলক হবে।",
+                "Unlock a game license directly onto your account."));
+        sub.setTextColor(0xFF64748B);
+        sub.setTextSize(11.5f);
+
+        giftTitCol.addView(title);
+        giftTitCol.addView(sub);
+        giftHdr.addView(giftIconBox);
+        giftHdr.addView(giftTitCol);
+        box.addView(giftHdr);
+        box.addView(space(10));
 
         LinearLayout devRow = new LinearLayout(this);
         devRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -3646,7 +3787,7 @@ public final class MainActivity extends Activity {
         btnCancel.setPadding(dp(14), dp(8), dp(14), dp(8));
         btnCancel.setOnClickListener(v -> dlg.dismiss());
 
-        final Button btnVerify = makeGradBtn(tr("🎟️ রিডিম করুন", "🎟️ Redeem Now"),
+        final Button btnVerify = makeGradBtn(tr("রিডিম গিফট", "Redeem Gift"),
                 0xFF4F46E5, 0xFF7C3AED, null);
         btnVerify.setOnClickListener(v -> {
             final String inputKey = etKey.getText() == null ? "" : etKey.getText().toString().trim().toUpperCase(Locale.US);
@@ -3663,7 +3804,7 @@ public final class MainActivity extends Activity {
                 Guard.AccountResult res = Guard.redeemGameKey(this, email, inputKey, gameId);
                 ui.post(() -> {
                     btnVerify.setEnabled(true);
-                    btnVerify.setText(tr("🎟️ রিডিম করুন", "🎟️ Redeem Now"));
+                    btnVerify.setText(tr("রিডিম গিফট", "Redeem Gift"));
                     if (res.ok) {
                         saveAccountState(res);
                         refreshLicenseBadge();
@@ -3671,10 +3812,7 @@ public final class MainActivity extends Activity {
                         renderHomeLastUsedGame();
                         refreshDetailAccessState(findGameById(selectedGameId));
                         dlg.dismiss();
-                        showToastPill("✅ " + (res.redeemedTitle.isEmpty() ? res.redeemedGame : res.redeemedTitle) + tr(" আনলক হয়েছে!", " redeemed!"));
-                        if (launchPanelOnSuccess && isGameAllowedByLicense(gameId)) {
-                            proceedStartPanel(launchGameAfter);
-                        }
+                        showRedeemSuccess3DDialog(res, gameId, launchGameAfter, launchPanelOnSuccess);
                     } else if ("ACCOUNT_DEVICE_LOCKED".equals(res.code)) {
                         dlg.dismiss();
                         clearAccountSession(res.error);
@@ -3703,6 +3841,168 @@ public final class MainActivity extends Activity {
         btnBuyTgKey.setOnClickListener(v -> openAdminTelegram());
         box.addView(btnBuyTgKey);
         dlg.show();
+    }
+
+    private void showRedeemSuccess3DDialog(final Guard.AccountResult res, final String targetGameId,
+            final boolean launchGameAfter, final boolean launchPanelOnSuccess) {
+        if (isFinishing() || res == null) return;
+        final GameEntry ge = findGameById(res.redeemedGame);
+        final String gName = ge != null ? ge.title
+                : (res.redeemedTitle != null && !res.redeemedTitle.isEmpty() ? res.redeemedTitle : res.redeemedGame.toUpperCase(Locale.US));
+
+        int daysVal = res.redeemedDays;
+        long expAt = res.redeemedExpiresAt;
+        if (daysVal <= 0 && res.gameLicenses != null && res.gameLicenses.get(res.redeemedGame) != null) {
+            Guard.GameLicInfo gi = res.gameLicenses.get(res.redeemedGame);
+            if (expAt <= 0L) expAt = gi.expiresAt;
+            if (gi.expiresAt > 0L) {
+                long diff = gi.expiresAt - (System.currentTimeMillis() / 1000L);
+                if (diff > 0L) daysVal = (int) Math.max(1L, Math.round(diff / 86400.0));
+            }
+        }
+        final String daysHeadline = daysVal > 0
+                ? (daysVal == 1 ? tr("১ দিন অ্যাক্সেস", "1 Day Access") : daysVal + tr(" দিন অ্যাক্সেস", " Days Access"))
+                : (expAt == 0L ? tr("♾️ লাইফটাইম (আনলিমিটেড দিন)", "♾️ Lifetime (Unlimited Days)") : tr("অ্যাক্টিভ লাইসেন্স", "Active License"));
+        final String expirySub = expAt > 0L
+                ? tr("মেয়াদ শেষ: ", "Valid until: ") + new SimpleDateFormat("dd MMM yyyy", Locale.US).format(new Date(expAt * 1000L))
+                : tr("কোনো মেয়াদ শেষ হওয়ার তারিখ নেই", "Never expires on your bound device");
+
+        final LinearLayout card3D = new LinearLayout(this);
+        card3D.setOrientation(LinearLayout.VERTICAL);
+        card3D.setGravity(Gravity.CENTER_HORIZONTAL);
+        card3D.setPadding(dp(20), dp(22), dp(20), dp(18));
+        card3D.setBackground(cardBg(0xFFFFFFFF, 18, 0xFFCBD5E1, 1));
+        card3D.setElevation(dp(12));
+        card3D.setCameraDistance(getResources().getDisplayMetrics().density * 9000f);
+
+        // 3D Hero Stage: Glowing Backdrop + Game Icon + Golden Gift Badge
+        final FrameLayout heroStage = new FrameLayout(this);
+        heroStage.setLayoutParams(new LinearLayout.LayoutParams(dp(116), dp(96)));
+        heroStage.setCameraDistance(getResources().getDisplayMetrics().density * 7000f);
+
+        FrameLayout glowCircle = new FrameLayout(this);
+        glowCircle.setLayoutParams(new FrameLayout.LayoutParams(dp(86), dp(86), Gravity.CENTER));
+        glowCircle.setBackground(gradBg(0xFF4F46E5, 0xFFEC4899, 43, 0, 0));
+        heroStage.addView(glowCircle);
+
+        ImageView ivHeroGame = new ImageView(this);
+        applyGameLogo(ivHeroGame, ge);
+        ivHeroGame.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ivHeroGame.setLayoutParams(new FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER));
+        clipRounded(ivHeroGame, 16);
+        heroStage.addView(ivHeroGame);
+
+        FrameLayout miniGiftCorner = new FrameLayout(this);
+        miniGiftCorner.setLayoutParams(new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.BOTTOM | Gravity.END));
+        miniGiftCorner.setBackground(cardBg(0xFFFFFBEB, 17, 0xFFFBBF24, 2));
+        miniGiftCorner.setElevation(dp(4));
+        ImageView ivMiniGift = new ImageView(this);
+        ivMiniGift.setImageDrawable(new GiftBoxDrawable());
+        ivMiniGift.setLayoutParams(new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        miniGiftCorner.addView(ivMiniGift);
+        heroStage.addView(miniGiftCorner);
+
+        card3D.addView(heroStage);
+        card3D.addView(space(12));
+
+        TextView tvBadgeTop = new TextView(this);
+        tvBadgeTop.setText(tr("গিফট রিডিম সফল!", "GIFT UNLOCKED"));
+        tvBadgeTop.setTextColor(0xFF059669);
+        tvBadgeTop.setTextSize(10.5f);
+        tvBadgeTop.setTypeface(Typeface.DEFAULT_BOLD);
+        tvBadgeTop.setLetterSpacing(0.08f);
+        tvBadgeTop.setPadding(dp(12), dp(4), dp(12), dp(4));
+        tvBadgeTop.setBackground(cardBg(0xFFECFDF5, 12, 0xFFA7F3D0, 1));
+        card3D.addView(tvBadgeTop);
+        card3D.addView(space(10));
+
+        TextView tvWinGame = new TextView(this);
+        tvWinGame.setText(gName);
+        tvWinGame.setTextColor(0xFF0F172A);
+        tvWinGame.setTextSize(20f);
+        tvWinGame.setGravity(Gravity.CENTER);
+        tvWinGame.setTypeface(Typeface.DEFAULT_BOLD);
+        card3D.addView(tvWinGame);
+        card3D.addView(space(6));
+
+        // Duration / Days Box
+        LinearLayout durBox = new LinearLayout(this);
+        durBox.setOrientation(LinearLayout.VERTICAL);
+        durBox.setGravity(Gravity.CENTER);
+        durBox.setPadding(dp(16), dp(10), dp(16), dp(10));
+        durBox.setBackground(cardBg(0xFFEEF2FF, 12, 0xFFC7D2FE, 1));
+        LinearLayout.LayoutParams dbLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        durBox.setLayoutParams(dbLp);
+
+        TextView tvDurMain = new TextView(this);
+        tvDurMain.setText(daysHeadline);
+        tvDurMain.setTextColor(0xFF4338CA);
+        tvDurMain.setTextSize(15f);
+        tvDurMain.setTypeface(Typeface.DEFAULT_BOLD);
+        tvDurMain.setGravity(Gravity.CENTER);
+
+        TextView tvDurSub = new TextView(this);
+        tvDurSub.setText(expirySub);
+        tvDurSub.setTextColor(0xFF6366F1);
+        tvDurSub.setTextSize(11f);
+        tvDurSub.setGravity(Gravity.CENTER);
+        tvDurSub.setPadding(0, dp(2), 0, 0);
+
+        durBox.addView(tvDurMain);
+        durBox.addView(tvDurSub);
+        card3D.addView(durBox);
+        card3D.addView(space(14));
+
+        final AlertDialog winDlg = new AlertDialog.Builder(this)
+                .setView(card3D)
+                .setCancelable(true)
+                .create();
+        if (winDlg.getWindow() != null) {
+            winDlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        Button btnContinue = makeGradBtn(tr("দারুণ! এগিয়ে যান", "Awesome • Continue"),
+                0xFF4F46E5, 0xFFEC4899, v -> winDlg.dismiss());
+        card3D.addView(btnContinue);
+
+        winDlg.setOnDismissListener(d -> {
+            if (launchPanelOnSuccess && isGameAllowedByLicense(targetGameId)) {
+                proceedStartPanel(launchGameAfter);
+            }
+        });
+        winDlg.show();
+
+        // Trigger smooth 3D card flip-in + 360 degree hero stage spin
+        card3D.setAlpha(0f);
+        card3D.setRotationY(-70f);
+        card3D.setRotationX(18f);
+        card3D.setScaleX(0.72f);
+        card3D.setScaleY(0.72f);
+
+        ObjectAnimator cAlpha = ObjectAnimator.ofFloat(card3D, "alpha", 0f, 1f);
+        ObjectAnimator cRotY = ObjectAnimator.ofFloat(card3D, "rotationY", -70f, 10f, -4f, 0f);
+        ObjectAnimator cRotX = ObjectAnimator.ofFloat(card3D, "rotationX", 18f, -3f, 0f);
+        ObjectAnimator cScX = ObjectAnimator.ofFloat(card3D, "scaleX", 0.72f, 1.04f, 1f);
+        ObjectAnimator cScY = ObjectAnimator.ofFloat(card3D, "scaleY", 0.72f, 1.04f, 1f);
+        AnimatorSet cardAnim = new AnimatorSet();
+        cardAnim.playTogether(cAlpha, cRotY, cRotX, cScX, cScY);
+        cardAnim.setDuration(680L);
+        cardAnim.setInterpolator(new OvershootInterpolator(1.1f));
+
+        heroStage.setRotationY(0f);
+        ObjectAnimator heroSpin = ObjectAnimator.ofFloat(heroStage, "rotationY", 0f, 360f);
+        heroSpin.setDuration(820L);
+        ObjectAnimator heroPopX = ObjectAnimator.ofFloat(heroStage, "scaleX", 0.6f, 1.16f, 1f);
+        heroPopX.setDuration(820L);
+        ObjectAnimator heroPopY = ObjectAnimator.ofFloat(heroStage, "scaleY", 0.6f, 1.16f, 1f);
+        heroPopY.setDuration(820L);
+        AnimatorSet heroAnim = new AnimatorSet();
+        heroAnim.playTogether(heroSpin, heroPopX, heroPopY);
+
+        AnimatorSet full3D = new AnimatorSet();
+        full3D.playTogether(cardAnim, heroAnim);
+        full3D.start();
     }
 
     private void startPanel(final boolean launchGame) {

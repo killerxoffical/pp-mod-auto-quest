@@ -105,8 +105,10 @@ public final class OverlayService extends Service {
     private Button btnAutoPlay;
     private Button btnTarget;
     private Button btnSpeed;
-    private Button btnMinimize;
-    private Button tabEnergy, tabCoins, tabGems, tabLevel;
+    private LinearLayout ddMenuCard;
+    private TextView tvDropdownCurrent;
+    private TextView tvDropdownArrow;
+    private boolean dropdownOpen = false;
     private final Button[] presetBtns = new Button[6];
 
     private String activeGameId = "gossipharbor";
@@ -678,9 +680,9 @@ public final class OverlayService extends Service {
         panel.setPadding(dp(9), dp(7), dp(9), dp(7));
         panel.setBackground(bg(0xFAFFFFFF, 3, 0xFFCBD5E1, 1));
         panel.setElevation(dp(8));
-        panel.setLayoutParams(new FrameLayout.LayoutParams(dp(258), LinearLayout.LayoutParams.WRAP_CONTENT));
+        panel.setLayoutParams(new FrameLayout.LayoutParams(dp(276), LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        // Header Bar: Dual Logo + PP LHP V2.x + Game + READY + Compact Refresh & Close
+        // Header Bar: Dual Logo + PP LHP V2.x + Game + READY + Refresh & Minimize (No Close inside panel)
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -749,7 +751,7 @@ public final class OverlayService extends Service {
         setConnBadge("SYNC...", 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
 
         Button btnRefresh = miniHeaderBtn("↻", 0xFFF1F5F9, 0xFFCBD5E1, 0xFF2563EB, v -> sendCmd("ATTACH"));
-        Button btnClose = miniHeaderBtn("✕", 0xFFFEF2F2, 0xFFFECACA, 0xFFDC2626, v -> stopSelf());
+        Button btnHeaderMin = miniHeaderBtn("▼", 0xFFEEF2FF, 0xFFC7D2FE, 0xFF4F46E5, v -> minimizeWithStealthCheck());
 
         header.addView(dualLogo);
         header.addView(nameCol);
@@ -757,15 +759,15 @@ public final class OverlayService extends Service {
         header.addView(spaceW(5));
         header.addView(btnRefresh);
         header.addView(spaceW(4));
-        header.addView(btnClose);
+        header.addView(btnHeaderMin);
         attachDragTouch(header, null);
         panel.addView(header);
 
         mainControlsWrap = new LinearLayout(this);
         mainControlsWrap.setOrientation(LinearLayout.VERTICAL);
 
-        int compactScrollH = Math.min(dp(196),
-                Math.max(dp(135), (int) (getResources().getDisplayMetrics().heightPixels * 0.31f)));
+        int compactScrollH = Math.min(dp(264),
+                Math.max(dp(180), (int) (getResources().getDisplayMetrics().heightPixels * 0.44f)));
         ScrollView mainScroll = new ScrollView(this);
         mainScroll.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, compactScrollH));
@@ -774,6 +776,7 @@ public final class OverlayService extends Service {
 
         LinearLayout mainScrollBody = new LinearLayout(this);
         mainScrollBody.setOrientation(LinearLayout.VERTICAL);
+        mainScrollBody.setPadding(0, 0, dp(2), dp(4));
         mainScroll.addView(mainScrollBody);
         mainControlsWrap.addView(mainScroll);
 
@@ -781,47 +784,78 @@ public final class OverlayService extends Service {
         tvStatus = new TextView(this);
         tvStatus.setText("Connecting to " + activeGameTitle + "...");
         tvStatus.setTextColor(0xFF334155);
-        tvStatus.setTextSize(10f);
+        tvStatus.setTextSize(9.5f);
         tvStatus.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
-        tvStatus.setPadding(dp(8), dp(5), dp(8), dp(5));
-        tvStatus.setBackground(bg(0xFFF1F5F9, 8, 0xFFE2E8F0, 1));
+        tvStatus.setPadding(dp(8), dp(4), dp(8), dp(4));
+        tvStatus.setBackground(bg(0xFFF1F5F9, 7, 0xFFE2E8F0, 1));
         mainScrollBody.addView(tvStatus);
         mainScrollBody.addView(spaceH(4));
 
-        // Primary Sync CTA
+        // Top Horizontal Control Row: Resource Dropdown Selector (Left) + Auto Sync CTA (Right)
+        LinearLayout topCtrlRow = new LinearLayout(this);
+        topCtrlRow.setOrientation(LinearLayout.HORIZONTAL);
+        topCtrlRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout ddTrigger = new LinearLayout(this);
+        ddTrigger.setOrientation(LinearLayout.HORIZONTAL);
+        ddTrigger.setGravity(Gravity.CENTER_VERTICAL);
+        ddTrigger.setPadding(dp(9), 0, dp(8), 0);
+        ddTrigger.setBackground(bg(0xFFFFFFFF, 8, 0xFFCBD5E1, 1));
+        ddTrigger.setLayoutParams(new LinearLayout.LayoutParams(0, dp(31), 1.18f));
+        ddTrigger.setOnClickListener(v -> toggleResourceDropdown());
+
+        tvDropdownCurrent = new TextView(this);
+        tvDropdownCurrent.setText("⚡ Energy");
+        tvDropdownCurrent.setTextColor(0xFF0F172A);
+        tvDropdownCurrent.setTextSize(10.5f);
+        tvDropdownCurrent.setSingleLine(true);
+        tvDropdownCurrent.setTypeface(Typeface.DEFAULT_BOLD);
+        tvDropdownCurrent.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        tvDropdownArrow = new TextView(this);
+        tvDropdownArrow.setText("▼");
+        tvDropdownArrow.setTextColor(0xFF4F46E5);
+        tvDropdownArrow.setTextSize(9f);
+        tvDropdownArrow.setTypeface(Typeface.DEFAULT_BOLD);
+
+        ddTrigger.addView(tvDropdownCurrent);
+        ddTrigger.addView(tvDropdownArrow);
+
         btnAutoSync = new Button(this);
-        btnAutoSync.setText("⚡  Auto Sync All");
+        btnAutoSync.setText("⚡ Sync All");
         btnAutoSync.setTextColor(Color.WHITE);
-        btnAutoSync.setTextSize(11f);
+        btnAutoSync.setTextSize(10.5f);
+        btnAutoSync.setSingleLine(true);
         btnAutoSync.setAllCaps(false);
         btnAutoSync.setTypeface(Typeface.DEFAULT_BOLD);
         btnAutoSync.setPadding(dp(8), 0, dp(8), 0);
+        btnAutoSync.setMinWidth(0);
+        btnAutoSync.setMinimumWidth(0);
         btnAutoSync.setMinHeight(0);
-        btnAutoSync.setMinimumHeight(dp(29));
+        btnAutoSync.setMinimumHeight(dp(31));
         btnAutoSync.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
         btnAutoSync.setElevation(dp(2));
-        btnAutoSync.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(29)));
+        LinearLayout.LayoutParams syncLp = new LinearLayout.LayoutParams(0, dp(31), 0.82f);
+        syncLp.leftMargin = dp(5);
+        btnAutoSync.setLayoutParams(syncLp);
         btnAutoSync.setOnClickListener(v -> triggerAutoSync(null));
-        mainScrollBody.addView(btnAutoSync);
-        mainScrollBody.addView(spaceH(4));
 
-        // 4-Tab Resource & Level Bypass Selector
-        LinearLayout tabRow = new LinearLayout(this);
-        tabRow.setOrientation(LinearLayout.HORIZONTAL);
-        tabRow.setPadding(dp(3), dp(3), dp(3), dp(3));
-        tabRow.setBackground(bg(0xFFF1F5F9, 8, 0xFFE2E8F0, 1));
-        tabEnergy = tabBtn("⚡ Energy", v -> selectResourceTab(isScannerGame() ? "GOLD" : "ENERGY"));
-        tabCoins = tabBtn("💰 Coins", v -> selectResourceTab(isScannerGame() ? "ENERGY" : "GOLD"));
-        tabGems = tabBtn("💎 Gems", v -> selectResourceTab("GEM"));
-        tabLevel = tabBtn("🆙 Level", v -> selectResourceTab("LEVEL"));
-        tabRow.addView(tabEnergy);
-        tabRow.addView(spaceW(2));
-        tabRow.addView(tabCoins);
-        tabRow.addView(spaceW(2));
-        tabRow.addView(tabGems);
-        tabRow.addView(spaceW(2));
-        tabRow.addView(tabLevel);
-        mainScrollBody.addView(tabRow);
+        topCtrlRow.addView(ddTrigger);
+        topCtrlRow.addView(btnAutoSync);
+        mainScrollBody.addView(topCtrlRow);
+
+        // Expandable Dropdown List Card (Opens cleanly when user taps Resource Dropdown)
+        ddMenuCard = new LinearLayout(this);
+        ddMenuCard.setOrientation(LinearLayout.VERTICAL);
+        ddMenuCard.setPadding(dp(4), dp(4), dp(4), dp(4));
+        ddMenuCard.setBackground(bg(0xFFFFFFFF, 8, 0xFF4F46E5, 1));
+        ddMenuCard.setElevation(dp(4));
+        LinearLayout.LayoutParams ddLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        ddLp.topMargin = dp(4);
+        ddMenuCard.setLayoutParams(ddLp);
+        ddMenuCard.setVisibility(View.GONE);
+        mainScrollBody.addView(ddMenuCard);
         mainScrollBody.addView(spaceH(4));
 
         // Target Value Box
@@ -904,9 +938,9 @@ public final class OverlayService extends Service {
         btnApply.setMinWidth(0);
         btnApply.setMinimumWidth(0);
         btnApply.setMinHeight(0);
-        btnApply.setMinimumHeight(dp(34));
-        btnApply.setLayoutParams(new LinearLayout.LayoutParams(0, dp(34), 1f));
-        btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 10));
+        btnApply.setMinimumHeight(dp(31));
+        btnApply.setLayoutParams(new LinearLayout.LayoutParams(0, dp(31), 1f));
+        btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 8));
         btnApply.setElevation(dp(2));
         btnApply.setOnClickListener(v -> {
             if ("LEVEL".equals(activeKind)) {
@@ -989,30 +1023,22 @@ public final class OverlayService extends Service {
         tvInfo.setVisibility(View.GONE);
         mainScrollBody.addView(tvInfo);
 
-        // Pinned Compact Minimize Button
-        btnMinimize = new Button(this);
-        btnMinimize.setText("▼  Minimize Panel");
-        btnMinimize.setTextColor(0xFF334155);
-        btnMinimize.setTextSize(10.5f);
-        btnMinimize.setAllCaps(false);
-        btnMinimize.setTypeface(Typeface.DEFAULT_BOLD);
-        btnMinimize.setPadding(dp(8), 0, dp(8), 0);
-        btnMinimize.setMinHeight(0);
-        btnMinimize.setMinimumHeight(dp(27));
-        btnMinimize.setBackground(bg(0xFFF1F5F9, 3, 0xFFCBD5E1, 1));
-        LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(27));
-        mLp.topMargin = dp(5);
-        btnMinimize.setLayoutParams(mLp);
-        btnMinimize.setOnClickListener(v -> minimizeWithStealthCheck());
-        mainControlsWrap.addView(btnMinimize);
+        // Clean hairline separator so scroll area ends strictly above TG & i footer bar
+        View scrollSep = new View(this);
+        LinearLayout.LayoutParams sepLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        sepLp.topMargin = dp(4);
+        sepLp.bottomMargin = dp(4);
+        scrollSep.setLayoutParams(sepLp);
+        scrollSep.setBackgroundColor(0xFFE2E8F0);
+        mainControlsWrap.addView(scrollSep);
 
-        // Promo Footer Below Minimize: Real Telegram Logo + Owner Handle + Info Button (i)
+        // Fixed Bottom Bar: Real Telegram Logo + Owner Handle + Info Button (i)
         LinearLayout footerRow = new LinearLayout(this);
         footerRow.setOrientation(LinearLayout.HORIZONTAL);
         footerRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        flp.topMargin = dp(5);
         footerRow.setLayoutParams(flp);
         footerRow.setPadding(dp(6), dp(4), dp(5), dp(4));
         footerRow.setBackground(bg(0xFFF8FAFC, 3, 0xFFE2E8F0, 1));
@@ -1353,64 +1379,43 @@ public final class OverlayService extends Service {
         if (infoGuideWrap != null && infoGuideWrap.getVisibility() == View.VISIBLE) populateInfoGuideCards();
         dynamicGameMaxLevel = 0;
         currentCurLevel = 1;
+        dropdownOpen = false;
+        if (ddMenuCard != null) ddMenuCard.setVisibility(View.GONE);
+        if (tvDropdownArrow != null) tvDropdownArrow.setText("▼");
         if (isRocketHit()) {
             energyDigits = "10";
             goldDigits = "10000";
             gemDigits = "99";
             levelDigits = "25";
-            tabEnergy.setText("💰 Coins");
-            tabCoins.setVisibility(View.GONE);
-            tabGems.setText("🎯 Rockets");
-            tabLevel.setText("🆙 Stage");
-            btnAutoSync.setText("🛡️  Auto Sync All");
+            btnAutoSync.setText("🛡️ Sync All");
             selectResourceTab("GOLD");
         } else if (isCcMode()) {
             energyDigits = "999";
             goldDigits = "50000";
             gemDigits = "999";
             levelDigits = "25";
-            tabEnergy.setText("💰 Coins");
-            tabCoins.setVisibility(View.VISIBLE);
-            tabCoins.setText("⛽ Fuel");
-            tabGems.setText("🚀 Boost");
-            tabLevel.setText("🆙 Level");
-            btnAutoSync.setText("⚡  Auto Sync All");
+            btnAutoSync.setText("⚡ Sync All");
             selectResourceTab("GOLD");
         } else if (isCmtMode()) {
             energyDigits = "999";
             goldDigits = "100000";
             gemDigits = "5000";
             levelDigits = "25";
-            tabEnergy.setText("💰 Coins");
-            tabCoins.setVisibility(View.VISIBLE);
-            tabCoins.setText("⚡ Surge");
-            tabGems.setText("💎 Gems");
-            tabLevel.setText("🆙 Level");
-            btnAutoSync.setText("⚡  Auto Sync All");
+            btnAutoSync.setText("⚡ Sync All");
             selectResourceTab("GOLD");
         } else if (isGossipMode()) {
             energyDigits = "300";
             goldDigits = "50000";
             gemDigits = "400";
             levelDigits = "25";
-            tabEnergy.setText("⚡ Energy");
-            tabCoins.setVisibility(View.VISIBLE);
-            tabCoins.setText("💰 Coins");
-            tabGems.setText("💎 Gems");
-            tabLevel.setText("🆙 Level");
-            btnAutoSync.setText("⚡  Auto Sync All");
+            btnAutoSync.setText("⚡ Sync All");
             selectResourceTab("ENERGY");
         } else {
             energyDigits = "500";
             goldDigits = "100000";
             gemDigits = "5000";
             levelDigits = "25";
-            tabEnergy.setText("💰 Coins");
-            tabCoins.setVisibility(View.VISIBLE);
-            tabCoins.setText("⚡ Energy");
-            tabGems.setText("💎 Gems");
-            tabLevel.setText("🆙 Level");
-            btnAutoSync.setText("⚡  Auto Sync All");
+            btnAutoSync.setText("⚡ Sync All");
             selectResourceTab("GOLD");
         }
         updateAutoPlayBtn();
@@ -1530,29 +1535,125 @@ public final class OverlayService extends Service {
             }
         }
 
-        if (isScannerGame()) {
-            styleTab(tabEnergy, "GOLD".equals(kind), 0xFFD97706);
-            styleTab(tabCoins, "ENERGY".equals(kind), 0xFF059669);
-            styleTab(tabGems, "GEM".equals(kind), 0xFF4F46E5);
-        } else {
-            styleTab(tabEnergy, "ENERGY".equals(kind), 0xFFEA580C);
-            styleTab(tabCoins, "GOLD".equals(kind), 0xFFD97706);
-            styleTab(tabGems, "GEM".equals(kind), 0xFFE11D48);
-        }
-        styleTab(tabLevel, "LEVEL".equals(kind), 0xFF0284C7);
+        updateDropdownSelectionUi(kind);
         refreshPresetsForTab();
         if (btnLock != null) updateLockBtn();
     }
 
-    private void styleTab(Button b, boolean sel, int activeColor) {
-        if (sel) {
-            b.setTextColor(activeColor);
-            b.setBackground(bg(0xFFFFFFFF, 7, 0xFFCBD5E1, 1));
-            b.setElevation(dp(1));
+    private void toggleResourceDropdown() {
+        if (ddMenuCard == null) return;
+        dropdownOpen = !dropdownOpen;
+        if (dropdownOpen) {
+            rebuildDropdownOptions();
+            ddMenuCard.setVisibility(View.VISIBLE);
+            if (tvDropdownArrow != null) tvDropdownArrow.setText("▲");
         } else {
-            b.setTextColor(0xFF64748B);
-            b.setBackground(bg(Color.TRANSPARENT, 7, Color.TRANSPARENT, 0));
-            b.setElevation(0);
+            ddMenuCard.setVisibility(View.GONE);
+            if (tvDropdownArrow != null) tvDropdownArrow.setText("▼");
+        }
+    }
+
+    private void updateDropdownSelectionUi(String kind) {
+        String label;
+        int color = 0xFF0F172A;
+        if ("LEVEL".equals(kind)) {
+            label = isRocketHit() ? "🆙 Stage" : "🆙 Level";
+            color = 0xFF0284C7;
+        } else if (isRocketHit()) {
+            label = "GOLD".equals(kind) ? "💰 Coins" : "🎯 Rockets";
+            color = "GOLD".equals(kind) ? 0xFFD97706 : 0xFFE11D48;
+        } else if (isCcMode()) {
+            if ("GOLD".equals(kind)) { label = "💰 Coins"; color = 0xFFD97706; }
+            else if ("ENERGY".equals(kind)) { label = "⛽ Fuel"; color = 0xFF059669; }
+            else { label = "🚀 Boost"; color = 0xFF4F46E5; }
+        } else if (isCmtMode()) {
+            if ("GOLD".equals(kind)) { label = "💰 Coins"; color = 0xFFD97706; }
+            else if ("ENERGY".equals(kind)) { label = "⚡ Surge"; color = 0xFF059669; }
+            else { label = "💎 Gems"; color = 0xFF4F46E5; }
+        } else if (isGossipMode()) {
+            if ("GOLD".equals(kind)) { label = "💰 Coins"; color = 0xFFD97706; }
+            else if ("GEM".equals(kind)) { label = "💎 Gems"; color = 0xFFE11D48; }
+            else { label = "⚡ Energy"; color = 0xFFEA580C; }
+        } else {
+            if ("GOLD".equals(kind)) { label = "💰 Coins"; color = 0xFFD97706; }
+            else if ("GEM".equals(kind)) { label = "💎 Gems"; color = 0xFF4F46E5; }
+            else { label = "⚡ Energy"; color = 0xFF059669; }
+        }
+        if (tvDropdownCurrent != null) {
+            tvDropdownCurrent.setText(label);
+            tvDropdownCurrent.setTextColor(color);
+        }
+    }
+
+    private void rebuildDropdownOptions() {
+        if (ddMenuCard == null) return;
+        ddMenuCard.removeAllViews();
+        final java.util.List<String[]> items = new java.util.ArrayList<>();
+        if (isRocketHit()) {
+            items.add(new String[] { "GOLD", "💰 Coins" });
+            items.add(new String[] { "GEM", "🎯 Rockets" });
+            items.add(new String[] { "LEVEL", "🆙 Stage" });
+        } else if (isCcMode()) {
+            items.add(new String[] { "GOLD", "💰 Coins" });
+            items.add(new String[] { "ENERGY", "⛽ Fuel" });
+            items.add(new String[] { "GEM", "🚀 Boost" });
+            items.add(new String[] { "LEVEL", "🆙 Level" });
+        } else if (isCmtMode()) {
+            items.add(new String[] { "GOLD", "💰 Coins" });
+            items.add(new String[] { "ENERGY", "⚡ Surge" });
+            items.add(new String[] { "GEM", "💎 Gems" });
+            items.add(new String[] { "LEVEL", "🆙 Level" });
+        } else if (isGossipMode()) {
+            items.add(new String[] { "ENERGY", "⚡ Energy" });
+            items.add(new String[] { "GOLD", "💰 Coins" });
+            items.add(new String[] { "GEM", "💎 Gems" });
+            items.add(new String[] { "LEVEL", "🆙 Level" });
+        } else {
+            items.add(new String[] { "GOLD", "💰 Coins" });
+            items.add(new String[] { "ENERGY", "⚡ Energy" });
+            items.add(new String[] { "GEM", "💎 Gems" });
+            items.add(new String[] { "LEVEL", "🆙 Level" });
+        }
+        for (int i = 0; i < items.size(); i++) {
+            final String k = items.get(i)[0];
+            final String lbl = items.get(i)[1];
+            boolean sel = k.equals(activeKind);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(8), dp(6), dp(8), dp(6));
+            row.setBackground(bg(sel ? 0xFFEEF2FF : 0xFFFFFFFF, 6, sel ? 0xFFC7D2FE : 0x00000000, sel ? 1 : 0));
+            if (i > 0) {
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rlp.topMargin = dp(2);
+                row.setLayoutParams(rlp);
+            }
+
+            TextView tvL = new TextView(this);
+            tvL.setText(lbl);
+            tvL.setTextColor(sel ? 0xFF4338CA : 0xFF1E293B);
+            tvL.setTextSize(10.5f);
+            tvL.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.SANS_SERIF, sel ? Typeface.BOLD : Typeface.NORMAL);
+            tvL.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(tvL);
+
+            if (sel) {
+                TextView tvSel = new TextView(this);
+                tvSel.setText("✓ Selected");
+                tvSel.setTextColor(0xFF4F46E5);
+                tvSel.setTextSize(9f);
+                tvSel.setTypeface(Typeface.DEFAULT_BOLD);
+                row.addView(tvSel);
+            }
+
+            row.setOnClickListener(v -> {
+                selectResourceTab(k);
+                dropdownOpen = false;
+                ddMenuCard.setVisibility(View.GONE);
+                if (tvDropdownArrow != null) tvDropdownArrow.setText("▼");
+            });
+            ddMenuCard.addView(row);
         }
     }
 
@@ -1597,16 +1698,17 @@ public final class OverlayService extends Service {
         Button b = new Button(this);
         b.setText(txt);
         b.setTextColor(textColor);
-        b.setTextSize(11f);
+        b.setTextSize(10.5f);
+        b.setSingleLine(true);
         b.setAllCaps(false);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setPadding(dp(4), 0, dp(4), 0);
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setMinHeight(0);
-        b.setMinimumHeight(dp(34));
-        b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(34), 1f));
-        b.setBackground(bg(fill, 10, stroke, 1));
+        b.setMinimumHeight(dp(31));
+        b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(31), 1f));
+        b.setBackground(bg(fill, 8, stroke, 1));
         b.setOnClickListener(oc);
         return b;
     }
