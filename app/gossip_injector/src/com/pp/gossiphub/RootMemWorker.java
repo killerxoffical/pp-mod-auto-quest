@@ -193,8 +193,16 @@ public final class RootMemWorker {
         return "rockethit".equals(activeGameId) || "com.rocket.hit".equals(activeGamePkg);
     }
 
+    private static boolean isCcMode() {
+        return "chaoscruiser".equals(activeGameId) || "com.RayGaming.ChaosCruiser".equals(activeGamePkg);
+    }
+
+    private static boolean isScannerGame() {
+        return isRocketHit() || isCcMode();
+    }
+
     private static String activeGameLabel() {
-        return isRocketHit() ? "Rocket Hit" : "Gossip Harbor";
+        return isRocketHit() ? "Rocket Hit" : (isCcMode() ? "Chaos Cruiser" : "Gossip Harbor");
     }
 
     private static boolean findTargetProcess() {
@@ -205,15 +213,17 @@ public final class RootMemWorker {
         String mainName = "";
         int gamePid = -1;
         String gameName = "";
-        final boolean rh = isRocketHit();
+        final boolean singleProc = isScannerGame();
         for (File e : entries) {
             String name = e.getName();
             if (name.length() == 0 || name.charAt(0) < '0' || name.charAt(0) > '9') continue;
             File cmdFile = new File(e, "cmdline");
             if (!cmdFile.exists()) continue;
             String cmd = readCmdline(cmdFile);
-            if (rh) {
-                if ("com.rocket.hit".equals(cmd) || activeGamePkg.equals(cmd)) {
+            if (singleProc) {
+                if (activeGamePkg.equals(cmd)
+                        || (isRocketHit() && "com.rocket.hit".equals(cmd))
+                        || (isCcMode() && "com.RayGaming.ChaosCruiser".equals(cmd))) {
                     try {
                         gamePid = Integer.parseInt(name);
                         gameName = cmd;
@@ -253,7 +263,7 @@ public final class RootMemWorker {
 
     private static void handleAttach() {
         stopFreeze();
-        final boolean rh = isRocketHit();
+        final boolean singleProc = isScannerGame();
         for (int attempt = 0; attempt < 5; attempt++) {
             if (!findTargetProcess()) {
                 if (attempt == 0) {
@@ -263,7 +273,7 @@ public final class RootMemWorker {
                 emit("E|" + activeGameLabel() + " is not running");
                 return;
             }
-            if (rh || targetProcName.endsWith(":Game") || attempt == 4) {
+            if (singleProc || targetProcName.endsWith(":Game") || attempt == 4) {
                 break;
             }
             try { Thread.sleep(350); } catch (InterruptedException ignored) { break; }
@@ -272,7 +282,7 @@ public final class RootMemWorker {
     }
 
     private static boolean ensureAttached() {
-        if (isRocketHit()) {
+        if (isScannerGame()) {
             if (targetPid > 0 && new File("/proc/" + targetPid + "/maps").exists()) {
                 return true;
             }
@@ -354,6 +364,10 @@ public final class RootMemWorker {
         stopFreeze();
         if (isRocketHit()) {
             handleAutoFindRocketHit();
+            return;
+        }
+        if (isCcMode()) {
+            handleAutoFindCc();
             return;
         }
         if (!ensureAttached()) {
@@ -929,6 +943,75 @@ public final class RootMemWorker {
         emit("AF|" + hitCount + "|" + ms + "|" + stage + "|" + coins + "|" + wins + "|" + goldCount + "|" + gemCount);
     }
 
+    private static void handleAutoFindCc() {
+        long t0 = System.currentTimeMillis();
+        int coins = 0;
+        int fuel = 100;
+        int boost = 0;
+        File dir = new File("/data/data/com.RayGaming.ChaosCruiser/shared_prefs");
+        if (!dir.exists()) dir = new File("/data/user/0/com.RayGaming.ChaosCruiser/shared_prefs");
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                String fn = f.getName();
+                if (!fn.endsWith(".xml") || fn.contains("gms") || fn.contains("firebase")) continue;
+                String xml = readFileUtf8(f);
+                java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("<int\\s+name=\"([^\"]+)\"\\s+value=\"(\\d+)\"")
+                        .matcher(xml);
+                while (m.find()) {
+                    String kn = m.group(1).toLowerCase(java.util.Locale.US);
+                    int kv = 0;
+                    try { kv = Integer.parseInt(m.group(2)); } catch (Throwable ignored) {}
+                    if (kn.contains("coin") || kn.contains("cash") || kn.contains("money") || kn.contains("gold")) {
+                        if (kv > coins) coins = kv;
+                    } else if (kn.contains("fuel") || kn.contains("gas")) {
+                        if (kv > 0) fuel = kv;
+                    } else if (kn.contains("boost") || kn.contains("nitro") || kn.contains("score")) {
+                        if (kv > boost) boost = kv;
+                    }
+                }
+            }
+        }
+        goldCount = 0; goldAddrs = new long[0]; goldTypes = new byte[0];
+        hitCount = 0; hitAddrs = new long[0]; hitTypes = new byte[0];
+        if (ensureAttached() && coins >= 10) {
+            try {
+                final int pid = targetPid;
+                List<long[]> ranges = readWritableRanges(pid, false);
+                LocalHits coinHits = new LocalHits(256);
+                RandomAccessFile raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
+                FileChannel ch = raf.getChannel();
+                byte[] bufArr = new byte[1048576];
+                ByteBuffer bb = ByteBuffer.wrap(bufArr).order(ByteOrder.LITTLE_ENDIAN);
+                for (long[] r : ranges) {
+                    long off = 0;
+                    while (off < r[1]) {
+                        int chunk = (int) Math.min(bufArr.length, r[1] - off);
+                        bb.clear(); bb.limit(chunk);
+                        int n;
+                        try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                        if (n <= 0) break;
+                        for (int i = 0; i <= n - 4; i += 4) {
+                            if (bb.getInt(i) == coins && coinHits.size < 256) {
+                                coinHits.add(r[0] + off + i, TYPE_INT);
+                            }
+                        }
+                        off += n;
+                    }
+                }
+                raf.close();
+                if (coinHits.size > 0 && coinHits.size <= 160) {
+                    goldAddrs = java.util.Arrays.copyOf(coinHits.addrs, coinHits.size);
+                    goldTypes = java.util.Arrays.copyOf(coinHits.types, coinHits.size);
+                    goldCount = coinHits.size;
+                }
+            } catch (Throwable ignored) {}
+        }
+        long ms = System.currentTimeMillis() - t0;
+        emit("AF|" + hitCount + "|" + ms + "|" + fuel + "|" + coins + "|" + boost + "|" + goldCount + "|" + gemCount);
+    }
+
     private static void handleScan(String valStr, String mode, String kind) {
         stopFreeze();
         if (!ensureAttached()) {
@@ -1188,6 +1271,28 @@ public final class RootMemWorker {
             return;
         }
 
+        if (isCcMode()) {
+            if (!ensureAttached()) {
+                emit("E|Chaos Cruiser is not running");
+                return;
+            }
+            int cnt = "GOLD".equals(k) ? goldCount : ("GEM".equals(k) ? gemCount : hitCount);
+            if (cnt <= 0) {
+                emit("E|Enter value in game & tap 🔍 Scan first");
+                return;
+            }
+            if (cnt > 250 && !force) {
+                emit("NEED_SYNC|" + cnt);
+                return;
+            }
+            int wrote = writeHitsForKind(dVal, k);
+            if ("GOLD".equals(k) && freezeGoldOn) freezeGoldVal = dVal;
+            else if ("GEM".equals(k) && freezeGemOn) freezeGemVal = dVal;
+            else if ("ENERGY".equals(k) && freezeEnOn) freezeEnVal = dVal;
+            emit("W|" + wrote + "|" + formatNum(dVal) + "|" + k);
+            return;
+        }
+
         if (!ensureAttached()) {
             emit("E|Gossip Harbor is not running");
             return;
@@ -1227,7 +1332,7 @@ public final class RootMemWorker {
         }
         int cnt = "GOLD".equals(k) ? goldCount : ("GEM".equals(k) ? gemCount : hitCount);
         if (cnt <= 0) {
-            emit("E|" + (isRocketHit() ? "Scan or Sync value first" : "Tap Auto Sync first"));
+            emit("E|" + (isScannerGame() ? "Scan or Sync value first" : "Tap Auto Sync first"));
             return;
         }
         if (cnt > 250) {
@@ -1240,7 +1345,7 @@ public final class RootMemWorker {
             if ("GOLD".equals(k)) fv = Math.max(0.0, Math.min(50000.0, Math.round(fv)));
             else fv = Math.max(1.0, Math.min(999.0, Math.round(fv)));
         }
-        if (!isRocketHit() && ("GOLD".equals(k) || "GEM".equals(k))) {
+        if (!isScannerGame() && ("GOLD".equals(k) || "GEM".equals(k))) {
             refreshCachedNumTStr(Math.round(fv));
         }
         if ("GOLD".equals(k)) {
@@ -1321,6 +1426,19 @@ public final class RootMemWorker {
                                 os.flush();
                             }
                             Thread.sleep(290 + rng.nextInt(160));
+                            continue;
+                        }
+                        if (isCcMode()) {
+                            int fx = (tapX > 40) ? tapX : (int) Math.round(screenW * 0.78);
+                            int fy = (tapY > 80) ? tapY : (int) Math.round(screenH * 0.78);
+                            boolean insidePopup = (popR > popL && popB > popT)
+                                    && (fx >= popL - 12 && fx <= popR + 12 && fy >= popT - 12 && fy <= popB + 12);
+                            if (!insidePopup) {
+                                String c = "input swipe " + fx + " " + fy + " " + fx + " " + fy + " 650\n";
+                                os.write(c.getBytes("ASCII"));
+                                os.flush();
+                            }
+                            Thread.sleep(720);
                             continue;
                         }
                         boolean didAction = false;

@@ -9251,6 +9251,7 @@ LHP_DEFAULT_GAMES = [
         "title": "Gossip Harbor",
         "package": "com.mergegames.gossipharbor",
         "subtitle": "Energy • Coins • Gems • Smart AI",
+        "access_mode": "ROOT",
         "min_version_code": 1,
         "enabled": True
     },
@@ -9259,7 +9260,17 @@ LHP_DEFAULT_GAMES = [
         "title": "Rocket Hit",
         "package": "com.rocket.hit",
         "subtitle": "Safe Coins • Stage • Infinite Rockets • Auto-Fire",
+        "access_mode": "ROOT",
         "min_version_code": 2,
+        "enabled": True
+    },
+    {
+        "id": "chaoscruiser",
+        "title": "Chaos Cruiser",
+        "package": "com.RayGaming.ChaosCruiser",
+        "subtitle": "Coins • Fuel Lock • Boost • Auto-Drive",
+        "access_mode": "ROOT",
+        "min_version_code": 4,
         "enabled": True
     }
 ]
@@ -9267,15 +9278,15 @@ LHP_DEFAULT_GAMES = [
 
 def _default_lhp_app_update():
     return {
-        "latest_version_code": 3,
-        "latest_version_name": "1.2",
-        "min_required_version_code": 3,
-        "latest_build_id": "491CECCC9A4D",
-        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.2_b3_491CECCC9A4D.apk",
-        "release_notes": "PP LHP V1 v1.2 • Fixed Mobile Crash (MT Manager/Proxy/Android 12-15 Service Fix), Better OTA Installer & Rocket Hit Support.",
+        "latest_version_code": 4,
+        "latest_version_name": "1.3",
+        "min_required_version_code": 4,
+        "latest_build_id": "D42148EB5EA7",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.3_b4_D42148EB5EA7.apk",
+        "release_notes": "PP LHP v1.3 • Added Chaos Cruiser (Coins, Fuel Lock, Boost, Auto-Drive), ROOT/NON-ROOT Badges, Header License Details, Sharp Box UI & Stealth Hide Mode (4x Tap Restore).",
         "is_force_update": True,
         "maintenance_mode": False,
-        "maintenance_message": "PP LHP V1 is currently under maintenance. Please try again shortly."
+        "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly."
     }
 
 
@@ -9703,6 +9714,8 @@ def admin_save_lhp_game():
     title = str(data.get("title") or gid).strip()[:64]
     package = str(data.get("package") or "").strip()[:128]
     subtitle = str(data.get("subtitle") or "Mod Boost • Auto Play").strip()[:96]
+    raw_mode = str(data.get("access_mode") or data.get("mode") or "ROOT").strip().upper()
+    access_mode = "NON-ROOT" if raw_mode in ("NON-ROOT", "NON_ROOT", "NONROOT", "NO_ROOT") else "ROOT"
     enabled = bool(data.get("enabled", True))
     try:
         min_ver = max(1, int(data.get("min_version_code", 1) or 1))
@@ -9716,6 +9729,7 @@ def admin_save_lhp_game():
             if package:
                 g["package"] = package
             g["subtitle"] = subtitle
+            g["access_mode"] = access_mode
             g["min_version_code"] = min_ver
             g["enabled"] = enabled
             updated = True
@@ -9726,6 +9740,7 @@ def admin_save_lhp_game():
             "title": title,
             "package": package,
             "subtitle": subtitle,
+            "access_mode": access_mode,
             "min_version_code": min_ver,
             "enabled": enabled
         })

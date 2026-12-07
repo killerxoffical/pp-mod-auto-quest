@@ -26506,7 +26506,7 @@
     "quest_download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk"
   },
   "__lhp_licenses__": {
-    "updated_at": 1796618631,
+    "updated_at": 1796621822,
     "games": [
       {
         "id": "gossipharbor",
@@ -26514,7 +26514,8 @@
         "package": "com.mergegames.gossipharbor",
         "subtitle": "Energy • Coins • Gems • Smart AI",
         "enabled": true,
-        "min_version_code": 1
+        "min_version_code": 1,
+        "access_mode": "ROOT"
       },
       {
         "id": "rockethit",
@@ -26522,19 +26523,29 @@
         "package": "com.rocket.hit",
         "subtitle": "Safe Coins • Stage • Infinite Rockets • Auto-Fire",
         "min_version_code": 2,
+        "enabled": true,
+        "access_mode": "ROOT"
+      },
+      {
+        "id": "chaoscruiser",
+        "title": "Chaos Cruiser",
+        "package": "com.RayGaming.ChaosCruiser",
+        "subtitle": "Coins • Fuel Lock • Boost • Auto-Drive",
+        "access_mode": "ROOT",
+        "min_version_code": 4,
         "enabled": true
       }
     ],
     "app_update": {
-      "latest_version_code": 3,
-      "latest_version_name": "1.2",
-      "min_required_version_code": 3,
-      "latest_build_id": "491CECCC9A4D",
-      "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.2_b3_491CECCC9A4D.apk",
-      "release_notes": "PP LHP V1 v1.2 • Fixed Mobile Crash (MT Manager/Proxy/Android 12-15 Service Fix), Better OTA Installer & Rocket Hit Support.",
+      "latest_version_code": 4,
+      "latest_version_name": "1.3",
+      "min_required_version_code": 4,
+      "latest_build_id": "D42148EB5EA7",
+      "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.3_b4_D42148EB5EA7.apk",
+      "release_notes": "PP LHP v1.3 • Added Chaos Cruiser (Coins, Fuel Lock, Boost, Auto-Drive), ROOT/NON-ROOT Badges, Header License Details, Sharp Box UI & Stealth Hide Mode (4x Tap Restore).",
       "is_force_update": true,
       "maintenance_mode": false,
-      "maintenance_message": "PP LHP V1 is currently under maintenance. Please try again shortly."
+      "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly."
     },
     "licenses": {
       "PPQUESTMAINTENANCE": {
@@ -26550,13 +26561,13 @@
           {
             "device_id": "LHP-8DEE6C31FF4F6378",
             "model": "Google PIXEL 2 XL",
-            "app_version": "1.1",
+            "app_version": "1.2",
             "bound_at": 1796560828,
-            "last_seen": 1796571629
+            "last_seen": 1796620788
           }
         ],
         "created_at": 1796560739,
-        "updated_at": 1796571629
+        "updated_at": 1796620788
       }
     }
   }

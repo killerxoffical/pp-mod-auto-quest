@@ -801,7 +801,8 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes=""):
 
     dex_bytes = open(dex_path, "rb").read()
     forbidden = [
-        b"com.mergegames", b"gossipharbor", b"com.rocket.hit", b"rockethit", b"OFGAMES_", b"RootMemWorker",
+        b"com.mergegames", b"gossipharbor", b"com.rocket.hit", b"rockethit", b"OFGAMES_",
+        b"RayGaming", b"ChaosCruiser", b"chaoscruiser", b"RootMemWorker",
         b"/proc/", b"app_process", b"frida", b"XposedBridge", b"libil2cpp",
         b"onrender.com", b"workers.dev", b"r2.dev", b"/download/", b"/api/lhp", b"http://", b"https://"
     ]
