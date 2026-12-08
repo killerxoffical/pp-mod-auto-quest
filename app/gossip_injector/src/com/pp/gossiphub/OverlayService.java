@@ -54,6 +54,10 @@ public final class OverlayService extends Service {
     private View bubbleView;
     private View bubbleDot;
     private View panelView;
+    private View blockCardView;
+    private TextView tvBlockTitle;
+    private TextView tvBlockMsg;
+    private volatile boolean isBlockedLockout = false;
 
     // Auto Play state (Gossip AI Auto Play / Auto-Drive / Auto-Fire / Auto-Tap)
     private boolean isAutoPlaying = false;
@@ -233,63 +237,92 @@ public final class OverlayService extends Service {
     private void verifyLicensePeriodic() {
         if (Guard.isAdminBuild()) return;
         new Thread(() -> {
+            boolean firstRun = true;
             while (isRunning) {
-                try { Thread.sleep(180_000L); } catch (InterruptedException e) { break; }
+                try {
+                    Thread.sleep(firstRun ? 2_000L : 12_000L);
+                } catch (InterruptedException e) {
+                    break;
+                }
+                firstRun = false;
                 if (!isRunning) break;
                 try {
                     if (!Guard.verify(OverlayService.this)) {
-                        ui.post(() -> stopSelf());
+                        enforceOverlayLockout("Security Alert", "App integrity verification failed.");
                         break;
                     }
                     android.content.SharedPreferences sp = getSharedPreferences("pp_lhp_lic", MODE_PRIVATE);
                     String accEmail = sp.getString("acc_email", "");
-                    if (accEmail != null && !accEmail.trim().isEmpty()) {
-                        Guard.AccountResult aRes = Guard.checkAccountStatus(OverlayService.this, accEmail);
-                        if (!aRes.ok && !"NET_ERR".equals(aRes.code)) {
-                            ui.post(() -> {
-                                showCustomPillToast("Session revoked: " + aRes.error);
-                                stopSelf();
-                            });
-                            break;
-                        } else if (aRes.ok) {
-                            org.json.JSONObject map = new org.json.JSONObject();
-                            for (java.util.Map.Entry<String, Guard.GameLicInfo> en : aRes.gameLicenses.entrySet()) {
-                                Guard.GameLicInfo info = en.getValue();
-                                if (info == null) continue;
-                                org.json.JSONObject o = new org.json.JSONObject();
-                                o.put("expires_at", info.expiresAt);
-                                o.put("active", info.active);
-                                map.put(info.gameId, o);
-                            }
-                            Guard.writeSignedGameLicenses(OverlayService.this, map.toString());
-                            Guard.GameLicInfo curG = aRes.gameLicenses.get(activeGameId == null ? "" : activeGameId.toLowerCase(java.util.Locale.US));
-                            long nowSec = System.currentTimeMillis() / 1000L;
-                            if (curG == null || !curG.active || (curG.expiresAt > 0L && nowSec > curG.expiresAt)) {
-                                ui.post(() -> {
-                                    showCustomPillToast("Game license expired or not active.");
-                                    stopSelf();
-                                });
-                                break;
-                            }
-                        }
-                        continue;
-                    }
-                    String key = sp.getString("license_key", "");
-                    String gameId = sp.getString("verified_game", "gossipharbor");
-                    Guard.LicenseResult res = Guard.verifyLicenseWithServer(OverlayService.this, key, gameId);
-                    if (!res.ok && !"NET_ERR".equals(res.code)) {
-                        sp.edit().putLong("verified_at", 0L).apply();
-                        ui.post(() -> {
-                            showCustomPillToast("License invalid/revoked: " + res.error);
-                            stopSelf();
-                        });
+                    if (accEmail == null || accEmail.trim().isEmpty()) {
+                        enforceOverlayLockout("Session Required", "Please log in to PP LHP first.");
                         break;
-                    } else if (res.ok) {
-                        sp.edit().putLong("verified_at", System.currentTimeMillis()).apply();
+                    }
+                    Guard.AccountResult aRes = Guard.checkAccountStatus(OverlayService.this, accEmail);
+                    if (!aRes.ok && !"NET_ERR".equals(aRes.code)) {
+                        enforceOverlayLockout("Account / Access Blocked",
+                                aRes.error == null || aRes.error.isEmpty() ? "Banned or session revoked by Admin." : aRes.error);
+                        break;
+                    } else if (aRes.ok) {
+                        org.json.JSONObject map = new org.json.JSONObject();
+                        for (java.util.Map.Entry<String, Guard.GameLicInfo> en : aRes.gameLicenses.entrySet()) {
+                            Guard.GameLicInfo info = en.getValue();
+                            if (info == null) continue;
+                            org.json.JSONObject o = new org.json.JSONObject();
+                            o.put("game_id", info.gameId);
+                            o.put("key", info.key);
+                            o.put("expires_at", info.expiresAt);
+                            o.put("duration_days", info.durationDays);
+                            o.put("active", info.active);
+                            o.put("is_expired", info.isExpired);
+                            map.put(info.gameId, o);
+                        }
+                        Guard.saveSignedAccountPrefs(OverlayService.this, aRes.email, aRes.uid, map.toString(), aRes.allowReset);
+
+                        String[] otaBlock = Guard.checkRealtimeOtaEnforcement(OverlayService.this, aRes.appUpdateJson, aRes.gamesJson);
+                        if (otaBlock != null) {
+                            if ("MAINT".equals(otaBlock[0])) {
+                                enforceOverlayLockout("Server Maintenance", otaBlock[1]);
+                            } else {
+                                enforceOverlayLockout("Update Required (" + otaBlock[1] + ")",
+                                        "A mandatory app update is required. Please open PP LHP to update.");
+                            }
+                            break;
+                        }
+
+                        Guard.GameLicInfo curG = aRes.gameLicenses.get(activeGameId == null ? "" : activeGameId.toLowerCase(java.util.Locale.US));
+                        long nowSec = System.currentTimeMillis() / 1000L;
+                        if (curG == null || !curG.active || (curG.expiresAt > 0L && nowSec > curG.expiresAt)) {
+                            enforceOverlayLockout("License Expired / Revoked",
+                                    "Access for " + activeGameTitle + " was revoked or expired.");
+                            break;
+                        }
                     }
                 } catch (Throwable ignored) {}
             }
         }).start();
+    }
+
+    private void enforceOverlayLockout(final String title, final String msg) {
+        ui.post(() -> {
+            if (!isRunning) return;
+            isBlockedLockout = true;
+            isAutoPlaying = false;
+            daemonStarted = false;
+            ui.removeCallbacks(bubbleCycleTask);
+            ui.removeCallbacks(fadeHiddenHintTask);
+            stopCoreDaemon();
+            if (bubbleView != null) bubbleView.setVisibility(View.GONE);
+            if (panelView != null) panelView.setVisibility(View.GONE);
+            if (blockCardView != null) {
+                if (tvBlockTitle != null) {
+                    tvBlockTitle.setText(VectorIcons.spanLabel(OverlayService.this, VectorIcons.ICON_WARN, 0xFFDC2626, 14, title));
+                }
+                if (tvBlockMsg != null) tvBlockMsg.setText(msg);
+                blockCardView.setVisibility(View.VISIBLE);
+            }
+            try { wm.updateViewLayout(rootContainer, lp); } catch (Throwable ignored) {}
+            showCustomPillToast(VectorIcons.spanLabel(OverlayService.this, VectorIcons.ICON_WARN, 0xFFF87171, 14, title + ": " + msg));
+        });
     }
 
     public void onCreate() {
@@ -1057,8 +1090,56 @@ public final class OverlayService extends Service {
         panel.setVisibility(View.GONE);
         panelView = panel;
 
+        LinearLayout blk = new LinearLayout(this);
+        blk.setOrientation(LinearLayout.VERTICAL);
+        blk.setPadding(dp(14), dp(12), dp(14), dp(12));
+        blk.setBackground(bg(0xFAFFFFFF, 10, 0xFFFECACA, 1));
+        blk.setElevation(dp(10));
+        blk.setLayoutParams(new FrameLayout.LayoutParams(dp(268), LinearLayout.LayoutParams.WRAP_CONTENT));
+        blk.setVisibility(View.GONE);
+        attachDragTouch(blk, null);
+
+        tvBlockTitle = new TextView(this);
+        tvBlockTitle.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 14, "Access Paused"));
+        tvBlockTitle.setTextColor(0xFFDC2626);
+        tvBlockTitle.setTextSize(13f);
+        tvBlockTitle.setTypeface(Typeface.DEFAULT_BOLD);
+
+        tvBlockMsg = new TextView(this);
+        tvBlockMsg.setText("Open PP LHP app to continue.");
+        tvBlockMsg.setTextColor(0xFF475569);
+        tvBlockMsg.setTextSize(11f);
+        tvBlockMsg.setPadding(0, dp(6), 0, dp(10));
+
+        LinearLayout blkBtns = new LinearLayout(this);
+        blkBtns.setOrientation(LinearLayout.HORIZONTAL);
+        Button btnOpenApp = actionBtn("Open PP LHP", Color.WHITE, Color.WHITE, 0, v -> {
+            try {
+                Intent mi = new Intent(OverlayService.this, MainActivity.class);
+                mi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(mi);
+            } catch (Throwable ignored) {}
+            stopSelf();
+        });
+        btnOpenApp.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 6));
+        btnOpenApp.setLayoutParams(new LinearLayout.LayoutParams(0, dp(32), 1f));
+
+        Button btnCloseBlk = actionBtn("Close", 0xFFDC2626, 0xFFDC2626, 0xFFFECACA, v -> stopSelf());
+        btnCloseBlk.setBackground(bg(0xFFFEF2F2, 6, 0xFFFECACA, 1));
+        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(0, dp(32), 0.7f);
+        cbLp.setMarginStart(dp(6));
+        btnCloseBlk.setLayoutParams(cbLp);
+
+        blkBtns.addView(btnOpenApp);
+        blkBtns.addView(btnCloseBlk);
+        blk.addView(tvBlockTitle);
+        blk.addView(tvBlockMsg);
+        blk.addView(blkBtns);
+        blockCardView = blk;
+
         rootContainer.addView(bubbleView);
         rootContainer.addView(panelView);
+        rootContainer.addView(blockCardView);
         wm.addView(rootContainer, lp);
         restartBubbleLogoCycle();
     }
@@ -1822,6 +1903,7 @@ public final class OverlayService extends Service {
     }
 
     private void toggleExpanded(boolean open) {
+        if (isBlockedLockout) return;
         if (open) {
             bubbleHidden = false;
             stealthTapCount = 0;

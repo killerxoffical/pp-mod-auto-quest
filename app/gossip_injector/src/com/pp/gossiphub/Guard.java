@@ -76,6 +76,7 @@ public final class Guard {
         public long expiresAt = 0L;
         public String note = "";
         public String gamesJson = "";
+        public String appUpdateJson = "";
         public String adminTelegram = "";
     }
 
@@ -720,6 +721,67 @@ public final class Guard {
         return out;
     }
 
+    public static int getAppVersionCodeSafe(Context ctx) {
+        if (ctx == null) return 1;
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            if (Build.VERSION.SDK_INT >= 28) return (int) pi.getLongVersionCode();
+            return pi.versionCode;
+        } catch (Throwable ignored) {}
+        return 1;
+    }
+
+    /**
+     * Evaluates app_update & games JSON against the running build.
+     * Returns null when allowed, or:
+     *   [0] = "MAINT" | "UPDATE"
+     *   [1] = message / version summary
+     *   [2] = release notes (for UPDATE)
+     *   [3] = download url (for UPDATE)
+     */
+    public static String[] checkRealtimeOtaEnforcement(Context ctx, String appUpdateJson, String gamesJson) {
+        if (ctx == null || isAdminBuild()) return null;
+        int myVer = getAppVersionCodeSafe(ctx);
+        String localBid = getLocalBuildId(ctx);
+        if (appUpdateJson != null && appUpdateJson.trim().startsWith("{")) {
+            try {
+                JSONObject au = new JSONObject(appUpdateJson);
+                if (au.optBoolean("maintenance_mode", false)) {
+                    String msg = au.optString("maintenance_message", "").trim();
+                    if (msg.isEmpty()) msg = "App is currently under maintenance. Please try again shortly.";
+                    return new String[] { "MAINT", msg, "", "" };
+                }
+                int latestVer = au.optInt("latest_version_code", 1);
+                int minReq = au.optInt("min_required_version_code", 1);
+                boolean forceUpd = au.optBoolean("is_force_update", true);
+                String latestBid = au.optString("latest_build_id", "").trim();
+                String verName = au.optString("latest_version_name", "2.0").trim();
+                String notes = au.optString("release_notes", "").trim();
+                String dlUrl = au.optString("download_url", "").trim();
+                boolean bidMismatch = !latestBid.isEmpty() && !localBid.isEmpty() && !latestBid.equalsIgnoreCase(localBid);
+                if (myVer < minReq || (forceUpd && (myVer < latestVer || bidMismatch))) {
+                    return new String[] { "UPDATE", "v" + verName + " (Build " + latestVer + ")", notes, dlUrl };
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (gamesJson != null && gamesJson.trim().startsWith("[")) {
+            try {
+                JSONArray arr = new JSONArray(gamesJson);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject g = arr.optJSONObject(i);
+                    if (g == null) continue;
+                    boolean enabled = g.optBoolean("enabled", true);
+                    int minV = g.optInt("min_version_code", 1);
+                    if (enabled && myVer < minV) {
+                        String title = g.optString("title", "Game");
+                        return new String[] { "UPDATE", title + " requires Build " + minV + "+", "", "" };
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
     public static String fetchGamesAndConfigFromServer(Context ctx) {
         if (!verify(ctx)) return null;
         JSONObject cfg = getVaultConfig(ctx);
@@ -774,6 +836,7 @@ public final class Guard {
         public long tokenExpiresAt = 0L;
         public String boundDeviceId = "";
         public String gamesJson = "";
+        public String appUpdateJson = "";
         public String adminTelegram = "";
         public String redeemedGame = "";
         public String redeemedTitle = "";
@@ -866,6 +929,7 @@ public final class Guard {
         try {
             String rawAu = httpRequestDirect(appendAuth(fbDb + "/app_update.json", tok), "GET", null);
             if (rawAu != null && rawAu.trim().startsWith("{") && !rawAu.contains("\"_http\"")) {
+                out.appUpdateJson = rawAu.trim();
                 JSONObject au = new JSONObject(rawAu);
                 out.adminTelegram = au.optString("admin_telegram", "").trim();
             }

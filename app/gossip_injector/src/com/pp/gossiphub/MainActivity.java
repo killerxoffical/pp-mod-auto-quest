@@ -246,7 +246,20 @@ public final class MainActivity extends Activity {
     private boolean otaMaintMode = false;
     private String otaMaintMsg = "";
     private boolean maintDialogShown = false;
+    private AlertDialog activeMaintDlg = null;
+    private TextView tvMaintMsgBody = null;
     private AlertDialog activeUpdateDlg = null;
+    private volatile boolean realtimeWatcherActive = false;
+    private final Runnable realtimePollTask = new Runnable() {
+        @Override
+        public void run() {
+            if (!realtimeWatcherActive || isFinishing()) return;
+            if (!catalogSyncInFlight) {
+                syncOnlineCatalogInternal(false);
+            }
+            ui.postDelayed(this, 12000L);
+        }
+    };
 
     private LinearLayout bannerToast;
     private ImageView ivBannerSpinner;
@@ -383,6 +396,19 @@ public final class MainActivity extends Activity {
         refreshMenuToggleTiles();
         verifySavedLicenseRealtime(false);
         checkPendingOtaPopups();
+        if (!Guard.isAdminBuild()) {
+            realtimeWatcherActive = true;
+            ui.removeCallbacks(realtimePollTask);
+            if (!catalogSyncInFlight) syncOnlineCatalogInternal(false);
+            ui.postDelayed(realtimePollTask, 12000L);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        realtimeWatcherActive = false;
+        ui.removeCallbacks(realtimePollTask);
     }
 
     @Override
@@ -2326,6 +2352,7 @@ public final class MainActivity extends Activity {
         refreshLicenseBadge();
         renderGameCatalogCards();
         renderHomeLastUsedGame();
+        try { stopService(new Intent(this, OverlayService.class)); } catch (Throwable ignored) {}
         if (dashboardView != null) dashboardView.setVisibility(View.GONE);
         if (authView != null) authView.setVisibility(View.VISIBLE);
         if (msg != null && !msg.isEmpty()) showToastPill(msg);
@@ -2366,10 +2393,14 @@ public final class MainActivity extends Activity {
                 licPrefs().edit().putString("cached_games", res.gamesJson).apply();
                 parseCatalogGamesJson(res.gamesJson);
             }
+            if (res.appUpdateJson != null && !res.appUpdateJson.trim().isEmpty()) {
+                try { applyOtaConfigObj(new JSONObject(res.appUpdateJson)); } catch (Throwable ignored) {}
+            }
             ui.post(() -> {
                 refreshLicenseBadge();
                 renderGameCatalogCards();
                 renderHomeLastUsedGame();
+                checkPendingOtaPopups();
                 if (gameDetailSection != null && gameDetailSection.getVisibility() == View.VISIBLE) {
                     boolean allowed = isGameAllowedByLicense(selectedGameId);
                     refreshDetailAccessState(findGameById(selectedGameId));
@@ -2388,6 +2419,21 @@ public final class MainActivity extends Activity {
     private void syncOnlineCatalogWithUi() {
         showLoadingToast(tr("আপডেট ও ক্যাটালগ চেক হচ্ছে...", "Checking updates & catalog..."));
         syncOnlineCatalogInternal(true);
+    }
+
+    private void applyOtaConfigObj(JSONObject au) {
+        if (au == null) return;
+        otaLatestVerCode = au.optInt("latest_version_code", 1);
+        otaLatestVerName = au.optString("latest_version_name", "1.0");
+        otaMinReqCode = au.optInt("min_required_version_code", 1);
+        otaLatestBuildId = au.optString("latest_build_id", "").trim();
+        otaDownloadUrl = au.optString("download_url", "").trim();
+        otaReleaseNotes = au.optString("release_notes", "").trim();
+        otaForceUpdate = au.optBoolean("is_force_update", true);
+        otaMaintMode = au.optBoolean("maintenance_mode", false);
+        otaMaintMsg = au.optString("maintenance_message", "").trim();
+        String admTg = au.optString("admin_telegram", "").trim();
+        if (!admTg.isEmpty()) licPrefs().edit().putString("admin_telegram", admTg).apply();
     }
 
     private void syncOnlineCatalogInternal(final boolean notifyOnDone) {
@@ -2421,17 +2467,7 @@ public final class MainActivity extends Activity {
                 }
                 JSONObject au = obj.optJSONObject("app_update");
                 if (au != null) {
-                    otaLatestVerCode = au.optInt("latest_version_code", 1);
-                    otaLatestVerName = au.optString("latest_version_name", "1.0");
-                    otaMinReqCode = au.optInt("min_required_version_code", 1);
-                    otaLatestBuildId = au.optString("latest_build_id", "").trim();
-                    otaDownloadUrl = au.optString("download_url", "").trim();
-                    otaReleaseNotes = au.optString("release_notes", "").trim();
-                    otaForceUpdate = au.optBoolean("is_force_update", true);
-                    otaMaintMode = au.optBoolean("maintenance_mode", false);
-                    otaMaintMsg = au.optString("maintenance_message", "").trim();
-                    String admTg = au.optString("admin_telegram", "").trim();
-                    if (!admTg.isEmpty()) licPrefs().edit().putString("admin_telegram", admTg).apply();
+                    applyOtaConfigObj(au);
                 }
                 verifySavedLicenseRealtime(true);
                 catalogSyncInFlight = false;
@@ -2889,9 +2925,10 @@ public final class MainActivity extends Activity {
     private boolean isUpdateRequired() {
         if (Guard.isAdminBuild()) return false;
         int myVer = getAppVersionCode();
-        if (myVer < otaLatestVerCode || myVer < otaMinReqCode) return true;
+        if (myVer < otaMinReqCode) return true;
         String localBid = Guard.getLocalBuildId(this);
-        if (!otaLatestBuildId.isEmpty() && !localBid.isEmpty() && !otaLatestBuildId.equalsIgnoreCase(localBid)) {
+        boolean bidMismatch = !otaLatestBuildId.isEmpty() && !localBid.isEmpty() && !otaLatestBuildId.equalsIgnoreCase(localBid);
+        if (otaForceUpdate && (myVer < otaLatestVerCode || bidMismatch)) {
             return true;
         }
         for (GameEntry g : catalogGames) {
@@ -3543,13 +3580,27 @@ public final class MainActivity extends Activity {
             if (dashboardView != null) dashboardView.setVisibility(View.VISIBLE);
             return;
         }
-        if (otaMaintMode && !maintDialogShown) {
-            maintDialogShown = true;
+        if (otaMaintMode) {
+            try { stopService(new Intent(this, OverlayService.class)); } catch (Throwable ignored) {}
+            if (activeUpdateDlg != null && activeUpdateDlg.isShowing()) {
+                try { activeUpdateDlg.dismiss(); } catch (Throwable ignored) {}
+            }
             if (dashboardView != null) dashboardView.setVisibility(View.INVISIBLE);
-            showMaintenanceDialog();
+            String msg = otaMaintMsg.isEmpty() ? "App is currently under maintenance. Please check back soon." : otaMaintMsg;
+            if (activeMaintDlg != null && activeMaintDlg.isShowing()) {
+                if (tvMaintMsgBody != null) tvMaintMsgBody.setText(msg);
+            } else {
+                maintDialogShown = true;
+                showMaintenanceDialog();
+            }
             return;
         }
+        if (activeMaintDlg != null && activeMaintDlg.isShowing()) {
+            try { activeMaintDlg.dismiss(); } catch (Throwable ignored) {}
+            maintDialogShown = false;
+        }
         if (isUpdateRequired()) {
+            try { stopService(new Intent(this, OverlayService.class)); } catch (Throwable ignored) {}
             if (dashboardView != null) dashboardView.setVisibility(View.INVISIBLE);
             if (activeUpdateDlg == null || !activeUpdateDlg.isShowing()) {
                 String headline = "A new update is required to continue using PP LHP V1.";
@@ -3562,18 +3613,24 @@ public final class MainActivity extends Activity {
                 showUpdateDialog(headline, true);
             }
         } else {
-            if (dashboardView != null && !otaMaintMode) dashboardView.setVisibility(View.VISIBLE);
+            if (activeUpdateDlg != null && activeUpdateDlg.isShowing()) {
+                try { activeUpdateDlg.dismiss(); } catch (Throwable ignored) {}
+            }
+            if (dashboardView != null && isAccountLoggedIn()) {
+                dashboardView.setVisibility(View.VISIBLE);
+            }
         }
     }
 
     private void showMaintenanceDialog() {
         if (isFinishing()) return;
+        if (activeMaintDlg != null && activeMaintDlg.isShowing()) return;
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(18), dp(20), dp(18));
         box.setBackground(cardBg(0xFFFFFFFF, 18, 0xFFFECACA, 1));
         TextView t = new TextView(this);
-        t.setText(iconTxt(VectorIcons.ICON_GEAR, 0xFFDC2626, "Server Maintenance"));
+        t.setText(iconTxt(VectorIcons.ICON_GEAR, 0xFFDC2626, tr("সার্ভার মেইনটেনেন্স চালু", "Server Maintenance Active")));
         t.setTextColor(0xFFDC2626);
         t.setTextSize(17);
         t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3582,12 +3639,16 @@ public final class MainActivity extends Activity {
         m.setTextColor(0xFF475569);
         m.setTextSize(13);
         m.setPadding(0, dp(8), 0, dp(14));
+        tvMaintMsgBody = m;
         Button bExit = makeGradBtn("Exit App", 0xFFDC2626, 0xFFB91C1C, v -> finish());
         box.addView(t);
         box.addView(m);
         box.addView(bExit);
         AlertDialog dlg = new AlertDialog.Builder(this).setView(box).setCancelable(false).create();
+        dlg.setCanceledOnTouchOutside(false);
+        dlg.setOnKeyListener((d, keyCode, event) -> keyCode == android.view.KeyEvent.KEYCODE_BACK);
         if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        activeMaintDlg = dlg;
         dlg.show();
     }
 
@@ -4677,6 +4738,10 @@ public final class MainActivity extends Activity {
     }
 
     private void startPanel(final boolean launchGame) {
+        if (!Guard.isAdminBuild() && (otaMaintMode || isUpdateRequired())) {
+            checkPendingOtaPopups();
+            return;
+        }
         if (getAppVersionCode() < selectedGameMinVer) {
             showUpdateDialog(selectedGameTitle + " requires PP LHP Update (Build v" + selectedGameMinVer + "+).", false);
             return;
@@ -4717,10 +4782,21 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 saveAccountState(res);
+                if (res.gamesJson != null && !res.gamesJson.trim().isEmpty()) {
+                    licPrefs().edit().putString("cached_games", res.gamesJson).apply();
+                    parseCatalogGamesJson(res.gamesJson);
+                }
+                if (res.appUpdateJson != null && !res.appUpdateJson.trim().isEmpty()) {
+                    try { applyOtaConfigObj(new JSONObject(res.appUpdateJson)); } catch (Throwable ignored) {}
+                }
                 refreshLicenseBadge();
                 renderGameCatalogCards();
                 renderHomeLastUsedGame();
                 refreshDetailAccessState(findGameById(selectedGameId));
+                if (otaMaintMode || isUpdateRequired()) {
+                    checkPendingOtaPopups();
+                    return;
+                }
                 if (isGameAllowedByLicense(gameId)) {
                     proceedStartPanel(launchGame);
                 } else {
@@ -4731,6 +4807,10 @@ public final class MainActivity extends Activity {
     }
 
     private void proceedStartPanel(boolean launchGame) {
+        if (!Guard.isAdminBuild() && (otaMaintMode || isUpdateRequired())) {
+            checkPendingOtaPopups();
+            return;
+        }
         if (!isGameAllowedByLicense(selectedGameId)) {
             showGamePanel(false);
             GameEntry ge = findGameById(selectedGameId);
