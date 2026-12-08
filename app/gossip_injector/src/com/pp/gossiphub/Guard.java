@@ -758,7 +758,7 @@ public final class Guard {
                 String verName = au.optString("latest_version_name", "2.0").trim();
                 String notes = au.optString("release_notes", "").trim();
                 String dlUrl = au.optString("download_url", "").trim();
-                boolean bidMismatch = !latestBid.isEmpty() && !localBid.isEmpty() && !latestBid.equalsIgnoreCase(localBid);
+                boolean bidMismatch = (myVer == latestVer) && !latestBid.isEmpty() && !localBid.isEmpty() && !latestBid.equalsIgnoreCase(localBid);
                 if (myVer < minReq || (forceUpd && (myVer < latestVer || bidMismatch))) {
                     return new String[] { "UPDATE", "v" + verName + " (Build " + latestVer + ")", notes, dlUrl };
                 }

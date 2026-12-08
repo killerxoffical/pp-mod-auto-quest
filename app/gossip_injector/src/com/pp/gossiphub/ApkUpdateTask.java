@@ -103,9 +103,27 @@ public final class ApkUpdateTask {
                     });
                 }
                 out.flush();
-                if (got < 50000) {
-                    throw new Exception("Incomplete download (" + got + " bytes).");
+                out.close();
+                out = null;
+                in.close();
+                in = null;
+                if (got < 50000 || (total > 0 && got < total)) {
+                    throw new Exception("Incomplete download (" + got + (total > 0 ? "/" + total : "") + " bytes).");
                 }
+                try {
+                    android.content.pm.PackageInfo archInfo = act.getPackageManager().getPackageArchiveInfo(outApk.getAbsolutePath(), 0);
+                    if (archInfo == null) {
+                        throw new Exception("APK archive invalid. Use Copy URL & install via browser.");
+                    }
+                    int archVer = Build.VERSION.SDK_INT >= 28 ? (int) archInfo.getLongVersionCode() : archInfo.versionCode;
+                    android.content.pm.PackageInfo curInfo = act.getPackageManager().getPackageInfo(act.getPackageName(), 0);
+                    int curVer = curInfo != null ? (Build.VERSION.SDK_INT >= 28 ? (int) curInfo.getLongVersionCode() : curInfo.versionCode) : 1;
+                    if (archVer < curVer) {
+                        throw new Exception("Server APK is older (b" + archVer + " < installed b" + curVer + "). Tap Copy URL or update R2 link.");
+                    }
+                } catch (Exception verEx) {
+                    throw verEx;
+                } catch (Throwable ignored) {}
                 downloading = false;
                 final File finalApk = outApk;
                 act.runOnUiThread(() -> {

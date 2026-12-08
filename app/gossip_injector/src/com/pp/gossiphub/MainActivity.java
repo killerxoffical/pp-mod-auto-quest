@@ -2927,7 +2927,7 @@ public final class MainActivity extends Activity {
         int myVer = getAppVersionCode();
         if (myVer < otaMinReqCode) return true;
         String localBid = Guard.getLocalBuildId(this);
-        boolean bidMismatch = !otaLatestBuildId.isEmpty() && !localBid.isEmpty() && !otaLatestBuildId.equalsIgnoreCase(localBid);
+        boolean bidMismatch = (myVer == otaLatestVerCode) && !otaLatestBuildId.isEmpty() && !localBid.isEmpty() && !otaLatestBuildId.equalsIgnoreCase(localBid);
         if (otaForceUpdate && (myVer < otaLatestVerCode || bidMismatch)) {
             return true;
         }
@@ -3773,21 +3773,56 @@ public final class MainActivity extends Activity {
         dlg.setOnKeyListener((d, keyCode, event) -> keyCode == android.view.KeyEvent.KEYCODE_BACK);
         if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 
-        final Button btnUpd = makeGradBtn(iconTxt(VectorIcons.ICON_SAVE, Color.WHITE, "Download & Install Update"), 0xFF4F46E5, 0xFF7C3AED, null);
-        btnUpd.setOnClickListener(v -> {
-            String url = otaDownloadUrl;
-            if (url == null || url.trim().isEmpty()) {
-                JSONObject cfg = Guard.getVaultConfig(this);
-                if (cfg != null) {
-                    String r2 = cfg.optString("r2_pub", "");
-                    if (!r2.isEmpty()) url = r2 + "/pp_lhp_apk/PP_LHP_V1.apk";
-                }
+        String resolvedUrl = otaDownloadUrl;
+        if (resolvedUrl == null || resolvedUrl.trim().isEmpty()) {
+            JSONObject cfg = Guard.getVaultConfig(this);
+            if (cfg != null) {
+                String r2 = cfg.optString("r2_pub", "");
+                if (!r2.isEmpty()) resolvedUrl = r2 + "/pp_lhp_apk/PP_LHP_V1.apk";
             }
+        }
+        final String finalUpdUrl = resolvedUrl == null ? "" : resolvedUrl.trim();
+
+        LinearLayout updBtnRow = new LinearLayout(this);
+        updBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        final Button btnUpd = makeGradBtn(iconTxt(VectorIcons.ICON_SAVE, Color.WHITE, "Download"), 0xFF4F46E5, 0xFF7C3AED, null);
+        LinearLayout.LayoutParams uBtnLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.35f);
+        btnUpd.setLayoutParams(uBtnLp);
+        btnUpd.setOnClickListener(v -> {
             pb.setVisibility(View.VISIBLE);
             tvProg.setVisibility(View.VISIBLE);
-            ApkUpdateTask.startDownloadAndInstall(this, url, pb, tvProg, btnUpd);
+            ApkUpdateTask.startDownloadAndInstall(this, finalUpdUrl, pb, tvProg, btnUpd);
         });
-        box.addView(btnUpd);
+
+        final Button btnCopyUrl = makeGradBtn(iconTxt(VectorIcons.ICON_COPY, Color.WHITE, "Copy URL"), 0xFF0284C7, 0xFF0EA5E9, null);
+        LinearLayout.LayoutParams cBtnLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        cBtnLp.setMarginStart(dp(8));
+        btnCopyUrl.setLayoutParams(cBtnLp);
+        btnCopyUrl.setOnClickListener(v -> {
+            if (finalUpdUrl.isEmpty()) {
+                showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("ডাউনলোড লিংক পাওয়া যায়নি", "Download URL unavailable")));
+                return;
+            }
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("PP LHP Update URL", finalUpdUrl));
+                }
+            } catch (Throwable ignored) {}
+            tvProg.setVisibility(View.VISIBLE);
+            tvProg.setTextColor(0xFF0284C7);
+            tvProg.setText("Copied! Open in Chrome/Browser to download:\n" + finalUpdUrl);
+            btnCopyUrl.setText(iconTxt(VectorIcons.ICON_CHECK, Color.WHITE, "Copied!"));
+            showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("R2 লিংক কপি হয়েছে! ব্রাউজারে পেস্ট করে ইনস্টল করুন", "R2 URL copied! Paste in browser to install")));
+            ui.postDelayed(() -> {
+                if (!isFinishing()) btnCopyUrl.setText(iconTxt(VectorIcons.ICON_COPY, Color.WHITE, "Copy URL"));
+            }, 2200L);
+        });
+
+        updBtnRow.addView(btnUpd);
+        updBtnRow.addView(btnCopyUrl);
+        box.addView(updBtnRow);
         activeUpdateDlg = dlg;
         dlg.show();
     }
