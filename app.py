@@ -9649,6 +9649,7 @@ def _serialize_lhp_account(acc, now_ts=None):
         "device_model": str(acc.get("device_model") or ""),
         "app_version": str(acc.get("app_version") or ""),
         "active": bool(acc.get("active", True)),
+        "allow_reset": bool(acc.get("allow_reset", False)),
         "created_at": int(acc.get("created_at", 0) or 0),
         "last_login": int(acc.get("last_login", 0) or 0),
         "active_games": active_games,

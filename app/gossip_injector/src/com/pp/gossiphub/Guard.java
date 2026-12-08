@@ -467,7 +467,7 @@ public final class Guard {
         }
     }
 
-    private static String computeAccountSeal(Context ctx, String email, String uid, String glJson) {
+    private static String computeAccountSeal(Context ctx, String email, String uid, String glJson, boolean allowReset) {
         if (!verify(ctx) || sLiveCertSha == null || sLiveManifestSha == null) return "";
         try {
             MessageDigest kd = MessageDigest.getInstance("SHA-256");
@@ -482,7 +482,8 @@ public final class Guard {
             String payload = "LHP|" + getDeviceId(ctx) + "|"
                     + (email == null ? "" : email.trim().toLowerCase(Locale.US)) + "|"
                     + (uid == null ? "" : uid.trim()) + "|"
-                    + (glJson == null ? "" : glJson);
+                    + (glJson == null ? "" : glJson) + "|"
+                    + (allowReset ? "1" : "0");
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(keyBytes, "HmacSHA256"));
             byte[] tag = mac.doFinal(payload.getBytes("UTF-8"));
@@ -500,7 +501,8 @@ public final class Guard {
         String em = sp.getString("acc_email", "");
         String uid = sp.getString("acc_uid", "");
         String cleanGl = glJson == null ? "{}" : glJson;
-        String seal = computeAccountSeal(ctx, em, uid, cleanGl);
+        boolean allowReset = sp.getBoolean("acc_allow_reset", false);
+        String seal = computeAccountSeal(ctx, em, uid, cleanGl, allowReset);
         sp.edit()
                 .putString("acc_game_licenses_json", cleanGl)
                 .putString("acc_seal", seal)
@@ -508,15 +510,20 @@ public final class Guard {
     }
 
     public static void saveSignedAccountPrefs(Context ctx, String email, String uid, String glJson) {
+        saveSignedAccountPrefs(ctx, email, uid, glJson, false);
+    }
+
+    public static void saveSignedAccountPrefs(Context ctx, String email, String uid, String glJson, boolean allowReset) {
         if (ctx == null) return;
         String cleanEm = email == null ? "" : email.trim().toLowerCase(Locale.US);
         String cleanUid = uid == null ? "" : uid.trim();
         String cleanGl = glJson == null ? "{}" : glJson;
-        String seal = computeAccountSeal(ctx, cleanEm, cleanUid, cleanGl);
+        String seal = computeAccountSeal(ctx, cleanEm, cleanUid, cleanGl, allowReset);
         ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE).edit()
                 .putString("acc_email", cleanEm)
                 .putString("acc_uid", cleanUid)
                 .putString("acc_game_licenses_json", cleanGl)
+                .putBoolean("acc_allow_reset", allowReset)
                 .putString("acc_seal", seal)
                 .apply();
     }
@@ -530,8 +537,9 @@ public final class Guard {
         if (em == null || em.trim().isEmpty()) return false;
         String uid = sp.getString("acc_uid", "");
         String glJson = sp.getString("acc_game_licenses_json", "");
+        boolean allowReset = sp.getBoolean("acc_allow_reset", false);
         String storedSeal = sp.getString("acc_seal", "");
-        String expectedSeal = computeAccountSeal(ctx, em, uid, glJson);
+        String expectedSeal = computeAccountSeal(ctx, em, uid, glJson, allowReset);
         if (storedSeal == null || storedSeal.isEmpty() || expectedSeal.isEmpty()) {
             wipeTamperedAccountPrefs(sp);
             return false;
@@ -560,10 +568,19 @@ public final class Guard {
                 .remove("acc_refresh_token")
                 .remove("acc_token_exp")
                 .remove("acc_game_licenses_json")
+                .remove("acc_allow_reset")
                 .remove("acc_seal")
                 .remove("license_key")
                 .remove("verified_at")
                 .apply();
+    }
+
+    public static boolean isDeviceResetAllowed(Context ctx) {
+        if (ctx == null) return false;
+        if (isAdminBuild()) return verify(ctx);
+        if (!verifySignedAccountPrefs(ctx)) return false;
+        return ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE)
+                .getBoolean("acc_allow_reset", false);
     }
 
     public static boolean isSignedGameLicensed(Context ctx, String gameId) {
@@ -763,6 +780,7 @@ public final class Guard {
         public int redeemedDays = 0;
         public long redeemedExpiresAt = 0L;
         public long serverTime = 0L;
+        public boolean allowReset = false;
         public HashMap<String, GameLicInfo> gameLicenses = new HashMap<>();
     }
 
@@ -818,6 +836,7 @@ public final class Guard {
         out.uid = userObj.optString("uid", out.uid);
         out.displayName = userObj.optString("display_name", out.displayName);
         out.boundDeviceId = userObj.optString("bound_device_id", out.boundDeviceId);
+        out.allowReset = userObj.optBoolean("allow_reset", false);
         JSONObject gl = userObj.optJSONObject("game_licenses");
         long nowSec = System.currentTimeMillis() / 1000L;
         if (gl != null) {
@@ -938,6 +957,7 @@ public final class Guard {
                 newUser.put("active", true);
                 newUser.put("banned", false);
                 newUser.put("ban_reason", "");
+                newUser.put("allow_reset", false);
                 newUser.put("created_at", nowSec);
                 newUser.put("last_login", nowSec);
                 newUser.put("game_licenses", new JSONObject());

@@ -1158,6 +1158,7 @@ function renderUsers() {
 
     const isAccBanned = u.active === false || !!u.banned;
     const isDevBanned = u.bound_device_id && store.banned_devices && store.banned_devices[u.bound_device_id] && store.banned_devices[u.bound_device_id].banned !== false;
+    const canReset = !!u.allow_reset;
 
     return `<div class="item-row" style="align-items:flex-start;">
       <div style="flex:1;min-width:260px;">
@@ -1166,6 +1167,7 @@ function renderUsers() {
           ${u.display_name ? `<span class="pill pill-info">${esc(u.display_name)}</span>` : ""}
           <span class="pill ${isAccBanned ? "pill-bad" : "pill-ok"}">${isAccBanned ? "BANNED" : "ACTIVE"}</span>
           ${isDevBanned ? `<span class="pill pill-bad">DEVICE BANNED</span>` : ""}
+          ${canReset ? `<span class="pill pill-info">🛡️ RESET ON</span>` : ""}
         </div>
         ${isAccBanned && u.ban_reason ? `<div style="font-size:11.5px;color:#dc2626;margin-top:3px;font-weight:700;">Reason: ${esc(u.ban_reason)}</div>` : ""}
         <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">
@@ -1182,6 +1184,7 @@ function renderUsers() {
           <button class="btn btn-sm btn-primary" onclick="grantUserGame('${esc(u.uid)}')">➕ Grant</button>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="btn btn-sm ${canReset ? "btn-primary" : "btn-ghost"}" onclick="toggleUserResetTool('${esc(u.uid)}')" title="Allow user to see Ban Fix / Device Reset in Settings">${canReset ? "🛡️ Reset: ON" : "🛡️ Reset: OFF"}</button>
           <button class="btn btn-sm btn-ghost" onclick="unbindUserDevice('${esc(u.uid)}')">🔓 Unbind</button>
           <button class="btn btn-sm ${isAccBanned ? "btn-green" : "btn-red"}" onclick="toggleBanAccount('${esc(u.uid)}')">${isAccBanned ? "✅ Unban Acc" : "🚫 Ban Acc"}</button>
           ${u.bound_device_id ? `<button class="btn btn-sm ${isDevBanned ? "btn-green" : "btn-red"}" onclick="toggleBanDevice('${esc(u.bound_device_id)}','${esc(u.email || "")}')">${isDevBanned ? "✅ Unban Dev" : "🔨 Ban Dev"}</button>` : ""}
@@ -1217,6 +1220,15 @@ async function unbindUserDevice(uid) {
   store.users[uid].bound_device_id = "";
   refreshUI();
   showToast("Device unbound! User can log in on a new phone.", "ok");
+}
+
+async function toggleUserResetTool(uid) {
+  const u = store.users[uid]; if (!u) return;
+  const next = !u.allow_reset;
+  await rtdb(`/users/${encodeURIComponent(uid)}/allow_reset`, "PUT", next);
+  u.allow_reset = next;
+  refreshUI();
+  showToast(next ? `Reset Tool ON for ${u.email || uid}` : `Reset Tool OFF for ${u.email || uid}`, next ? "ok" : "err");
 }
 
 async function toggleBanAccount(uid) {
