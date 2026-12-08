@@ -410,14 +410,14 @@ public final class OverlayService extends Service {
                     nm.createNotificationChannel(ch);
                 }
                 Notification n = new Notification.Builder(this, "gh_inj")
-                        .setContentTitle("PP LHP V1")
+                        .setContentTitle("PP LHP")
                         .setContentText(activeGameTitle + " • Ready")
                         .setSmallIcon(android.R.drawable.ic_menu_manage)
                         .build();
                 startForeground(701, n);
             } else {
                 Notification n = new Notification.Builder(this)
-                        .setContentTitle("PP LHP V1")
+                        .setContentTitle("PP LHP")
                         .setContentText(activeGameTitle + " • Ready")
                         .setSmallIcon(android.R.drawable.ic_menu_manage)
                         .build();

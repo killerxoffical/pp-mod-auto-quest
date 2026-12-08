@@ -367,7 +367,7 @@ public final class MainActivity extends Activity {
         if (!Guard.verify(this)) {
             new AlertDialog.Builder(this)
                     .setTitle("Security Verification")
-                    .setMessage("Unable to verify app integrity. Please download and install the official PP LHP V1 APK.")
+                    .setMessage("Unable to verify app integrity. Please download and install the official PP LHP APK.")
                     .setCancelable(false)
                     .setPositiveButton("Exit", (d, w) -> finish())
                     .show();
@@ -1647,10 +1647,10 @@ public final class MainActivity extends Activity {
         TextView tvVerInfo = new TextView(this);
         String accMail = getAccountEmail();
         tvVerInfo.setText(Guard.isAdminBuild()
-                ? ("Admin Mode: Unlimited Access (All Games Unlocked • No Login)\nApp: PP LHP Admin v1  •  Build " + getAppVersionCode() + "\nDevice ID: " + Guard.getDeviceId(this))
+                ? ("Admin Mode: Unlimited Access (All Games Unlocked • No Login)\nApp: PP LHP Admin v" + getAppVersionName() + "  •  Build " + getAppVersionCode() + "\nDevice ID: " + Guard.getDeviceId(this))
                 : (tr("অ্যাকাউন্ট: ", "Account: ") + (accMail.isEmpty() ? "-" : accMail) + "\n" +
                 tr("ডিভাইস লক: সক্রিয় (১ ডিভাইস)\n", "Device Lock: Active (1 Device Only)\n") +
-                "App: PP LHP v1  •  Build " + getAppVersionCode() + "\nDevice ID: " + Guard.getDeviceId(this)));
+                "App: PP LHP v" + getAppVersionName() + "  •  Build " + getAppVersionCode() + "\nDevice ID: " + Guard.getDeviceId(this)));
         tvVerInfo.setTextColor(0xFF64748B);
         tvVerInfo.setTextSize(11f);
         tvVerInfo.setLineSpacing(dp(3), 1.0f);
@@ -3607,7 +3607,7 @@ public final class MainActivity extends Activity {
             try { stopService(new Intent(this, OverlayService.class)); } catch (Throwable ignored) {}
             if (dashboardView != null) dashboardView.setVisibility(View.INVISIBLE);
             if (activeUpdateDlg == null || !activeUpdateDlg.isShowing()) {
-                String headline = "A new update is required to continue using PP LHP V1.";
+                String headline = "A new update is required to continue using PP LHP.";
                 for (GameEntry g : catalogGames) {
                     if (g.enabled && getAppVersionCode() < g.minVer) {
                         headline = "New game '" + g.title + "' & engine updates are ready!";

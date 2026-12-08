@@ -590,7 +590,7 @@ def push_ota_to_portal(v_name, v_code, build_id, r2_url, notes=""):
         "min_required_version_code": int(v_code),
         "latest_build_id": str(build_id),
         "download_url": str(r2_url),
-        "release_notes": notes or f"PP LHP V1 v{v_name} (Build #{build_id}) • Security & Game Update",
+        "release_notes": notes or f"PP LHP v{v_name} (Build #{build_id}) • Security & Game Update",
         "is_force_update": True,
         "maintenance_mode": False,
     }
@@ -618,7 +618,7 @@ def build(bump=False, set_ver=None, upload_r2=False, push_ota=False, notes="", a
 
     print("================================================================")
     tag = "ADMIN UNLOCKED" if admin_mode else "PROTECTED BUILD"
-    app_label = "PP LHP Admin" if admin_mode else "PP LHP V1"
+    app_label = "PP LHP Admin" if admin_mode else "PP LHP"
     print(f">>> {tag}: {app_label} v{v_name} (Build {v_code} | ID {build_id} | Pkg {target_pkg})")
     print("================================================================")
     ensure_keystore()
