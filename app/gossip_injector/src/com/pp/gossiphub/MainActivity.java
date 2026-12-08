@@ -228,7 +228,7 @@ public final class MainActivity extends Activity {
     private Button btnDetBuyTg, btnDetActivateKey, btnBanFixTool;
     private volatile boolean verifyingLicense = false;
 
-    private final List<GameEntry> catalogGames = new ArrayList<>();
+    private final List<GameEntry> catalogGames = new java.util.concurrent.CopyOnWriteArrayList<>();
     private String selectedGameId = "gossipharbor";
     private String selectedGameTitle = "Gossip Harbor";
     private String selectedGamePkg = "com.mergegames.gossipharbor";
@@ -399,7 +399,7 @@ public final class MainActivity extends Activity {
         if (!Guard.isAdminBuild()) {
             realtimeWatcherActive = true;
             ui.removeCallbacks(realtimePollTask);
-            if (!catalogSyncInFlight) syncOnlineCatalogInternal(false);
+            if (dashboardView != null && !catalogSyncInFlight) syncOnlineCatalogInternal(false);
             ui.postDelayed(realtimePollTask, 12000L);
         }
     }
@@ -2255,8 +2255,10 @@ public final class MainActivity extends Activity {
                     if (ra != rb) return Integer.compare(ra, rb);
                     return a.title.compareToIgnoreCase(b.title);
                 });
-                catalogGames.clear();
-                catalogGames.addAll(parsed);
+                synchronized (catalogGames) {
+                    catalogGames.clear();
+                    catalogGames.addAll(parsed);
+                }
             }
         } catch (Throwable ignored) {}
     }
@@ -2437,8 +2439,9 @@ public final class MainActivity extends Activity {
     }
 
     private void syncOnlineCatalogInternal(final boolean notifyOnDone) {
+        if (catalogSyncInFlight && !notifyOnDone) return;
         catalogSyncInFlight = true;
-        if (notifyOnDone || activeMainTab == 1) {
+        if (notifyOnDone || (activeMainTab == 1 && gamesContainer != null)) {
             ui.post(this::showCatalogSkeletonLoader);
         }
         final long startMs = System.currentTimeMillis();
@@ -2739,7 +2742,8 @@ public final class MainActivity extends Activity {
                 if (isPkgInstalled(g.pkg)) { picked = g; break; }
             }
         }
-        if (picked == null) picked = catalogGames.get(0);
+        if (picked == null && !catalogGames.isEmpty()) picked = catalogGames.get(0);
+        if (picked == null) return;
         homeLastGameContainer.addView(createGameCardView(picked, badge));
     }
 
@@ -3575,7 +3579,7 @@ public final class MainActivity extends Activity {
     }
 
     private void checkPendingOtaPopups() {
-        if (isFinishing() || splashView == null || splashView.getVisibility() == View.VISIBLE) return;
+        if (isFinishing() || isDestroyed() || splashView == null || splashView.getVisibility() == View.VISIBLE) return;
         if (Guard.isAdminBuild()) {
             if (dashboardView != null) dashboardView.setVisibility(View.VISIBLE);
             return;
@@ -3623,7 +3627,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showMaintenanceDialog() {
-        if (isFinishing()) return;
+        if (isFinishing() || isDestroyed()) return;
         if (activeMaintDlg != null && activeMaintDlg.isShowing()) return;
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
