@@ -126,6 +126,7 @@ public final class OverlayService extends Service {
     private String goldDigits = "10000";
     private String gemDigits = "400";
     private String levelDigits = "25";
+    private String serveDigits = "10000";
     private String inputDigits = "300";
     private boolean freshTabInput = true;
     private int dynamicGameMaxLevel = 0;
@@ -134,6 +135,7 @@ public final class OverlayService extends Service {
     private boolean energyLocked = false;
     private boolean goldLocked = false;
     private boolean gemLocked = false;
+    private boolean serveLocked = false;
     private boolean hasSync = false;
     private boolean isSyncing = false;
     private boolean daemonStarted = false;
@@ -870,6 +872,18 @@ public final class OverlayService extends Service {
                 else sendCmd(cmd);
                 return;
             }
+            if ("SERVE".equals(activeKind)) {
+                long sv = 0L;
+                try { sv = Long.parseLong(inputDigits.trim()); } catch (Throwable ignored) {}
+                if (sv < 1L || sv > 9999999L) {
+                    tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFD97706, 12, "Enter 1 - 9999999"));
+                    showCustomPillToast("Enter Serve Coin value (1 - 9999999)");
+                    return;
+                }
+                tvStatus.setText("Boosting Serve & Board Coins...");
+                sendCmd("SERVE_BOOST|" + sv);
+                return;
+            }
             if (isGossipMode() && ("GEM".equals(activeKind) || "ENERGY".equals(activeKind))) {
                 long qv = 0L;
                 try { qv = Long.parseLong(inputDigits.trim()); } catch (Throwable ignored) {}
@@ -890,6 +904,16 @@ public final class OverlayService extends Service {
                 String cmd = "BOOST_ALL|" + energyDigits + "|" + goldDigits + "|" + gemDigits;
                 if (!hasSync) triggerAutoSync(cmd);
                 else sendCmd(cmd);
+                return;
+            }
+            if ("SERVE".equals(activeKind)) {
+                if (serveLocked) {
+                    sendCmd("FREEZE|" + inputDigits + "|0|SERVE");
+                } else {
+                    long sv = 10000L;
+                    try { sv = Math.max(1L, Math.min(9999999L, Long.parseLong(inputDigits.trim()))); } catch (Throwable ignored) {}
+                    sendCmd("FREEZE|" + sv + "|1|SERVE");
+                }
                 return;
             }
             if (isActiveLocked()) {
@@ -1227,6 +1251,7 @@ public final class OverlayService extends Service {
         if (infoGuideWrap != null && infoGuideWrap.getVisibility() == View.VISIBLE) populateInfoGuideCards();
         dynamicGameMaxLevel = 0;
         currentCurLevel = 1;
+        serveLocked = false;
         dropdownOpen = false;
         if (ddMenuCard != null) ddMenuCard.setVisibility(View.GONE);
         if (tvDropdownArrow != null) tvDropdownArrow.setText("▼");
@@ -1256,6 +1281,7 @@ public final class OverlayService extends Service {
             goldDigits = "50000";
             gemDigits = "400";
             levelDigits = "25";
+            serveDigits = "10000";
             btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
             selectResourceTab("ENERGY");
         } else {
@@ -1301,7 +1327,8 @@ public final class OverlayService extends Service {
             else if ("ENERGY".equals(activeKind)) presets = new String[] { "50", "100", "250", "500", "999", "9999" };
             else presets = new String[] { "100", "500", "1000", "5000", "25000", "100000" };
         } else {
-            if ("GOLD".equals(activeKind)) presets = new String[] { "1000", "5000", "25000", "100000", "500000", "1000000" };
+            if ("SERVE".equals(activeKind)) presets = new String[] { "500", "1000", "5000", "10000", "50000", "100000" };
+            else if ("GOLD".equals(activeKind)) presets = new String[] { "1000", "5000", "25000", "100000", "500000", "1000000" };
             else if ("GEM".equals(activeKind)) presets = new String[] { "400", "1000", "10000", "100000", "500000", "1000000" };
             else presets = new String[] { "100", "300", "500", "999", "5000", "10000" };
         }
@@ -1314,12 +1341,14 @@ public final class OverlayService extends Service {
         if ("GOLD".equals(activeKind)) goldDigits = inputDigits;
         else if ("GEM".equals(activeKind)) gemDigits = inputDigits;
         else if ("LEVEL".equals(activeKind)) levelDigits = inputDigits;
+        else if ("SERVE".equals(activeKind)) serveDigits = inputDigits;
         else energyDigits = inputDigits;
 
         activeKind = kind;
         if ("GOLD".equals(kind)) inputDigits = goldDigits;
         else if ("GEM".equals(kind)) inputDigits = gemDigits;
         else if ("LEVEL".equals(kind)) inputDigits = levelDigits;
+        else if ("SERVE".equals(kind)) inputDigits = serveDigits;
         else inputDigits = energyDigits;
         freshTabInput = true;
 
@@ -1372,6 +1401,10 @@ public final class OverlayService extends Service {
                 lblTarget.setText("COINS");
                 btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, "Apply Coins"));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
+            } else if ("SERVE".equals(kind)) {
+                lblTarget.setText("SERVE & BOARD COIN BOOST");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GIFT, Color.WHITE, 13, "Apply Serve"));
+                btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else if ("GEM".equals(kind)) {
                 lblTarget.setText("GEMS (SAFE <=400)");
                 btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, "Apply Gems"));
@@ -1423,6 +1456,7 @@ public final class OverlayService extends Service {
             else { label = "Gems"; color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isGossipMode()) {
             if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if ("SERVE".equals(kind)) { label = "Serve Coin"; color = 0xFF059669; icon = VectorIcons.ICON_GIFT; }
             else if ("GEM".equals(kind)) { label = "Gems"; color = 0xFFE11D48; icon = VectorIcons.ICON_GEM; }
             else { label = "Energy"; color = 0xFFEA580C; icon = VectorIcons.ICON_BOLT; }
         } else {
@@ -1458,6 +1492,7 @@ public final class OverlayService extends Service {
         } else if (isGossipMode()) {
             items.add(new String[] { "ENERGY", "Energy" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFFEA580C });
             items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { "SERVE", "Serve Coin" }); icons.add(new int[] { VectorIcons.ICON_GIFT, 0xFF059669 });
             items.add(new String[] { "GEM", "Gems" }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFFE11D48 });
             items.add(new String[] { "LEVEL", "Level" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else {
@@ -1748,6 +1783,8 @@ public final class OverlayService extends Service {
         } else {
             addGuideRow(VectorIcons.ICON_BOLT, 0xFFEA580C, "Energy, Coins & Gems",
                     "Auto-syncs on board. Pick from dropdown & tap Apply or Lock Value. (Anti-Ban tip: Gems <= 400, Energy <= 300).");
+            addGuideRow(VectorIcons.ICON_GIFT, 0xFF059669, "Serve & Board Coin Boost",
+                    "Select Serve Coin, enter 10000 (or any custom coin value) & tap Apply Serve. Every customer Serve pays out your target coins & board coin drops boost to +500!");
             addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Level Bypass (Max Lv. 200)",
                     "Select Level in dropdown, enter target level (1-200) and tap Unlock Lv.");
             addGuideRow(VectorIcons.ICON_AI_PLAY, 0xFF059669, "AI Auto Play & Speed",
@@ -1832,12 +1869,14 @@ public final class OverlayService extends Service {
         if ("GOLD".equals(activeKind)) goldDigits = inputDigits;
         else if ("GEM".equals(activeKind)) gemDigits = inputDigits;
         else if ("LEVEL".equals(activeKind)) levelDigits = inputDigits;
+        else if ("SERVE".equals(activeKind)) serveDigits = inputDigits;
         else energyDigits = inputDigits;
     }
 
     private boolean isActiveLocked() {
         if ("GOLD".equals(activeKind)) return goldLocked;
         if ("GEM".equals(activeKind)) return gemLocked;
+        if ("SERVE".equals(activeKind)) return serveLocked;
         if ("LEVEL".equals(activeKind)) return false;
         return energyLocked;
     }
@@ -2104,6 +2143,20 @@ public final class OverlayService extends Service {
             tvInfo.setText("Lv." + parts[1] + " doesn't exist in this game (Max: Lv." + parts[2] + ")");
             tvInfo.setVisibility(View.VISIBLE);
             showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFF59E0B, 14, "Max level is Lv." + parts[2] + "! Lv." + parts[1] + " invalid."));
+        } else if ("SERVE_OK".equals(tag) && parts.length >= 5) {
+            int pCnt = 0, sCnt = 0, cCnt = 0;
+            try { pCnt = Integer.parseInt(parts[1]); } catch (Throwable ignored) {}
+            try { sCnt = Integer.parseInt(parts[2]); } catch (Throwable ignored) {}
+            try { cCnt = Integer.parseInt(parts[3]); } catch (Throwable ignored) {}
+            String targetVal = parts[4];
+            tvStatus.setText("Serve Coins +" + targetVal + " Active");
+            StringBuilder sb = new StringBuilder("Orders (").append(pCnt).append(") -> +").append(targetVal);
+            if (cCnt > 0) sb.append(" • Board Coins (").append(cCnt).append(") -> +500");
+            if (sCnt > 0) sb.append(" • Sell -> +").append(targetVal);
+            tvInfo.setText(sb.toString());
+            tvInfo.setVisibility(View.VISIBLE);
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_GIFT, 0xFF10B981, 14,
+                    "Serve Coins +" + targetVal + (cCnt > 0 ? " & Board +500!" : " Applied!")));
         } else if ("BA".equals(tag) && parts.length >= 5) {
             tvStatus.setText("Full Boost Applied (Coins " + parts[3] + " | Gems " + parts[4] + ")");
             tvInfo.setText("All available resources updated automatically");
@@ -2150,13 +2203,14 @@ public final class OverlayService extends Service {
             String fk = parts.length >= 4 ? parts[3] : "ENERGY";
             if ("GOLD".equals(fk)) goldLocked = lockedNow;
             else if ("GEM".equals(fk)) gemLocked = lockedNow;
+            else if ("SERVE".equals(fk)) serveLocked = lockedNow;
             else energyLocked = lockedNow;
             updateLockBtn();
             String fName = isRocketHit()
                     ? ("GEM".equals(fk) ? "Rockets" : ("GOLD".equals(fk) ? "Coins" : "Stage"))
                     : (!isGossipMode()
                         ? ("GEM".equals(fk) ? (isCcMode() ? "Boost" : "Gems") : ("GOLD".equals(fk) ? "Coins" : (isCcMode() ? "Fuel" : "Surge")))
-                        : ("GEM".equals(fk) ? "Gems" : ("GOLD".equals(fk) ? "Coins" : "Energy")));
+                        : ("SERVE".equals(fk) ? "Serve Coin" : ("GEM".equals(fk) ? "Gems" : ("GOLD".equals(fk) ? "Coins" : "Energy"))));
             if (lockedNow) {
                 tvStatus.setText(fName + " Locked @ " + parts[2]);
                 tvInfo.setText("Active • " + fName + " stays full while playing");

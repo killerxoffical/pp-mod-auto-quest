@@ -1893,11 +1893,13 @@ public final class MainActivity extends Activity {
         tvGuideBody = new TextView(this);
         tvGuideBody.setText(tr(
                 "১. 'Launch Gossip Harbor + Open Panel' চাপলে গেমের ওপর PP লোগো চলে আসবে।\n" +
-                "২. বাবল খুলে 'Sync All' চাপুন -> ড্রপডাউন থেকে Energy / Coins / Gems বেছে নিয়ে Apply বা Lock Value দিন।\n" +
-                "৩. 'AI Auto Play' চাপলে (সবুজ AI ON হলে) কাস্টমারের অর্ডার দেখে অটো আইটেম বানাবে ও সার্ভ করবে!",
+                "২. বাবল খুলে 'Sync All' চাপুন -> ড্রপডাউন থেকে Energy / Coins / Serve Coin / Gems বেছে নিয়ে Apply বা Lock Value দিন।\n" +
+                "৩. 'Serve Coin' দিয়ে যেকোনো এমাউন্ট (যেমন 10000) দিলে কাস্টমার অর্ডার সার্ভ করলেই +10000 কয়েন ও বোর্ডের কয়েন +500 পাবেন!\n" +
+                "৪. 'AI Auto Play' চাপলে (সবুজ AI ON হলে) কাস্টমারের অর্ডার দেখে অটো আইটেম বানাবে ও সার্ভ করবে!",
                 "1. Tap 'Launch Gossip Harbor + Open Panel' to show the overlay.\n" +
-                "2. Open bubble -> 'Sync All' -> pick Energy / Coins / Gems from dropdown -> Apply or Lock Value.\n" +
-                "3. Tap 'AI Auto Play' (turns green AI ON) to craft & serve customer orders automatically!"
+                "2. Open bubble -> 'Sync All' -> pick Energy / Coins / Serve Coin / Gems -> Apply or Lock Value.\n" +
+                "3. 'Serve Coin' boosts every customer order payout (e.g. +10000/Serve) & boosts board coin drops to +500!\n" +
+                "4. Tap 'AI Auto Play' (turns green AI ON) to craft & serve customer orders automatically!"
         ));
         tvGuideBody.setTextColor(0xFF475569);
         tvGuideBody.setTextSize(11.5f);
@@ -2120,7 +2122,7 @@ public final class MainActivity extends Activity {
         }
         if (catalogGames.isEmpty()) {
             catalogGames.add(new GameEntry("gossipharbor", "Gossip Harbor", "com.mergegames.gossipharbor",
-                    "Energy • Coins • Gems • Level Bypass • AI Auto Play", "ROOT", 1, true, 3, 350, 8, 950, 20, 2400, "07 Dec 2026"));
+                    "Serve Coin Boost • Energy • Coins • Gems • Level • AI Auto Play", "ROOT", 1, true, 3, 350, 8, 950, 20, 2400, "08 Dec 2026"));
             catalogGames.add(new GameEntry("rockethit", "Rocket Hit", "com.rocket.hit",
                     "Coins • Rockets • Stage Bypass • Auto-Fire", "ROOT", 2, true, 2, 250, 6, 700, 15, 1800, "07 Dec 2026"));
             catalogGames.add(new GameEntry("chaoscruiser", "Chaos Cruiser", "com.RayGaming.ChaosCruiser",

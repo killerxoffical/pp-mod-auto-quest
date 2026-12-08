@@ -70,6 +70,9 @@ public final class RootMemWorker {
     private static volatile double freezeGoldVal = 10000.0;
     private static volatile boolean freezeGemOn = false;
     private static volatile double freezeGemVal = 10000.0;
+    private static volatile boolean serveLockOn = false;
+    private static volatile long serveLockVal = 10000L;
+    private static volatile long lastServeReapplyMs = 0L;
     private static Thread freezeThread = null;
     private static volatile java.io.PrintStream outPipe = System.out;
     private static volatile boolean autoTapping = false;
@@ -178,6 +181,8 @@ public final class RootMemWorker {
                     handleSetLevel(parts[1]);
                 } else if ("BOOST_ALL".equals(cmd) && parts.length >= 4) {
                     handleBoostAll(parts[1], parts[2], parts[3]);
+                } else if ("SERVE_BOOST".equals(cmd) && parts.length >= 2) {
+                    handleServeBoost(parts[1]);
                 } else if ("SET_SPEED".equals(cmd) && parts.length >= 2) {
                     try {
                         int ms = Integer.parseInt(parts[1].trim());
@@ -1798,13 +1803,30 @@ public final class RootMemWorker {
         if (!on) {
             if ("GOLD".equals(k)) freezeGoldOn = false;
             else if ("GEM".equals(k)) freezeGemOn = false;
+            else if ("SERVE".equals(k)) serveLockOn = false;
             else freezeEnOn = false;
-            if (!freezeEnOn && !freezeGoldOn && !freezeGemOn) stopFreeze();
+            if (!freezeEnOn && !freezeGoldOn && !freezeGemOn && !serveLockOn) stopFreeze();
             emit("F|0|0|" + k);
             return;
         }
         if (!ensureAttached()) {
             emit("E|" + activeGameLabel() + " is not running");
+            return;
+        }
+        if ("SERVE".equals(k)) {
+            if (!isGossipMode()) {
+                emit("E|Serve Coin lock is only for Gossip Harbor");
+                return;
+            }
+            long sv = 10000L;
+            try { sv = Math.round(Double.parseDouble(valStr.trim())); } catch (Throwable ignored) {}
+            sv = Math.max(1L, Math.min(9999999L, sv));
+            serveLockVal = sv;
+            serveLockOn = true;
+            int[] res = applyServeCoinBoost(sv);
+            lastServeReapplyMs = System.currentTimeMillis();
+            startFreezeThreadIfNeeded();
+            emit("F|1|" + sv + "|SERVE|" + (res != null ? res[0] : 0) + "|" + (res != null ? res[2] : 0));
             return;
         }
         int cnt = "GOLD".equals(k) ? goldCount : ("GEM".equals(k) ? gemCount : hitCount);
@@ -1836,21 +1858,33 @@ public final class RootMemWorker {
             freezeEnOn = true;
         }
         writeHitsForKind(fv, k);
+        startFreezeThreadIfNeeded();
+        emit("F|1|" + formatNum(fv) + "|" + k);
+    }
+
+    private static void startFreezeThreadIfNeeded() {
         if (freezeThread == null || !freezeThread.isAlive()) {
             freezeThread = new Thread(() -> {
                 Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
-                while (freezeEnOn || freezeGoldOn || freezeGemOn) {
+                while (freezeEnOn || freezeGoldOn || freezeGemOn || serveLockOn) {
                     try {
                         if (targetPid <= 0 || !new File("/proc/" + targetPid + "/mem").exists()) {
-                            freezeEnOn = false; freezeGoldOn = false; freezeGemOn = false;
+                            freezeEnOn = false; freezeGoldOn = false; freezeGemOn = false; serveLockOn = false;
                             break;
                         }
                         if (freezeEnOn) writeHitsForKind(freezeEnVal, "ENERGY");
                         if (freezeGoldOn) writeHitsForKind(freezeGoldVal, "GOLD");
                         if (freezeGemOn) writeHitsForKind(freezeGemVal, "GEM");
+                        if (serveLockOn) {
+                            long now = System.currentTimeMillis();
+                            if (now - lastServeReapplyMs >= 4000L) {
+                                lastServeReapplyMs = now;
+                                applyServeCoinBoost(serveLockVal);
+                            }
+                        }
                         Thread.sleep(150);
                     } catch (Throwable ex) {
-                        freezeEnOn = false; freezeGoldOn = false; freezeGemOn = false;
+                        freezeEnOn = false; freezeGoldOn = false; freezeGemOn = false; serveLockOn = false;
                         break;
                     }
                 }
@@ -1858,13 +1892,13 @@ public final class RootMemWorker {
             freezeThread.setDaemon(true);
             freezeThread.start();
         }
-        emit("F|1|" + formatNum(fv) + "|" + k);
     }
 
     private static void stopFreeze() {
         freezeEnOn = false;
         freezeGoldOn = false;
         freezeGemOn = false;
+        serveLockOn = false;
         if (freezeThread != null) {
             try { freezeThread.interrupt(); } catch (Throwable ignored) {}
             freezeThread = null;
@@ -3156,6 +3190,287 @@ public final class RootMemWorker {
         }
         AutoHit(long a, byte tp, int k, double e, double c, double g, double lv) {
             addr = a; type = tp; kind = k; en = e; coins = c; gems = g; lvl = lv;
+        }
+    }
+
+    private static void handleServeBoost(String valStr) {
+        if (!isGossipMode()) {
+            emit("E|Serve Coin boost is only for Gossip Harbor");
+            return;
+        }
+        if (!ensureAttached()) {
+            emit("E|" + activeGameLabel() + " is not running");
+            return;
+        }
+        long targetCoins = 10000L;
+        try {
+            targetCoins = Math.round(Double.parseDouble(valStr.trim()));
+        } catch (Throwable ignored) {}
+        if (targetCoins < 1L) targetCoins = 1L;
+        if (targetCoins > 9999999L) targetCoins = 9999999L;
+        if (serveLockOn) serveLockVal = targetCoins;
+        int[] res = applyServeCoinBoost(targetCoins);
+        if (res == null || (res[0] == 0 && res[1] == 0 && res[2] == 0)) {
+            emit("E|Open Gossip Harbor board first, then tap Apply Serve");
+            return;
+        }
+        emit("SERVE_OK|" + res[0] + "|" + res[1] + "|" + res[2] + "|" + targetCoins);
+    }
+
+    private static List<long[]> readServeLuaRanges(int pid) throws Exception {
+        List<long[]> out = new ArrayList<>();
+        try (BufferedReader br = new BufferedReader(new FileReader("/proc/" + pid + "/maps"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (!line.contains(" rw-p ")) continue;
+                if (line.contains("/dev/") || line.contains("/system/") || line.contains("/vendor/")
+                        || line.contains("dalvik-") || line.contains(".apk") || line.contains(".odex")
+                        || line.contains(".art") || line.contains(".ttf") || line.contains("ashmem")
+                        || line.contains("kgsl") || line.contains("libmonochrome") || line.contains("[stack")) {
+                    continue;
+                }
+                int sp = line.indexOf(' ');
+                int dash = line.indexOf('-');
+                if (dash <= 0 || sp <= dash) continue;
+                String[] toks = line.trim().split("\\s+", 6);
+                boolean isBareAnon = (toks.length < 6 || toks[5].trim().length() == 0);
+                boolean isLuaHeap = line.contains("[anon:Mem_")
+                        || line.contains("[anon:libc_malloc]")
+                        || line.contains("[anon:scudo")
+                        || line.contains("[anon:jemalloc")
+                        || line.contains("[heap]");
+                if (!isBareAnon && !isLuaHeap) continue;
+                long a = Long.parseUnsignedLong(line.substring(0, dash), 16);
+                long b = Long.parseUnsignedLong(line.substring(dash + 1, sp), 16);
+                long sz = b - a;
+                if (sz >= 4096L && sz <= 64L * 1024L * 1024L) {
+                    out.add(new long[] { a, sz });
+                }
+            }
+        }
+        return out;
+    }
+
+    private static int addPtrPair(long[] arr, int count, long addr16, long addr24) {
+        if (count + 2 <= arr.length) {
+            arr[count++] = addr16;
+            arr[count++] = addr24;
+        }
+        return count;
+    }
+
+    private static boolean hasPtr(long[] arr, int count, long p64, long p32) {
+        for (int i = 0; i < count; i++) {
+            long v = arr[i];
+            if (v == p64 || v == p32) return true;
+        }
+        return false;
+    }
+
+    private static String readLuaPrintableShortString(RandomAccessFile raf, long ptr, byte[] buf) {
+        if (ptr == 0) return null;
+        try {
+            raf.seek(ptr);
+            int nr = raf.read(buf, 0, 64);
+            if (nr >= 18 && (buf[4] & 0x0f) == 4) {
+                int len = buf[7] & 0xff;
+                if (len >= 1 && len <= 44 && 16 + len < nr && buf[16 + len] == 0) {
+                    return new String(buf, 16, len, java.nio.charset.StandardCharsets.US_ASCII);
+                }
+            }
+            if (nr >= 26 && (buf[8] & 0x0f) == 4) {
+                int len = buf[11] & 0xff;
+                if (len >= 1 && len <= 36 && 24 + len < nr && buf[24 + len] == 0) {
+                    return new String(buf, 24, len, java.nio.charset.StandardCharsets.US_ASCII);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static int[] applyServeCoinBoost(long targetCoins) {
+        if (targetPid <= 0) return null;
+        RandomAccessFile raf = null;
+        try {
+            List<long[]> ranges = readServeLuaRanges(targetPid);
+            if (ranges.isEmpty()) return null;
+            raf = new RandomAccessFile("/proc/" + targetPid + "/mem", "rw");
+            java.nio.channels.FileChannel ch = raf.getChannel();
+            byte[] buf = new byte[1048576];
+            ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
+
+            long[] sCodeMap = new long[32]; int nCodeMap = 0;
+            long[] sPrice = new long[32]; int nPrice = 0;
+            long[] sColl = new long[32]; int nColl = 0;
+            long[] sSell = new long[32]; int nSell = 0;
+            long gold500Ptr = 0L;
+
+            byte[] bCodeMap = "m_itemCodeConfigMap".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bPrice = "Price".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bColl = "CollectRewards".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bGold500 = "gold-500".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bSell1 = "SellingPrice".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bSell2 = "m_sellingPrice".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+
+            for (long[] r : ranges) {
+                long off = 0L;
+                while (off < r[1]) {
+                    int c = (int) Math.min(buf.length, r[1] - off);
+                    bb.clear();
+                    bb.limit(c);
+                    int n;
+                    try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                    if (n <= 0) break;
+                    int lim = n - 24;
+                    for (int i = 24; i < lim; i += 8) {
+                        byte ch0 = buf[i];
+                        if (ch0 == 'm') {
+                            if (buf[i + 1] == '_') {
+                                if (matchCStr(buf, i, n, bCodeMap)) {
+                                    nCodeMap = addPtrPair(sCodeMap, nCodeMap, r[0] + off + i - 16, r[0] + off + i - 24);
+                                } else if (matchCStr(buf, i, n, bSell2)) {
+                                    nSell = addPtrPair(sSell, nSell, r[0] + off + i - 16, r[0] + off + i - 24);
+                                }
+                            }
+                        } else if (ch0 == 'P') {
+                            if (matchCStr(buf, i, n, bPrice)) {
+                                nPrice = addPtrPair(sPrice, nPrice, r[0] + off + i - 16, r[0] + off + i - 24);
+                            }
+                        } else if (ch0 == 'C') {
+                            if (matchCStr(buf, i, n, bColl)) {
+                                nColl = addPtrPair(sColl, nColl, r[0] + off + i - 16, r[0] + off + i - 24);
+                            }
+                        } else if (ch0 == 'S') {
+                            if (matchCStr(buf, i, n, bSell1)) {
+                                nSell = addPtrPair(sSell, nSell, r[0] + off + i - 16, r[0] + off + i - 24);
+                            }
+                        } else if (ch0 == 'g' && gold500Ptr == 0L) {
+                            if (matchCStr(buf, i, n, bGold500)) {
+                                if ((buf[i - 16 + 4] & 0x0f) == 4 && (buf[i - 16 + 7] & 0xff) == 8) {
+                                    gold500Ptr = r[0] + off + i - 16;
+                                } else if ((buf[i - 24 + 8] & 0x0f) == 4 && (buf[i - 24 + 11] & 0xff) == 8) {
+                                    gold500Ptr = r[0] + off + i - 24;
+                                }
+                            }
+                        }
+                    }
+                    off += n;
+                }
+            }
+
+            if (nCodeMap == 0 && nColl == 0 && nSell == 0) return new int[] { 0, 0, 0 };
+
+            int patchedPrices = 0;
+            int patchedSell = 0;
+            int patchedCoins = 0;
+            byte[] hdr = new byte[64];
+            byte[] w8 = new byte[8];
+            ByteBuffer wb = ByteBuffer.wrap(w8).order(ByteOrder.LITTLE_ENDIAN);
+            byte[] itemNodes = new byte[16 * 32];
+
+            for (long[] r : ranges) {
+                long off = 0L;
+                while (off < r[1]) {
+                    int c = (int) Math.min(buf.length, r[1] - off);
+                    bb.clear();
+                    bb.limit(c);
+                    int n;
+                    try { n = ch.read(bb, r[0] + off); } catch (Throwable ex) { break; }
+                    if (n <= 0) break;
+                    int lim = n - 32;
+                    for (int i = 0; i <= lim; i += 8) {
+                        if ((buf[i + 24] & 0x0f) != 4) continue;
+                        int valLo = buf[i + 8] & 0xff;
+                        int valType = valLo & 0x0f;
+                        if (valType != 5 && valLo != 19) continue;
+
+                        long kp64 = bb.getLong(i + 16);
+                        long kp32 = bb.getInt(i + 16) & 0xffffffffL;
+
+                        if (valType == 5 && nCodeMap > 0 && nPrice > 0 && hasPtr(sCodeMap, nCodeMap, kp64, kp32)) {
+                            long mapTbl = resolveLuaPtr(ranges, bb.getLong(i), bb.getInt(i));
+                            long[] nh = readLuaNodeHeader(raf, ranges, mapTbl, hdr, 12);
+                            if (nh == null) continue;
+                            byte[] nb = new byte[(int) nh[1] * 32];
+                            raf.seek(nh[0]);
+                            int nr = raf.read(nb, 0, nb.length);
+                            if (nr < 32) continue;
+                            ByteBuffer nbb = ByteBuffer.wrap(nb, 0, nr).order(ByteOrder.LITTLE_ENDIAN);
+                            for (int m = 0; m < nr / 32; m++) {
+                                int mo = m * 32;
+                                if ((nbb.getInt(mo + 24) & 0x0f) == 0 || (nbb.getInt(mo + 8) & 0x0f) != 5) continue;
+                                long itemCfg = resolveLuaPtr(ranges, nbb.getLong(mo), nbb.getInt(mo));
+                                long[] inh = readLuaNodeHeader(raf, ranges, itemCfg, hdr, 8);
+                                if (inh == null) continue;
+                                int need = Math.min(itemNodes.length, (int) inh[1] * 32);
+                                raf.seek(inh[0]);
+                                int inr = raf.read(itemNodes, 0, need);
+                                if (inr < 32) continue;
+                                ByteBuffer ibb = ByteBuffer.wrap(itemNodes, 0, inr).order(ByteOrder.LITTLE_ENDIAN);
+                                for (int q = 0; q < inr / 32; q++) {
+                                    int qo = q * 32;
+                                    if ((ibb.getInt(qo + 24) & 0x0f) != 4) continue;
+                                    long pkp64 = ibb.getLong(qo + 16);
+                                    long pkp32 = ibb.getInt(qo + 16) & 0xffffffffL;
+                                    if (!hasPtr(sPrice, nPrice, pkp64, pkp32)) continue;
+                                    int pt = ibb.getInt(qo + 8);
+                                    if (pt == 19) {
+                                        wb.clear();
+                                        wb.putLong(0, targetCoins);
+                                        raf.seek(inh[0] + qo);
+                                        raf.write(w8, 0, 8);
+                                        patchedPrices++;
+                                    } else if (pt == 3) {
+                                        wb.clear();
+                                        wb.putDouble(0, (double) targetCoins);
+                                        raf.seek(inh[0] + qo);
+                                        raf.write(w8, 0, 8);
+                                        patchedPrices++;
+                                    }
+                                }
+                            }
+                        } else if (valType == 5 && targetCoins >= 500L && gold500Ptr != 0L
+                                && nColl > 0 && hasPtr(sColl, nColl, kp64, kp32)) {
+                            long ct = resolveLuaPtr(ranges, bb.getLong(i), bb.getInt(i));
+                            long[] ah = readLuaArrayHeader(raf, ranges, ct, hdr);
+                            if (ah != null && ah[1] == 1L) {
+                                byte[] ab = new byte[16];
+                                raf.seek(ah[0]);
+                                if (raf.read(ab, 0, 16) == 16) {
+                                    ByteBuffer abb = ByteBuffer.wrap(ab).order(ByteOrder.LITTLE_ENDIAN);
+                                    if ((abb.getInt(8) & 0x0f) == 4) {
+                                        String cur = readLuaPrintableShortString(
+                                                raf, resolveLuaPtr(ranges, abb.getLong(0), abb.getInt(0)), hdr);
+                                        if (cur != null && cur.startsWith("gold-")) {
+                                            wb.clear();
+                                            wb.putLong(0, gold500Ptr);
+                                            raf.seek(ah[0]);
+                                            raf.write(w8, 0, 8);
+                                            patchedCoins++;
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (valLo == 19 && nSell > 0 && bb.getInt(i + 8) == 19
+                                && hasPtr(sSell, nSell, kp64, kp32)) {
+                            long curSell = bb.getLong(i);
+                            if (curSell > 0L && curSell <= 9999999L) {
+                                wb.clear();
+                                wb.putLong(0, targetCoins);
+                                raf.seek(r[0] + off + i);
+                                raf.write(w8, 0, 8);
+                                patchedSell++;
+                            }
+                        }
+                    }
+                    off += n;
+                }
+            }
+            return new int[] { patchedPrices, patchedSell, patchedCoins };
+        } catch (Throwable ex) {
+            return null;
+        } finally {
+            if (raf != null) try { raf.close(); } catch (Throwable ignored) {}
         }
     }
 
