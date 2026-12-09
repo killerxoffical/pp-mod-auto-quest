@@ -4122,13 +4122,14 @@
     "no_data": false,
     "is_official": true,
     "total_quests_count": 36,
-    "selected_quests_count": 5,
+    "selected_quests_count": 6,
     "selected_quest_ids": [
       "CgkI35qWta0OEAIQDg",
       "CgkI35qWta0OEAIQDw",
       "CgkI35qWta0OEAIQEA",
       "CgkI35qWta0OEAIQBA",
-      "CgkI35qWta0OEAIQBQ"
+      "CgkI35qWta0OEAIQBQ",
+      "CgkI35qWta0OEAIQCw"
     ],
     "selected_quests": [
       {
@@ -4175,6 +4176,15 @@
         "achievementType": "INCREMENTAL",
         "totalSteps": 10,
         "unlockedIconUrl": "https://lh6.ggpht.com/XYwIr3aTxte0-ADhRJ4NtnDeIYmIIhxmVU1D3NHTeHVQIl-TQk5xeWBmWquR6VJQH8lw"
+      },
+      {
+        "id": "CgkI35qWta0OEAIQCw",
+        "name": "A Mighty Roster",
+        "description": "Collect 10 Champions.",
+        "experiencePoints": 500,
+        "achievementType": "INCREMENTAL",
+        "totalSteps": 10,
+        "unlockedIconUrl": "https://lh5.ggpht.com/ngCmHKadTeZjTrP6_N7NwrcMTFmAOEKHDYBIio8AULVmf7k4B5nVoIEO0GBuF4rymA"
       }
     ],
     "all_quests": [
@@ -4274,7 +4284,7 @@
         "description": "Collect 10 Champions.",
         "experiencePoints": 500,
         "achievementType": "INCREMENTAL",
-        "totalSteps": null,
+        "totalSteps": 10,
         "unlockedIconUrl": "https://lh5.ggpht.com/ngCmHKadTeZjTrP6_N7NwrcMTFmAOEKHDYBIio8AULVmf7k4B5nVoIEO0GBuF4rymA"
       },
       {
