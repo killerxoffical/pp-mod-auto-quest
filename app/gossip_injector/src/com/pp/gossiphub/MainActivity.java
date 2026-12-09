@@ -250,6 +250,8 @@ public final class MainActivity extends Activity {
     private TextView tvMaintMsgBody = null;
     private AlertDialog activeUpdateDlg = null;
     private volatile boolean realtimeWatcherActive = false;
+    private boolean guestPreviewMode = false;
+    private String lastCatalogRenderSig = "";
     private final Runnable realtimePollTask = new Runnable() {
         @Override
         public void run() {
@@ -257,7 +259,7 @@ public final class MainActivity extends Activity {
             if (!catalogSyncInFlight) {
                 syncOnlineCatalogInternal(false);
             }
-            ui.postDelayed(this, 12000L);
+            ui.postDelayed(this, 30000L);
         }
     };
 
@@ -364,15 +366,6 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!Guard.verify(this)) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Security Verification")
-                    .setMessage("Unable to verify app integrity. Please download and install the official PP LHP APK.")
-                    .setCancelable(false)
-                    .setPositiveButton("Exit", (d, w) -> finish())
-                    .show();
-            return;
-        }
         try {
             if (Build.VERSION.SDK_INT >= 23) {
                 getWindow().setStatusBarColor(0xFFF1F5F9);
@@ -381,26 +374,44 @@ public final class MainActivity extends Activity {
         } catch (Throwable ignored) {}
         buildRootUi();
         runSplashTransition();
+        new Thread(() -> {
+            final boolean ok = Guard.verify(MainActivity.this);
+            if (!ok) {
+                ui.post(() -> {
+                    if (isFinishing()) return;
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Security Verification")
+                            .setMessage("Unable to verify app integrity. Please download and install the official PP LHP APK.")
+                            .setCancelable(false)
+                            .setPositiveButton("Exit", (d, w) -> finish())
+                            .show();
+                });
+            }
+        }).start();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (!Guard.verify(this)) {
+        if (Guard.verify(this) == false) {
             finish();
             return;
         }
-        renderGameCatalogCards();
-        renderHomeLastUsedGame();
-        refreshChecks();
-        refreshMenuToggleTiles();
-        verifySavedLicenseRealtime(false);
-        checkPendingOtaPopups();
-        if (!Guard.isAdminBuild()) {
-            realtimeWatcherActive = true;
-            ui.removeCallbacks(realtimePollTask);
-            if (dashboardView != null && !catalogSyncInFlight) syncOnlineCatalogInternal(false);
-            ui.postDelayed(realtimePollTask, 12000L);
+        if (dashboardView != null && (isAccountLoggedIn() || guestPreviewMode || Guard.isAdminBuild())) {
+            renderGameCatalogCards();
+            renderHomeLastUsedGame();
+            refreshChecks();
+            refreshMenuToggleTiles();
+            verifySavedLicenseRealtime(false);
+            checkPendingOtaPopups();
+            if (!Guard.isAdminBuild()) {
+                realtimeWatcherActive = true;
+                ui.removeCallbacks(realtimePollTask);
+                if (!catalogSyncInFlight) syncOnlineCatalogInternal(false);
+                ui.postDelayed(realtimePollTask, 30000L);
+            }
+        } else if (!Guard.isAdminBuild()) {
+            checkPendingOtaPopups();
         }
     }
 
@@ -480,16 +491,43 @@ public final class MainActivity extends Activity {
         setContentView(rootHost);
 
         ui.post(() -> {
-            if (isFinishing() || dashboardView != null) return;
-            authView = buildAuthScreen();
-            authView.setVisibility(View.GONE);
-            rootHost.addView(authView, 0);
-            dashboardView = buildDashboard();
-            dashboardView.setVisibility(View.GONE);
-            rootHost.addView(dashboardView, 0);
-            refreshChecks();
+            if (isFinishing()) return;
+            if (isAccountLoggedIn() || Guard.isAdminBuild()) {
+                ensureDashboardBuilt();
+                dashboardView.setVisibility(View.GONE);
+                refreshChecks();
+            } else {
+                ensureAuthBuilt();
+                authView.setVisibility(View.GONE);
+            }
             syncOnlineCatalog();
         });
+    }
+
+    private void ensureAuthBuilt() {
+        if (authView != null || rootHost == null) return;
+        authView = buildAuthScreen();
+        rootHost.addView(authView, 0);
+    }
+
+    private void ensureDashboardBuilt() {
+        if (dashboardView != null || rootHost == null) return;
+        dashboardView = buildDashboard();
+        rootHost.addView(dashboardView, 0);
+    }
+
+    private void enterGuestPreviewMode() {
+        guestPreviewMode = true;
+        ensureDashboardBuilt();
+        if (authView != null) authView.setVisibility(View.GONE);
+        dashboardView.setVisibility(View.VISIBLE);
+        refreshChecks();
+        lastCatalogRenderSig = "";
+        renderGameCatalogCards();
+        animateViewFadeSlideIn(dashboardView, 10, 260L, 0L);
+        showToastPill(iconTxt(VectorIcons.ICON_INFO, 0xFF38BDF8, tr(
+                "প্রিভিউ মোড চালু — গেম ও সেটআপ গাইড দেখুন",
+                "Preview Mode — Browse games, prices & Non-Root setup guides")));
     }
 
     private View buildSplash() {
@@ -562,26 +600,27 @@ public final class MainActivity extends Activity {
 
     private void runSplashTransition() {
         ui.postDelayed(() -> {
-            if (isFinishing() || dashboardView == null) return;
-            if (isAccountLoggedIn()) {
+            if (isFinishing()) return;
+            if (isAccountLoggedIn() || Guard.isAdminBuild() || guestPreviewMode) {
+                ensureDashboardBuilt();
                 if (authView != null) authView.setVisibility(View.GONE);
                 dashboardView.setVisibility(View.VISIBLE);
-                animateViewFadeSlideIn(dashboardView, 8, 280L, 0L);
+                animateViewFadeSlideIn(dashboardView, 8, 240L, 0L);
+                refreshChecks();
             } else {
-                dashboardView.setVisibility(View.GONE);
-                if (authView != null) {
-                    authView.setVisibility(View.VISIBLE);
-                    animateViewFadeSlideIn(authView, 12, 320L, 0L);
-                }
+                if (dashboardView != null) dashboardView.setVisibility(View.GONE);
+                ensureAuthBuilt();
+                authView.setVisibility(View.VISIBLE);
+                animateViewFadeSlideIn(authView, 12, 260L, 0L);
             }
             AlphaAnimation fadeOut = new AlphaAnimation(1f, 0f);
-            fadeOut.setDuration(350);
+            fadeOut.setDuration(280);
             splashView.startAnimation(fadeOut);
             ui.postDelayed(() -> {
                 splashView.setVisibility(View.GONE);
                 checkPendingOtaPopups();
-            }, 350);
-        }, 1600L);
+            }, 280);
+        }, 950L);
     }
 
     private GradientDrawable roundBox(int fill, int rDp, int strokeColor, int strokeDp) {
@@ -1031,12 +1070,27 @@ public final class MainActivity extends Activity {
             }).start();
         });
         card.addView(btnEmailSubmit);
+        card.addView(space(8));
+
+        Button btnGuestPreview = new Button(this);
+        btnGuestPreview.setText(iconTxt(VectorIcons.ICON_EYE, 0xFF4F46E5, tr(
+                "অ্যাপ দেখুন / প্রিভিউ (লগইন ছাড়াই)",
+                "Preview App • Browse Games & Guides (No Login)")));
+        btnGuestPreview.setTextColor(0xFF4338CA);
+        btnGuestPreview.setTextSize(12f);
+        btnGuestPreview.setTypeface(Typeface.DEFAULT_BOLD);
+        btnGuestPreview.setAllCaps(false);
+        btnGuestPreview.setPadding(dp(12), dp(10), dp(12), dp(10));
+        btnGuestPreview.setBackground(roundBox(0xFFEEF2FF, 11, 0xFFC7D2FE, 1));
+        attachPressAnim(btnGuestPreview);
+        btnGuestPreview.setOnClickListener(v -> enterGuestPreviewMode());
+        card.addView(btnGuestPreview);
         card.addView(space(10));
 
         TextView tvHintFooter = new TextView(this);
         tvHintFooter.setText(tr(
-                "অ্যাকাউন্ট লগইন করার পর প্রোডাক্ট কোড রিডিম করে যেকোনো গেম অ্যাক্টিভ করতে পারবেন।",
-                "After signing in, redeem a product key to activate your game license."));
+                "নন-রুট বা নতুন ইউজার হলে 'Preview App' দিয়ে গেম লিস্ট ও VPhoneGaga সেটআপ গাইড দেখতে পারবেন।",
+                "Non-root or new visitor? Tap 'Preview App' above to explore games, prices & setup guides first."));
         tvHintFooter.setTextColor(0xFF64748B);
         tvHintFooter.setTextSize(11f);
         tvHintFooter.setGravity(Gravity.CENTER);
@@ -1061,12 +1115,13 @@ public final class MainActivity extends Activity {
     }
 
     private void onAccountLoginSuccess(Guard.AccountResult res) {
+        guestPreviewMode = false;
         saveAccountState(res);
         if (authView != null) authView.setVisibility(View.GONE);
+        rebuildDashboardPreservingTab(0);
         if (dashboardView != null) {
-            rebuildDashboardPreservingTab(0);
             dashboardView.setVisibility(View.VISIBLE);
-            animateViewFadeSlideIn(dashboardView, 12, 320L, 0L);
+            animateViewFadeSlideIn(dashboardView, 12, 280L, 0L);
         }
         showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("লগইন সফল: ", "Signed in: ") + getAccountEmail()));
     }
@@ -2210,6 +2265,8 @@ public final class MainActivity extends Activity {
                     "Coins • Gems • Stamina • Stage Bypass • Auto-Tap", "ROOT", 19, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
             catalogGames.add(new GameEntry("wavehold", "Wavehold:Last Stand", "com.and.aym.wls",
                     "Coins • Gems • Energy • Wave Bypass • Auto-Tap", "ROOT", 19, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
+            catalogGames.add(new GameEntry("crazyaim", "Crazy Aim", "com.game.crazy.aim",
+                    "Coins • Ammo Boost • Gems • Stage Bypass • Auto-Tap", "ROOT", 22, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
         }
     }
 
@@ -2222,6 +2279,7 @@ public final class MainActivity extends Activity {
         if ("pinjam".equals(k)) return "com.pin.jam";
         if ("dragondown".equals(k)) return "com.game.dragondown";
         if ("wavehold".equals(k)) return "com.and.aym.wls";
+        if ("crazyaim".equals(k)) return "com.game.crazy.aim";
         if ("gossipharbor".equals(k)) return "com.mergegames.gossipharbor";
         return "";
     }
@@ -2236,6 +2294,7 @@ public final class MainActivity extends Activity {
         if ("pinjam".equals(k)) return 4;
         if ("dragondown".equals(k)) return 5;
         if ("wavehold".equals(k)) return 6;
+        if ("crazyaim".equals(k)) return 7;
         return 10;
     }
 
@@ -2372,6 +2431,8 @@ public final class MainActivity extends Activity {
 
     private void clearAccountSession(String msg) {
         if (Guard.isAdminBuild()) return;
+        guestPreviewMode = false;
+        lastCatalogRenderSig = "";
         licPrefs().edit()
                 .remove("acc_email")
                 .remove("acc_uid")
@@ -2390,6 +2451,7 @@ public final class MainActivity extends Activity {
         renderHomeLastUsedGame();
         try { stopService(new Intent(this, OverlayService.class)); } catch (Throwable ignored) {}
         if (dashboardView != null) dashboardView.setVisibility(View.GONE);
+        ensureAuthBuilt();
         if (authView != null) authView.setVisibility(View.VISIBLE);
         if (msg != null && !msg.isEmpty()) showToastPill(msg);
     }
@@ -2475,7 +2537,7 @@ public final class MainActivity extends Activity {
     private void syncOnlineCatalogInternal(final boolean notifyOnDone) {
         if (catalogSyncInFlight && !notifyOnDone) return;
         catalogSyncInFlight = true;
-        if (notifyOnDone || (activeMainTab == 1 && gamesContainer != null)) {
+        if (notifyOnDone || (activeMainTab == 1 && gamesContainer != null && gamesContainer.getChildCount() == 0)) {
             ui.post(this::showCatalogSkeletonLoader);
         }
         final long startMs = System.currentTimeMillis();
@@ -2567,6 +2629,8 @@ public final class MainActivity extends Activity {
             iv.setImageResource(R.drawable.ic_g_dd);
         } else if ("wavehold".equals(id)) {
             iv.setImageResource(R.drawable.ic_g_wh);
+        } else if ("crazyaim".equals(id)) {
+            iv.setImageResource(R.drawable.ic_g_ca);
         } else {
             iv.setImageResource(R.drawable.app_icon);
         }
@@ -2588,7 +2652,6 @@ public final class MainActivity extends Activity {
                 ? (licensed ? 0xFFA7F3D0 : 0xFFC7D2FE)
                 : (libraryStyle ? 0xFF6EE7B7 : (!licensed ? 0xFFE2E8F0 : 0xFFC7D2FE));
         outerCard.setBackground(roundBox(0xFFFFFFFF, 14, borderCol, 1));
-        outerCard.setElevation(dp(2));
 
         // Optional Top Bar: Home Highlight OR Library Active Banner
         if (isHomeCard) {
@@ -2909,6 +2972,19 @@ public final class MainActivity extends Activity {
         stopCatalogSkeleton();
         updateCatalogFilterTabsUi();
         if (gamesContainer == null) return;
+        StringBuilder sig = new StringBuilder();
+        sig.append(libraryTabActive ? 'L' : 'S').append('|').append(currentGameQuery).append('|')
+                .append(Guard.isAdminBuild() ? 'A' : 'U').append('|').append(getAppVersionCode()).append('|')
+                .append(isBn() ? 'B' : 'E').append('|')
+                .append(licPrefs().getString("acc_game_licenses_json", "")).append('|');
+        for (GameEntry ge : catalogGames) {
+            sig.append(ge.id).append(':').append(ge.minVer).append(':').append(ge.d7Bdt).append(',');
+        }
+        String newSig = sig.toString();
+        if (newSig.equals(lastCatalogRenderSig) && gamesContainer.getChildCount() > 0) {
+            return;
+        }
+        lastCatalogRenderSig = newSig;
         gamesContainer.removeAllViews();
         int shown = 0;
         for (final GameEntry g : catalogGames) {
@@ -3150,6 +3226,7 @@ public final class MainActivity extends Activity {
         boolean isPj = "pinjam".equalsIgnoreCase(g.id) || "com.pin.jam".equals(g.pkg);
         boolean isDd = "dragondown".equalsIgnoreCase(g.id) || "com.game.dragondown".equals(g.pkg);
         boolean isWh = "wavehold".equalsIgnoreCase(g.id) || "com.and.aym.wls".equals(g.pkg);
+        boolean isCa = "crazyaim".equalsIgnoreCase(g.id) || "com.game.crazy.aim".equals(g.pkg);
         if (detailFeaturesList != null) {
             detailFeaturesList.removeAllViews();
             CharSequence[] lines;
@@ -3188,6 +3265,12 @@ public final class MainActivity extends Activity {
                     iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো কয়েন ও জেমস ইনজেক্টর", "Auto Coins & Gems Injector")),
                     iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("আনলিমিটেড এনার্জি বুস্ট ও ভ্যালু লক", "Energy Boost & Lock Value")),
                     iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট ওয়েভ বাইপাস (Lv. ১-২৫০) + অটো-ট্যাপ", "Smart Wave Bypass (Lv. 1–250) + Auto-Tap"))
+                };
+            } else if (isCa) {
+                lines = new CharSequence[] {
+                    iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো কয়েনস ও জেমস ইনজেক্টর", "Auto Coins & Gems Injector")),
+                    iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("অ্যামো / এনার্জি বুস্ট ও ভ্যালু লক", "Ammo / Energy Boost & Lock Value")),
+                    iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট স্টেজ বাইপাস (Lv. ১-২৫০) + অটো-ট্যাপ", "Smart Stage Bypass (Lv. 1–250) + Auto-Tap"))
                 };
             } else {
                 lines = new CharSequence[] {
@@ -3263,6 +3346,15 @@ public final class MainActivity extends Activity {
                         "1. Tap 'Launch Wavehold:Last Stand + Open Panel' to auto-connect.\n" +
                         "2. Pick Coins / Energy / Gems in dropdown and tap Apply or Lock Value.\n" +
                         "3. Use 'Wave' for Wave Bypass (Max Lv. 250) & Auto-Tap Speed!"
+                ));
+            } else if (isCa) {
+                tvGuideBody.setText(tr(
+                        "১. 'Launch Crazy Aim + Open Panel' চাপলে গেমের ওপর বাবল আসবে ও অটো-সিঙ্ক হবে।\n" +
+                        "২. Coins / Ammo / Gems বেছে ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock Value দিন।\n" +
+                        "৩. 'Stage' দিয়ে স্টেজ আনলক (ম্যাক্স ২৫০) ও 'Auto-Tap' স্পিড কন্ট্রোল করুন!",
+                        "1. Tap 'Launch Crazy Aim + Open Panel' to auto-connect.\n" +
+                        "2. Pick Coins / Ammo / Gems in dropdown and tap Apply or Lock Value.\n" +
+                        "3. Use 'Stage' for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
                 ));
             } else {
                 tvGuideBody.setText(tr(
@@ -4253,13 +4345,8 @@ public final class MainActivity extends Activity {
                     showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, "Boost Engine Ready!"));
                     if (fRun) setPill(tvDetailGamePill, "✓ Running", 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
                 } else {
-                    setPill(tvCorePill, "Need Root/VM", 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
-                    showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, "Root or Virtual Master/VMOS (Root ON) needed"));
-                    Intent mi = getPackageManager().getLaunchIntentForPackage("com.topjohnwu.magisk");
-                    if (mi != null) {
-                        mi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(mi);
-                    }
+                    setPill(tvCorePill, "Non-Root (VM)", 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
+                    showNonRootGuideDialog();
                 }
             });
         }).start();
@@ -5622,6 +5709,75 @@ public final class MainActivity extends Activity {
         btnClose.setOnClickListener(v -> dlg.dismiss());
 
         box.addView(btnActivate);
+        box.addView(space(6));
+        box.addView(btnClose);
+        dlg.show();
+        animatePopScaleIn(box);
+    }
+
+    private void showNonRootGuideDialog() {
+        if (isFinishing()) return;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(18), dp(20), dp(16));
+        box.setBackground(roundBox(0xFFFFFFFF, 18, 0xFFFDE68A, 2));
+
+        TextView badge = new TextView(this);
+        badge.setText(iconTxt(VectorIcons.ICON_INFO, 0xFFD97706, tr("নন-রুট ডিভাইস গাইড", "NON-ROOT DEVICE MODE")));
+        badge.setTextColor(0xFFD97706);
+        badge.setTextSize(11f);
+        badge.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(badge);
+        box.addView(space(6));
+
+        TextView title = new TextView(this);
+        title.setText(tr("নন-রুট ফোনে কীভাবে ব্যবহার করবেন?", "How to Use on Non-Root Phones"));
+        title.setTextColor(0xFF0F172A);
+        title.setTextSize(16f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(title);
+        box.addView(space(8));
+
+        TextView msg = new TextView(this);
+        msg.setText(tr(
+                "এই ফোনে Root পাওয়া যায়নি। তবে আপনি এই অ্যাপে সব গেম, প্রাইস ও গাইড ব্রাউজ করতে পারবেন।\n\n"
+                        + "নন-রুট ফোনে গেম হ্যাক/ইনজেক্ট চালু করতে নিচের VPhoneGaga ভার্চুয়াল অ্যাপে Root অন করে PP LHP ব্যবহার করুন:",
+                "No direct Root detected on this phone. You can freely browse all games, pricing, and setup guides here.\n\n"
+                        + "To run live game injection on a Non-Root device, install our recommended VPhoneGaga virtual environment with Root enabled:"));
+        msg.setTextColor(0xFF334155);
+        msg.setTextSize(12f);
+        msg.setLineSpacing(dp(3), 1f);
+        msg.setPadding(dp(12), dp(10), dp(12), dp(10));
+        msg.setBackground(roundBox(0xFFFFFBEB, 12, 0xFFFDE68A, 1));
+        box.addView(msg);
+        box.addView(space(12));
+
+        final AlertDialog dlg = new AlertDialog.Builder(this).setView(box).setCancelable(true).create();
+        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+
+        Button btnGuide = makeGradBtn(iconTxt(VectorIcons.ICON_ROCKET, Color.WHITE, "VPhoneGaga Setup Guide"),
+                0xFF4F46E5, 0xFF7C3AED, v -> {
+                    dlg.dismiss();
+                    openExternalUrl("https://t.me/pptubeofc/11");
+                });
+        Button btnVm = makeGradBtn(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, "Download Virtual Device (VPhoneGaga)"),
+                0xFF059669, 0xFF0D9488, v -> {
+                    dlg.dismiss();
+                    openExternalUrl("https://t.me/c/4479532319/24");
+                });
+        Button btnClose = new Button(this);
+        btnClose.setText(tr("বন্ধ করুন", "Close"));
+        btnClose.setTextColor(0xFF64748B);
+        btnClose.setTextSize(12f);
+        btnClose.setAllCaps(false);
+        btnClose.setBackground(roundBox(0xFFF1F5F9, 11, 0xFFE2E8F0, 1));
+        btnClose.setPadding(dp(12), dp(8), dp(12), dp(8));
+        attachPressAnim(btnClose);
+        btnClose.setOnClickListener(v -> dlg.dismiss());
+
+        box.addView(btnGuide);
+        box.addView(space(6));
+        box.addView(btnVm);
         box.addView(space(6));
         box.addView(btnClose);
         dlg.show();

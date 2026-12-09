@@ -9343,6 +9343,17 @@ LHP_DEFAULT_GAMES = [
         "last_updated": "09 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+    },
+    {
+        "id": "crazyaim",
+        "title": "Crazy Aim",
+        "package": "com.game.crazy.aim",
+        "subtitle": "Coins • Ammo Boost • Gems • Stage Bypass • Auto-Tap",
+        "access_mode": "ROOT",
+        "min_version_code": 22,
+        "last_updated": "09 Dec 2026",
+        "enabled": True,
+        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
     }
 ]
 
@@ -9463,7 +9474,7 @@ def _lhp_fb_load_all():
                 item["package"] = pkg
                 item["package_name"] = pkg
             g_list.append(item)
-        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3, "pinjam": 4, "dragondown": 5, "wavehold": 6}
+        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3, "pinjam": 4, "dragondown": 5, "wavehold": 6, "crazyaim": 7}
         g_list.sort(key=lambda x: (rank.get(x["id"], 99), str(x.get("title") or x["id"])))
         if g_list:
             out["games"] = g_list

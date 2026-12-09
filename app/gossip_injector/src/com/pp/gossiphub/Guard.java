@@ -265,16 +265,36 @@ public final class Guard {
         return false;
     }
 
-    public static synchronized boolean verify(Context ctx) {
+    private static volatile long sLastHookScanMs = 0L;
+    private static volatile boolean sHookDetected = false;
+
+    public static boolean verify(Context ctx) {
         if (ctx == null) return false;
         try {
             if (sVerifiedOk) {
                 ApplicationInfo aiFast = ctx.getApplicationInfo();
                 if (aiFast == null || (aiFast.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) return false;
                 if (Debug.isDebuggerConnected() || Debug.waitingForDebugger()) return false;
-                if (detectHookFrameworks(ctx)) return false;
+                if (sHookDetected) return false;
+                long now = System.currentTimeMillis();
+                if (now - sLastHookScanMs > 15000L) {
+                    sLastHookScanMs = now;
+                    final Context c = ctx.getApplicationContext();
+                    new Thread(() -> {
+                        if (detectHookFrameworks(c)) sHookDetected = true;
+                    }).start();
+                }
                 return true;
             }
+            return verifySyncLocked(ctx);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static synchronized boolean verifySyncLocked(Context ctx) {
+        try {
+            if (sVerifiedOk) return !sHookDetected;
             Context appCtx = ctx.getApplicationContext();
             if (appCtx == null) return false;
             String expectedPkg = new String(unmask(ENC_EXPECTED_PKG), "UTF-8");

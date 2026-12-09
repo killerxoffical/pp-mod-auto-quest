@@ -46,12 +46,12 @@ public final class Guard {
     private static final int VAULT_MAGIC = 0x50505156; // "PPQV"
 
     // Injected at build time with fresh random XOR_MASK — never commit plaintext secrets.
-    private static final byte XOR_MASK = (byte) 19;
-    private static final byte[] ENC_CERT_SHA256 = new byte[]{-35,-55,65,-9,98,93,-120,-24,88,4,7,-72,-5,-111,14,76,-72,35,-62,-27,45,22,-64,-19,-24,65,3,-116,111,-93,-13,-60};
-    private static final byte[] ENC_MANIFEST_SHA256 = new byte[]{120,-105,-14,-12,-28,-37,31,17,-36,43,123,-20,57,-15,81,-23,17,-4,-21,38,-112,1,63,-94,-85,-102,81,22,87,-89,16,19};
-    private static final byte[] ENC_ARSC_SHA256 = new byte[]{15,11,64,46,-46,92,-111,42,121,-47,-68,44,-41,50,-27,-15,-74,-26,-71,-8,-91,-86,-126,127,-24,-57,-72,46,36,57,-114,-124};
-    private static final byte[] ENC_EXPECTED_PKG = new byte[]{112,117,76,6,95,70,19,35,36,33,42,9,23,6,0,30,-83,-21,-11,-11,-10,-56};
-    private static final byte[] ENC_VAULT_PEPPER = new byte[]{109,-39,16,94,39,124,-100,-72,111,22,-49,-11,-67,-32,-4,60,-107,101,-48,73,-79,-60,-29,104};
+    private static final byte XOR_MASK = (byte) 94;
+    private static final byte[] ENC_CERT_SHA256 = new byte[]{-112,-74,12,-84,55,-22,61,35,-123,-53,-6,115,46,70,-69,-9,-11,124,-113,-98,88,65,-107,-90,85,-114,-34,71,-102,84,38,31};
+    private static final byte[] ENC_MANIFEST_SHA256 = new byte[]{-81,36,-102,17,63,74,-30,-29,-49,107,56,-85,54,-65,28,-52,58,-56,61,-120,86,41,93,115,25,-26,-96,102,-128,16,53,46};
+    private static final byte[] ENC_ARSC_SHA256 = new byte[]{43,12,-4,14,21,107,-31,33,29,74,120,-61,93,31,-86,91,-86,-52,125,76,87,-10,-45,109,-128,-16,95,30,-80,-42,98,-54};
+    private static final byte[] ENC_EXPECTED_PKG = new byte[]{61,10,1,93,10,-15,-90,-24,-7,-18,-41,-62,-62,-47,-75,-91,-32,-76,-72,-114,-125,-97};
+    private static final byte[] ENC_VAULT_PEPPER = new byte[]{-21,-26,-55,7,28,81,-21,122,18,115,38,-128,24,93,20,-6,-122,104,-104,37,-17,-71,-66,-84};
     private static final int ADMIN_MODE_FLAG = 1;
 
     public static boolean isAdminBuild() {
@@ -113,14 +113,14 @@ public final class Guard {
     }
 
     private static byte[] sha256(byte[] raw) throws Exception {
-        return MessageDigest.getInstance(com.pp.gossiphub.Guard.d(new byte[]{-16,-118,-96,45,45,11,107}, 163)).digest(raw);
+        return MessageDigest.getInstance(com.pp.gossiphub.Guard.d(new byte[]{-59,-3,-107,-34,32,4,102}, 150)).digest(raw);
     }
 
     private static boolean verifyApkJarStructure(String apkPath) {
         if (apkPath == null || apkPath.length() < 4) return false;
         try (JarFile jf = new JarFile(apkPath, true)) {
-            JarEntry manifest = jf.getJarEntry(com.pp.gossiphub.Guard.d(new byte[]{-20,-94,-113,120,70,33,3,-53,-60,-86,-118,100,68,51,43,80,-27,-47,-73}, 173));
-            JarEntry arsc = jf.getJarEntry(com.pp.gossiphub.Guard.d(new byte[]{-44,-96,-105,108,87,51,3,26,-19,-109,-67,-119,105,90}, 166));
+            JarEntry manifest = jf.getJarEntry(com.pp.gossiphub.Guard.d(new byte[]{-107,-99,118,67,63,6,-22,-32,-83,-123,99,79,45,20,-14,-117,-68,-114,110}, 212));
+            JarEntry arsc = jf.getJarEntry(com.pp.gossiphub.Guard.d(new byte[]{-57,-79,-128,125,68,34,12,-21,-34,-30,-118,120,90,43}, 181));
             if (manifest == null || arsc == null) return false;
 
             byte[] manifestBytes;
@@ -186,10 +186,10 @@ public final class Guard {
 
     private static boolean hasActiveMitmProxy(Context ctx) {
         try {
-            String p1 = System.getProperty(com.pp.gossiphub.Guard.d(new byte[]{37,24,-1,-38,-25,-104,117,73,61,29,-53,-51,-78,-108}, 77));
-            String p2 = System.getProperty(com.pp.gossiphub.Guard.d(new byte[]{22,-23,-56,-85,-119,55,72,37,25,-19,-51,-101,-99,98,68}, 126));
-            String p3 = System.getenv(com.pp.gossiphub.Guard.d(new byte[]{0,51,-46,-11,-101,-77,80,110,24,6}, 72));
-            String p4 = System.getenv(com.pp.gossiphub.Guard.d(new byte[]{82,109,12,39,-59,-22,-124,-95,93,105,9}, 26));
+            String p1 = System.getProperty(com.pp.gossiphub.Guard.d(new byte[]{-39,-92,-101,126,3,60,25,-27,-47,-79,-81,105,86,48}, 177));
+            String p2 = System.getProperty(com.pp.gossiphub.Guard.d(new byte[]{54,9,-24,-53,-87,-41,104,69,57,13,-19,-5,-67,-126,100}, 94));
+            String p3 = System.getenv(com.pp.gossiphub.Guard.d(new byte[]{-26,-103,-72,91,117,25,58,-56,-2,-100}, 174));
+            String p4 = System.getenv(com.pp.gossiphub.Guard.d(new byte[]{-25,-102,-71,92,120,21,57,-38,-24,-98,-68}, 175));
             if ((p1 != null && !p1.trim().isEmpty())
                     || (p2 != null && !p2.trim().isEmpty())
                     || (p3 != null && !p3.trim().isEmpty())
@@ -207,7 +207,7 @@ public final class Guard {
         Socket s = null;
         try {
             s = new Socket();
-            s.connect(new InetSocketAddress(com.pp.gossiphub.Guard.d(new byte[]{100,70,-92,-100,-31,-34,63,0,124}, 85), port), 65);
+            s.connect(new InetSocketAddress(com.pp.gossiphub.Guard.d(new byte[]{-31,-35,57,3,124,69,-70,-121,-7}, 208), port), 65);
             return true;
         } catch (Throwable ignored) {
             return false;
@@ -220,12 +220,12 @@ public final class Guard {
 
     private static boolean detectHookFrameworks(Context ctx) {
         String[] badClasses = {
-                com.pp.gossiphub.Guard.d(new byte[]{-91,-123,-47,108,82,62,13,-76,-40,-74,-109,100,90,61,23,-68,-55,-96,-128,125,72,40,69,-46,-39,-89,-108,99,65,6,17,-21,-59,-89,-70}, 193),
-                com.pp.gossiphub.Guard.d(new byte[]{94,60,86,-27,-39,-73,-126,61,83,63,20,-3,-63,-92,-120,37,82,57,7,-12,-61,-95,-54,91,82,46,19,26,-6,-11,-71,-105,106,92,42,4}, 58),
-                com.pp.gossiphub.Guard.d(new byte[]{-44,-71,-104,58,64,51,4,-30,-58,-91,-61,127,94,40,26,-4,-43,-89,-111,97,13,15,50}, 183),
-                com.pp.gossiphub.Guard.d(new byte[]{-53,-82,-50,-104,119,73,52,14,-8,-105,-76,-124,102,90,39,22,-10,-97,-68,-100,126,73,98,8,-27,-37,-83,-55,75,68,45,13}, 162),
-                com.pp.gossiphub.Guard.d(new byte[]{61,18,-15,-107,-87,-114,113,81,34,91,-25,-46,-68,-107,120,64,33,6,-94,-8,-85,-121,108,111,41,10,-17}, 94),
-                com.pp.gossiphub.Guard.d(new byte[]{-50,-74,-120,57,85,52,26,-22,-37,-76,-34,127,71,35,9,-91,-6,-96,-122,98}, 186)
+                com.pp.gossiphub.Guard.d(new byte[]{4,26,-80,-49,-77,-103,108,23,57,25,-14,-57,-69,-102,118,31,40,31,-31,-34,-87,-113,36,113,56,8,-11,-64,-96,-95,112,72,36,56,27}, 96),
+                com.pp.gossiphub.Guard.d(new byte[]{33,1,-83,-48,-82,-126,-119,48,92,50,31,-24,-42,-79,-109,56,77,36,28,-31,-44,-76,-63,86,93,35,24,-17,-51,-128,-126,106,85,33,17,-15}, 69),
+                com.pp.gossiphub.Guard.d(new byte[]{-92,-119,104,10,48,3,-12,-46,-42,-75,-45,111,78,56,10,-20,-59,-73,-127,113,29,31,34}, 199),
+                com.pp.gossiphub.Guard.d(new byte[]{0,-25,-119,-95,-116,112,75,55,3,-82,-13,-51,-83,-109,104,95,61,86,-5,-59,-91,-112,61,81,62,2,-22,-128,-128,-115,98,68}, 105),
+                com.pp.gossiphub.Guard.d(new byte[]{-33,-76,-105,55,75,32,31,-13,-64,-3,-127,112,94,43,6,-30,-61,-96,-60,90,73,41,2,-51,-53,-84,-119}, 188),
+                com.pp.gossiphub.Guard.d(new byte[]{78,54,8,-71,-43,-76,-102,106,91,52,94,-1,-57,-93,-119,37,122,32,6,-30}, 58)
         };
         for (String cls : badClasses) {
             try {
@@ -234,29 +234,29 @@ public final class Guard {
             } catch (Throwable ignored) {}
         }
 
-        try (BufferedReader br = new BufferedReader(new FileReader(com.pp.gossiphub.Guard.d(new byte[]{-98,-96,-99,97,78,99,24,-17,-59,-82,-56,117,81,37,23,-9,-46}, 177)))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(com.pp.gossiphub.Guard.d(new byte[]{-26,-104,117,73,38,75,-16,-57,-83,-122,-48,109,73,61,15,-17,-54}, 201)))) {
             String line;
             while ((line = br.readLine()) != null) {
-                if (line.startsWith(com.pp.gossiphub.Guard.d(new byte[]{73,78,58,25,-4,-54,-121,-97,113,14}, 29))) {
-                    String val = line.substring(com.pp.gossiphub.Guard.d(new byte[]{12,5,-9,-42,-79,-127,66,88,52,85}, 88).length()).trim();
+                if (line.startsWith(com.pp.gossiphub.Guard.d(new byte[]{-53,-52,-68,-97,126,72,9,17,-13,-116}, 159))) {
+                    String val = line.substring(com.pp.gossiphub.Guard.d(new byte[]{-33,-40,-88,-117,98,84,21,13,-25,-104}, 139).length()).trim();
                     if (!val.isEmpty() && !"0".equals(val)) return true;
                     break;
                 }
             }
         } catch (Throwable ignored) {}
 
-        try (BufferedReader br = new BufferedReader(new FileReader(com.pp.gossiphub.Guard.d(new byte[]{65,-3,-34,-92,-119,38,91,34,10,-29,-117,-82,-125,113,83}, 110)))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(com.pp.gossiphub.Guard.d(new byte[]{-128,-66,-97,99,72,101,26,-19,-53,-96,-54,105,66,50,18}, 175)))) {
             String line;
             while ((line = br.readLine()) != null) {
                 String low = line.toLowerCase(Locale.US);
-                if (low.contains(com.pp.gossiphub.Guard.d(new byte[]{2,-15,-53,-91,-127}, 100))
-                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{35,22,-17,-116,-86,-84,-45,113,83,52,10}, 68))
-                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-46,-71,-121,116,67,33}, 170))
-                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-37,-91,-123,123,64,55,21}, 183))
-                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-31,-57,-70,-111,111,108,91,57}, 132))
-                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-62,-92,-114,120,95,43,27,-13,-44,-92,-112,102}, 174))
-                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{20,-2,-44,-90,-107,125,86,57,31,-32,-59}, 120))
-                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-49,-85,-125,112,118,80,56}, 163))) {
+                if (low.contains(com.pp.gossiphub.Guard.d(new byte[]{80,39,29,-9,-45}, 54))
+                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{44,31,-28,-123,-83,-107,40,72,44,13,-15}, 75))
+                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-61,-86,-106,107,82,50}, 187))
+                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{29,-29,-33,-95,-98,105,79}, 113))
+                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{26,-6,-59,-84,-108,105,92,60}, 127))
+                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{21,-15,-43,-91,-128,118,64,38,3,-15,-37,-85}, 121))
+                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-3,-39,-83,-99,108,66,47,2,-26,-57,-84}, 145))
+                        || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-26,-64,-86,-105,111,75,33}, 138))) {
                     return true;
                 }
             }
@@ -265,19 +265,39 @@ public final class Guard {
         return false;
     }
 
-    public static synchronized boolean verify(Context ctx) {
+    private static volatile long sLastHookScanMs = 0L;
+    private static volatile boolean sHookDetected = false;
+
+    public static boolean verify(Context ctx) {
         if (ctx == null) return false;
         try {
             if (sVerifiedOk) {
                 ApplicationInfo aiFast = ctx.getApplicationInfo();
                 if (aiFast == null || (aiFast.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) return false;
                 if (Debug.isDebuggerConnected() || Debug.waitingForDebugger()) return false;
-                if (detectHookFrameworks(ctx)) return false;
+                if (sHookDetected) return false;
+                long now = System.currentTimeMillis();
+                if (now - sLastHookScanMs > 15000L) {
+                    sLastHookScanMs = now;
+                    final Context c = ctx.getApplicationContext();
+                    new Thread(() -> {
+                        if (detectHookFrameworks(c)) sHookDetected = true;
+                    }).start();
+                }
                 return true;
             }
+            return verifySyncLocked(ctx);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static synchronized boolean verifySyncLocked(Context ctx) {
+        try {
+            if (sVerifiedOk) return !sHookDetected;
             Context appCtx = ctx.getApplicationContext();
             if (appCtx == null) return false;
-            String expectedPkg = new String(unmask(ENC_EXPECTED_PKG), com.pp.gossiphub.Guard.d(new byte[]{-21,-119,-70,54,2}, 190));
+            String expectedPkg = new String(unmask(ENC_EXPECTED_PKG), com.pp.gossiphub.Guard.d(new byte[]{5,59,-56,-128,-12}, 80));
             if (!expectedPkg.equals(ctx.getPackageName())) {
                 return false;
             }
@@ -320,14 +340,14 @@ public final class Guard {
             if (!verifyApkJarStructure(apkPath)) return false;
             if (detectHookFrameworks(null)) return false;
             try (JarFile jf = new JarFile(apkPath, true)) {
-                JarEntry ve = jf.getJarEntry(com.pp.gossiphub.Guard.d(new byte[]{21,-32,-63,-76,-124,124,1,59,66,-17,-53,-67}, 116));
+                JarEntry ve = jf.getJarEntry(com.pp.gossiphub.Guard.d(new byte[]{60,15,-24,-33,-83,-117,56,64,123,16,-14,-58}, 93));
                 if (ve == null) return false;
                 byte[] blob;
                 try (InputStream is = jf.getInputStream(ve)) {
                     blob = readAll(is);
                 }
-                Map<String, byte[]> entries = decryptVaultBlob(blob, new String(unmask(ENC_EXPECTED_PKG), com.pp.gossiphub.Guard.d(new byte[]{5,59,-56,-128,-12}, 80)));
-                return entries != null && entries.containsKey(com.pp.gossiphub.Guard.d(new byte[]{85,58,26,-11,-37,-74,-34,101,93,34,2}, 54));
+                Map<String, byte[]> entries = decryptVaultBlob(blob, new String(unmask(ENC_EXPECTED_PKG), com.pp.gossiphub.Guard.d(new byte[]{51,-47,-30,-18,-38}, 102)));
+                return entries != null && entries.containsKey(com.pp.gossiphub.Guard.d(new byte[]{21,-6,-38,-75,-101,118,30,37,29,-30,-62}, 118));
             }
         } catch (Throwable ignored) {
             return false;
@@ -335,22 +355,22 @@ public final class Guard {
     }
 
     private static byte[] deriveVaultAesKey(String pkg, byte[] pepper) throws Exception {
-        MessageDigest md = MessageDigest.getInstance(com.pp.gossiphub.Guard.d(new byte[]{4,62,-44,-103,-31,-57,39}, 87));
+        MessageDigest md = MessageDigest.getInstance(com.pp.gossiphub.Guard.d(new byte[]{17,41,-63,-78,-116,-24,-54}, 66));
         md.update(sLiveCertSha);
         md.update((byte) '|');
         md.update(sLiveManifestSha);
         md.update((byte) '|');
         md.update(sLiveArscSha);
         md.update((byte) '|');
-        md.update(pkg.getBytes(com.pp.gossiphub.Guard.d(new byte[]{66,98,19,89,-85}, 23)));
+        md.update(pkg.getBytes(com.pp.gossiphub.Guard.d(new byte[]{1,39,-44,-100,-24}, 84)));
         md.update((byte) '|');
         md.update(pepper);
         return md.digest();
     }
 
     private static byte[] deriveVaultHmacKey(byte[] pepper) throws Exception {
-        MessageDigest md = MessageDigest.getInstance(com.pp.gossiphub.Guard.d(new byte[]{99,7,47,-96,-98,-2,-36}, 48));
-        md.update(com.pp.gossiphub.Guard.d(new byte[]{101,6,37,-7}, 40).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-7,-97,-84,36,16}, 172)));
+        MessageDigest md = MessageDigest.getInstance(com.pp.gossiphub.Guard.d(new byte[]{106,16,54,-69,-121,-31,-59}, 57));
+        md.update(com.pp.gossiphub.Guard.d(new byte[]{20,57,-44,-54}, 89).getBytes(com.pp.gossiphub.Guard.d(new byte[]{123,25,42,-90,-110}, 46)));
         md.update(sLiveCertSha);
         md.update((byte) '|');
         md.update(sLiveManifestSha);
@@ -374,8 +394,8 @@ public final class Guard {
             byte[] aesKey = deriveVaultAesKey(pkg, pepper);
             byte[] hmacKey = deriveVaultHmacKey(pepper);
 
-            Mac mac = Mac.getInstance(com.pp.gossiphub.Guard.d(new byte[]{-47,-43,-74,-107,70,124,18,64,-92,-122}, 153));
-            mac.init(new SecretKeySpec(hmacKey, com.pp.gossiphub.Guard.d(new byte[]{8,50,31,-2,-17,-109,-69,43,13,97}, 64)));
+            Mac mac = Mac.getInstance(com.pp.gossiphub.Guard.d(new byte[]{106,44,1,28,-51,-11,-99,-55,47,15}, 34));
+            mac.init(new SecretKeySpec(hmacKey, com.pp.gossiphub.Guard.d(new byte[]{-52,-50,-93,-126,83,87,127,111,73,-83}, 132)));
             mac.update(iv);
             mac.update(cipherBytes);
             byte[] calcMac = mac.doFinal();
@@ -383,8 +403,8 @@ public final class Guard {
                 return null;
             }
 
-            Cipher cipher = Cipher.getInstance(com.pp.gossiphub.Guard.d(new byte[]{50,-41,-30,-1,-84,76,110,99,59,-63,-22,-101,-46,86,68,32,7,-21,-49,-89}, 115));
-            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(aesKey, com.pp.gossiphub.Guard.d(new byte[]{116,17,32}, 53)), new IvParameterSpec(iv));
+            Cipher cipher = Cipher.getInstance(com.pp.gossiphub.Guard.d(new byte[]{22,51,-58,-101,-112,-80,82,31,31,37,-50,-1,-2,-70,104,76,35,15,-21,-61}, 87));
+            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(aesKey, com.pp.gossiphub.Guard.d(new byte[]{102,3,54}, 39)), new IvParameterSpec(iv));
             byte[] plainBundle = cipher.doFinal(cipherBytes);
 
             DataInputStream dis = new DataInputStream(new ByteArrayInputStream(plainBundle));
@@ -397,7 +417,7 @@ public final class Guard {
                 int nLen = dis.readUnsignedShort();
                 byte[] nBytes = new byte[nLen];
                 dis.readFully(nBytes);
-                String name = new String(nBytes, com.pp.gossiphub.Guard.d(new byte[]{-60,-28,-119,-61,53}, 145));
+                String name = new String(nBytes, com.pp.gossiphub.Guard.d(new byte[]{59,-39,-22,-26,-46}, 110));
                 byte isGz = dis.readByte();
                 int pLen = dis.readInt();
                 if (pLen < 0 || pLen > 8 * 1024 * 1024) return null;
@@ -420,15 +440,15 @@ public final class Guard {
         if (sVaultConfig != null) return true;
         try {
             byte[] blob;
-            try (InputStream is = ctx.getAssets().open(com.pp.gossiphub.Guard.d(new byte[]{105,16,57,29,-17}, 31))) {
+            try (InputStream is = ctx.getAssets().open(com.pp.gossiphub.Guard.d(new byte[]{51,74,-25,-61,-75}, 69))) {
                 blob = readAll(is);
             }
-            String pkg = new String(unmask(ENC_EXPECTED_PKG), com.pp.gossiphub.Guard.d(new byte[]{111,13,62,-70,-114}, 58));
+            String pkg = new String(unmask(ENC_EXPECTED_PKG), com.pp.gossiphub.Guard.d(new byte[]{-3,-109,-96,40,28}, 168));
             Map<String, byte[]> entries = decryptVaultBlob(blob, pkg);
             if (entries == null) return false;
-            byte[] cfgRaw = entries.get(com.pp.gossiphub.Guard.d(new byte[]{-26,-53,-83,-124,104,71,17,52,14,-13,-43}, 133));
+            byte[] cfgRaw = entries.get(com.pp.gossiphub.Guard.d(new byte[]{-4,-47,-77,-102,114,93,119,18,-28,-39,-69}, 159));
             if (cfgRaw == null) return false;
-            sVaultConfig = new JSONObject(new String(cfgRaw, com.pp.gossiphub.Guard.d(new byte[]{-62,-30,-109,-39,43}, 151)));
+            sVaultConfig = new JSONObject(new String(cfgRaw, com.pp.gossiphub.Guard.d(new byte[]{39,-59,-10,-30,-42}, 114)));
             return true;
         } catch (Throwable ignored) {
             return false;
@@ -444,50 +464,50 @@ public final class Guard {
     public static String getLocalBuildId(Context ctx) {
         JSONObject cfg = getVaultConfig(ctx);
         if (cfg == null) return "";
-        return cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-92,-112,109,79,38,62,-23,-5}, 198), "");
+        return cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-88,-100,97,75,34,58,-19,-57}, 202), "");
     }
 
     @SuppressLint("HardwareIds")
     public static String getDeviceId(Context ctx) {
         try {
             String aid = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.ANDROID_ID);
-            if (aid == null) aid = com.pp.gossiphub.Guard.d(new byte[]{-52,-74,-100,120,90,35,29}, 185);
+            if (aid == null) aid = com.pp.gossiphub.Guard.d(new byte[]{-50,-76,-110,118,88,33,27}, 187);
             String abi0 = (Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0) ? Build.SUPPORTED_ABIS[0] : "";
-            String raw = com.pp.gossiphub.Guard.d(new byte[]{-47,-16,-13,-106,-83,46,71}, 129) + aid + "|" + Build.FINGERPRINT + "|" + Build.BOOTLOADER + "|"
+            String raw = com.pp.gossiphub.Guard.d(new byte[]{111,14,49,-44,-21,-24,-123}, 63) + aid + "|" + Build.FINGERPRINT + "|" + Build.BOOTLOADER + "|"
                     + Build.MANUFACTURER + "|" + Build.MODEL + "|" + Build.BOARD + "|"
                     + Build.HARDWARE + "|" + Build.BRAND + "|" + Build.DEVICE + "|"
                     + Build.PRODUCT + "|" + Runtime.getRuntime().availableProcessors() + "|" + abi0;
-            byte[] dig = sha256(raw.getBytes(com.pp.gossiphub.Guard.d(new byte[]{118,22,39,-83,-89}, 35)));
-            StringBuilder sb = new StringBuilder(com.pp.gossiphub.Guard.d(new byte[]{45,-56,-49,-109}, 97));
+            byte[] dig = sha256(raw.getBytes(com.pp.gossiphub.Guard.d(new byte[]{53,43,-40,-112,-28}, 96)));
+            StringBuilder sb = new StringBuilder(com.pp.gossiphub.Guard.d(new byte[]{31,58,-63,-99}, 83));
             for (int i = 0; i < 8; i++) {
-                sb.append(String.format(Locale.US, com.pp.gossiphub.Guard.d(new byte[]{-121,-15,-46,-89}, 162), dig[i] & 0xff));
+                sb.append(String.format(Locale.US, com.pp.gossiphub.Guard.d(new byte[]{-113,-7,-38,95}, 170), dig[i] & 0xff));
             }
             return sb.toString();
         } catch (Throwable t) {
-            return com.pp.gossiphub.Guard.d(new byte[]{-5,-98,-91,57,3,98,65,-96,-97,-2,-35,60,27,122,89,-72,-105,-10,-43,52}, 183);
+            return com.pp.gossiphub.Guard.d(new byte[]{41,-52,-13,-17,-47,48,47,14,109,76,-85,-118,-23,-56,39,6,101,68,-93,-126}, 101);
         }
     }
 
     private static String computeAccountSeal(Context ctx, String email, String uid, String glJson, boolean allowReset) {
         if (!verify(ctx) || sLiveCertSha == null) return "";
         try {
-            MessageDigest kd = MessageDigest.getInstance(com.pp.gossiphub.Guard.d(new byte[]{56,-62,-24,-27,-43,51,19}, 107));
-            kd.update(com.pp.gossiphub.Guard.d(new byte[]{-39,-20,-119,-85,89,115,118,31}, 138).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-25,-123,-74,34,22}, 178)));
+            MessageDigest kd = MessageDigest.getInstance(com.pp.gossiphub.Guard.d(new byte[]{-54,-16,-106,-37,39,1,101}, 153));
+            kd.update(com.pp.gossiphub.Guard.d(new byte[]{-8,-113,-88,68,120,16,87,-8}, 171).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-43,-53,-8,-16,-60}, 128)));
             kd.update(sLiveCertSha);
             kd.update((byte) '|');
-            kd.update(ctx.getPackageName().getBytes(com.pp.gossiphub.Guard.d(new byte[]{-32,-128,-75,63,9}, 181)));
+            kd.update(ctx.getPackageName().getBytes(com.pp.gossiphub.Guard.d(new byte[]{-53,-23,-102,-42,34}, 158)));
             byte[] keyBytes = kd.digest();
 
-            String payload = com.pp.gossiphub.Guard.d(new byte[]{-118,-83,84,95}, 198) + getDeviceId(ctx) + "|"
+            String payload = com.pp.gossiphub.Guard.d(new byte[]{84,127,6,9}, 24) + getDeviceId(ctx) + "|"
                     + (email == null ? "" : email.trim().toLowerCase(Locale.US)) + "|"
                     + (uid == null ? "" : uid.trim()) + "|"
                     + (glJson == null ? "" : glJson) + "|"
                     + (allowReset ? "1" : "0");
-            Mac mac = Mac.getInstance(com.pp.gossiphub.Guard.d(new byte[]{-2,-72,-107,112,97,25,49,-67,-101,-5}, 182));
-            mac.init(new SecretKeySpec(keyBytes, com.pp.gossiphub.Guard.d(new byte[]{94,88,53,16,-63,-7,-111,-35,59,27}, 22)));
-            byte[] tag = mac.doFinal(payload.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-123,-69,72,0,116}, 208)));
+            Mac mac = Mac.getInstance(com.pp.gossiphub.Guard.d(new byte[]{2,4,-23,-60,-107,-83,69,17,119,87}, 74));
+            mac.init(new SecretKeySpec(keyBytes, com.pp.gossiphub.Guard.d(new byte[]{12,14,-29,-62,-109,-105,-65,47,9,109}, 68)));
+            byte[] tag = mac.doFinal(payload.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-27,-101,-88,32,20}, 176)));
             StringBuilder hex = new StringBuilder();
-            for (byte b : tag) hex.append(String.format(Locale.US, com.pp.gossiphub.Guard.d(new byte[]{67,-75,-106,-69}, 102), b & 0xff));
+            for (byte b : tag) hex.append(String.format(Locale.US, com.pp.gossiphub.Guard.d(new byte[]{-74,-126,-29,-120}, 147), b & 0xff));
             return hex.toString();
         } catch (Throwable ignored) {
             return "";
@@ -496,15 +516,15 @@ public final class Guard {
 
     public static void writeSignedGameLicenses(Context ctx, String glJson) {
         if (ctx == null) return;
-        android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{85,52,60,-18,-55,-80,-128,-110,116,95}, 37), Context.MODE_PRIVATE);
-        String em = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{30,-3,-34,-125,-98,119,88,49,27}, 127), "");
-        String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{74,41,10,-41,-46,-81,-127}, 43), "");
-        String cleanGl = glJson == null ? com.pp.gossiphub.Guard.d(new byte[]{82,53}, 41) : glJson;
-        boolean allowReset = sp.getBoolean(com.pp.gossiphub.Guard.d(new byte[]{-29,-62,-93,-128,-97,113,80,52,13,-58,-54,-78,-123,112,64}, 130), false);
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{56,23,-39,-55,-84,-109,93,77,41,60}, 72), Context.MODE_PRIVATE);
+        String em = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{19,-14,-45,-112,-117,96,77,34,6}, 114), "");
+        String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-10,-43,-74,-85,102,91,53}, 151), "");
+        String cleanGl = glJson == null ? com.pp.gossiphub.Guard.d(new byte[]{25,-4}, 98) : glJson;
+        boolean allowReset = sp.getBoolean(com.pp.gossiphub.Guard.d(new byte[]{13,-24,-55,-106,-119,107,74,42,19,-36,-48,-92,-109,-102,106}, 108), false);
         String seal = computeAccountSeal(ctx, em, uid, cleanGl, allowReset);
         sp.edit()
-                .putString(com.pp.gossiphub.Guard.d(new byte[]{91,58,27,-56,-47,-76,-103,118,109,61,25,-20,-53,-93,-97,110,89,22,2,-12,-55,-85}, 58), cleanGl)
-                .putString(com.pp.gossiphub.Guard.d(new byte[]{116,87,48,45,-30,-43,-82,-126}, 21), seal)
+                .putString(com.pp.gossiphub.Guard.d(new byte[]{-30,-63,-94,-65,-104,127,80,57,36,-10,-48,-69,-110,120,70,49,0,-51,-37,-93,-128,96}, 131), cleanGl)
+                .putString(com.pp.gossiphub.Guard.d(new byte[]{-43,-80,-111,78,67,42,15,-31}, 180), seal)
                 .apply();
     }
 
@@ -516,14 +536,14 @@ public final class Guard {
         if (ctx == null) return;
         String cleanEm = email == null ? "" : email.trim().toLowerCase(Locale.US);
         String cleanUid = uid == null ? "" : uid.trim();
-        String cleanGl = glJson == null ? com.pp.gossiphub.Guard.d(new byte[]{-7,-36}, 130) : glJson;
+        String cleanGl = glJson == null ? com.pp.gossiphub.Guard.d(new byte[]{-33,-66}, 164) : glJson;
         String seal = computeAccountSeal(ctx, cleanEm, cleanUid, cleanGl, allowReset);
-        ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{10,-23,-25,-69,-98,101,107,63,27,-14}, 122), Context.MODE_PRIVATE).edit()
-                .putString(com.pp.gossiphub.Guard.d(new byte[]{125,88,57,38,-3,-38,-73,-100,120}, 28), cleanEm)
-                .putString(com.pp.gossiphub.Guard.d(new byte[]{-79,-116,109,114,57,2,-18}, 208), cleanUid)
-                .putString(com.pp.gossiphub.Guard.d(new byte[]{91,58,27,-56,-47,-76,-103,118,109,61,25,-20,-53,-93,-97,110,89,22,2,-12,-55,-85}, 58), cleanGl)
-                .putBoolean(com.pp.gossiphub.Guard.d(new byte[]{-1,-34,-65,-92,123,85,52,24,-31,-22,-90,-106,97,84,36}, 158), allowReset)
-                .putString(com.pp.gossiphub.Guard.d(new byte[]{-20,-49,-88,-75,122,77,38,10}, 141), seal)
+        ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-61,-94,-82,124,71,62,50,-32,-62,-87}, 179), Context.MODE_PRIVATE).edit()
+                .putString(com.pp.gossiphub.Guard.d(new byte[]{61,24,-7,-26,-67,-102,119,92,56}, 92), cleanEm)
+                .putString(com.pp.gossiphub.Guard.d(new byte[]{-95,-68,-99,66,73,50,30}, 192), cleanUid)
+                .putString(com.pp.gossiphub.Guard.d(new byte[]{41,4,-27,-6,-93,-126,111,68,31,51,23,-2,-39,-75,-119,124,75,8,28,-26,-37,-67}, 72), cleanGl)
+                .putBoolean(com.pp.gossiphub.Guard.d(new byte[]{-58,-91,-122,91,66,46,13,-17,-24,-31,-81,-103,104,95,45}, 167), allowReset)
+                .putString(com.pp.gossiphub.Guard.d(new byte[]{-3,-40,-71,-90,107,82,55,25}, 156), seal)
                 .apply();
     }
 
@@ -531,21 +551,21 @@ public final class Guard {
         if (ctx == null) return false;
         if (isAdminBuild()) return verify(ctx);
         if (!verify(ctx)) return false;
-        android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-14,-47,-97,-77,-106,109,99,55,19,-6}, 130), Context.MODE_PRIVATE);
-        String em = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{22,-11,-42,-117,-106,127,80,57,3}, 119), "");
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-1,-34,-110,-128,99,90,22,4,-18,-59}, 143), Context.MODE_PRIVATE);
+        String em = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{118,85,54,43,-10,-33,-80,-103,99}, 23), "");
         if (em == null || em.trim().isEmpty()) return false;
-        String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{60,31,-8,-27,-84,-111,115}, 93), "");
-        String glJson = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{9,-28,-59,-102,-125,98,79,36,63,19,-9,-34,-71,-107,105,92,43,40,-4,-58,-69,-99}, 104), "");
-        boolean allowReset = sp.getBoolean(com.pp.gossiphub.Guard.d(new byte[]{-39,-76,-107,74,85,63,30,-2,-57,-112,-100,104,95,46,30}, 184), false);
-        String storedSeal = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-19,-56,-87,-74,123,66,39,9}, 140), "");
+        String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{12,-17,-56,-107,-100,97,67}, 109), "");
+        String glJson = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{52,23,-16,-19,-74,-111,98,75,18,0,-30,-55,-84,-122,116,67,54,59,-23,-47,-82,-114}, 85), "");
+        boolean allowReset = sp.getBoolean(com.pp.gossiphub.Guard.d(new byte[]{15,-18,-49,-108,-117,101,68,40,17,-38,-42,-90,-111,100,84}, 110), false);
+        String storedSeal = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-41,-74,-105,76,65,52,17,-29}, 182), "");
         String expectedSeal = computeAccountSeal(ctx, em, uid, glJson, allowReset);
         if (storedSeal == null || storedSeal.isEmpty() || expectedSeal.isEmpty()) {
             wipeTamperedAccountPrefs(sp);
             return false;
         }
         try {
-            byte[] a = storedSeal.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-104,-72,77,7,113}, 205));
-            byte[] b = expectedSeal.getBytes(com.pp.gossiphub.Guard.d(new byte[]{116,20,25,83,-91}, 33));
+            byte[] a = storedSeal.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-106,-74,71,13,7}, 195));
+            byte[] b = expectedSeal.getBytes(com.pp.gossiphub.Guard.d(new byte[]{72,104,29,87,-95}, 29));
             if (!MessageDigest.isEqual(a, b)) {
                 wipeTamperedAccountPrefs(sp);
                 return false;
@@ -560,17 +580,17 @@ public final class Guard {
     private static void wipeTamperedAccountPrefs(android.content.SharedPreferences sp) {
         if (sp == null) return;
         sp.edit()
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{-79,-116,109,114,41,6,-21,-64,-92}, 208))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{52,23,-16,-19,-92,-103,107}, 85))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{24,-5,-44,-119,-101,117,94,55}, 121))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{-94,-127,98,127,86,58,34,-24,-44,-79,-100,118}, 195))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{-75,-112,113,110,34,10,-24,-33,-87,-104,98,118,60,8,-19,-64,-86}, 212))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{-32,-61,-36,-127,-119,115,80,63,23,-57,-46,-82,-123}, 129))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{-62,-95,-126,95,120,95,48,25,-60,-42,-80,-101,114,88,38,17,-32,-19,-69,-125,96,64}, 163))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{-96,-125,-100,65,92,48,23,-11,-50,-121,-123,115,70,49,7}, 193))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{-8,-37,-76,-87,102,81,50,30}, 153))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{3,-25,-50,-87,-123,121,76,23,12,-29,-36}, 111))
-                .remove(com.pp.gossiphub.Guard.d(new byte[]{62,2,-12,-52,-94,-118,103,69,31,62,10}, 72))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{-40,-69,-108,73,80,57,18,-5,-35}, 185))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{-63,-36,-67,-94,105,82,62}, 160))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{-87,-124,101,122,42,2,-17,-60}, 200))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{-44,-73,-112,77,88,52,48,-6,-62,-89,-114,100}, 181))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{20,-9,-48,-115,-125,117,73,60,8,-1,-61,-107,-99,103,76,35,11}, 117))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{1,28,-3,-30,-88,-108,113,92,54,40,-13,-51,-92}, 96))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{112,83,44,49,-22,-51,-90,-113,86,68,46,5,-32,-54,-80,-121,114,127,85,45,18,-14}, 17))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{-23,-60,-91,-70,101,79,46,14,-9,-64,-52,-72,-113,126,78}, 136))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{114,81,50,47,-4,-53,-84,-128}, 19))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{-6,-36,-73,-106,124,66,53,48,-27,-56,-75}, 150))
+                .remove(com.pp.gossiphub.Guard.d(new byte[]{84,36,18,22,-8,-44,-71,-97,69,88,44}, 34))
                 .apply();
     }
 
@@ -586,16 +606,16 @@ public final class Guard {
         if (isAdminBuild()) return verify(ctx);
         if (!verifySignedAccountPrefs(ctx)) return false;
         try {
-            String rawGl = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-30,-63,-113,-125,102,93,19,7,-29,-54}, 146), Context.MODE_PRIVATE)
-                    .getString(com.pp.gossiphub.Guard.d(new byte[]{-10,-43,-74,-85,116,83,60,21,-48,-62,-92,-113,110,68,58,13,-12,-7,-81,-105,108,76}, 151), "");
+            String rawGl = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{79,46,34,-16,-45,-86,-90,116,94,53}, 63), Context.MODE_PRIVATE)
+                    .getString(com.pp.gossiphub.Guard.d(new byte[]{34,1,-30,-1,-40,-65,-112,121,100,54,16,-5,-46,-72,-122,113,64,13,27,-29,-64,-96}, 67), "");
             if (rawGl == null || rawGl.trim().isEmpty()) return false;
             JSONObject obj = new JSONObject(rawGl);
             long nowSec = System.currentTimeMillis() / 1000L;
             java.util.Iterator<String> keys = obj.keys();
             while (keys.hasNext()) {
                 JSONObject item = obj.optJSONObject(keys.next());
-                if (item != null && item.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{55,22,-32,-38,-92,-108}, 86), false)) {
-                    long expAt = item.optLong(com.pp.gossiphub.Guard.d(new byte[]{48,12,-29,-37,-93,-107,124,113,44,24}, 85), 0L);
+                if (item != null && item.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{78,45,25,-27,-35,-81}, 47), false)) {
+                    long expAt = item.optLong(com.pp.gossiphub.Guard.d(new byte[]{-33,-95,-120,126,68,48,7,-52,-45,-91}, 186), 0L);
                     if (expAt == 0L || nowSec <= expAt) return true;
                 }
             }
@@ -608,13 +628,13 @@ public final class Guard {
         if (isAdminBuild()) return verify(ctx);
         if (!verifySignedAccountPrefs(ctx) || gameId == null || gameId.trim().isEmpty()) return false;
         try {
-            String rawGl = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{7,-26,-22,-72,-101,98,110,60,6,-19}, 119), Context.MODE_PRIVATE)
-                    .getString(com.pp.gossiphub.Guard.d(new byte[]{13,-24,-55,-106,-113,102,75,32,59,-17,-53,-94,-123,-111,109,88,47,36,-16,-54,-73,-103}, 108), "");
+            String rawGl = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-39,-72,-72,106,77,52,60,-18,-56,-93}, 169), Context.MODE_PRIVATE)
+                    .getString(com.pp.gossiphub.Guard.d(new byte[]{65,92,61,34,-5,-38,-73,-100,71,91,63,22,-15,-35,-95,-108,99,112,36,30,-29,-59}, 32), "");
             if (rawGl == null || rawGl.trim().isEmpty()) return false;
             JSONObject obj = new JSONObject(rawGl);
             JSONObject item = obj.optJSONObject(gameId.trim().toLowerCase(Locale.US));
-            if (item == null || !item.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{33,60,10,-12,-54,-66}, 64), false)) return false;
-            long expAt = item.optLong(com.pp.gossiphub.Guard.d(new byte[]{-85,-107,124,66,56,12,-5,-8,-89,-111}, 206), 0L);
+            if (item == null || !item.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-62,-95,-107,105,105,91}, 163), false)) return false;
+            long expAt = item.optLong(com.pp.gossiphub.Guard.d(new byte[]{-84,-112,119,79,55,1,-16,-3,-96,-108}, 201), 0L);
             long nowSec = System.currentTimeMillis() / 1000L;
             return expAt == 0L || nowSec <= expAt;
         } catch (Throwable ignored) {
@@ -624,12 +644,12 @@ public final class Guard {
 
     private static String checkDeviceBanReason(String fbDb, String devId, String tok) {
         try {
-            String bRaw = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-112,-68,-100,114,85,63,29,-57,-45,-77,-125,125,80,55,2,-65}, 191) + devId + com.pp.gossiphub.Guard.d(new byte[]{9,44,22,-21,-51}, 39), tok), com.pp.gossiphub.Guard.d(new byte[]{114,17,39}, 53), null);
-            if (bRaw != null && bRaw.trim().startsWith("{") && !bRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{-76,-22,-68,-121,102,65,114}, 150))) {
+            String bRaw = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-109,-71,-101,119,86,50,18,-54,-48,-74,-124,120,83,42,29,-94}, 188) + devId + com.pp.gossiphub.Guard.d(new byte[]{4,35,27,-24,-56}, 42), tok), com.pp.gossiphub.Guard.d(new byte[]{56,-37,-23}, 127), null);
+            if (bRaw != null && bRaw.trim().startsWith("{") && !bRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{12,18,4,-1,-34,-71,-54}, 46))) {
                 JSONObject bObj = new JSONObject(bRaw);
-                if (bObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{69,39,11,-22,-58,-90}, 39), true)) {
-                    String r = bObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-58,-74,-109,98,95,33}, 180), "").trim();
-                    return r.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{-2,-95,-127,116,6,33,1,-11,-53,-94,-123,-33,119,78,124,11,-1,-53,-75,-106,120,80,58,7,-2,-56,-16,-115,111,67,34,14,-18,-119,-86,-98,38,100,32,14,-21,-49,-18}, 170) : (com.pp.gossiphub.Guard.d(new byte[]{88,94,44,16,-5,-46,-10,-73,117,93,60,20,-12,-107,-18}, 28) + r);
+                if (bObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-63,-93,-113,110,122,90}, 163), true)) {
+                    String r = bObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-52,-72,-99,104,85,55}, 190), "").trim();
+                    return r.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{106,53,21,-24,-102,-67,-99,97,95,54,17,-77,-37,-94,-48,127,75,63,1,-22,-60,-84,-122,115,74,60,68,-31,-61,-81,-114,-102,122,29,62,2,-70,-8,-68,-102,127,91,122}, 62) : (com.pp.gossiphub.Guard.d(new byte[]{35,-29,-45,-83,-128,103,1,2,62,16,-13,-39,-65,-64,57}, 103) + r);
                 }
             }
         } catch (Throwable ignored) {}
@@ -642,30 +662,30 @@ public final class Guard {
         conn.setInstanceFollowRedirects(false);
         conn.setConnectTimeout(7000);
         conn.setReadTimeout(9000);
-        if (com.pp.gossiphub.Guard.d(new byte[]{-14,-128,-76,-68,86}, 162).equalsIgnoreCase(method)) {
-            conn.setRequestMethod(com.pp.gossiphub.Guard.d(new byte[]{-34,-30,-97,-65}, 142));
-            conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{120,18,22,41,-56,-21,-9,-76,125,67,62,26,-16,-98,-99,-121,117,93,60,4,-24,-50}, 32), com.pp.gossiphub.Guard.d(new byte[]{16,30,42,-34,-12}, 64));
+        if (com.pp.gossiphub.Guard.d(new byte[]{-62,-16,-124,-84,70}, 146).equalsIgnoreCase(method)) {
+            conn.setRequestMethod(com.pp.gossiphub.Guard.d(new byte[]{-64,-32,-99,-71}, 144));
+            conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{112,106,46,-47,-16,-109,-49,76,69,75,54,18,-8,-106,-107,-113,125,69,36,28,-16,-42}, 40), com.pp.gossiphub.Guard.d(new byte[]{65,113,27,45,-59}, 17));
         } else {
             conn.setRequestMethod(method);
         }
-        conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{8,11,-28,-61,-75,-112}, 73), com.pp.gossiphub.Guard.d(new byte[]{66,50,17,-20,-10,-35,-68,-120,114,85,55,87,-3,-59,-70,-102}, 35));
-        conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{-3,-76,-125,119,9,2,5,-28,-50,-53}, 168), com.pp.gossiphub.Guard.d(new byte[]{127,30,33,-60,-5,-25,-86,100,78,35,11,-16,-116,-13,-49,48}, 47));
+        conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{94,93,62,25,-21,-50}, 31), com.pp.gossiphub.Guard.d(new byte[]{85,35,2,-3,-39,-84,-113,121,69,36,4,-90,-62,-76,-119,107}, 52));
+        conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{-103,-104,111,91,101,38,-31,-64,-86,-105}, 204), com.pp.gossiphub.Guard.d(new byte[]{34,-63,-4,-121,-66,32,111,39,3,-20,-58,-77,-55,52,10,115}, 114));
         if (jsonBody != null) {
             conn.setDoOutput(true);
-            conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{-112,-99,127,68,42,0,-7,-127,-97,-109,121,77}, 211), com.pp.gossiphub.Guard.d(new byte[]{85,35,2,-3,-39,-84,-113,121,69,36,4,-90,-62,-76,-119,107,31,99,1,-23,-63,-51,-83,-104,104,6,15,45,-34,-102,-18}, 52));
+            conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{25,22,-10,-61,-77,-101,96,30,6,8,-32,-54}, 90), com.pp.gossiphub.Guard.d(new byte[]{18,-30,-63,-68,-122,109,76,56,2,-27,-57,-25,-115,117,74,42,88,-94,-62,-88,-66,-116,110,89,47,71,-52,-20,-111,-37,45}, 115));
             try (OutputStream os = conn.getOutputStream()) {
-                os.write(jsonBody.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-105,-75,70,50,6}, 194)));
+                os.write(jsonBody.getBytes(com.pp.gossiphub.Guard.d(new byte[]{29,51,-64,-120,-4}, 72)));
             }
         }
         int code = conn.getResponseCode();
         InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
-        if (is == null) return com.pp.gossiphub.Guard.d(new byte[]{50,74,-40,-50,-79,-112,115,0,123}, 73) + code + com.pp.gossiphub.Guard.d(new byte[]{-126,-17,-119,121,88,38,26,-91,-100,-25,-84,87,118,17,64}, 174) + code + com.pp.gossiphub.Guard.d(new byte[]{96,28}, 66);
+        if (is == null) return com.pp.gossiphub.Guard.d(new byte[]{-11,-113,-109,-125,126,93,56,69,-68}, 142) + code + com.pp.gossiphub.Guard.d(new byte[]{-26,-53,109,85,52,10,-10,-127,-8,-61,72,75,106,13,92}, 202) + code + com.pp.gossiphub.Guard.d(new byte[]{54,78}, 20);
         byte[] resp = readAll(is);
         is.close();
         conn.disconnect();
-        String s = new String(resp, com.pp.gossiphub.Guard.d(new byte[]{74,106,27,81,-93}, 31)).trim();
-        if (code >= 400 && s.startsWith("{") && !s.contains(com.pp.gossiphub.Guard.d(new byte[]{-74,-20,-70,-123,100,95,108}, 148))) {
-            s = com.pp.gossiphub.Guard.d(new byte[]{99,21,9,29,-32,-57,-94,-45,42}, 24) + code + "," + s.substring(1);
+        String s = new String(resp, com.pp.gossiphub.Guard.d(new byte[]{15,45,-34,-102,-18}, 90)).trim();
+        if (code >= 400 && s.startsWith("{") && !s.contains(com.pp.gossiphub.Guard.d(new byte[]{-22,-72,110,81,48,19,-96}, 200))) {
+            s = com.pp.gossiphub.Guard.d(new byte[]{66,122,40,-2,-63,-96,-125,48,11}, 57) + code + "," + s.substring(1);
         }
         return s;
     }
@@ -686,7 +706,7 @@ public final class Guard {
                     String k = keys.next();
                     JSONObject g = obj.optJSONObject(k);
                     if (g != null) {
-                        if (!g.has(com.pp.gossiphub.Guard.d(new byte[]{-36,-80}, 181))) g.put(com.pp.gossiphub.Guard.d(new byte[]{-8,-44}, 145), k);
+                        if (!g.has(com.pp.gossiphub.Guard.d(new byte[]{-40,-76}, 177))) g.put(com.pp.gossiphub.Guard.d(new byte[]{-2,-46}, 151), k);
                         out.put(g);
                     }
                 }
@@ -699,7 +719,7 @@ public final class Guard {
         if (idToken == null || idToken.trim().isEmpty()) return baseUrl;
         try {
             String sep = baseUrl.contains("?") ? "&" : "?";
-            return baseUrl + sep + com.pp.gossiphub.Guard.d(new byte[]{123,76,44,31,-85}, 26) + java.net.URLEncoder.encode(idToken.trim(), com.pp.gossiphub.Guard.d(new byte[]{-108,-76,-71,51,5}, 193));
+            return baseUrl + sep + com.pp.gossiphub.Guard.d(new byte[]{36,17,-9,-54,-4}, 69) + java.net.URLEncoder.encode(idToken.trim(), com.pp.gossiphub.Guard.d(new byte[]{-102,-70,75,1,115}, 207));
         } catch (Throwable t) {
             return baseUrl;
         }
@@ -709,22 +729,22 @@ public final class Guard {
         if (raw == null || raw.trim().isEmpty()) return fallback;
         try {
             JSONObject obj = new JSONObject(raw);
-            if (obj.has(com.pp.gossiphub.Guard.d(new byte[]{16,-26,-63,-67,-125}, 117))) {
-                Object errObj = obj.get(com.pp.gossiphub.Guard.d(new byte[]{91,47,14,-12,-56}, 62));
+            if (obj.has(com.pp.gossiphub.Guard.d(new byte[]{-57,-77,-110,-112,108}, 162))) {
+                Object errObj = obj.get(com.pp.gossiphub.Guard.d(new byte[]{-41,-93,-126,96,92}, 178));
                 if (errObj instanceof JSONObject) {
-                    String m = ((JSONObject) errObj).optString(com.pp.gossiphub.Guard.d(new byte[]{32,9,-8,-39,-88,-113,98}, 77), "");
-                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{96,9,34,-53,-19,-97,-102,-90,84,111,15,41}, 37))) return com.pp.gossiphub.Guard.d(new byte[]{117,34,15,-28,-64,-21,-117,101,90,34,7,-31,-35,-29,-121,121,73,76,42,14,-78,-101,-119,-114,113,67,53,29,-76,-57,-67,-47,67,70,41,3,-84,-30,-92,-57}, 48);
-                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{-38,-13,-100,-75,87,101,23,55,-61,-23,-109,-69,70,124,21}, 159)) || m.contains(com.pp.gossiphub.Guard.d(new byte[]{-28,-126,-67,75,101,1,35,-39,-23,-117,-92,75,111,31,28,44,-40,-8,-98,-76,77,113,22,58,-58}, 173)) || m.contains(com.pp.gossiphub.Guard.d(new byte[]{110,8,51,-59,-17,-117,-91,95,79,127,14,47,-52,-11,-117,-68}, 39))) {
-                        return com.pp.gossiphub.Guard.d(new byte[]{107,47,22,30,-14,-44,-72,-37,127,84,57,30,-6,-107,-69,-127,50,65,49,28,-3,-38,-93,-103,110,7}, 34);
+                    String m = ((JSONObject) errObj).optString(com.pp.gossiphub.Guard.d(new byte[]{-64,-87,-104,121,72,47,2}, 173), "");
+                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{-55,-26,-117,-96,68,120,3,61,-51,-16,-106,-78}, 140))) return com.pp.gossiphub.Guard.d(new byte[]{-24,-95,-118,99,69,104,6,-22,-41,-95,-126,102,88,96,58,6,-12,-49,-81,-119,55,24,4,1,-4,-64,-80,-102,49,68,32,78,-34,-59,-84,-124,41,97,41,72}, 173);
+                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{53,-62,-17,-124,-96,84,100,6,60,-40,-32,-118,-79,77,102}, 112)) || m.contains(com.pp.gossiphub.Guard.d(new byte[]{63,-37,-30,-110,-66,88,116,16,34,-62,-21,-126,-92,86,107,21,35,-63,-31,-115,-74,72,97,115,13}, 118)) || m.contains(com.pp.gossiphub.Guard.d(new byte[]{122,28,39,-47,-29,-121,-87,83,123,11,58,-37,-16,-119,-73,64}, 51))) {
+                        return com.pp.gossiphub.Guard.d(new byte[]{102,32,27,-19,-57,-93,-115,40,66,43,4,-19,-49,-30,-114,114,63,78,60,15,-24,-51,-74,-118,115,24}, 47);
                     }
-                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{-9,-6,-97,-74,67,107,27,42,-53,-32,-103,-89,80}, 160))) return com.pp.gossiphub.Guard.d(new byte[]{-39,-55,-76,-107,114,75,49,6,-95,-51,-54,-83,-119,60,89,63,89,-7,-61,-10,-103,113,82,33,5,-80,-103,-18,-114,100,74,56,8,-21,-45,-93,-105,119,13}, 137);
-                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{-54,-20,-105,-95,-77,87,121,3,62,-41,-8,-111,-69}, 131))) return com.pp.gossiphub.Guard.d(new byte[]{3,30,-12,-47,-68,-117,45,73,37,30,-20,-38,-25,-121,37,82,34,14,-24,-60,-97,-69,-112,125,82,54,89,-7,-45,-78,-121,113,64,33,95}, 83);
-                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{102,30,63,-48,-29,-116,-94,82,117,8,60,-45,-29,-120,-76,87,113}, 50))) return com.pp.gossiphub.Guard.d(new byte[]{-1,-91,-122,40,74,39,11,-3,-125,-93,-107,116,122,83,45,8,-24,-108,-7,-81,118,95,33,84,-14,-110,-68,-103,97,91,57,9,-85,-53,-89,-116,39,82,55,29,-93,-61,-90,-127,-106,112,19}, 171);
+                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{102,21,46,-59,-14,-100,-86,89,122,31,40,-44,-31}, 49))) return com.pp.gossiphub.Guard.d(new byte[]{-122,-108,103,64,37,30,-30,-53,-18,-128,121,88,62,73,-22,-62,-26,-124,112,3,46,4,-31,-20,-54,-3,-54,59,89,49,25,-27,-41,-74,-128,118,64,34,94}, 214);
+                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{-58,-32,-101,-83,71,99,13,55,-62,-21,-124,-83,79}, 143))) return com.pp.gossiphub.Guard.d(new byte[]{36,-1,-41,-80,-125,106,14,40,2,-1,-49,-69,-56,102,6,51,5,-17,-53,-91,-64,-102,115,92,53,23,-70,-40,-68,-109,100,80,39,0,-68}, 116);
+                    if (m.contains(com.pp.gossiphub.Guard.d(new byte[]{-6,-126,-93,84,103,8,38,-34,-7,-124,-80,87,103,12,48,43,-51}, 174))) return com.pp.gossiphub.Guard.d(new byte[]{56,-28,-59,-23,-123,102,72,60,68,-30,-42,-75,-123,-110,110,73,47,85,-70,-18,-71,-98,98,21,53,83,-1,-40,-66,-102,122,72,108,10,-28,-51,-24,-109,116,92,100,2,-27,-64,-87,-79,-48}, 108);
                     if (!m.isEmpty()) return m;
                 } else if (errObj instanceof String) {
                     String es = (String) errObj;
-                    if (es.toLowerCase(Locale.US).contains(com.pp.gossiphub.Guard.d(new byte[]{7,-13,-57,-71,-102,97,66,57,0,-32,-115,-88,-114,100,64,45,3}, 119))) {
-                        return com.pp.gossiphub.Guard.d(new byte[]{97,47,23,-31,-63,-93,-110,101,63,108,9,56,-39,-102,-87,-99,101,91,60,7,-32,-37,-66,-98,47,74,40,2,-30,-49,-83,-58,39,118,48,6,-17,-53,-78,-120,-33,78,109,124,55,-46,-23,-8,-91,66,113,22,83,-32,-60,-68,-118,125,13,37,5,-86,-17,-95,-107,99,71,37,16,-25,-127,-125,-80,-112,110,83,55,31,-73}, 39);
+                    if (es.toLowerCase(Locale.US).contains(com.pp.gossiphub.Guard.d(new byte[]{-79,-123,-115,115,84,47,8,-13,-42,-74,-41,114,80,58,26,-9,-43}, 193))) {
+                        return com.pp.gossiphub.Guard.d(new byte[]{-28,-88,-110,-102,124,92,47,30,-70,-21,-116,-77,84,21,36,22,-32,-36,-71,-100,125,68,35,5,-86,-51,-83,-119,111,64,32,77,-94,-15,-75,-67,-110,116,79,51,90,-55,-24,-9,-70,93,100,115,32,-59,-12,-115,-50,127,89,39,15,-6,-120,-82,-120,37,98,42,16,-28,-62,-34,-83,-104,60,120,53,23,-21,-40,-70,-112,58}, 162);
                     }
                     return es;
                 }
@@ -735,8 +755,8 @@ public final class Guard {
 
     public static LicenseResult verifyLicenseWithServer(Context ctx, String licenseKey, String gameId) {
         LicenseResult out = new LicenseResult();
-        out.code = com.pp.gossiphub.Guard.d(new byte[]{85,117,31,60,-56,-17,-118,-66,76,108}, 17);
-        out.error = com.pp.gossiphub.Guard.d(new byte[]{110,41,28,-72,-42,-75,-106,123,70,60,5,-80,-61,-95,-118,101,69,106,79,-88,-43,-93,-127,97,70,47,79}, 59);
+        out.code = com.pp.gossiphub.Guard.d(new byte[]{54,-44,-32,-99,-85,78,109,31,47,-51}, 114);
+        out.error = com.pp.gossiphub.Guard.d(new byte[]{-111,-112,103,1,33,60,29,-14,-55,-75,-114,57,84,56,17,-4,-38,-13,-44,49,66,42,10,-24,-55,-90,-60}, 196);
         return out;
     }
 
@@ -765,21 +785,21 @@ public final class Guard {
         if (appUpdateJson != null && appUpdateJson.trim().startsWith("{")) {
             try {
                 JSONObject au = new JSONObject(appUpdateJson);
-                if (au.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{84,57,30,-8,-63,-79,-99,115,95,51,10,-47,-64,-93,-113,111}, 57), false)) {
-                    String msg = au.optString(com.pp.gossiphub.Guard.d(new byte[]{117,86,63,27,-32,-42,-68,-112,126,76,43,50,-31,-50,-71,-102,105,64,35}, 24), "").trim();
-                    if (msg.isEmpty()) msg = com.pp.gossiphub.Guard.d(new byte[]{-53,-39,-72,-57,111,86,100,0,-9,-45,-78,-70,-112,105,80,34,90,-20,-42,-77,-109,103,20,62,19,-8,-34,-69,-117,99,77,37,9,-20,-122,-25,-74,105,65,34,17,-28,-128,-53,-84,-124,60,90,61,24,-15,-39,-10,-122,124,92,32,5,-4,-42,-32}, 138);
-                    return new String[] { com.pp.gossiphub.Guard.d(new byte[]{62,-45,-8,-98,-69}, 115), msg, "", "" };
+                if (au.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-43,-74,-97,123,64,54,28,-16,-34,-84,-117,82,65,36,14,-20}, 184), false)) {
+                    String msg = au.optString(com.pp.gossiphub.Guard.d(new byte[]{-75,-106,127,91,32,22,-4,-48,-66,-116,107,114,33,14,-7,-38,-87,-128,99}, 216), "").trim();
+                    if (msg.isEmpty()) msg = com.pp.gossiphub.Guard.d(new byte[]{122,42,9,-72,-34,-91,-43,119,70,32,3,-11,-63,-70,-127,117,11,63,7,-20,-62,-76,-59,105,66,43,15,-12,-6,-48,-68,-110,120,95,119,88,-57,-38,-80,-107,96,87,113,4,-3,-41,-19,-115,108,75,32,6,-89,-43,-83,-117,113,86,45,25,81}, 59);
+                    return new String[] { com.pp.gossiphub.Guard.d(new byte[]{107,4,45,-51,-10}, 38), msg, "", "" };
                 }
-                int latestVer = au.optInt(com.pp.gossiphub.Guard.d(new byte[]{-72,-110,102,84,35,27,-47,-37,-87,-103,121,64,39,9,-39,-58,-85,-121,103}, 212), 1);
-                int minReq = au.optInt(com.pp.gossiphub.Guard.d(new byte[]{11,-20,-54,-100,-112,100,81,74,55,15,-7,-33,-123,-113,125,69,37,28,-5,-35,-115,-110,127,75,43}, 102), 1);
-                boolean forceUpd = au.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-81,-106,91,69,45,19,-29,-6,-31,-88,-116,127,91,45,29}, 198), true);
-                String latestBid = au.optString(com.pp.gossiphub.Guard.d(new byte[]{32,10,-2,-52,-69,-109,89,71,49,10,-18,-59,-97,-74,-102}, 76), "").trim();
-                String verName = au.optString(com.pp.gossiphub.Guard.d(new byte[]{-32,-54,-66,-116,123,83,25,19,-31,-47,-79,-120,111,113,97,51,29,-10,-33}, 140), com.pp.gossiphub.Guard.d(new byte[]{-108,-21,-44}, 166)).trim();
-                String notes = au.optString(com.pp.gossiphub.Guard.d(new byte[]{-23,-33,-75,-99,118,69,48,43,-3,-35,-91,-107,124}, 155), "").trim();
-                String dlUrl = au.optString(com.pp.gossiphub.Guard.d(new byte[]{-84,-120,113,75,40,12,-29,-59,-97,-86,-116,113}, 200), "").trim();
+                int latestVer = au.optInt(com.pp.gossiphub.Guard.d(new byte[]{30,-16,-60,-86,-99,121,115,61,15,-5,-37,-82,-119,107,123,32,13,-27,-59}, 114), 1);
+                int minReq = au.optInt(com.pp.gossiphub.Guard.d(new byte[]{45,54,16,-62,-50,-66,-117,108,81,37,19,-15,-21,-91,-105,99,67,38,1,-29,-13,-88,-123,109,77}, 64), 1);
+                boolean forceUpd = au.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{43,18,-33,-7,-47,-81,-97,126,101,44,8,-13,-41,-95,-111}, 66), true);
+                String latestBid = au.optString(com.pp.gossiphub.Guard.d(new byte[]{44,62,10,-8,-49,-81,-91,123,77,62,26,-15,-21,-70,-106}, 64), "").trim();
+                String verName = au.optString(com.pp.gossiphub.Guard.d(new byte[]{-58,-88,-100,98,85,49,59,-11,-57,-77,-109,-106,113,83,3,21,-5,-44,-67}, 170), com.pp.gossiphub.Guard.d(new byte[]{-84,-109,-20}, 158)).trim();
+                String notes = au.optString(com.pp.gossiphub.Guard.d(new byte[]{-10,-58,-82,-124,97,108,91,2,18,-12,-50,-68,-117}, 132), "").trim();
+                String dlUrl = au.optString(com.pp.gossiphub.Guard.d(new byte[]{81,59,4,-4,-35,-65,-114,106,114,57,25,-26}, 53), "").trim();
                 boolean bidMismatch = (myVer == latestVer) && !latestBid.isEmpty() && !localBid.isEmpty() && !latestBid.equalsIgnoreCase(localBid);
                 if (myVer < minReq || (forceUpd && (myVer < latestVer || bidMismatch))) {
-                    return new String[] { com.pp.gossiphub.Guard.d(new byte[]{-5,-99,-88,74,126,12}, 174), "v" + verName + com.pp.gossiphub.Guard.d(new byte[]{20,123,48,-28,-39,-93,-118,45}, 52) + latestVer + ")", notes, dlUrl };
+                    return new String[] { com.pp.gossiphub.Guard.d(new byte[]{75,109,24,58,-50,-4}, 30), "v" + verName + com.pp.gossiphub.Guard.d(new byte[]{-8,-33,84,64,61,31,-10,-111}, 216) + latestVer + ")", notes, dlUrl };
                 }
             } catch (Throwable ignored) {}
         }
@@ -789,11 +809,11 @@ public final class Guard {
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject g = arr.optJSONObject(i);
                     if (g == null) continue;
-                    boolean enabled = g.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{28,-10,-42,-76,-103,113,87}, 121), true);
-                    int minV = g.optInt(com.pp.gossiphub.Guard.d(new byte[]{120,93,61,45,-25,-43,-67,-99,100,67,37,53,-22,-57,-93,-125}, 21), 1);
+                    boolean enabled = g.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{18,-8,-44,-74,-97,119,85}, 119), true);
+                    int minV = g.optInt(com.pp.gossiphub.Guard.d(new byte[]{94,59,31,-49,-39,-85,-97,127,66,37,7,-41,-60,-87,-127,97}, 51), 1);
                     if (enabled && myVer < minV) {
-                        String title = g.optString(com.pp.gossiphub.Guard.d(new byte[]{-95,-99,103,94,52}, 213), com.pp.gossiphub.Guard.d(new byte[]{-39,-36,-79,-98}, 158));
-                        return new String[] { com.pp.gossiphub.Guard.d(new byte[]{-110,-74,65,101,23,39}, 199), title + com.pp.gossiphub.Guard.d(new byte[]{7,52,0,-11,-42,-85,-109,101,108,30,31,9,-14,-42,-67,-40}, 39) + minV + "+", "", "" };
+                        String title = g.optString(com.pp.gossiphub.Guard.d(new byte[]{-93,-97,97,88,54}, 215), com.pp.gossiphub.Guard.d(new byte[]{63,-10,-37,-80}, 120));
+                        return new String[] { com.pp.gossiphub.Guard.d(new byte[]{-57,-31,-108,-82,90,104}, 146), title + com.pp.gossiphub.Guard.d(new byte[]{84,-31,-41,-96,-123,102,92,40,31,-85,-24,-68,-127,107,66,101}, 116) + minV + "+", "", "" };
                     }
                 }
             } catch (Throwable ignored) {}
@@ -805,20 +825,20 @@ public final class Guard {
         if (!verify(ctx)) return null;
         JSONObject cfg = getVaultConfig(ctx);
         if (cfg == null) return null;
-        String fbDb = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-42,-83,-79,105,78}, 176), "");
+        String fbDb = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{17,-12,-22,-80,-111}, 119), "");
         if (fbDb.isEmpty()) return null;
         String tok = ensureFreshIdToken(ctx);
         try {
-            String rawG = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-105,-80,-105,120,81,32,92,-5,-61,-96,-128}, 184), tok), com.pp.gossiphub.Guard.d(new byte[]{32,-61,-15}, 103), null);
-            String rawAu = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-17,-66,-114,109,99,46,10,-3,-39,-93,-109,59,94,32,29,-1}, 192), tok), com.pp.gossiphub.Guard.d(new byte[]{51,-42,-26}, 116), null);
+            String rawG = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-96,-55,-84,-127,110,89,103,2,-12,-55,-85}, 143), tok), com.pp.gossiphub.Guard.d(new byte[]{89,120,8}, 30), null);
+            String rawAu = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-87,-60,-76,-109,93,84,48,59,31,-23,-39,-11,-112,106,87,57}, 134), tok), com.pp.gossiphub.Guard.d(new byte[]{-26,-123,-117}, 161), null);
             JSONObject wrap = new JSONObject();
-            wrap.put(com.pp.gossiphub.Guard.d(new byte[]{-81,-76}, 192), true);
+            wrap.put(com.pp.gossiphub.Guard.d(new byte[]{-42,-77}, 185), true);
             JSONArray arr = normalizeGamesNode(rawG);
-            if (arr.length() > 0) wrap.put(com.pp.gossiphub.Guard.d(new byte[]{-48,-73,-104,113,64}, 183), arr);
-            if (rawAu != null && rawAu.trim().startsWith("{") && !rawAu.contains(com.pp.gossiphub.Guard.d(new byte[]{16,14,24,-5,-38,-67,-50}, 50))) {
-                wrap.put(com.pp.gossiphub.Guard.d(new byte[]{61,11,-22,-26,-83,-121,114,84,32,22}, 92), new JSONObject(rawAu));
+            if (arr.length() > 0) wrap.put(com.pp.gossiphub.Guard.d(new byte[]{47,6,-21,-64,-73}, 72), arr);
+            if (rawAu != null && rawAu.trim().startsWith("{") && !rawAu.contains(com.pp.gossiphub.Guard.d(new byte[]{11,23,15,-14,-47,-76,-63}, 41))) {
+                wrap.put(com.pp.gossiphub.Guard.d(new byte[]{119,69,36,44,-25,-63,-76,-114,122,72}, 22), new JSONObject(rawAu));
             }
-            if (arr.length() > 0 || wrap.has(com.pp.gossiphub.Guard.d(new byte[]{90,42,9,-57,-62,-90,-111,117,71,55}, 59))) return wrap.toString();
+            if (arr.length() > 0 || wrap.has(com.pp.gossiphub.Guard.d(new byte[]{-19,-37,-70,-74,125,87,34,4,-16,-58}, 140))) return wrap.toString();
         } catch (Throwable ignored) {}
         return null;
     }
@@ -828,7 +848,7 @@ public final class Guard {
         if (raw == null) return null;
         try {
             JSONObject obj = new JSONObject(raw);
-            JSONArray arr = obj.optJSONArray(com.pp.gossiphub.Guard.d(new byte[]{26,-3,-42,-65,-118}, 125));
+            JSONArray arr = obj.optJSONArray(com.pp.gossiphub.Guard.d(new byte[]{22,-15,-62,-85,-98}, 113));
             if (arr != null && arr.length() > 0) return arr.toString();
         } catch (Throwable ignored) {}
         return null;
@@ -868,10 +888,10 @@ public final class Guard {
 
     private static String ensureFreshIdToken(Context ctx) {
         try {
-            android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-77,-110,94,76,87,46,34,-16,-46,-71}, 195), Context.MODE_PRIVATE);
-            String tok = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{44,15,-24,-11,-96,-116,88,82,42,15,-26,-52}, 77), "");
-            String ref = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{74,41,10,-41,-43,-93,-125,118,70,49,9,-33,-21,-47,-74,-103,117}, 43), "");
-            long expAt = sp.getLong(com.pp.gossiphub.Guard.d(new byte[]{-14,-47,-78,-81,123,65,38,9,-27,-11,-84,-112,119}, 147), 0L);
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-43,-76,-68,110,73,48,0,18,-12,-33}, 165), Context.MODE_PRIVATE);
+            String tok = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{8,-21,-60,-103,-116,96,124,54,14,-21,-6,-48}, 105), "");
+            String ref = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{115,82,51,48,-4,-56,-86,-103,111,90,32,56,-14,-54,-81,-122,108}, 18), "");
+            long expAt = sp.getLong(com.pp.gossiphub.Guard.d(new byte[]{51,18,-13,-16,-70,-126,103,78,36,54,-19,-33,-74}, 82), 0L);
             long now = System.currentTimeMillis() / 1000L;
             if (tok != null && !tok.isEmpty() && expAt > (now + 120L)) {
                 return tok;
@@ -879,23 +899,23 @@ public final class Guard {
             if (ref == null || ref.isEmpty()) return tok == null ? "" : tok;
             JSONObject cfg = getVaultConfig(ctx);
             if (cfg == null) return tok == null ? "" : tok;
-            String fbTok = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-15,-44,-118,-128,124,89}, 151), "");
-            String fbKey = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-73,-110,80,69,40,21}, 209), "");
+            String fbTok = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{25,-4,-30,-88,-108,113}, 127), "");
+            String fbKey = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-44,-77,-81,100,75,52}, 178), "");
             if (fbTok.isEmpty() || fbKey.isEmpty()) return tok == null ? "" : tok;
             JSONObject body = new JSONObject();
-            body.put(com.pp.gossiphub.Guard.d(new byte[]{-20,-40,-88,-122,115,121,49,29,-13,-57}, 139), com.pp.gossiphub.Guard.d(new byte[]{-16,-60,-90,-83,-101,110,84,4,14,-10,-45,-78,-104}, 130));
-            body.put(com.pp.gossiphub.Guard.d(new byte[]{32,20,-10,-35,-85,-98,100,116,62,6,-29,-62,-88}, 82), ref);
-            String raw = httpRequestDirect(fbTok + com.pp.gossiphub.Guard.d(new byte[]{-121,-68,-109,108,9}, 184) + fbKey, com.pp.gossiphub.Guard.d(new byte[]{2,62,-61,-5}, 82), body.toString());
+            body.put(com.pp.gossiphub.Guard.d(new byte[]{82,38,18,-4,-59,-113,-101,119,93,41}, 53), com.pp.gossiphub.Guard.d(new byte[]{-17,-39,-67,-120,124,75,63,41,-31,-37,-72,-105,127}, 157));
+            body.put(com.pp.gossiphub.Guard.d(new byte[]{-61,-75,-119,124,72,63,3,-43,-35,-89,-116,99,75}, 177), ref);
+            String raw = httpRequestDirect(fbTok + com.pp.gossiphub.Guard.d(new byte[]{43,88,55,8,-83}, 20) + fbKey, com.pp.gossiphub.Guard.d(new byte[]{-50,-14,-113,-81}, 158), body.toString());
             JSONObject r = new JSONObject(raw);
-            String newId = r.optString(com.pp.gossiphub.Guard.d(new byte[]{-94,-114,86,92,40,13,-32,-54}, 203), "");
-            String newRef = r.optString(com.pp.gossiphub.Guard.d(new byte[]{-27,-45,-77,-122,118,65,57,47,-5,-63,-90,-119,101}, 151), ref);
+            String newId = r.optString(com.pp.gossiphub.Guard.d(new byte[]{-5,-43,-113,-101,97,70,41,5}, 146), "");
+            String newRef = r.optString(com.pp.gossiphub.Guard.d(new byte[]{82,90,56,15,-7,-56,-78,-90,108,88,61,16,-6}, 32), ref);
             long expIn = 3600L;
-            try { expIn = Long.parseLong(r.optString(com.pp.gossiphub.Guard.d(new byte[]{86,42,1,-7,-35,-85,-98,83,66,36}, 51), com.pp.gossiphub.Guard.d(new byte[]{124,88,-67,-100}, 79))); } catch (Throwable ignored) {}
+            try { expIn = Long.parseLong(r.optString(com.pp.gossiphub.Guard.d(new byte[]{42,22,-3,-59,-71,-113,122,119,46,8}, 79), com.pp.gossiphub.Guard.d(new byte[]{113,87,-80,-81}, 66))); } catch (Throwable ignored) {}
             if (!newId.isEmpty()) {
                 sp.edit()
-                        .putString(com.pp.gossiphub.Guard.d(new byte[]{-44,-73,-112,77,88,52,48,-6,-62,-89,-114,100}, 181), newId)
-                        .putString(com.pp.gossiphub.Guard.d(new byte[]{33,60,29,-62,-50,-66,-100,107,93,36,30,-54,-64,-68,-103,116,94}, 64), newRef)
-                        .putLong(com.pp.gossiphub.Guard.d(new byte[]{30,-3,-34,-125,-113,117,82,61,25,-55,-48,-84,-125}, 127), now + expIn)
+                        .putString(com.pp.gossiphub.Guard.d(new byte[]{45,8,-23,-10,-95,-125,89,81,43,8,-25,-49}, 76), newId)
+                        .putString(com.pp.gossiphub.Guard.d(new byte[]{26,-7,-38,-121,-123,115,83,38,22,-31,-39,-113,-101,97,70,41,5}, 123), newRef)
+                        .putLong(com.pp.gossiphub.Guard.d(new byte[]{123,90,59,40,-30,-38,-65,-106,124,110,53,23,-2}, 26), now + expIn)
                         .apply();
                 return newId;
             }
@@ -909,17 +929,17 @@ public final class Guard {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
             if (pi != null && pi.versionName != null) return pi.versionName;
         } catch (Throwable ignored) {}
-        return com.pp.gossiphub.Guard.d(new byte[]{-22,-39,38}, 216);
+        return com.pp.gossiphub.Guard.d(new byte[]{-117,-10,-57}, 185);
     }
 
     private static void populateUserLicenses(AccountResult out, JSONObject userObj) {
         if (out == null || userObj == null) return;
-        out.email = userObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-57,-84,-127,-106,114}, 162), out.email).toLowerCase(Locale.US);
-        out.uid = userObj.optString(com.pp.gossiphub.Guard.d(new byte[]{54,11,-27}, 67), out.uid);
-        out.displayName = userObj.optString(com.pp.gossiphub.Guard.d(new byte[]{86,56,3,-1,-62,-84,-107,84,68,40,5,-30}, 50), out.displayName);
-        out.boundDeviceId = userObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-34,-76,-113,119,92,8,18,-16,-62,-70,-111,116,111,38,10}, 188), out.boundDeviceId);
-        out.allowReset = userObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{62,18,-15,-45,-84,-91,107,93,36,19,-31}, 95), false);
-        JSONObject gl = userObj.optJSONObject(com.pp.gossiphub.Guard.d(new byte[]{-46,-75,-98,119,110,60,6,-19,-56,-94,-104,111,90}, 181));
+        out.email = userObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-91,-78,-97,116,80}, 192), out.email).toLowerCase(Locale.US);
+        out.uid = userObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-78,-113,97}, 199), out.uid);
+        out.displayName = userObj.optString(com.pp.gossiphub.Guard.d(new byte[]{42,4,-1,-37,-90,-120,113,120,40,4,-23,-58}, 78), out.displayName);
+        out.boundDeviceId = userObj.optString(com.pp.gossiphub.Guard.d(new byte[]{68,42,17,-19,-58,-98,-124,-102,104,84,63,30,-59,-48,-68}, 38), out.boundDeviceId);
+        out.allowReset = userObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-92,-120,111,77,54,63,13,-5,-50,-71,-113}, 197), false);
+        JSONObject gl = userObj.optJSONObject(com.pp.gossiphub.Guard.d(new byte[]{16,-9,-40,-79,-84,126,88,51,10,-32,-34,-87,-104}, 119));
         long nowSec = System.currentTimeMillis() / 1000L;
         if (gl != null) {
             java.util.Iterator<String> keys = gl.keys();
@@ -928,12 +948,12 @@ public final class Guard {
                 JSONObject item = gl.optJSONObject(gid);
                 if (item == null) continue;
                 GameLicInfo info = new GameLicInfo();
-                info.gameId = item.optString(com.pp.gossiphub.Guard.d(new byte[]{-61,-94,-113,100,127,86,58}, 164), gid).toLowerCase(Locale.US);
-                info.key = item.optString(com.pp.gossiphub.Guard.d(new byte[]{65,44,17}, 42), "");
-                info.expiresAt = item.optLong(com.pp.gossiphub.Guard.d(new byte[]{75,53,28,-30,-40,-84,-101,88,71,49}, 46), 0L);
-                info.durationDays = item.optInt(com.pp.gossiphub.Guard.d(new byte[]{66,48,22,-30,-42,-88,-113,-111,65,89,61,2,-23}, 38), 0);
+                info.gameId = item.optString(com.pp.gossiphub.Guard.d(new byte[]{33,4,-23,-58,-99,-120,100}, 70), gid).toLowerCase(Locale.US);
+                info.key = item.optString(com.pp.gossiphub.Guard.d(new byte[]{18,-3,-50}, 121), "");
+                info.expiresAt = item.optLong(com.pp.gossiphub.Guard.d(new byte[]{57,3,-22,-48,-86,-110,101,106,53,7}, 92), 0L);
+                info.durationDays = item.optInt(com.pp.gossiphub.Guard.d(new byte[]{29,-19,-59,-73,-127,125,92,60,46,-12,-50,-73,-98}, 121), 0);
                 info.isExpired = info.expiresAt > 0L && nowSec > info.expiresAt;
-                info.active = item.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{114,81,37,25,-7,-53}, 19), true) && !info.isExpired;
+                info.active = item.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-84,-113,127,67,63,13}, 205), true) && !info.isExpired;
                 out.gameLicenses.put(info.gameId, info);
             }
         }
@@ -941,16 +961,16 @@ public final class Guard {
 
     private static void fetchCatalogIntoAccountResult(String fbDb, String tok, AccountResult out) {
         try {
-            String rawG = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{64,-23,-52,-95,-114,121,7,34,20,-23,-53}, 111), tok), com.pp.gossiphub.Guard.d(new byte[]{30,61,-61}, 89), null);
+            String rawG = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{16,57,28,-15,-34,-87,-41,114,68,57,27}, 63), tok), com.pp.gossiphub.Guard.d(new byte[]{-123,-92,84}, 194), null);
             JSONArray arr = normalizeGamesNode(rawG);
             if (arr.length() > 0) out.gamesJson = arr.toString();
         } catch (Throwable ignored) {}
         try {
-            String rawAu = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-78,-35,-85,-118,70,77,39,18,-12,-64,-74,-36,123,67,32,0}, 157), tok), com.pp.gossiphub.Guard.d(new byte[]{16,51,-63}, 87), null);
-            if (rawAu != null && rawAu.trim().startsWith("{") && !rawAu.contains(com.pp.gossiphub.Guard.d(new byte[]{-13,-81,103,90,57,28,-87}, 209))) {
+            String rawAu = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{94,-15,-33,-66,-78,121,91,46,8,-4,-62,-24,-113,119,76,44}, 113), tok), com.pp.gossiphub.Guard.d(new byte[]{80,115,1}, 23), null);
+            if (rawAu != null && rawAu.trim().startsWith("{") && !rawAu.contains(com.pp.gossiphub.Guard.d(new byte[]{-81,-13,-93,-98,125,88,101}, 141))) {
                 out.appUpdateJson = rawAu.trim();
                 JSONObject au = new JSONObject(rawAu);
-                out.adminTelegram = au.optString(com.pp.gossiphub.Guard.d(new byte[]{-78,-106,124,89,33,49,-7,-55,-89,-113,110,90,38,11}, 211), "").trim();
+                out.adminTelegram = au.optString(com.pp.gossiphub.Guard.d(new byte[]{-25,-63,-87,-118,108,126,52,58,18,-8,-37,-87,-101,116}, 134), "").trim();
             }
         } catch (Throwable ignored) {}
     }
@@ -958,22 +978,22 @@ public final class Guard {
     private static AccountResult authAndBindDevice(Context ctx, String mode, String name, String email, String password) {
         AccountResult out = new AccountResult();
         if (!verify(ctx)) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{109,24,63,-60,-4,-104,-79,91}, 62);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{104,46,43,27,-6,-50,-78,-114,96,24,39,4,-6,-64,-74,-111,101,89,32,0,-83,-40,-71,-125,110,79,34,20,-32,-64,-19}, 33);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{45,-40,-1,-124,-68,88,113,27}, 126);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{81,89,34,16,-13,-63,-69,-123,105,15,62,31,-29,-33,-81,-118,124,78,41,11,-92,-41,-80,-120,103,120,91,47,25,-1,-108}, 24);
             return out;
         }
         JSONObject cfg = getVaultConfig(ctx);
         if (cfg == null) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{61,-53,-4,-124,-77,89,99,5,42,-50}, 107);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{126,41,8,-1,-37,-95,-109,127,5,50,2,-9,-51,-76,-1,-110,114,95,48,31,-3,-106}, 45);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-13,-123,-74,78,117,31,25,63,-44,-16}, 165);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{-10,-95,-128,119,83,41,43,7,-67,-54,-70,-113,117,76,119,26,-6,-41,-72,-105,117,30}, 165);
             return out;
         }
-        String fbAuth = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{36,3,-33,-2,-53,-87,-108}, 66), "");
-        String fbKey = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-39,-68,-94,119,94,35}, 191), "");
-        String fbDb = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{56,31,-61,-33,-72}, 94), "");
+        String fbAuth = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-56,-81,-77,106,95,61,0}, 174), "");
+        String fbKey = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{112,87,11,24,-9,-56}, 22), "");
+        String fbDb = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-21,-50,-108,-114,107}, 141), "");
         if (fbAuth.isEmpty() || fbKey.isEmpty() || fbDb.isEmpty()) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{88,124,30,39,-46,-28,-121}, 27);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{-60,-56,-78,-70,-100,124,79,62,90,-6,-41,-71,-112,124,83,38,0,-16,-60,-90,-127,99,12,38,3,-6,-37,-82,-120,98,10}, 130);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-1,-99,-67,70,125,5,36}, 188);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{-63,-49,-73,-127,97,67,50,5,95,-3,-46,-78,-99,115,94,45,5,-9,-63,-67,-100,124,17,61,6,-3,-34,-91,-123,109,7}, 135);
             return out;
         }
 
@@ -988,26 +1008,26 @@ public final class Guard {
         long nowSec = System.currentTimeMillis() / 1000L;
 
         try {
-            String ep = com.pp.gossiphub.Guard.d(new byte[]{-91,-100,115,93,39,1}, 214).equals(mode) ? com.pp.gossiphub.Guard.d(new byte[]{23,54,21,-10,-37,-90,-100,101,67,117,29,-28,-53,-91,-65,121,23,44,3,-4,-103}, 56) : com.pp.gossiphub.Guard.d(new byte[]{10,37,0,-31,-50,-75,-79,-118,110,6,40,19,-2,-42,-98,-104,66,93,39,26,-63,-47,-68,-99,122,67,57,14,-74,-61,-94,-97,56}, 37);
+            String ep = com.pp.gossiphub.Guard.d(new byte[]{-85,-98,113,91,33,3}, 216).equals(mode) ? com.pp.gossiphub.Guard.d(new byte[]{16,63,30,-1,-44,-81,-105,108,68,108,6,-3,-44,-68,-92,96,16,37,8,-11,-106}, 63) : com.pp.gossiphub.Guard.d(new byte[]{-110,-67,-104,121,86,45,25,-30,-58,-18,-128,123,86,62,38,-32,-6,-91,-97,98,121,41,20,-11,-46,-85,-111,102,30,43,58,7,-96}, 189);
             JSONObject authBody = new JSONObject();
-            authBody.put(com.pp.gossiphub.Guard.d(new byte[]{-29,-56,-91,-118,110}, 134), cleanEmail);
-            authBody.put(com.pp.gossiphub.Guard.d(new byte[]{81,33,44,13,-22,-45,-87,-98}, 33), password == null ? "" : password);
-            authBody.put(com.pp.gossiphub.Guard.d(new byte[]{-5,-51,-77,-109,119,74,16,7,-30,-43,-51,-69,-87,115,80,63,23}, 137), true);
-            String authRaw = httpRequestDirect(fbAuth + ep + fbKey, com.pp.gossiphub.Guard.d(new byte[]{98,30,35,-37}, 50), authBody.toString());
+            authBody.put(com.pp.gossiphub.Guard.d(new byte[]{23,-4,-47,-90,-126}, 114), cleanEmail);
+            authBody.put(com.pp.gossiphub.Guard.d(new byte[]{36,18,-31,-62,-89,-128,124,73}, 84), password == null ? "" : password);
+            authBody.put(com.pp.gossiphub.Guard.d(new byte[]{-59,-77,-127,97,65,60,34,-11,-52,-69,-97,105,127,37,2,-19,-55}, 183), true);
+            String authRaw = httpRequestDirect(fbAuth + ep + fbKey, com.pp.gossiphub.Guard.d(new byte[]{46,-46,-17,-113}, 126), authBody.toString());
             JSONObject authRes = new JSONObject(authRaw);
-            String uid = authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{-26,-58,-85,-122,106,108,32}, 138), "");
-            String idTok = authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{92,48,39,-3,-38,-75,-127}, 53), "");
-            String refTok = authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{42,18,-16,-57,-79,-128,122,101,63,4,-21,-61}, 88), "");
+            String uid = authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{55,21,-6,-39,-69,-65,113}, 91), "");
+            String idTok = authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{-72,-108,91,65,38,9,-27}, 209), "");
+            String refTok = authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{-92,-112,114,65,55,2,-8,-5,-95,-122,105,69}, 214), "");
             long expIn = 3600L;
-            try { expIn = Long.parseLong(authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{65,59,18,-24,-46,-38,-83,-76,114}, 36), com.pp.gossiphub.Guard.d(new byte[]{-81,-115,-22,-55}, 156))); } catch (Throwable ignored) {}
+            try { expIn = Long.parseLong(authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{-39,-93,-118,112,74,50,5,-36,-38}, 188), com.pp.gossiphub.Guard.d(new byte[]{93,-69,-100,-5}, 110))); } catch (Throwable ignored) {}
             if (uid.isEmpty() || idTok.isEmpty()) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{97,106,10,53,-61,-2,-120,-85}, 32);
-                out.error = extractFirebaseError(authRaw, com.pp.gossiphub.Guard.d(new byte[]{20,1,-25,-38,-76,-98,123,71,46,13,-1,-61,-90,-122,39,64,36,13,-17,-57,-91,-50}, 85));
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{105,18,50,-51,-5,-122,-80,83}, 40);
+                out.error = extractFirebaseError(authRaw, com.pp.gossiphub.Guard.d(new byte[]{-24,-67,-109,110,64,42,23,-21,-62,-95,-85,-105,114,82,123,28,-8,-47,-69,-109,113,26}, 169));
                 return out;
             }
 
             out.uid = uid;
-            out.email = authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{91,48,29,-14,-42}, 62), cleanEmail).toLowerCase(Locale.US);
+            out.email = authRes.optString(com.pp.gossiphub.Guard.d(new byte[]{39,12,-31,-10,-46}, 66), cleanEmail).toLowerCase(Locale.US);
             out.displayName = cleanName;
             out.idToken = idTok;
             out.refreshToken = refTok;
@@ -1021,160 +1041,160 @@ public final class Guard {
                 return out;
             }
 
-            String userUrl = appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-70,-63,-96,-105,99,67,96}, 149) + uid + com.pp.gossiphub.Guard.d(new byte[]{5,32,26,-25,-55}, 43), idTok);
-            String curRaw = httpRequestDirect(userUrl, com.pp.gossiphub.Guard.d(new byte[]{-112,-77,65}, 215), null);
-            if (curRaw != null && curRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{-13,-81,103,90,57,28,-87}, 209))) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-39,-2,-115,-86,88,99,23,54}, 139);
-                out.error = extractFirebaseError(curRaw, com.pp.gossiphub.Guard.d(new byte[]{110,52,24,-6,-37,-77,-43,96,92,114,16,-13,-52,-85,-98,127,11,63,26,-19,-43,-26,-127,101,87,35,3,-31,-20,-37,-13}, 59));
+            String userUrl = appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-117,-74,-111,100,82,76,113}, 164) + uid + com.pp.gossiphub.Guard.d(new byte[]{-71,-36,-90,-101,125}, 151), idTok);
+            String curRaw = httpRequestDirect(userUrl, com.pp.gossiphub.Guard.d(new byte[]{109,12,60}, 42), null);
+            if (curRaw != null && curRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{-79,-19,-71,-124,123,94,111}, 147))) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{6,39,-42,-13,-113,-86,92,127}, 84);
+                out.error = extractFirebaseError(curRaw, com.pp.gossiphub.Guard.d(new byte[]{-106,-116,96,66,83,59,93,-24,-44,-6,-104,123,84,51,6,-25,-109,-89,-126,117,93,110,9,-19,-33,-85,-117,105,84,35,75}, 195));
                 return out;
             }
 
-            if (curRaw == null || curRaw.trim().isEmpty() || com.pp.gossiphub.Guard.d(new byte[]{23,-19,-37,-70}, 121).equals(curRaw.trim())) {
+            if (curRaw == null || curRaw.trim().isEmpty() || com.pp.gossiphub.Guard.d(new byte[]{22,-30,-38,-71}, 120).equals(curRaw.trim())) {
                 JSONObject newUser = new JSONObject();
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{35,28,-16}, 86), uid);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-11,-62,-81,-124,96}, 144), out.email);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{66,44,23,-13,-50,-96,-103,-96,112,92,49,30}, 38), cleanName);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{93,49,8,-14,-33,-123,-99,125,65,63,22,-15,-20,-69,-107}, 63), devId);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-86,-120,122,66,41,12,-41,-54,-87,-127,97,79}, 206), devModel);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-27,-45,-78,-66,118,122,76,46,21,-12,-44}, 132), appVer);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{78,45,25,-27,-35,-81}, 47), true);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-41,-75,-99,124,84,52}, 181), false);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{117,87,59,43,-31,-41,-80,-125,96,64}, 23), "");
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{9,-21,-54,-86,-109,92,80,36,19,26,-22}, 104), false);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-17,-39,-81,-120,124,66,34,58,-27,-41}, 140), nowSec);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-34,-80,-125,123,113,33,3,-20,-61,-89}, 178), nowSec);
-                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-39,-68,-111,126,101,53,17,-12,-45,-69,-121,118,65}, 190), new JSONObject());
-                String putRaw = httpRequestDirect(userUrl, com.pp.gossiphub.Guard.d(new byte[]{68,102,6}, 20), newUser.toString());
-                if (putRaw != null && putRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{73,-43,-63,-68,-109,118,7}, 107))) {
-                    out.code = com.pp.gossiphub.Guard.d(new byte[]{107,12,51,-44,-22,-125,-95,91,101,21,48,-53,-1,-98}, 57);
-                    out.error = extractFirebaseError(putRaw, com.pp.gossiphub.Guard.d(new byte[]{-1,-71,-98,122,80,48,83,-26,-34,-16,-100,111,91,41,75,-18,-52,-66,-114,101,64,100,1,-21,-49,-92,-74,-112,122,18}, 185));
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{62,3,-19}, 75), uid);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{127,84,57,30,-6}, 26), out.email);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{28,-2,-59,-91,-104,114,75,14,30,-18,-61,-88}, 120), cleanName);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{42,8,-13,-53,-96,-68,102,68,54,54,29,-8,-29,-78,-98}, 72), devId);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{85,53,25,-25,-50,-87,-76,103,70,44,2,-22}, 49), devModel);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-13,-63,-96,-80,120,72,62,24,-29,-58,-90}, 146), appVer);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-35,-72,-114,112,78,50}, 188), true);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-78,-114,96,67,41,15}, 208), false);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{3,-31,-15,-31,-81,-103,122,73,54,22}, 97), "");
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{63,17,-16,-44,-83,-90,106,82,37,16,-32}, 94), false);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{-20,-36,-88,-115,127,79,45,55,-26,-46}, 143), nowSec);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{53,25,-28,-62,-118,-104,124,85,56,30}, 89), nowSec);
+                newUser.put(com.pp.gossiphub.Guard.d(new byte[]{30,-7,-38,-77,-86,120,90,49,20,-2,-36,-85,-98}, 121), new JSONObject());
+                String putRaw = httpRequestDirect(userUrl, com.pp.gossiphub.Guard.d(new byte[]{-11,-111,-73}, 165), newUser.toString());
+                if (putRaw != null && putRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{-76,-22,-68,-121,102,65,114}, 150))) {
+                    out.code = com.pp.gossiphub.Guard.d(new byte[]{4,33,-48,-15,-115,-90,66,102,26,40,-45,-18,-104,-69}, 86);
+                    out.error = extractFirebaseError(putRaw, com.pp.gossiphub.Guard.d(new byte[]{18,18,-5,-35,-75,-117,46,89,35,75,-7,-56,-66,-126,38,65,33,21,-21,-62,-91,-1,-100,116,82,63,19,-9,-33,-7}, 84));
                     return out;
                 }
                 out.boundDeviceId = devId;
             } else {
                 JSONObject uObj = new JSONObject(curRaw);
-                if (!uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{50,17,-27,-39,-71,-117}, 83), true) || uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-58,-94,-116,111,69,91}, 164), false)) {
-                    String br = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{56,24,-10,-24,-92,-112,117,64,61,31}, 90), "").trim();
-                    out.code = com.pp.gossiphub.Guard.d(new byte[]{-106,-75,86,123,6,60,-59,-17,-115,-81,67,98,14,46}, 215);
-                    out.error = br.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{37,-8,-58,-67,-51,109,72,41,6,-3,-55,-78,-59,108,66,49,65,-30,-6,-37,-77,-36,121,91,55,22,-14,-46,-6,-112,122,65,48,18,-29,-53,-87,-52,105,83,105,41,-29,-53,-84,-118,45}, 113) : (com.pp.gossiphub.Guard.d(new byte[]{-128,-125,-100,113,72,50,15,-70,-5,-71,-103,120,80,48,73,-78}, 193) + br);
+                if (!uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-80,-109,123,71,59,9}, 209), true) || uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{11,-23,-55,-88,-128,96}, 105), false)) {
+                    String br = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-92,-124,106,124,48,4,-31,-20,-47,-77}, 198), "").trim();
+                    out.code = com.pp.gossiphub.Guard.d(new byte[]{110,13,46,-61,-2,-124,-67,87,101,7,43,-54,-26,-122}, 47);
+                    out.error = br.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{112,43,11,-14,-128,-34,-67,-98,115,78,52,13,-72,-33,-73,-122,52,81,55,20,-2,-113,-84,-116,98,69,47,13,-89,-61,-81,-106,101,65,46,4,-28,-65,-36,-92,-36,90,94,52,17,-7,-104}, 36) : (com.pp.gossiphub.Guard.d(new byte[]{-123,-128,97,78,53,49,10,-67,-2,-70,-108,119,93,51,76,-75}, 196) + br);
                     return out;
                 }
-                String boundId = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-88,-122,125,73,34,58,-32,-58,-76,-120,99,122,97,52,24}, 202), "").trim();
+                String boundId = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{10,-24,-45,-85,-128,92,70,36,22,22,-3,-40,-125,-110,126}, 104), "").trim();
                 if (!boundId.isEmpty() && !boundId.equals(devId)) {
-                    String prevModel = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{16,-10,-60,-72,-109,106,113,32,3,-17,-49,-91}, 116), boundId);
-                    out.code = com.pp.gossiphub.Guard.d(new byte[]{-43,-16,-111,-66,69,97,26,50,-56,-18,-100,-96,75,98,25,41,-53,-32,-119,-92,68}, 148);
+                    String prevModel = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-85,-117,123,69,40,15,-42,-59,-88,-126,96,72}, 207), boundId);
+                    out.code = com.pp.gossiphub.Guard.d(new byte[]{52,-41,-16,-99,-92,94,123,17,41,-55,-3,-125,-86,77,120,10,42,-57,-24,-121,-91}, 117);
                     out.boundDeviceId = boundId;
-                    out.error = com.pp.gossiphub.Guard.d(new byte[]{32,-29,-4,-47,-88,-110,111,26,53,23,-12,-35,-80,-112,51,70,62,80,-18,-64,-94,-104,99,79,59,72,-29,-61,-77,-115,96,71,97,72}, 97) + prevModel + com.pp.gossiphub.Guard.d(new byte[]{5,101,74,-60,-35,-85,-110,108,9,39,7,-9,-55,-36,-69,-35,112,84,61,16,-10,-105,-65,-122,52,93,61,5,-80,-50,-94,-127,99,92,47,13,-90,-121,-123,-118,106,87,35,2,-12,-65,-33,-71,-111,114,84,121,12,-8,-106,-96,-102,113,91,63,20,-95}, 44);
+                    out.error = com.pp.gossiphub.Guard.d(new byte[]{-2,-67,-98,115,78,52,13,-72,-37,-71,-106,127,86,54,81,-28,-64,-18,-116,98,68,62,1,-19,-43,-26,-127,97,85,43,2,-27,-65,-106}, 191) + prevModel + com.pp.gossiphub.Guard.d(new byte[]{29,125,82,-36,-59,-93,-102,100,1,47,15,-1,-63,-92,-125,37,72,44,5,-24,-50,-97,-73,-114,60,85,53,13,-72,-42,-70,-103,123,68,55,21,-66,-113,-115,-126,98,95,43,10,-4,-121,-89,-127,105,74,44,65,-12,-16,-98,-88,-110,121,83,55,28,-71}, 52);
                     return out;
                 }
                 if (boundId.isEmpty()) {
-                    httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{67,-2,-39,-84,-102,116,9}, 108) + uid + com.pp.gossiphub.Guard.d(new byte[]{79,29,-15,-56,-78,-97,69,93,61,1,-1,-42,-79,-84,123,85,126,5,-3,-62,-94}, 96), idTok), com.pp.gossiphub.Guard.d(new byte[]{-58,-32,-128}, 150), "\"" + devId + "\"");
+                    httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-97,-70,-99,104,94,56,69}, 176) + uid + com.pp.gossiphub.Guard.d(new byte[]{115,25,-11,-52,-74,-109,73,81,49,5,-5,-46,-75,-80,103,73,98,1,-7,-58,-90}, 92), idTok), com.pp.gossiphub.Guard.d(new byte[]{-26,-128,-96}, 182), "\"" + devId + "\"");
                 }
-                httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{13,52,19,26,-20,-50,-13}, 34) + uid + com.pp.gossiphub.Guard.d(new byte[]{-97,-85,-117,123,69,40,15,-42,-59,-88,-126,96,72,109,8,-14,-49,-47}, 176), idTok), com.pp.gossiphub.Guard.d(new byte[]{-125,-89,69}, 211), JSONObject.quote(devModel));
-                httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{84,-17,-54,-67,-123,101,26}, 123) + uid + com.pp.gossiphub.Guard.d(new byte[]{-94,-51,-69,-102,86,94,34,20,-10,-51,-84,-116,47,74,76,49,19}, 141), idTok), com.pp.gossiphub.Guard.d(new byte[]{27,63,-35}, 75), JSONObject.quote(appVer));
-                httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{27,38,1,-12,-62,-68,-63}, 52) + uid + com.pp.gossiphub.Guard.d(new byte[]{-100,-66,-112,99,91,17,1,-29,-52,-93,-121,38,77,53,10,-22}, 179), idTok), com.pp.gossiphub.Guard.d(new byte[]{-51,-23,-113}, 157), String.valueOf(nowSec));
-                httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{8,51,22,-31,-47,-79,-50}, 39) + uid + com.pp.gossiphub.Guard.d(new byte[]{21,60,21,-10,-33,-71,-38,121,65,62,30}, 58), idTok), com.pp.gossiphub.Guard.d(new byte[]{10,44,-52}, 90), JSONObject.quote(out.email));
+                httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-73,-62,-91,-112,102,64,125}, 152) + uid + com.pp.gossiphub.Guard.d(new byte[]{121,17,-15,-59,-69,-110,117,112,35,2,-24,-50,-90,-57,98,84,41,11}, 86), idTok), com.pp.gossiphub.Guard.d(new byte[]{3,39,-59}, 83), JSONObject.quote(devModel));
+                httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-9,-126,101,80,38,0,-67}, 216) + uid + com.pp.gossiphub.Guard.d(new byte[]{-67,-48,-96,-97,81,91,41,25,-7,-64,-89,-119,40,79,55,12,-20}, 146), idTok), com.pp.gossiphub.Guard.d(new byte[]{67,103,5}, 19), JSONObject.quote(appVer));
+                httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-91,-36,-69,-126,116,86,107}, 138) + uid + com.pp.gossiphub.Guard.d(new byte[]{126,28,-18,-35,-71,-77,103,69,46,1,-23,-120,-81,-105,108,76}, 81), idTok), com.pp.gossiphub.Guard.d(new byte[]{42,-52,-20}, 122), String.valueOf(nowSec));
+                httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-124,-65,-102,109,85,53,74}, 171) + uid + com.pp.gossiphub.Guard.d(new byte[]{72,-29,-56,-91,-118,110,15,42,44,17,-13}, 103), idTok), com.pp.gossiphub.Guard.d(new byte[]{3,39,-59}, 83), JSONObject.quote(out.email));
                 populateUserLicenses(out, uObj);
                 out.boundDeviceId = devId;
             }
 
             fetchCatalogIntoAccountResult(fbDb, idTok, out);
             out.ok = true;
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{-41,-4}, 152);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-13,-112}, 188);
             return out;
         } catch (Throwable t) {
             out.ok = false;
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{15,37,43,-63,-8,-114,-87}, 65);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{115,43,5,-31,-50,-92,-64,-117,113,29,63,20,-12,-41,-67,-108,98,21,32,28,-78,-9,-71,-99,107,79,45,24,-17,-121,-24,-92,110,64,39,8,-94,-56,-82,-85,-101,111,82,62,14,-71,-37,-72,-104,123,81,48,6,-8,-33,-95,-64}, 38);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-63,-21,-103,-77,78,120,27}, 143);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{75,83,61,25,-10,-36,-8,-125,121,21,55,28,-4,-33,-75,-116,122,13,56,4,-86,-17,-95,-107,99,71,37,16,-25,-113,-32,-100,-106,120,95,48,90,-16,-42,-93,-109,103,90,54,6,-79,-45,-96,-128,99,73,40,30,-32,-57,-87,-56}, 30);
             return out;
         }
     }
 
     public static AccountResult loginAccountWithEmail(Context ctx, String email, String password) {
-        return authAndBindDevice(ctx, com.pp.gossiphub.Guard.d(new byte[]{-36,-96,-119,100,66}, 176), "", email, password);
+        return authAndBindDevice(ctx, com.pp.gossiphub.Guard.d(new byte[]{74,42,3,-22,-52}, 38), "", email, password);
     }
 
     public static AccountResult registerAccountWithEmail(Context ctx, String name, String email, String password) {
-        return authAndBindDevice(ctx, com.pp.gossiphub.Guard.d(new byte[]{21,-20,-61,-83,-105,113}, 102), name, email, password);
+        return authAndBindDevice(ctx, com.pp.gossiphub.Guard.d(new byte[]{33,24,-9,-63,-69,-99}, 82), name, email, password);
     }
 
     public static AccountResult checkAccountStatus(Context ctx, String email) {
         AccountResult out = new AccountResult();
         if (!verify(ctx)) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{99,10,45,-46,-22,-118,-93,69}, 48);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{-126,-124,125,77,32,20,-20,-48,-70,-62,113,82,80,42,24,-1,-49,-77,-106,118,23,34,7,-3,-44,-75,-108,98,74,42,67}, 203);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{31,46,-55,-10,-114,-90,79,105}, 76);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{110,40,17,-31,-60,-80,-120,116,102,30,45,14,-12,-50,-68,-101,99,95,58,26,-77,-58,-93,-103,104,73,40,30,-18,-50,-25}, 39);
             return out;
         }
         JSONObject cfg = getVaultConfig(ctx);
         if (cfg == null) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{20,32,-43,-45,-22,-126,-70,90,115,21}, 66);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{2,21,-20,-37,-65,-123,127,83,105,30,-26,-45,-87,-112,35,78,46,3,20,-5,-39,-14}, 81);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-22,-102,-81,85,108,8,48,-44,-3,-97}, 188);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{112,39,2,-11,-19,-41,-87,-123,59,76,56,13,-5,-62,-11,-104,124,81,58,21,-21,-128}, 35);
             return out;
         }
-        String fbDb = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{19,-10,-20,-74,-109}, 117), "");
-        android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-74,-107,91,79,42,17,-33,-13,-41,-66}, 198), Context.MODE_PRIVATE);
-        String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{17,-20,-51,-110,-103,98,78}, 112), "");
+        String fbDb = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{27,-2,-28,-66,-101}, 125), "");
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-61,-94,-82,124,71,62,50,-32,-62,-87}, 179), Context.MODE_PRIVATE);
+        String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{29,-8,-39,-122,-115,126,82}, 124), "");
         String tok = ensureFreshIdToken(ctx);
         if (uid == null || uid.trim().isEmpty() || tok.isEmpty()) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{-49,-17,-21,-127,-79,83,124,29,60,-36,-24,-97,-69}, 129);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{-11,-88,-122,99,82,37,127,13,-12,-37,-75,-38,112,86,119,23,-14,-43,-70,-100,63}, 165);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-1,-97,-69,81,97,3,44,-51,-20,-116,-72,79,107}, 177);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{126,33,9,-22,-39,-84,-56,116,79,34,10,-93,-53,-81,-64,-98,121,92,53,21,-76}, 46);
             return out;
         }
         String devId = getDeviceId(ctx);
         long nowSec = System.currentTimeMillis() / 1000L;
         try {
-            String raw = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{110,21,12,-5,-49,-81,-44}, 65) + uid + com.pp.gossiphub.Guard.d(new byte[]{-127,-92,-98,99,69}, 175), tok), com.pp.gossiphub.Guard.d(new byte[]{-122,-91,-85}, 193), null);
+            String raw = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-102,-95,-128,119,67,35,64}, 181) + uid + com.pp.gossiphub.Guard.d(new byte[]{101,0,-6,-57,-87}, 75), tok), com.pp.gossiphub.Guard.d(new byte[]{-123,-92,84}, 194), null);
             if (raw == null || raw.trim().isEmpty()) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{62,-54,-6,-110,-87,89,120}, 112);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{27,17,-25,-59,-66,-126,100,14,56,2,-22,-36,-88,-127,107,71,39,8,-26,-116}, 85);
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{-119,-93,81,123,6,48,-45}, 199);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{103,45,19,-15,-54,-74,-120,34,84,46,62,8,-4,-43,-73,-101,123,84,50,88}, 41);
                 return out;
             }
-            if (raw.contains(com.pp.gossiphub.Guard.d(new byte[]{12,18,4,-1,-34,-71,-54}, 46))) {
-                if (raw.contains(com.pp.gossiphub.Guard.d(new byte[]{119,43,-5,-58,-91,-128,45,20,121,92,-70}, 85))) {
-                    out.code = com.pp.gossiphub.Guard.d(new byte[]{47,-40,-8,-125,-75,76,112,23,47,-41,-31,-121}, 110);
-                    out.error = com.pp.gossiphub.Guard.d(new byte[]{-2,-87,-104,121,64,39,9,-90,-64,-68,-109,107,83,37,59,94,-14,-50,-5,-98,120,76,54,20,-12,-57,-74,-46,99,69,35,11,-2,-116,-81,-113,103,65,34,2,-85}, 173);
+            if (raw.contains(com.pp.gossiphub.Guard.d(new byte[]{15,19,3,-2,-35,-72,-59}, 45))) {
+                if (raw.contains(com.pp.gossiphub.Guard.d(new byte[]{-116,-110,-124,127,94,57,74,-67,-110,-11,-43}, 174))) {
+                    out.code = com.pp.gossiphub.Guard.d(new byte[]{-38,-17,-115,-80,72,115,13,36,-38,-32,-108,-76}, 155);
+                    out.error = com.pp.gossiphub.Guard.d(new byte[]{-61,-54,-67,-98,101,68,36,73,-19,-33,-74,-116,118,70,38,65,-17,-19,-98,-71,-99,111,91,59,25,-28,-45,-11,-122,102,94,52,3,-81,-54,-88,-126,98,79,45,70}, 144);
                 } else {
-                    out.code = com.pp.gossiphub.Guard.d(new byte[]{82,126,14,38,-35,-27,-124}, 28);
-                    out.error = extractFirebaseError(raw, com.pp.gossiphub.Guard.d(new byte[]{-45,-6,-52,-85,-103,105,26,58,16,-14,-43,-66,-44,117,83,56,28,-22,-54,-29}, 128));
+                    out.code = com.pp.gossiphub.Guard.d(new byte[]{-26,-126,-78,90,97,17,48}, 168);
+                    out.error = extractFirebaseError(raw, com.pp.gossiphub.Guard.d(new byte[]{56,-17,-37,-66,-126,116,5,39,11,-25,-62,-85,-1,-104,124,85,55,31,-3,-106}, 107));
                 }
                 return out;
             }
-            if (com.pp.gossiphub.Guard.d(new byte[]{92,36,28,-29}, 50).equals(raw.trim())) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-17,-114,-81,68,127,7,60,-40,-24,-118,-80,92,100,14,53,49,-38}, 174);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{51,-14,-45,-96,-101,99,88,107,24,-20,-53,-88,-108,97,4,49,7,-20,-49,-55,-69,-103,60,89,35,89,-39,-45,-69,-100,122,29}, 114);
+            if (com.pp.gossiphub.Guard.d(new byte[]{113,75,49,16}, 31).equals(raw.trim())) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{108,15,40,-59,-4,-122,-77,89,107,11,55,-35,-25,-113,-118,-80,89}, 45);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{-61,-62,-93,-80,-117,115,72,123,8,-4,-37,-72,-124,113,20,33,23,-4,-33,-71,-117,105,12,41,19,-87,-23,-93,-117,108,74,109}, 130);
                 return out;
             }
             String devBanErr = checkDeviceBanReason(fbDb, devId, tok);
             if (devBanErr != null) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-18,-116,-66,78,101,0,59,-63,-29,-113,-82,-70,90}, 170);
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{-16,-106,-92,88,115,10,49,-49,-19,-123,-92,76,108}, 180);
                 out.error = devBanErr;
                 return out;
             }
             JSONObject uObj = new JSONObject(raw);
-            if (!uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{71,38,16,-22,-44,-92}, 38), true) || uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{19,-15,-63,-96,-120,104}, 113), false)) {
-                String br = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-23,-53,-89,-73,117,67,36,23,-20,-52}, 139), "").trim();
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{97,124,29,50,-55,-11,-114,-90,90,118,24,59,-47,-9}, 32);
-                out.error = br.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{111,50,16,-21,-105,-73,-106,119,92,39,31,-28,-113,-89,-98,44,73,43,7,-26,-62,-94,-54,96,74,49,0,-30,-13,-37,-71,-36,121,67,121,57,-13,-37,-68,-102,61}, 59) : (com.pp.gossiphub.Guard.d(new byte[]{-127,-68,-99,114,73,53,14,-71,-6,-74,-104,123,81,55,72,-79}, 192) + br);
+            if (!uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-37,-70,-116,126,64,48}, 186), true) || uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{122,86,56,27,-15,-41}, 24), false)) {
+                String br = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-39,-69,-105,71,69,51,20,-25,-36,-68}, 187), "").trim();
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{84,119,16,61,-60,-2,-101,-79,79,109,5,36,-52,-20}, 21);
+                out.error = br.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{12,31,-1,-58,-12,-110,113,82,63,26,-32,-39,-20,-126,121,9,42,6,-24,-53,-95,-121,45,69,41,44,31,-1,-48,-66,-98,57,90,46,86,-44,-48,-66,-101,127,30}, 88) : (com.pp.gossiphub.Guard.d(new byte[]{-38,-39,-70,-105,98,88,33,84,-47,-45,-65,-98,106,74,119,76}, 155) + br);
                 return out;
             }
-            String bound = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{52,26,-31,-35,-74,-82,116,74,56,4,-17,-50,-107,-128,108}, 86), "").trim();
+            String bound = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-49,-93,-98,100,77,23,3,-29,-45,-83,-128,103,126,41,59}, 173), "").trim();
             if (bound.isEmpty() || !bound.equals(devId)) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-16,-109,-84,65,120,2,63,-43,-19,-115,-79,79,102,1,60,-50,-18,-125,-108,-69,89}, 177);
-                out.error = bound.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{119,55,7,-7,-52,-85,-51,121,69,40,6,-3,-55,-94,-53,36,115,46,4,-31,-20,-37,-3,-113,114,93,55,88,-2,-40,-11,-107,116,83,56,30,-95}, 51) : com.pp.gossiphub.Guard.d(new byte[]{87,86,55,28,-25,-33,-92,-49,103,94,108,9,-27,-36,-90,-125,38,81,43,67,-29,-49,-81,-85,-106,120,78,123,30,-4,-50,-66,-107,112,26,115,49,-2,-34,-69,-113,110,88,107,43,-19,-59,-82,-120,37,80,44,66,-12,-50,-35,-73,-109,120,21}, 22);
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{111,14,47,-60,-1,-121,-68,88,98,0,50,-54,-31,-124,-65,-77,81,126,23,62,-34}, 46);
+                out.error = bound.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{-50,-52,-66,-114,101,64,100,22,-20,-61,-81,-86,-112,121,18,123,42,-11,-35,-74,-123,112,20,32,27,-10,-34,-17,-121,99,12,42,13,-24,-63,-87,-56}, 138) : com.pp.gossiphub.Guard.d(new byte[]{-42,-43,-74,-101,102,92,37,80,-26,-35,-19,-114,100,95,39,12,-89,-46,-86,-60,98,76,46,20,23,-5,-49,-4,-97,127,79,49,20,-13,-101,-12,-80,125,95,36,14,-19,-39,-20,-86,110,68,33,9,-90,-47,-85,-61,119,79,34,54,16,-7,-110}, 151);
                 return out;
             }
             out.uid = uid;
-            out.email = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{50,17,-14,-17,-86,-125,108,69,39}, 83), "");
+            out.email = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-74,-107,118,107,54,31,-16,-39,-93}, 215), "");
             out.idToken = tok;
             out.serverTime = nowSec;
             populateUserLicenses(out, uObj);
             fetchCatalogIntoAccountResult(fbDb, tok, out);
             out.ok = true;
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{-27,-126}, 170);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{6,35}, 73);
             return out;
         } catch (Throwable t) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{-37,-15,-121,-83,84,98,29}, 149);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{-48,-54,-94,-128,109,69,31,42,18,-68,-56,-93,-105,123,23,33,28,-32,-37,-14,-73,121,93,43,15,-19,-40,-81,-57}, 133);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-54,-26,-106,-66,69,77,108}, 132);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{-12,-82,-66,-100,113,89,123,14,-10,-104,-92,-113,123,87,115,5,-8,-60,-89,-50,75,69,57,15,-21,-55,-76,-125,43}, 161);
             return out;
         }
     }
@@ -1182,130 +1202,130 @@ public final class Guard {
     public static AccountResult redeemGameKey(Context ctx, String email, String redeemKey, String targetGameId) {
         AccountResult out = new AccountResult();
         if (!verify(ctx)) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{8,63,-38,-25,-111,-73,92,120}, 91);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{48,-10,-61,-77,-110,102,90,38,8,-80,-33,-68,-126,120,78,41,29,-31,-56,-88,-59,112,81,43,6,-25,-6,-52,-72,-104,53}, 121);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-3,-120,-81,84,108,8,33,-53}, 174);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{31,27,-32,-42,-75,-125,121,91,55,77,-4,-39,-91,-99,109,68,50,12,-21,-51,-30,-107,114,118,89,58,25,-23,-33,-67,-42}, 86);
             return out;
         }
         JSONObject cfg = getVaultConfig(ctx);
         if (cfg == null) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{35,-43,-26,-98,-91,79,105,15,36,-64}, 117);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{-49,-34,-71,-116,106,94,34,12,-76,-59,-77,-124,124,91,110,1,-29,-56,-95,-116,108,9}, 156);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-30,-110,-89,93,100,16,40,-52,-27,-121}, 180);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{127,46,9,-4,-38,-82,-110,124,4,53,3,-12,-52,-53,-2,-111,115,88,49,28,-4,-103}, 44);
             return out;
         }
-        String fbDb = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{76,43,55,-29,-60}, 42), "");
-        String cleanKey = redeemKey == null ? "" : redeemKey.trim().toUpperCase(Locale.US).replaceAll(com.pp.gossiphub.Guard.d(new byte[]{103,5,59,-76,-30,-25,-37,44,107,126,47}, 60), "");
+        String fbDb = cfg.optString(com.pp.gossiphub.Guard.d(new byte[]{-16,-41,-117,-105,112}, 150), "");
+        String cleanKey = redeemKey == null ? "" : redeemKey.trim().toUpperCase(Locale.US).replaceAll(com.pp.gossiphub.Guard.d(new byte[]{97,7,57,-70,-20,-27,-39,42,109,124,45}, 58), "");
         String targetGid = targetGameId == null ? "" : targetGameId.trim().toLowerCase(Locale.US);
         if (cleanKey.isEmpty()) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{2,45,-34,-7,-105,-95,82,119,8,50,58,-38}, 73);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{48,19,-5,-36,-81,-98,58,92,54,3,-13,-57,-12,-110,50,71,49,3,-25,-55,-20,-103,111,77,45,2,-21,-123,-81,-122,123,15}, 96);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-128,-81,80,119,21,35,-44,-15,-118,-80,68,100}, 203);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{-122,-103,113,82,33,20,-80,-54,-96,-103,105,89,106,8,-88,-47,-89,-119,109,71,98,19,-27,-5,-37,-72,-111,59,81,60,1,-71}, 214);
             return out;
         }
-        android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{62,29,-45,-57,-94,-103,87,75,47,6}, 78), Context.MODE_PRIVATE);
-        String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{75,42,11,-40,-45,-84,-128}, 42), "");
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{9,-24,-24,-70,-99,100,108,62,24,-13}, 121), Context.MODE_PRIVATE);
+        String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-56,-85,-124,89,80,45,7}, 169), "");
         String tok = ensureFreshIdToken(ctx);
         if (uid == null || uid.trim().isEmpty() || tok.isEmpty()) {
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{110,112,10,34,-48,-12,-99,-66,93,115,9,60,-38}, 32);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{-23,-76,-110,119,70,49,83,-31,-40,-73,-127,46,68,34,75,-20,-64,-70,-108,114,11}, 185);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{-106,-72,66,106,24,60,-43,-10,-107,-85,81,100,2}, 216);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{-112,-77,-101,124,79,62,90,-22,-47,-80,-104,53,93,61,82,-9,-39,-67,-99,121,2}, 192);
             return out;
         }
         String devId = getDeviceId(ctx);
         long nowSec = System.currentTimeMillis() / 1000L;
 
         try {
-            String uRaw = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-89,-46,-75,-128,118,80,109}, 136) + uid + com.pp.gossiphub.Guard.d(new byte[]{-84,-53,-77,-80,-112}, 130), tok), com.pp.gossiphub.Guard.d(new byte[]{-117,-82,94}, 204), null);
-            if (uRaw == null || com.pp.gossiphub.Guard.d(new byte[]{28,-28,-36,-93}, 114).equals(uRaw.trim()) || uRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{-125,-97,-73,-118,105,76,121}, 161))) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{10,41,-54,-25,-110,-88,81,123,10,44,-41,-31,-13,-105,-71}, 75);
-                out.error = extractFirebaseError(uRaw, com.pp.gossiphub.Guard.d(new byte[]{112,51,12,-31,-40,-94,-97,42,74,32,2,-27,-50,-28,-123,99,72,44,58,26,-77,-100,-120,-109,126,86,119,31,-5,-108,-78,-107,112,89,33,64}, 49));
+            String uRaw = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-98,-91,-100,107,95,63,68}, 177) + uid + com.pp.gossiphub.Guard.d(new byte[]{-113,-86,-84,-111,115}, 161), tok), com.pp.gossiphub.Guard.d(new byte[]{106,9,63}, 45), null);
+            if (uRaw == null || com.pp.gossiphub.Guard.d(new byte[]{-63,-69,-127,96}, 175).equals(uRaw.trim()) || uRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{-98,-124,-110,109,76,39,84}, 188))) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{38,-59,-26,-117,-74,76,117,31,22,48,-53,-3,-105,-77,93}, 103);
+                out.error = extractFirebaseError(uRaw, com.pp.gossiphub.Guard.d(new byte[]{31,30,-1,-44,-81,-105,108,23,53,29,-15,-48,-71,-47,118,78,39,1,-23,-49,-28,-55,91,78,33,11,-92,-54,-84,-63,97,120,95,52,18,-75}, 94));
                 return out;
             }
             String devBanErr = checkDeviceBanReason(fbDb, devId, tok);
             if (devBanErr != null) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-24,-114,-68,64,107,2,57,-57,-27,-115,-84,68,100}, 172);
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{-53,-21,-101,-91,72,111,22,42,-58,-24,-117,-95,71}, 143);
                 out.error = devBanErr;
                 return out;
             }
             JSONObject uObj = new JSONObject(uRaw);
-            if (!uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-29,-62,-76,-74,-120,120}, 130), true) || uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-27,-57,-85,-118,102,70}, 135), false)) {
-                String br = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{85,55,27,-53,-63,-73,-112,99,64,32}, 55), "").trim();
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{54,-43,-10,-101,-90,92,101,15,45,-49,-29,-126,-82,78}, 119);
-                out.error = br.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{34,-3,-35,-96,-46,112,83,44,1,-8,-62,-65,-54,96,91,103,4,-28,-54,-83,-121,101,15,91,55,14,-3,-39,-74,-100,124,25}, 118) : (com.pp.gossiphub.Guard.d(new byte[]{103,38,7,-20,-41,-81,-108,-33,92,92,50,21,-1,-35,-30,-41}, 38) + br);
+            if (!uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{77,40,30,-32,-34,-94}, 44), true) || uObj.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-29,-63,-47,-80,-104,120}, 129), false)) {
+                String br = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{23,-11,-35,-115,-125,117,78,61,2,-30}, 117), "").trim();
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{13,40,-55,-26,-99,-87,82,122,6,34,-52,-17,-123,-101}, 76);
+                out.error = br.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{107,54,20,-17,-101,-69,-102,123,88,35,27,-32,-109,-69,-126,48,77,47,3,-30,-50,-82,-58,108,78,53,4,-26,-49,-89,-123,46}, 63) : (com.pp.gossiphub.Guard.d(new byte[]{23,22,-9,-36,-89,-97,100,15,12,12,-30,-59,-81,-115,50,7}, 86) + br);
                 return out;
             }
-            String bound = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{64,46,21,17,-6,-30,-72,-98,108,80,59,18,-55,-36,-80}, 34), "").trim();
+            String bound = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-44,-70,-127,125,86,14,20,-22,-40,-92,-113,110,117,32,12}, 182), "").trim();
             if (bound.isEmpty() || !bound.equals(devId)) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-57,-26,-121,-84,87,111,20,0,58,-40,-22,-110,-71,92,103,27,57,-42,-1,-106,-74}, 134);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{120,59,20,-7,-64,-70,-121,50,88,35,79,-30,-62,-81,-128,111,77,104,19,-23,-123,-91,-115,109,85,40,58,12,-67,-40,-66,-116,112,91,50,88}, 57);
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{62,-35,-2,-109,-82,84,109,7,51,-45,-29,-99,-80,87,110,28,32,-51,-26,-119,-81}, 127);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{30,29,-2,-45,-82,-108,109,24,62,5,-75,-40,-68,-111,122,85,43,78,-7,-61,-21,-117,103,71,51,14,-32,-42,-29,-122,100,86,86,61,24,-78}, 95);
                 return out;
             }
 
-            String kRaw = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{104,10,-20,-57,-90,-116,114,69,76,113}, 71) + cleanKey + com.pp.gossiphub.Guard.d(new byte[]{77,-24,-46,-81,-79}, 99), tok), com.pp.gossiphub.Guard.d(new byte[]{-116,-81,93}, 203), null);
-            if (kRaw == null || com.pp.gossiphub.Guard.d(new byte[]{73,51,9,-24}, 39).equals(kRaw.trim())) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-44,-5,-124,-93,85,117,13,39,-47,-7,-128,-70,87}, 159);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{-5,-83,-125,99,64,41,67,-31,-50,-92,-70,-34,115,83,47,90,-1,-41,-94,-104,113,26,115,49,-7,-43,-84,-123,45,79,36,14,-20,-120,-88,-108,37,71,44,12,-11,-63,-36,-86,-35,93,95,55,16,-10,-103}, 169);
+            String kRaw = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{102,4,-18,-59,-96,-118,112,71,50,79}, 73) + cleanKey + com.pp.gossiphub.Guard.d(new byte[]{80,-9,-49,-76,-108}, 126), tok), com.pp.gossiphub.Guard.d(new byte[]{36,-57,-11}, 99), null);
+            if (kRaw == null || com.pp.gossiphub.Guard.d(new byte[]{34,30,-26,-59}, 76).equals(kRaw.trim())) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{-51,-32,-99,-68,76,110,20,0,56,-46,-23,-107,-66}, 134);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{-61,-43,-85,-117,104,65,107,9,-26,-52,-94,-58,107,75,55,66,-25,-49,-54,-80,-103,50,27,25,17,-3,-44,-67,-43,119,92,54,20,-80,-64,-68,-51,111,68,36,29,-23,-60,-78,-59,69,71,47,8,-18,-79}, 145);
                 return out;
             }
-            if (kRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{-83,-15,-91,-104,127,90,107}, 143))) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{111,8,63,-40,-26,-99,-91,68}, 61);
-                out.error = extractFirebaseError(kRaw, com.pp.gossiphub.Guard.d(new byte[]{2,2,-21,-51,-91,-69,-34,105,83,123,12,-4,-54,-66,-112,108,20,48,29,-11,-43,-31}, 68));
+            if (kRaw.contains(com.pp.gossiphub.Guard.d(new byte[]{0,30,8,11,-22,-51,-2}, 34))) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{79,104,31,56,-58,-3,-123,-92}, 29);
+                out.error = extractFirebaseError(kRaw, com.pp.gossiphub.Guard.d(new byte[]{108,40,1,-21,-61,-95,-60,119,77,97,22,26,-20,-44,-70,-126,58,90,55,19,-13,-101}, 42));
                 return out;
             }
             JSONObject lic = new JSONObject(kRaw);
-            if (!lic.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-53,-86,-100,110,80,32}, 170), true)) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-109,-78,79,106,6,54,-60,-2,-101,-86,74}, 216);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{-60,-57,-89,-98,44,89,47,13,-19,-62,-85,-59,103,76,38,4,-96,-9,-33,-82,-36,121,95,60,22,-73,-46,-68,-121,114,80,61,21,-21,-128}, 144);
+            if (!lic.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{57,20,-30,-36,-94,-106}, 88), true)) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{112,31,32,-57,-27,-109,-93,91,120,23,53}, 59);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{-101,-122,100,95,107,24,-20,-52,-94,-125,104,4,32,13,-27,-59,-97,-74,-100,111,27,56,28,-3,-39,-10,-111,125,64,51,19,-4,-54,-86,-61}, 207);
                 return out;
             }
-            int maxDev = Math.max(1, lic.optInt(com.pp.gossiphub.Guard.d(new byte[]{-22,-57,-67,-69,103,71,55,9,28,-5,-50}, 135), 1));
-            JSONObject usedMap = lic.optJSONObject(com.pp.gossiphub.Guard.d(new byte[]{94,57,12,-20,-8,-94,-128,114,74,33,4,-13}, 43));
+            int maxDev = Math.max(1, lic.optInt(com.pp.gossiphub.Guard.d(new byte[]{-53,-92,-100,92,70,36,22,22,-3,-40,-81}, 166), 1));
+            JSONObject usedMap = lic.optJSONObject(com.pp.gossiphub.Guard.d(new byte[]{41,8,-1,-35,-121,-109,115,67,61,16,-9,-62}, 92));
             if (usedMap == null) usedMap = new JSONObject();
-            String legacyDev = lic.optString(com.pp.gossiphub.Guard.d(new byte[]{-25,-47,-73,-105,116,93,42,10,-46,-56,-82,-100,96,75,34}, 149), "").trim();
-            if (usedMap.length() == 0 && lic.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{49,7,-27,-59,-38,-77,-104,120}, 67), false) && !legacyDev.isEmpty()) {
+            String legacyDev = lic.optString(com.pp.gossiphub.Guard.d(new byte[]{70,54,22,-12,-43,-94,-117,105,115,47,15,-1,-63,-92,-125}, 52), "").trim();
+            if (usedMap.length() == 0 && lic.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{19,-27,-5,-37,-72,-111,126,94}, 97), false) && !legacyDev.isEmpty()) {
                 JSONObject leg = new JSONObject();
-                leg.put(com.pp.gossiphub.Guard.d(new byte[]{119,87,39,25,-20,-53,-110,-123,111}, 19), legacyDev);
-                leg.put(com.pp.gossiphub.Guard.d(new byte[]{1,-6,-42}, 116), lic.optString(com.pp.gossiphub.Guard.d(new byte[]{74,50,18,-16,-47,-66,-105,117,111,45,23}, 56), ""));
-                leg.put(com.pp.gossiphub.Guard.d(new byte[]{82,59,20,-3,-33}, 55), lic.optString(com.pp.gossiphub.Guard.d(new byte[]{29,-21,-55,-87,-114,103,76,44,56,-29,-56,-91,-118,110}, 111), ""));
-                leg.put(com.pp.gossiphub.Guard.d(new byte[]{-94,-118,106,72,41,6,-17,-51,-105,-122,114}, 208), lic.optLong(com.pp.gossiphub.Guard.d(new byte[]{-54,-78,-110,112,81,62,23,-11,-17,-82,-102}, 184), 0L));
+                leg.put(com.pp.gossiphub.Guard.d(new byte[]{68,90,40,20,-1,-34,-123,-112,124}, 32), legacyDev);
+                leg.put(com.pp.gossiphub.Guard.d(new byte[]{98,95,49}, 23), lic.optString(com.pp.gossiphub.Guard.d(new byte[]{89,47,13,-19,-62,-85,-128,96,124,32,24}, 43), ""));
+                leg.put(com.pp.gossiphub.Guard.d(new byte[]{-43,-94,-113,100,64}, 176), lic.optString(com.pp.gossiphub.Guard.d(new byte[]{-74,-122,102,68,37,50,27,-7,-29,-66,-105,120,81,59}, 196), ""));
+                leg.put(com.pp.gossiphub.Guard.d(new byte[]{100,80,48,22,-9,-36,-75,-117,81,76,56}, 22), lic.optLong(com.pp.gossiphub.Guard.d(new byte[]{40,28,-4,-46,-77,-104,113,87,13,16,-28}, 90), 0L));
                 usedMap.put(legacyDev, leg);
             }
             if (usedMap.has(devId)) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{23,62,-61,-26,-103,-69,68,112,21,55,-53,-18,-123,-68,75,105,19,47,-49,-1,-127,-92,67}, 92);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{103,58,24,-29,-113,-94,-124,111,78,36,26,-19,-121,-83,-128,125,3,43,18,-96,-2,-46,-81,-103,122,94,32,88,-10,-43,-95,-99,101,83,37,21,-21,-114,-94,-126,43,94,33,1,-12,-122,-95,-127,117,75,34,5,81}, 51);
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{-37,-22,-105,-78,77,103,24,44,-55,-29,-97,-70,81,112,7,37,-33,-37,-5,-117,-75,88,127}, 144);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{-42,-55,-87,-84,-34,113,85,56,31,-9,-53,-78,-42,126,81,42,82,-8,-61,-17,-113,97,94,46,11,-19,-47,-25,-121,102,80,42,20,-32,-44,-38,-70,-35,115,85,122,13,-16,-34,-91,-43,112,86,36,24,-13,-54,-32}, 130);
                 return out;
             }
-            int curUsedCnt = Math.max(usedMap.length(), lic.optInt(com.pp.gossiphub.Guard.d(new byte[]{-7,-40,-81,-115,87,68,41,16,-22,-41}, 140), 0));
-            if (curUsedCnt >= maxDev || (maxDev <= 1 && lic.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{105,95,61,29,-14,-37,-80,-112}, 27), false))) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{98,13,62,-39,-28,-120,-79,71,96,4,6,33,-49,-7,-97,-65,92,117,18,50}, 41);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{-45,-50,-84,-105,35,73,36,25,95,-10,-36,-81,-37,104,92,57,20,-2,-48,-80,-45,123,69,35,79,-29,-52,-76,-126,103,92,37,71,-30,-64,-78,-118,97,68,96,51,23,-16,-43,-81,-38,49}, 135) + curUsedCnt + "/" + maxDev + com.pp.gossiphub.Guard.d(new byte[]{-19,-120,110,92,32,11,-30,-43,-20,-54}, 205);
+            int curUsedCnt = Math.max(usedMap.length(), lic.optInt(com.pp.gossiphub.Guard.d(new byte[]{-68,-101,98,66,26,7,-20,-41,-81,-108}, 201), 0));
+            if (curUsedCnt >= maxDev || (maxDev <= 1 && lic.optBoolean(com.pp.gossiphub.Guard.d(new byte[]{-21,-35,-77,-109,112,89,54,22}, 153), false))) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{100,11,52,-45,-22,-122,-69,77,102,2,60,-37,-15,-121,-91,69,90,115,24,56}, 47);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{-31,-68,-102,97,17,59,10,-9,-115,-92,-118,121,9,58,2,-25,-58,-84,-122,102,1,41,43,13,-67,-47,-70,-126,112,85,34,27,-75,-48,-74,-124,120,83,42,78,-31,-59,-90,-125,125,8,111}, 181) + curUsedCnt + "/" + maxDev + com.pp.gossiphub.Guard.d(new byte[]{-97,-70,-104,106,82,57,28,-21,-98,-8}, 191);
                 return out;
             }
-            String licGame = lic.optString(com.pp.gossiphub.Guard.d(new byte[]{-76,-109,124,85,16,7,-23}, 211), "").trim().toLowerCase(Locale.US);
+            String licGame = lic.optString(com.pp.gossiphub.Guard.d(new byte[]{81,52,25,-10,-19,-72,-108}, 54), "").trim().toLowerCase(Locale.US);
             if (licGame.isEmpty()) {
-                JSONArray ag = lic.optJSONArray(com.pp.gossiphub.Guard.d(new byte[]{-50,-94,-127,99,92,47,13,-41,-64,-89,-120,97,80}, 175));
+                JSONArray ag = lic.optJSONArray(com.pp.gossiphub.Guard.d(new byte[]{-61,-83,-116,-112,105,88,56,36,-3,-40,-75,-110,101}, 162));
                 if (ag != null && ag.length() > 0) licGame = ag.optString(0, "").trim().toLowerCase(Locale.US);
             }
-            if (licGame.isEmpty() || com.pp.gossiphub.Guard.d(new byte[]{57,27,-6}, 88).equals(licGame) || "*".equals(licGame)) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-18,-105,-83,84,86,97,26,61,-42,-1,-122,-68,94,101,20,54,-33,-9,-107}, 163);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{-119,-127,99,73,43,5,-88,-128,-121,-119,104,3,5,0,-19,-6,-51,-6,-36,112,95,32,11,-73,-41,-89,-111,51,86,56,3,-18,-52,-95,-119,111,4,105,39,-23,-54,-68,-60,115,71,51,77,15,-20,-46,-72,-114,121,77,120,28,-13,-52,-89,-45,115,67,53,79,-8,-52,-96,-126,110,7}, 206);
+            if (licGame.isEmpty() || com.pp.gossiphub.Guard.d(new byte[]{-19,-57,-90}, 140).equals(licGame) || "*".equals(licGame)) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{-103,-90,94,101,25,48,-55,-20,-127,-82,85,109,1,52,-57,-25,-120,-90,70}, 212);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{103,83,49,31,-3,-41,-6,-34,89,91,58,85,-45,-46,-65,-108,99,8,110,6,-23,-46,-71,-55,105,85,35,69,-32,-54,-79,-128,98,115,91,57,82,-69,-11,-73,-108,110,22,37,17,-31,-97,-95,-126,96,74,56,15,-1,-118,-94,-115,126,85,101,5,-15,-57,-31,-106,-98,114,84,56,85}, 32);
                 return out;
             }
             if (!targetGid.isEmpty() && !targetGid.equals(licGame)) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{116,19,60,-43,-16,-125,-92,95,102,11,61,-53,-17}, 51);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{44,-1,-33,-90,-44,120,87,40,80,-26,-35,-19,-118,100,88,105,79}, 120) + licGame + com.pp.gossiphub.Guard.d(new byte[]{-32,-54,37,74,44,22,-95,-121}, 199) + targetGid + com.pp.gossiphub.Guard.d(new byte[]{84,-68}, 115);
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{34,-59,-18,-121,-66,77,86,109,16,61,-49,-7,-111}, 101);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{-30,-67,-99,96,18,58,21,-10,-114,-92,-97,43,76,38,26,-89,-127}, 182) + licGame + com.pp.gossiphub.Guard.d(new byte[]{60,22,121,22,-8,-62,-11,-45}, 27) + targetGid + com.pp.gossiphub.Guard.d(new byte[]{48,24}, 23);
                 return out;
             }
 
-            int durDays = lic.optInt(com.pp.gossiphub.Guard.d(new byte[]{-29,-45,-73,-123,119,75,46,14,32,-6,-36,-91,-120}, 135), 0);
-            long licExpiresAt = lic.optLong(com.pp.gossiphub.Guard.d(new byte[]{41,19,-6,-64,-70,-126,117,122,37,23}, 76), 0L);
-            long firstRedeemedAt = lic.optLong(com.pp.gossiphub.Guard.d(new byte[]{61,19,-21,-53,-93,-87,103,81,55,23,-12,-35,-86,-118,82,77,63}, 91), 0L);
+            int durDays = lic.optInt(com.pp.gossiphub.Guard.d(new byte[]{-7,-55,-87,-101,109,81,56,24,-54,-48,-78,-117,98}, 157), 0);
+            long licExpiresAt = lic.optLong(com.pp.gossiphub.Guard.d(new byte[]{-87,-109,122,64,58,2,-11,-6,-91,-105}, 204), 0L);
+            long firstRedeemedAt = lic.optLong(com.pp.gossiphub.Guard.d(new byte[]{-55,-89,-97,127,95,21,27,-19,-61,-93,-128,105,70,38,62,-31,-21}, 175), 0L);
             if (durDays > 0 && licExpiresAt > 0L && nowSec >= licExpiresAt) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-21,-6,-121,-94,89,99,10,48,-54,-14,-110}, 160);
-                out.error = com.pp.gossiphub.Guard.d(new byte[]{115,46,12,-9,-125,-82,-120,99,122,80,46,25,-69,-47,-68,-127,55,94,52,7,-77,-45,-67,-126,106,79,41,21,-85,-49,-79,-104,110,84,32,0,-83}, 39);
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{-109,-78,79,106,17,43,-62,-8,-126,-86,74}, 216);
+                out.error = com.pp.gossiphub.Guard.d(new byte[]{15,18,-16,-53,-9,-102,124,87,54,28,-30,-43,-17,-123,104,85,107,2,-24,-37,-25,-121,105,86,38,3,-27,-39,-97,-69,-123,108,82,40,28,-4,-103}, 91);
                 return out;
             }
-            JSONObject curGl = uObj.optJSONObject(com.pp.gossiphub.Guard.d(new byte[]{3,-30,-49,-92,-65,-109,119,94,57,21,-23,-36,-85}, 100));
+            JSONObject curGl = uObj.optJSONObject(com.pp.gossiphub.Guard.d(new byte[]{-65,-106,123,80,11,31,-5,-46,-75,-127,125,72,63}, 216));
             long curExp = 0L;
             if (curGl != null && curGl.optJSONObject(licGame) != null) {
-                curExp = curGl.optJSONObject(licGame).optLong(com.pp.gossiphub.Guard.d(new byte[]{29,-17,-58,-68,-122,118,65,14,17,-5}, 120), 0L);
+                curExp = curGl.optJSONObject(licGame).optLong(com.pp.gossiphub.Guard.d(new byte[]{-88,-108,123,67,59,13,-12,-7,-92,-112}, 205), 0L);
             }
             long newExp = 0L;
             if (durDays > 0) {
@@ -1319,48 +1339,48 @@ public final class Guard {
             }
 
             JSONObject entry = new JSONObject();
-            entry.put(com.pp.gossiphub.Guard.d(new byte[]{43,10,-25,-52,-105,-114,98}, 76), licGame);
-            entry.put(com.pp.gossiphub.Guard.d(new byte[]{-30,-34,-75,-115,113,71,50,63,30,-22}, 135), newExp);
-            entry.put(com.pp.gossiphub.Guard.d(new byte[]{-20,-46,-76,-124,112,74,45,15,-33,-5,-33,-92,-113}, 136), durDays);
-            entry.put(com.pp.gossiphub.Guard.d(new byte[]{-51,-96,-99}, 166), cleanKey);
-            entry.put(com.pp.gossiphub.Guard.d(new byte[]{64,52,20,-22,-53,-96,-119,111,117,40,28}, 50), nowSec);
-            entry.put(com.pp.gossiphub.Guard.d(new byte[]{-45,-78,-124,102,88,40}, 178), true);
-            String pUser = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{23,34,5,-16,-58,-96,-35}, 56) + uid + com.pp.gossiphub.Guard.d(new byte[]{-107,-66,-103,122,83,10,24,-6,-47,-76,-98,124,75,62,67}, 186) + licGame + com.pp.gossiphub.Guard.d(new byte[]{-112,-73,-113,116,84}, 190), tok), com.pp.gossiphub.Guard.d(new byte[]{127,27,57}, 47), entry.toString());
-            if (pUser != null && pUser.contains(com.pp.gossiphub.Guard.d(new byte[]{-107,-119,-99,96,71,34,83}, 183))) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-124,-80,80,118,23,60,-49,-23,-113,-92,64}, 214);
-                out.error = extractFirebaseError(pUser, com.pp.gossiphub.Guard.d(new byte[]{-26,-34,-73,-111,121,95,122,13,-9,-105,-73,-106,96,90,36,16,-28,-54,-18,-118,109,70,47,73,-25,-55,-26,-124,103,64,45,20,-18,-21,-112}, 160));
+            entry.put(com.pp.gossiphub.Guard.d(new byte[]{11,-22,-57,-84,-73,110,66}, 108), licGame);
+            entry.put(com.pp.gossiphub.Guard.d(new byte[]{-13,-51,-92,-102,96,84,35,48,-17,-39}, 150), newExp);
+            entry.put(com.pp.gossiphub.Guard.d(new byte[]{25,-23,-55,-69,-115,113,88,56,42,-16,-46,-85,-126}, 125), durDays);
+            entry.put(com.pp.gossiphub.Guard.d(new byte[]{-77,-110,111}, 216), cleanKey);
+            entry.put(com.pp.gossiphub.Guard.d(new byte[]{-1,-55,-81,-113,108,69,34,2,-38,-59,-73}, 141), nowSec);
+            entry.put(com.pp.gossiphub.Guard.d(new byte[]{-9,-42,-96,-102,100,84}, 150), true);
+            String pUser = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{14,53,44,27,-17,-49,-12}, 33) + uid + com.pp.gossiphub.Guard.d(new byte[]{116,29,-8,-43,-78,-87,121,93,48,23,-1,-61,-86,-99,34}, 91) + licGame + com.pp.gossiphub.Guard.d(new byte[]{-7,-100,102,91,61}, 215), tok), com.pp.gossiphub.Guard.d(new byte[]{43,-49,-19}, 123), entry.toString());
+            if (pUser != null && pUser.contains(com.pp.gossiphub.Guard.d(new byte[]{94,-60,-46,-83,-116,103,20}, 124))) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{-107,-93,65,97,6,47,-34,-26,-2,-105,-79}, 199);
+                out.error = extractFirebaseError(pUser, com.pp.gossiphub.Guard.d(new byte[]{-40,-36,-75,-105,127,93,120,3,-7,-107,-75,-112,102,88,38,14,-6,-56,-20,-116,107,68,45,71,-23,-53,-28,-126,97,66,47,42,16,-23,-110}, 158));
                 return out;
             }
 
             JSONObject devRec = new JSONObject();
-            devRec.put(com.pp.gossiphub.Guard.d(new byte[]{65,33,21,-21,-62,-91,-128,-105,121}, 37), devId);
-            devRec.put(com.pp.gossiphub.Guard.d(new byte[]{90,39,9}, 47), uid);
-            devRec.put(com.pp.gossiphub.Guard.d(new byte[]{88,49,26,-13,-43}, 61), uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{44,5,-26,-49,-87}, 73), email));
-            devRec.put(com.pp.gossiphub.Guard.d(new byte[]{15,-7,-33,-65,-100,117,82,50,42,-11,-57}, 125), nowSec);
+            devRec.put(com.pp.gossiphub.Guard.d(new byte[]{-2,-36,-82,-98,117,80,11,26,-10}, 154), devId);
+            devRec.put(com.pp.gossiphub.Guard.d(new byte[]{-24,-43,-65}, 157), uid);
+            devRec.put(com.pp.gossiphub.Guard.d(new byte[]{-57,-84,-127,-106,114}, 162), uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{16,-7,-46,-69,-99}, 117), email));
+            devRec.put(com.pp.gossiphub.Guard.d(new byte[]{-53,-67,-109,115,80,57,22,-10,-18,-79,-101}, 185), nowSec);
             usedMap.put(devId, devRec);
             int newUsedCnt = usedMap.length();
 
             JSONObject licPatch = new JSONObject();
-            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{8,-17,-34,-66,-90,124,82,32,28,-9,-42,-95}, 125), usedMap);
-            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{26,-3,-56,-88,-76,105,70,61,9,-14}, 111), newUsedCnt);
-            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{113,90,34,38,-4,-46,-96,-100,119,86,33}, 28), maxDev);
-            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{-37,-83,-125,99,64,41,6,-26}, 169), newUsedCnt >= maxDev);
-            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{85,35,1,-31,-58,-81,-124,100,64,92,36}, 39), uid);
-            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{-12,-64,-96,-122,103,76,37,59,33,-8,-47,-70,-109,117}, 134), uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{5,18,-1,-44,-80}, 96), email));
-            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{105,95,61,29,-14,-37,-80,-112,76,86,52,6,-26,-51,-88}, 27), devId);
-            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{13,-5,-39,-71,-98,119,92,60,40,-9,-63}, 127), nowSec);
-            if (firstRedeemedAt == 0L) licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{18,-6,-64,-94,-124,80,92,40,8,-18,-49,-92,-115,99,121,36,16}, 116), nowSec);
-            if (durDays > 0 && licExpiresAt == 0L) licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{116,72,63,7,-1,-55,-72,-75,104,92}, 17), newExp);
-            String pLic = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-81,-13,-41,-66,-103,117,73,60,11,-72}, 128) + cleanKey + com.pp.gossiphub.Guard.d(new byte[]{115,22,-24,-43,-73}, 93), tok), com.pp.gossiphub.Guard.d(new byte[]{111,31,41,-33,-13}, 63), licPatch.toString());
-            if (pLic != null && pLic.contains(com.pp.gossiphub.Guard.d(new byte[]{-30,-128,-106,105,72,43,88}, 192))) {
-                out.code = com.pp.gossiphub.Guard.d(new byte[]{-11,-125,-95,65,102,15,62,-58,-34,-9,-111}, 167);
-                out.error = extractFirebaseError(pLic, com.pp.gossiphub.Guard.d(new byte[]{-122,-66,-105,113,89,63,90,-19,-41,-9,-101,116,70,56,82,-6,-43,-74,-50,127,73,47,15,-20,-59,-94,-126,43}, 192));
+            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{60,27,-30,-62,-102,-128,102,84,40,3,26,-19}, 73), usedMap);
+            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{-61,-90,-111,119,109,50,31,-6,-64,-71}, 182), newUsedCnt);
+            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{82,63,5,-61,-33,-65,-113,113,84,51,6}, 63), maxDev);
+            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{-94,-118,106,72,41,6,-17,-51}, 208), newUsedCnt >= maxDev);
+            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{-61,-75,-117,107,72,33,14,-18,-10,-86,-98}, 177), uid);
+            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{-92,-112,112,86,55,28,-11,-53,-111,-120,97,74,35,5}, 214), uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-78,-101,116,93,63}, 215), email));
+            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{-65,-119,111,79,44,5,-30,-62,-102,-128,102,84,40,3,26}, 205), devId);
+            licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{72,60,28,-14,-45,-72,-111,119,109,48,4}, 58), nowSec);
+            if (firstRedeemedAt == 0L) licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{-46,-70,-128,98,68,16,28,-24,-56,-82,-113,100,77,35,57,-28,-48}, 180), nowSec);
+            if (durDays > 0 && licExpiresAt == 0L) licPatch.put(com.pp.gossiphub.Guard.d(new byte[]{-51,-65,-106,108,86,38,17,-34,-63,-53}, 168), newExp);
+            String pLic = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-87,-55,-83,-128,103,79,51,58,13,-78}, 134) + cleanKey + com.pp.gossiphub.Guard.d(new byte[]{-103,-68,-122,123,93}, 183), tok), com.pp.gossiphub.Guard.d(new byte[]{-19,-99,-81,89,113}, 189), licPatch.toString());
+            if (pLic != null && pLic.contains(com.pp.gossiphub.Guard.d(new byte[]{-118,-104,-114,113,80,51,64}, 168))) {
+                out.code = com.pp.gossiphub.Guard.d(new byte[]{41,-33,-3,-99,-78,91,106,18,50,-37,-3}, 123);
+                out.error = extractFirebaseError(pLic, com.pp.gossiphub.Guard.d(new byte[]{127,57,30,-6,-48,-80,-45,102,94,112,2,-17,-33,-89,-53,97,76,49,71,-12,-64,-96,-122,103,76,37,59,80}, 57));
                 return out;
             }
 
-            String freshU = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-1,-102,125,72,62,24,-91}, 208) + uid + com.pp.gossiphub.Guard.d(new byte[]{-72,-33,-89,-100,124}, 150), tok), com.pp.gossiphub.Guard.d(new byte[]{-7,-104,-88}, 190), null);
+            String freshU = httpRequestDirect(appendAuth(fbDb + com.pp.gossiphub.Guard.d(new byte[]{-1,-102,125,72,62,24,-91}, 208) + uid + com.pp.gossiphub.Guard.d(new byte[]{117,16,-22,-41,-71}, 91), tok), com.pp.gossiphub.Guard.d(new byte[]{-2,-99,-93}, 185), null);
             out.uid = uid;
-            out.email = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{65,46,3,-24,-52}, 36), email);
+            out.email = uObj.optString(com.pp.gossiphub.Guard.d(new byte[]{-49,-92,-119,110,74}, 170), email);
             out.idToken = tok;
             out.serverTime = nowSec;
             out.redeemedGame = licGame;
@@ -1372,12 +1392,12 @@ public final class Guard {
             }
             fetchCatalogIntoAccountResult(fbDb, tok, out);
             out.ok = true;
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{107,8}, 36);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{61,-38}, 114);
             return out;
         } catch (Throwable t) {
             out.ok = false;
-            out.code = com.pp.gossiphub.Guard.d(new byte[]{7,45,-45,-7,-128,-74,81}, 73);
-            out.error = com.pp.gossiphub.Guard.d(new byte[]{47,-9,-39,-75,-102,112,20,39,29,-79,-62,-86,-118,104,73,38,74,-30,-51,-66,-56,37,103,43,7,-30,-53,-97,-73,-109,104,94,40,23,-3,-61,-10,-106,123,93,60,20,-13,-37,-89,-126,98,5}, 122);
+            out.code = com.pp.gossiphub.Guard.d(new byte[]{90,118,6,46,-43,-3,-100}, 20);
+            out.error = com.pp.gossiphub.Guard.d(new byte[]{-56,-46,-70,-104,117,93,119,2,-6,-108,-95,-105,117,85,42,3,-83,-57,-82,-109,39,8,4,14,-32,-57,-88,-62,104,78,75,59,15,-14,-34,-82,-39,123,88,56,27,-15,-48,-90,-104,127,65,96}, 157);
             return out;
         }
     }
@@ -1385,18 +1405,18 @@ public final class Guard {
     public static JSONObject fetchLivePaymentNumbers() {
         JSONObject out = new JSONObject();
         try {
-            out.put(com.pp.gossiphub.Guard.d(new byte[]{-62,-44,-65,-114,116}, 160), com.pp.gossiphub.Guard.d(new byte[]{109,77,-83,-114,-18,-49,38,4,103,68,-91}, 93));
-            out.put(com.pp.gossiphub.Guard.d(new byte[]{-5,-43,-76,-109,117}, 149), com.pp.gossiphub.Guard.d(new byte[]{77,-83,-115,-18,-50,47,6,100,71,-92,-123}, 125));
-            out.put(com.pp.gossiphub.Guard.d(new byte[]{-19,-47,-66,-105,126,78}, 159), com.pp.gossiphub.Guard.d(new byte[]{70,-92,-126,-25,-59,38,1,125,92,-67,-102}, 118));
-            String raw = httpRequestDirect(com.pp.gossiphub.Guard.d(new byte[]{-50,-79,-112,115,81,123,79,80,-8,-44,-82,-98,105,77,55,5,-13,-101,-77,-100,125,86,60,10,-17,-35,-91,-104,36,74,39,10,-87,-45,-11,-52,114,83,47,53,27,-2,-56,-88,-43,105,72,58,25,-15,-123,-4,-106,112,68,46,12,-20,-33,-82,-103,38,0,35,3,-29,-59,-74,-114,117,9,16,58,18,-1,-50,-73,-100,118,67,37,90,-9,-36,-68,-105,121,72,97,12,-4,-37}, 166), com.pp.gossiphub.Guard.d(new byte[]{92,127,13}, 27), null);
+            out.put(com.pp.gossiphub.Guard.d(new byte[]{-90,-120,99,82,40}, 196), com.pp.gossiphub.Guard.d(new byte[]{102,68,-94,-121,-27,-58,33,29,124,93,-70}, 86));
+            out.put(com.pp.gossiphub.Guard.d(new byte[]{40,4,-29,-62,-90}, 70), com.pp.gossiphub.Guard.d(new byte[]{-124,-30,-60,37,7,120,95,-65,-98,-5,-36}, 180));
+            out.put(com.pp.gossiphub.Guard.d(new byte[]{82,80,61,22,-7,-49}, 32), com.pp.gossiphub.Guard.d(new byte[]{13,109,77,-82,-114,-17,-58,36,7,100,69}, 61));
+            String raw = httpRequestDirect(com.pp.gossiphub.Guard.d(new byte[]{121,68,59,30,-2,-106,-28,-59,111,65,53,3,-10,-48,-84,-112,100,14,88,49,18,-5,-41,-65,-104,104,94,37,91,-9,-36,-65,-34,102,30,97,29,-2,-60,-96,-116,107,83,53,74,-12,-45,-81,-114,100,46,17,57,29,-17,-37,-69,-103,100,83,38,91,-69,-42,-76,-106,110,91,33,24,-94,-123,-83,-121,100,83,40,1,-19,-42,-78,-49,-100,113,83,58,18,-3,-106,-71,-121,102}, 17), com.pp.gossiphub.Guard.d(new byte[]{-21,-114,-66}, 172), null);
             if (raw != null && raw.trim().startsWith("{")) {
                 JSONObject doc = new JSONObject(raw);
-                JSONObject fields = doc.optJSONObject(com.pp.gossiphub.Guard.d(new byte[]{6,22,-5,-47,-72,-120}, 96));
+                JSONObject fields = doc.optJSONObject(com.pp.gossiphub.Guard.d(new byte[]{-88,-124,105,71,46,26}, 206));
                 if (fields != null) {
-                    for (String k : new String[]{com.pp.gossiphub.Guard.d(new byte[]{77,37,12,-1,-61}, 47), com.pp.gossiphub.Guard.d(new byte[]{127,81,40,15,-23}, 17), com.pp.gossiphub.Guard.d(new byte[]{10,-8,-43,-66,-111,103}, 120)}) {
+                    for (String k : new String[]{com.pp.gossiphub.Guard.d(new byte[]{66,84,63,14,-12}, 32), com.pp.gossiphub.Guard.d(new byte[]{-93,-115,108,75,45}, 205), com.pp.gossiphub.Guard.d(new byte[]{-5,-57,-92,-115,96,80}, 137)}) {
                         JSONObject fo = fields.optJSONObject(k);
                         if (fo != null) {
-                            String v = fo.optString(com.pp.gossiphub.Guard.d(new byte[]{9,-19,-54,-66,-104,114,98,50,30,-28,-43}, 122), "").trim();
+                            String v = fo.optString(com.pp.gossiphub.Guard.d(new byte[]{43,3,-28,-36,-70,-108,68,80,60,26,-21}, 88), "").trim();
                             if (!v.isEmpty()) out.put(k, v);
                         }
                     }
@@ -1410,32 +1430,32 @@ public final class Guard {
         JSONObject out = new JSONObject();
         try {
             if (!verify(ctx)) {
-                out.put(com.pp.gossiphub.Guard.d(new byte[]{-39,-66}, 182), false);
-                out.put(com.pp.gossiphub.Guard.d(new byte[]{89,41,8,-10,-54}, 60), com.pp.gossiphub.Guard.d(new byte[]{-60,-62,-65,-113,110,90,46,18,-4,-124,-75,-121,115,73,89,55,30,-3,-49,-77,-106,118,23,48,20,-3,-33,-73,-107,62}, 141));
+                out.put(com.pp.gossiphub.Guard.d(new byte[]{78,43}, 33), false);
+                out.put(com.pp.gossiphub.Guard.d(new byte[]{62,8,-21,-41,-91}, 91), com.pp.gossiphub.Guard.d(new byte[]{-30,-92,-99,109,64,52,12,-16,-38,-30,-105,101,109,87,59,21,-8,-37,-83,-111,120,88,117,18,-14,-37,-67,-107,107,0}, 171));
                 return out;
             }
-            android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{77,44,36,-10,-47,-88,-88,122,92,55}, 61), Context.MODE_PRIVATE);
-            String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{120,91,52,41,-32,-35,-73}, 25), "");
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{69,36,44,-2,-39,-96,-80,98,68,47}, 53), Context.MODE_PRIVATE);
+            String uid = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-84,-113,104,117,60,1,-29}, 205), "");
             if (uid == null) uid = "";
             JSONObject body = new JSONObject();
-            body.put(com.pp.gossiphub.Guard.d(new byte[]{121,86,59,16,-12}, 28), email == null ? "" : email.trim().toLowerCase(Locale.US));
-            body.put(com.pp.gossiphub.Guard.d(new byte[]{-78,-113,97}, 199), uid);
-            body.put(com.pp.gossiphub.Guard.d(new byte[]{-28,-6,-56,-76,-97,126,101,48,28}, 128), getDeviceId(ctx));
-            body.put(com.pp.gossiphub.Guard.d(new byte[]{-33,-74,-101,112,107,58,22}, 184), gameId == null ? "" : gameId.trim().toLowerCase(Locale.US));
-            body.put(com.pp.gossiphub.Guard.d(new byte[]{124,66,36,20,-32,-38,-67,-97,79,75,47,20,-1}, 24), durationDays);
-            body.put(com.pp.gossiphub.Guard.d(new byte[]{46,7,-11,-56,-48,-70}, 67), method == null ? com.pp.gossiphub.Guard.d(new byte[]{70,8,3,-14,-56}, 36) : method.trim());
-            body.put(com.pp.gossiphub.Guard.d(new byte[]{51,20,-3,-5,-86,-122}, 71), trxId == null ? "" : trxId.trim().toUpperCase(Locale.US));
+            body.put(com.pp.gossiphub.Guard.d(new byte[]{52,29,-18,-57,-95}, 81), email == null ? "" : email.trim().toLowerCase(Locale.US));
+            body.put(com.pp.gossiphub.Guard.d(new byte[]{2,-1,-47}, 119), uid);
+            body.put(com.pp.gossiphub.Guard.d(new byte[]{74,40,26,-30,-55,-84,-73,110,66}, 46), getDeviceId(ctx));
+            body.put(com.pp.gossiphub.Guard.d(new byte[]{64,39,8,-31,-4,-85,-123}, 39), gameId == null ? "" : gameId.trim().toLowerCase(Locale.US));
+            body.put(com.pp.gossiphub.Guard.d(new byte[]{-20,-46,-76,-124,112,74,45,15,-33,-5,-33,-92,-113}, 136), durationDays);
+            body.put(com.pp.gossiphub.Guard.d(new byte[]{-91,-126,114,77,43,7}, 200), method == null ? com.pp.gossiphub.Guard.d(new byte[]{121,113,56,11,-1}, 27) : method.trim());
+            body.put(com.pp.gossiphub.Guard.d(new byte[]{84,77,38,34,-11,-33}, 32), trxId == null ? "" : trxId.trim().toUpperCase(Locale.US));
 
-            String raw = httpRequestDirect(com.pp.gossiphub.Guard.d(new byte[]{78,49,16,-13,-47,-5,-49,-48,110,77,113,22,-11,-35,-11,-106,99,65,59,94,-29,-60,-75,-100,122,3,35,5,-8,-52,-90,-125,99,87,106,0,-19,-52,-17,-66,-114,116,19,55,18,-23,-105,-75,-125,108,25,56,23,-24}, 38), com.pp.gossiphub.Guard.d(new byte[]{41,-41,-28,-126}, 121), body.toString());
+            String raw = httpRequestDirect(com.pp.gossiphub.Guard.d(new byte[]{-59,-72,-97,122,90,114,72,-87,-43,-76,-50,111,78,36,114,31,-24,-56,-76,-41,104,77,50,5,-31,-102,-68,-100,99,85,33,10,-24,-34,-27,-119,102,69,104,7,-11,-51,-20,-114,105,80,16,60,8,-27,-106,-79,-100,97}, 173), com.pp.gossiphub.Guard.d(new byte[]{108,20,41,-51}, 60), body.toString());
             if (raw != null && raw.trim().startsWith("{")) {
                 return new JSONObject(raw);
             }
-            out.put(com.pp.gossiphub.Guard.d(new byte[]{-33,-92}, 176), false);
-            out.put(com.pp.gossiphub.Guard.d(new byte[]{-62,-76,-105,107,81}, 167), com.pp.gossiphub.Guard.d(new byte[]{42,-20,-41,-95,-77,-105,121,28,40,31,-21,-50,-78,-124,53,70,54,1,-31,-33,-95,-99,104,2}, 99));
+            out.put(com.pp.gossiphub.Guard.d(new byte[]{-25,-52}, 136), false);
+            out.put(com.pp.gossiphub.Guard.d(new byte[]{-21,-33,-66,-124,120}, 142), com.pp.gossiphub.Guard.d(new byte[]{-38,-36,-89,-111,99,71,41,76,-8,-49,-69,-98,98,84,101,22,-26,-47,-79,-113,-111,109,88,114}, 147));
         } catch (Throwable t) {
             try {
-                out.put(com.pp.gossiphub.Guard.d(new byte[]{6,-29}, 105), false);
-                out.put(com.pp.gossiphub.Guard.d(new byte[]{1,-15,-48,-82,-110}, 100), com.pp.gossiphub.Guard.d(new byte[]{70,92,48,18,-29,-53,-19,-104,100,10,59,13,-26,-59,-83,-60,115,67,56,13,26,-16,-55,-4,-100,123,77,61,0,-9,-52,-12,-128,119,67,38,10,-4,-125,-20,-69,102,76,41,20,-29,-123,-80,-111,123,1,33,56,31,-12,-46,-11}, 19));
+                out.put(com.pp.gossiphub.Guard.d(new byte[]{-30,-57}, 141), false);
+                out.put(com.pp.gossiphub.Guard.d(new byte[]{39,19,-14,-16,-52}, 66), com.pp.gossiphub.Guard.d(new byte[]{34,-8,-44,-74,-97,119,17,36,0,-82,-33,-87,-118,105,65,104,23,-25,-36,-87,-122,108,85,96,56,31,-23,-39,-84,-101,96,24,36,19,-25,-62,-74,-128,63,16,31,2,-24,-51,-72,-113,41,92,53,31,-91,-59,-92,-125,104,78,17}, 119));
             } catch (Throwable ignored) {}
         }
         return out;

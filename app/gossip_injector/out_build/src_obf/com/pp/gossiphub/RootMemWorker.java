@@ -81,7 +81,7 @@ public final class RootMemWorker {
     private static volatile int screenW = 900;
     private static volatile int screenH = 1600;
     private static volatile int tapMs = 420;
-    private static volatile String activeGameId = com.pp.gossiphub.Guard.d(new byte[]{2,-21,-48,-79,-120,112,119,95,47,30,-12,-56}, 101);
+    private static volatile String activeGameId = com.pp.gossiphub.Guard.d(new byte[]{84,61,2,-29,-58,-66,-123,109,89,40,6,-6}, 51);
     private static volatile String activeGamePkg = com.pp.gossiphub.Guard.d(new byte[]{-50,-93,-122,36,68,45,21,-31,-64,-93,-126,111,68,51,113,25,-14,-49,-88,-109,105,80,54,4,-9,-37,-95}, 173);
     private static volatile int popL = 0, popT = 0, popR = 0, popB = 0;
     private static Thread tapThread = null;
@@ -102,7 +102,7 @@ public final class RootMemWorker {
 
     public static void main(String[] args) {
         if (args == null || args.length == 0 || !Guard.verifyCli(args[0])) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-42,-50,-106,-123,110,92,41,76,-24,-62,-84,-117,108,6,35,5,-22,-50,-92,-124}, 147));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-118,-110,74,89,42,24,-19,-120,-92,-114,96,71,40,66,-25,-63,-42,-78,-104,120}, 207));
             return;
         }
         runPipe(System.in, System.out);
@@ -115,18 +115,18 @@ public final class RootMemWorker {
     private static void runPipe(java.io.InputStream inStream, java.io.PrintStream outStream) {
         outPipe = (outStream != null) ? outStream : System.out;
         try {
-            BufferedReader in = new BufferedReader(new InputStreamReader(inStream, com.pp.gossiphub.Guard.d(new byte[]{-115,-93,80,24,108}, 216)));
+            BufferedReader in = new BufferedReader(new InputStreamReader(inStream, com.pp.gossiphub.Guard.d(new byte[]{-42,-10,-121,-51,-57}, 131)));
             String line;
             while ((line = in.readLine()) != null) {
                 line = line.trim();
                 if (line.length() == 0) continue;
-                String[] parts = line.split(com.pp.gossiphub.Guard.d(new byte[]{-8,-65}, 164), -1);
+                String[] parts = line.split(com.pp.gossiphub.Guard.d(new byte[]{38,-27}, 122), -1);
                 String cmd = parts[0];
-                if (com.pp.gossiphub.Guard.d(new byte[]{20,49,-54,-10}, 69).equals(cmd)) {
+                if (com.pp.gossiphub.Guard.d(new byte[]{10,47,-48,-20}, 91).equals(cmd)) {
                     stopFreeze();
                     stopAutoTap();
                     break;
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{41,-36,-20,-112,-73,88,113}, 122).equals(cmd) && parts.length >= 3) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-123,-80,64,116,19,60,-43}, 214).equals(cmd) && parts.length >= 3) {
                     String ng = parts[1].trim().toLowerCase();
                     String np = parts[2].trim();
                     if (!ng.equals(activeGameId) || !np.equals(activeGamePkg)) {
@@ -144,11 +144,11 @@ public final class RootMemWorker {
                         prefEnTargets.clear(); prefGoldTargets.clear(); prefGemTargets.clear(); prefLevelTargets.clear();
                         cachedCurLevel = 1; dynamicMaxLevelHint = 0;
                     }
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{-103,-93,66,116,23,59}, 216).equals(cmd)) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-122,-78,81,101,0,42}, 199).equals(cmd)) {
                     handleAttach();
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{47,-40,-8,-124,-75,79,97,9,34}, 110).equals(cmd)) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-45,-28,-124,-96,81,107,5,37,-50}, 146).equals(cmd)) {
                     handleAutoFind();
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{-5,-115,-76,67,113}, 169).equals(cmd)) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{73,127,10,61,-61}, 27).equals(cmd)) {
                     stopFreeze();
                     hitCount = 0;
                     hitAddrs = new long[0];
@@ -166,53 +166,53 @@ public final class RootMemWorker {
                     expAddrs = new long[0];
                     expTypes = new byte[0];
                     prefEnTargets.clear(); prefGoldTargets.clear(); prefGemTargets.clear(); prefLevelTargets.clear();
-                    emit(com.pp.gossiphub.Guard.d(new byte[]{-37,-45,-100,-88,95,110,30}, 144));
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{-8,-119,-88,70}, 171).equals(cmd) && parts.length >= 3) {
-                    String skind = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{43,-61,-23,-103,-83,80}, 110);
+                    emit(com.pp.gossiphub.Guard.d(new byte[]{38,-16,-7,-113,-70,77,115}, 109));
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{39,-48,-13,-97}, 116).equals(cmd) && parts.length >= 3) {
+                    String skind = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{-36,-10,-110,-92,82,109}, 153);
                     handleScan(parts[1], parts[2], skind);
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{-27,-109,-77,93,125,23}, 183).equals(cmd) && parts.length >= 2) {
-                    String rkind = parts.length >= 3 ? parts[2] : com.pp.gossiphub.Guard.d(new byte[]{53,-63,-21,-97,-85,82}, 112);
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-29,-107,-87,71,99,9}, 177).equals(cmd) && parts.length >= 2) {
+                    String rkind = parts.length >= 3 ? parts[2] : com.pp.gossiphub.Guard.d(new byte[]{127,23,61,-59,-15,-116}, 58);
                     handleRefine(parts[1], rkind);
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{-37,-30,-110}, 136).equals(cmd) && parts.length >= 2) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{115,122,10}, 32).equals(cmd) && parts.length >= 2) {
                     boolean force = parts.length >= 3 && "1".equals(parts[2]);
-                    String kind = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{80,122,22,32,-42,-23}, 21);
+                    String kind = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{-27,-15,-101,-81,91,98}, 160);
                     handleSet(parts[1], force, kind);
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{-19,-104,-88,68,118,28,46,-46,-6}, 190).equals(cmd) && parts.length >= 2) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-112,-89,85,127,115,27,43,-39,-9}, 195).equals(cmd) && parts.length >= 2) {
                     handleSetLevel(parts[1]);
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{85,121,26,39,-57,-19,-112,-68,67}, 23).equals(cmd) && parts.length >= 4) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{93,113,18,47,-49,-27,-104,-76,91}, 31).equals(cmd) && parts.length >= 4) {
                     handleBoostAll(parts[1], parts[2], parts[3]);
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{47,-34,-24,-113,-67,72,116,26,59,-64,-26}, 124).equals(cmd) && parts.length >= 2) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{7,54,-64,-25,-107,-80,76,98,3,56,-34}, 84).equals(cmd) && parts.length >= 2) {
                     handleServeBoost(parts[1]);
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{49,-60,-12,-32,-115,-83,89,126,30}, 98).equals(cmd) && parts.length >= 2) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{125,8,56,-44,-7,-103,-83,66,98}, 46).equals(cmd) && parts.length >= 2) {
                     try {
                         int ms = Integer.parseInt(parts[1].trim());
                         tapMs = Math.max(150, Math.min(1200, ms));
-                        emit(com.pp.gossiphub.Guard.d(new byte[]{-31,-127,-76,115}, 178) + tapMs);
+                        emit(com.pp.gossiphub.Guard.d(new byte[]{-36,-2,-119,-112}, 143) + tapMs);
                     } catch (Throwable ignored) {}
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{98,17,39,-60,-6,-6}, 36).equals(cmd) && parts.length >= 3) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{39,-46,-38,-5,-121,-71}, 97).equals(cmd) && parts.length >= 3) {
                     boolean on = "1".equals(parts[2]);
-                    String kind = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{-124,-82,-70,76,122,5}, 193);
+                    String kind = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{88,114,30,40,-34,-31}, 29);
                     handleFreeze(parts[1], on, kind);
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{61,-61,-5,-97,-71}, 109).equals(cmd) && parts.length >= 5) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{69,123,3,39,-63}, 21).equals(cmd) && parts.length >= 5) {
                     try {
                         popL = Integer.parseInt(parts[1].trim());
                         popT = Integer.parseInt(parts[2].trim());
                         popR = Integer.parseInt(parts[3].trim());
                         popB = Integer.parseInt(parts[4].trim());
                     } catch (Throwable ignored) {}
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{-54,-1,-99,-89,83,103,21}, 139).equals(cmd) && parts.length >= 6) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-113,-72,88,100,30,40,-40}, 206).equals(cmd) && parts.length >= 6) {
                     handleAutoTap(parts[1], parts[2], parts[3], parts[4], parts[5]);
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{115,4,36,-64,-6,-116,-68}, 50).equals(cmd) && parts.length >= 4) {
-                    handleAutoTap(parts[1], parts[2], com.pp.gossiphub.Guard.d(new byte[]{15,101,68}, 54), com.pp.gossiphub.Guard.d(new byte[]{107,79,-88,-121}, 90), parts[3]);
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{18,52,48,-50,-30,-99,-82,78,118,12,54,-58}, 65).equals(cmd)) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-33,-24,-120,-76,78,120,8}, 158).equals(cmd) && parts.length >= 4) {
+                    handleAutoTap(parts[1], parts[2], com.pp.gossiphub.Guard.d(new byte[]{25,15,110}, 32), com.pp.gossiphub.Guard.d(new byte[]{118,80,-75,-108}, 71), parts[3]);
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-106,-80,76,114,30,33,42,-54,-14,-120,-70,74}, 197).equals(cmd)) {
                     stopAutoTap();
-                    emit(com.pp.gossiphub.Guard.d(new byte[]{-57,-15,-72,-45}, 134));
+                    emit(com.pp.gossiphub.Guard.d(new byte[]{93,111,38,73}, 28));
                 } else {
-                    emit(com.pp.gossiphub.Guard.d(new byte[]{-8,-96,-82,116,82,54,24,-31,-37,-12,-112,125,92,61,14,-32,-55}, 189));
+                    emit(com.pp.gossiphub.Guard.d(new byte[]{54,-18,-28,-66,-124,96,66,59,5,-86,-54,-89,-118,107,68,42,7}, 115));
                 }
             }
         } catch (Throwable t) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-10,-82}, 179) + t.getMessage());
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-118,-110}, 207) + t.getMessage());
         }
     }
 
@@ -230,7 +230,7 @@ public final class RootMemWorker {
                     break;
                 }
             }
-            return new String(b, 0, end, com.pp.gossiphub.Guard.d(new byte[]{118,22,39,-83,-89}, 35)).trim();
+            return new String(b, 0, end, com.pp.gossiphub.Guard.d(new byte[]{115,17,34,-82,-102}, 38)).trim();
         } catch (Throwable ignored) {
             return "";
         } finally {
@@ -239,31 +239,35 @@ public final class RootMemWorker {
     }
 
     private static boolean isRocketHit() {
-        return com.pp.gossiphub.Guard.d(new byte[]{79,51,24,-15,-36,-84,-97,127,65}, 61).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-73,-100,127,31,34,0,-19,-58,-87,-97,36,65,33,19}, 212).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{54,12,-31,-54,-91,-85,-106,116,72}, 68).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{10,-25,-54,-24,-105,107,64,41,4,-12,-79,-42,-76,-120}, 105).equals(activeGamePkg);
     }
 
     private static boolean isCcMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{76,38,12,-29,-40,-87,-101,125,78,53,0,-10}, 47).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-29,-16,-45,-13,-82,122,67,30,25,-6,-33,-69,-109,61,113,57,17,-32,-35,-114,-98,126,67,58,13,-11}, 128).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{32,10,-32,-49,-52,-67,-113,105,82,41,28,-22}, 67).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-13,-64,-93,-61,94,74,51,46,-23,-54,-81,-117,99,13,1,9,-31,-16,-51,-98,-114,110,83,42,29,-27}, 144).equals(activeGamePkg);
     }
 
     private static boolean isCmtMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{62,14,-30,-54,-83,-105,122,95,59,17,-31}, 93).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{66,47,50,80,-16,-59,-88,-114,124,74,46,2,-12,-45,-3,-111,99,73,63,26,-30,-63,-94,-124,108,90}, 33).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{41,27,-15,-41,-78,-118,105,74,44,4,-14}, 74).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{30,-13,-42,-12,-108,97,68,34,16,-26,-54,-90,-112,119,1,45,31,-11,-37,-66,-122,101,78,40,0,-10}, 125).equals(activeGamePkg);
     }
 
     private static boolean isPinJamMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{-31,-39,-95,-124,108,65}, 145).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{1,-18,-51,-111,-82,-108,114,21,48,24,-11}, 98).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{94,36,2,-31,-53,-92}, 46).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-54,-89,-118,40,85,45,13,-84,-53,-95,-78}, 169).equals(activeGamePkg);
     }
 
     private static boolean isDragonDownMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{78,59,9,-32,-55,-85,-128,108,85,47}, 42).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-28,-55,-88,-54,100,67,44,5,81,-6,-49,-67,-100,117,87,60,24,-31,-37}, 135).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{-95,-106,98,69,46,14,27,-15,-54,-78}, 197).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{82,63,2,-96,-54,-83,-122,111,7,44,21,-25,-62,-85,-115,102,78,55,49}, 49).equals(activeGamePkg);
     }
 
     private static boolean isWaveholdMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{94,41,17,-29,-51,-85,-113,102}, 41).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{30,-13,-42,-12,-104,118,83,120,20,-19,-34,-4,-122,124,92}, 125).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{-71,-116,122,78,34,6,-28,-61}, 206).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-93,-80,-109,51,93,53,30,-73,-39,-82,-101,59,67,63,1}, 192).equals(activeGamePkg);
+    }
+
+    private static boolean isCrazyAimMode() {
+        return com.pp.gossiphub.Guard.d(new byte[]{95,41,27,-29,-63,-74,-97,120}, 60).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{24,-11,-44,-10,-112,119,88,49,93,-15,-61,-79,-107,119,3,45,2,-25}, 123).equals(activeGamePkg);
     }
 
     private static boolean isGossipMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{-36,-75,-118,107,94,38,29,-11,-63,-80,-98,98}, 187).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-94,-113,-110,48,80,57,9,-3,-36,-65,-106,123,80,39,93,-11,-34,-93,-100,103,93,36,10,-8,-53,-89,-107}, 193).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{-62,-85,-112,113,72,48,55,31,-17,-34,-76,-120}, 165).equals(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-50,-93,-122,36,68,45,21,-31,-64,-93,-126,111,68,51,113,25,-14,-49,-88,-109,105,80,54,4,-9,-37,-95}, 173).equals(activeGamePkg);
     }
 
     private static boolean isScannerGame() {
@@ -280,23 +284,25 @@ public final class RootMemWorker {
         if (isPinJamMode()) return 250;
         if (isDragonDownMode()) return 250;
         if (isWaveholdMode()) return 250;
+        if (isCrazyAimMode()) return 250;
         if (isGossipMode()) return 200;
         return 150;
     }
 
     private static String activeGameLabel() {
-        if (isRocketHit()) return com.pp.gossiphub.Guard.d(new byte[]{-62,-64,-83,-122,105,95,106,33,-31,-45}, 144);
-        if (isCcMode()) return com.pp.gossiphub.Guard.d(new byte[]{-51,-59,-83,-124,121,9,11,21,-13,-52,-73,-122,112}, 142);
-        if (isCmtMode()) return com.pp.gossiphub.Guard.d(new byte[]{-127,-109,121,111,74,50,92,-42,-45,-73,-99,101,22,1,13,-16,-35,-66,-98}, 194);
-        if (isPinJamMode()) return com.pp.gossiphub.Guard.d(new byte[]{-62,-40,-66,-49,68,76,33}, 146);
-        if (isDragonDownMode()) return com.pp.gossiphub.Guard.d(new byte[]{44,-11,-57,-94,-117,109,2,5,15,8,-16}, 104);
-        if (isWaveholdMode()) return com.pp.gossiphub.Guard.d(new byte[]{-25,-82,-104,104,68,36,6,-19,-110,-117,-121,118,80,99,49,-11,-63,-47,-70}, 176);
-        if (isGossipMode()) return com.pp.gossiphub.Guard.d(new byte[]{113,58,7,-32,-37,-95,-48,71,79,63,14,-28,-40}, 54);
-        return activeGameId.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{-38,-35,-74,-97}, 157) : activeGameId;
+        if (isRocketHit()) return com.pp.gossiphub.Guard.d(new byte[]{-33,-61,-88,-127,108,92,103,46,-20,-48}, 141);
+        if (isCcMode()) return com.pp.gossiphub.Guard.d(new byte[]{36,-18,-60,-85,-112,34,98,50,42,23,-18,-39,-87}, 103);
+        if (isCmtMode()) return com.pp.gossiphub.Guard.d(new byte[]{103,49,27,-15,-44,-48,-2,-80,117,85,63,11,-72,-29,-81,-106,123,92,60}, 36);
+        if (isPinJamMode()) return com.pp.gossiphub.Guard.d(new byte[]{-102,-128,102,7,12,4,-23}, 202);
+        if (isDragonDownMode()) return com.pp.gossiphub.Guard.d(new byte[]{5,18,30,-7,-46,-78,-37,94,86,47,25}, 65);
+        if (isWaveholdMode()) return com.pp.gossiphub.Guard.d(new byte[]{4,19,-25,-43,-89,-127,97,72,113,38,-24,-37,-77,-58,86,80,34,12,-27}, 83);
+        if (isCrazyAimMode()) return com.pp.gossiphub.Guard.d(new byte[]{-57,-47,-93,-101,121,63,127,52,17}, 132);
+        if (isGossipMode()) return com.pp.gossiphub.Guard.d(new byte[]{125,54,11,-28,-33,-91,-44,91,83,35,18,-32,-36}, 58);
+        return activeGameId.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{-10,-79,-126,107}, 177) : activeGameId;
     }
 
     private static boolean findTargetProcess() {
-        File procDir = new File(com.pp.gossiphub.Guard.d(new byte[]{111,47,12,-14,-33}, 64));
+        File procDir = new File(com.pp.gossiphub.Guard.d(new byte[]{94,-32,-35,-95,-114}, 113));
         File[] entries = procDir.listFiles();
         if (entries == null) return false;
         int mainPid = -1;
@@ -307,17 +313,18 @@ public final class RootMemWorker {
         for (File e : entries) {
             String name = e.getName();
             if (name.length() == 0 || name.charAt(0) < '0' || name.charAt(0) > '9') continue;
-            File cmdFile = new File(e, com.pp.gossiphub.Guard.d(new byte[]{64,47,5,-20,-10,-48,-72}, 35));
+            File cmdFile = new File(e, com.pp.gossiphub.Guard.d(new byte[]{67,82,58,17,-11,-43,-65}, 32));
             if (!cmdFile.exists()) continue;
             String cmd = readCmdline(cmdFile);
             if (singleProc) {
                 if (activeGamePkg.equals(cmd)
-                        || (isRocketHit() && com.pp.gossiphub.Guard.d(new byte[]{-75,-102,121,29,32,30,-13,-60,-85,-103,34,67,35,29}, 214).equals(cmd))
-                        || (isCcMode() && com.pp.gossiphub.Guard.d(new byte[]{-78,-97,98,0,31,13,-14,-19,-88,-123,110,72,34,74,-64,-54,-96,-113,-116,93,79,41,18,-23,-36,-86}, 209).equals(cmd))
-                        || (isCmtMode() && com.pp.gossiphub.Guard.d(new byte[]{-13,-64,-93,-61,97,82,57,29,-19,-43,-65,-111,101,68,108,2,-14,-26,-50,-87,-109,118,83,55,29,-27}, 144).equals(cmd))
-                        || (isPinJamMode() && com.pp.gossiphub.Guard.d(new byte[]{48,29,-4,-98,-65,-121,99,2,33,11,-28}, 83).equals(cmd))
-                        || (isDragonDownMode() && com.pp.gossiphub.Guard.d(new byte[]{-42,-69,-98,60,86,49,2,-21,-125,-88,-103,107,78,39,9,-30,-54,-77,-115}, 181).equals(cmd))
-                        || (isWaveholdMode() && com.pp.gossiphub.Guard.d(new byte[]{24,-11,-44,-10,-106,120,81,122,18,-21,-36,-2,-104,98,94}, 123).equals(cmd))) {
+                        || (isRocketHit() && com.pp.gossiphub.Guard.d(new byte[]{21,-6,-39,-3,-128,126,83,36,11,-7,-126,-93,-125,125}, 118).equals(cmd))
+                        || (isCcMode() && com.pp.gossiphub.Guard.d(new byte[]{127,84,55,87,-54,-42,-81,-78,117,94,59,31,-9,-127,-115,-123,109,68,57,42,-6,-46,-81,-106,97,81}, 28).equals(cmd))
+                        || (isCmtMode() && com.pp.gossiphub.Guard.d(new byte[]{-34,-77,-106,52,84,33,4,-30,-48,-90,-118,102,80,55,65,-19,-33,-75,-101,126,70,37,14,-24,-64,-74}, 189).equals(cmd))
+                        || (isPinJamMode() && com.pp.gossiphub.Guard.d(new byte[]{-28,-55,-88,-54,115,75,47,78,21,-1,-48}, 135).equals(cmd))
+                        || (isDragonDownMode() && com.pp.gossiphub.Guard.d(new byte[]{18,-1,-62,-32,-118,109,70,47,71,-20,-43,-89,-126,107,77,38,14,-9,-15}, 113).equals(cmd))
+                        || (isWaveholdMode() && com.pp.gossiphub.Guard.d(new byte[]{-38,-73,-102,56,84,58,23,-68,-48,-87,-126,32,90,32,24}, 185).equals(cmd))
+                        || (isCrazyAimMode() && com.pp.gossiphub.Guard.d(new byte[]{18,-1,-62,-32,-118,109,70,47,71,-21,-43,-89,-97,125,13,35,8,-19}, 113).equals(cmd))) {
                     try {
                         gamePid = Integer.parseInt(name);
                         gameName = cmd;
@@ -325,14 +332,14 @@ public final class RootMemWorker {
                     } catch (Throwable ignored) {}
                 }
             } else {
-                if (com.pp.gossiphub.Guard.d(new byte[]{16,-3,-36,-2,-126,107,95,43,14,-19,-56,-91,-126,117,11,35,12,-15,-46,-87,-81,-106,124,78,57,21,-21,-126,-112,-105,120,81}, 115).equals(cmd)
-                        || (cmd.contains(com.pp.gossiphub.Guard.d(new byte[]{56,17,-18,-49,-78,-118,113,89,37,20,-6,-58}, 95)) && cmd.contains(com.pp.gossiphub.Guard.d(new byte[]{12,18,21,-2,-41}, 54)))) {
+                if (com.pp.gossiphub.Guard.d(new byte[]{32,13,-20,-114,-46,-69,-113,123,94,61,24,-11,-46,-91,-37,115,92,33,2,-7,-33,-90,-116,126,73,37,27,-78,-32,-89,-120,97}, 67).equals(cmd)
+                        || (cmd.contains(com.pp.gossiphub.Guard.d(new byte[]{-42,-65,-100,125,68,60,3,-21,-37,-86,-120,116}, 177)) && cmd.contains(com.pp.gossiphub.Guard.d(new byte[]{14,20,19,-4,-43}, 52)))) {
                     try {
                         gamePid = Integer.parseInt(name);
                         gameName = cmd;
                         break;
                     } catch (Throwable ignored) {}
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{38,11,-18,-116,-84,-123,-115,121,88,59,26,-9,-36,-85,-39,113,90,39,0,-5,-63,-72,-114,124,79,35,25}, 69).equals(cmd) || cmd.contains(com.pp.gossiphub.Guard.d(new byte[]{-8,-47,-82,-113,114,74,49,25,-27,-44,-70,-122}, 159))) {
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-57,-84,-113,47,77,90,44,26,-7,-36,-69,-108,125,68,120,18,-5,-64,-95,-104,96,71,47,31,-18,-60,-72}, 164).equals(cmd) || cmd.contains(com.pp.gossiphub.Guard.d(new byte[]{-12,-35,-94,-125,102,94,37,13,-7,-56,-90,-102}, 147))) {
                     try {
                         mainPid = Integer.parseInt(name);
                         mainName = cmd;
@@ -364,29 +371,29 @@ public final class RootMemWorker {
                     try { Thread.sleep(250); } catch (InterruptedException ignored) { break; }
                     continue;
                 }
-                emit(com.pp.gossiphub.Guard.d(new byte[]{39,-3}, 98) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{11,35,26,-88,-55,-87,-111,36,81,55,15,-18,-10,-48,-70}, 43));
+                emit(com.pp.gossiphub.Guard.d(new byte[]{-51,-37}, 136) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-95,-55,-52,-2,-109,115,79,122,11,-19,-39,-72,-100,122,84}, 129));
                 return;
             }
-            if (singleProc || targetProcName.endsWith(com.pp.gossiphub.Guard.d(new byte[]{121,37,-32,-51,-38}, 67)) || attempt == 4) {
+            if (singleProc || targetProcName.endsWith(com.pp.gossiphub.Guard.d(new byte[]{26,120,63,16,-7}, 32)) || attempt == 4) {
                 break;
             }
             try { Thread.sleep(350); } catch (InterruptedException ignored) { break; }
         }
-        emit(com.pp.gossiphub.Guard.d(new byte[]{-26,-87}, 182) + targetPid + "|" + targetProcName);
+        emit(com.pp.gossiphub.Guard.d(new byte[]{53,-8}, 101) + targetPid + "|" + targetProcName);
     }
 
     private static boolean ensureAttached() {
         if (isScannerGame()) {
-            if (targetPid > 0 && new File(com.pp.gossiphub.Guard.d(new byte[]{-97,-65,-100,98,79,100}, 176) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{-81,-14,-33,-83,-113}, 128)).exists()) {
+            if (targetPid > 0 && new File(com.pp.gossiphub.Guard.d(new byte[]{-5,-125,96,94,51,64}, 212) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{73,-24,-59,-77,-111}, 102)).exists()) {
                 return true;
             }
-        } else if (targetPid > 0 && targetProcName.endsWith(com.pp.gossiphub.Guard.d(new byte[]{-90,-4,-69,-108,125}, 156)) && new File(com.pp.gossiphub.Guard.d(new byte[]{-127,-67,-98,100,73,102}, 174) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{58,89,50,2,-30}, 21)).exists()) {
+        } else if (targetPid > 0 && targetProcName.endsWith(com.pp.gossiphub.Guard.d(new byte[]{65,-35,-40,-75,-110}, 123)) && new File(com.pp.gossiphub.Guard.d(new byte[]{71,-9,-44,-86,-121,44}, 104) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{72,-21,-60,-76,-112}, 103)).exists()) {
             return true;
         }
         int prevPid = targetPid;
         boolean ok = findTargetProcess();
         if (ok && targetPid != prevPid) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{16,35}, 64) + targetPid + "|" + targetProcName);
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-107,-104}, 197) + targetPid + "|" + targetProcName);
         }
         return ok;
     }
@@ -394,22 +401,22 @@ public final class RootMemWorker {
     private static List<long[]> readWritableRanges(int pid, boolean strictHeapOnly) throws Exception {
         List<long[]> out = new ArrayList<>();
         List<long[]> anonFallback = new ArrayList<>();
-        BufferedReader br = new BufferedReader(new FileReader(com.pp.gossiphub.Guard.d(new byte[]{-83,-47,-78,-80,-99,50}, 130) + pid + com.pp.gossiphub.Guard.d(new byte[]{-66,-35,-82,-98,126}, 145)));
+        BufferedReader br = new BufferedReader(new FileReader(com.pp.gossiphub.Guard.d(new byte[]{112,14,-17,-45,-72,-43}, 95) + pid + com.pp.gossiphub.Guard.d(new byte[]{-89,-54,-89,-107,119}, 136)));
         String line;
         while ((line = br.readLine()) != null) {
-            if (!line.contains(com.pp.gossiphub.Guard.d(new byte[]{-107,-90,-124,63,65,112}, 181))) continue;
-            if (line.contains(com.pp.gossiphub.Guard.d(new byte[]{108,6,-28,-42,-112}, 67)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-117,-80,-101,114,84,90,51,82}, 164)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{62,70,42,0,-23,-61,-71,-59}, 17))
-                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-10,-48,-68,-103,103,70,97}, 146)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-22,-126,114,74}, 196)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-26,-120,98,64,60}, 200))
-                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-77,-35,-87,-114}, 157)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{80,-23,-56,-67}, 126)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-88,-101,111,75,32,9}, 201))
-                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{94,51,0,-2}, 53)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-54,-84,-122,110,77,47,15,28,-10,-49,-77,-106,127}, 166)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{72,65,37,17,-20,-59}, 19))) {
+            if (!line.contains(com.pp.gossiphub.Guard.d(new byte[]{-66,-49,-85,-42,106,25}, 158))) continue;
+            if (line.contains(com.pp.gossiphub.Guard.d(new byte[]{-71,-47,-79,-123,61}, 150)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-126,-65,-110,121,93,45,10,-87}, 173)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{121,3,-15,-35,-74,-98,98,0}, 86))
+                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{28,-10,-38,-93,-99,120,31}, 120)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{72,-28,-44,-88}, 102)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-19,-115,101,69,71}, 195))
+                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{13,35,19,-12}, 35)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-74,-61,-94,-109}, 152)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{85,32,26,-4,-43,-94}, 52))
+                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{58,23,-4,-62}, 81)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-56,-86,-128,108,79,81,49,30,-12,-55,-75,-108,125}, 164)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{19,20,-14,-60,-89,-120}, 72))) {
                 continue;
             }
-            boolean isNamedLuaHeap = line.contains(com.pp.gossiphub.Guard.d(new byte[]{34,-7,-39,-71,-101,46,95,59,19,-13,-16,-93,-116,96,71,37,10,-43}, 121))
-                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-98,-123,109,77,47,90,50,-5,-48,-125}, 197))
-                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{116,47,3,-29,-59,-16,-102,107,82,34,10}, 47))
-                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-113,-110,124,94,62,85,-28,-56,-95,-118,102,69,39,4}, 212));
+            boolean isNamedLuaHeap = line.contains(com.pp.gossiphub.Guard.d(new byte[]{-99,-124,106,76,44,91,-20,-10,-36,-66,-93,118,91,53,20,-8,-43,-120}, 198))
+                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{100,63,19,-13,-43,-32,-76,125,90,9}, 63))
+                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{41,-16,-34,-96,-128,55,95,40,31,-19,-57}, 114))
+                    || line.contains(com.pp.gossiphub.Guard.d(new byte[]{20,15,-29,-61,-91,-48,99,77,42,7,-23,-56,-84,-127}, 79));
             if (!isNamedLuaHeap) {
-                String[] toks = line.trim().split(com.pp.gossiphub.Guard.d(new byte[]{96,40,81}, 60), 6);
+                String[] toks = line.trim().split(com.pp.gossiphub.Guard.d(new byte[]{25,23,-88}, 69), 6);
                 boolean isBareAnon = (toks.length < 6 || toks[5].trim().length() == 0);
                 if (!isBareAnon && strictHeapOnly) continue;
                 int sp = line.indexOf(' ');
@@ -465,7 +472,7 @@ public final class RootMemWorker {
             return;
         }
         if (!ensureAttached()) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-7,-89,-67,118,75,36,31,-27,-108,-101,-109,99,82,32,28,-83,-59,-72,-54,103,71,51,70,-9,-47,-83,-116,104,78,88}, 188));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{45,-5,-31,-86,-105,112,75,49,64,55,-1,-49,-66,-108,104,25,49,4,-74,-37,-69,-121,50,67,37,1,-32,-60,-94,-116}, 104));
             return;
         }
         long t0 = System.currentTimeMillis();
@@ -473,38 +480,38 @@ public final class RootMemWorker {
             final int pid = targetPid;
             RandomAccessFile memProbe = null;
             try {
-                memProbe = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{116,10,-21,-41,-76,-39}, 91) + pid + com.pp.gossiphub.Guard.d(new byte[]{61,92,53,2}, 18), com.pp.gossiphub.Guard.d(new byte[]{-42,-76}, 164));
+                memProbe = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{98,28,-7,-59,-86,-57}, 77) + pid + com.pp.gossiphub.Guard.d(new byte[]{-127,-96,-119,102}, 174), com.pp.gossiphub.Guard.d(new byte[]{74,32}, 56));
             } catch (Throwable permEx) {
-                emit(com.pp.gossiphub.Guard.d(new byte[]{-46,-54,-121,-101,124,70,126,38,-62,-114,-97,-125,100,94,105,26,-30,-41,-80,-115,113,71,37,64,87,-22,-56,-82,-107,58,107,55,24,-30,-107,-101,-67,50,88,62,79,-40,-32,-20,-72,111,93,60,14,-24,-62,-73,-54}, 151));
+                emit(com.pp.gossiphub.Guard.d(new byte[]{-64,-40,-111,-115,110,84,16,8,48,-68,-23,-75,-106,108,23,36,16,-27,-58,-69,-125,117,75,110,69,-8,-34,-72,-121,40,117,41,10,-16,-125,-115,-81,32,118,80,125,42,-42,-102,-118,-99,99,66,60,26,-12,-63,-8}, 133));
                 return;
             } finally {
                 if (memProbe != null) try { memProbe.close(); } catch (Throwable ignored) {}
             }
             final List<long[]> ranges = readWritableRanges(pid, true);
             if (ranges.isEmpty()) {
-                emit(com.pp.gossiphub.Guard.d(new byte[]{-34,-58,-105,-105,55,68,48,21,-9,-45,-77,-100,106,14,32,9,-26,-59,-69,-111,39,95,32,16}, 155));
+                emit(com.pp.gossiphub.Guard.d(new byte[]{-37,-63,-110,-108,58,75,61,22,-14,-44,-74,-97,119,17,61,10,-29,-62,-66,-110,42,80,45,19}, 158));
                 return;
             }
 
-            final byte[] bEnergy = com.pp.gossiphub.Guard.d(new byte[]{-24,-62,-82,-104,110,81}, 141).getBytes(com.pp.gossiphub.Guard.d(new byte[]{58,-55,-6,-111,-66}, 123));
-            final byte[] bEnergyVal = com.pp.gossiphub.Guard.d(new byte[]{59,19,-7,-55,-67,-128,78,86,58,0,-15}, 94).getBytes(com.pp.gossiphub.Guard.d(new byte[]{91,106,27,62,-33}, 26));
-            final byte[] bLastEnergy = com.pp.gossiphub.Guard.d(new byte[]{83,2,16,-6,-55,-83,-67,121,83,39,19,-22}, 62).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-59,-16,-127,-88,73}, 132));
-            final byte[] bMValue = com.pp.gossiphub.Guard.d(new byte[]{33,52,-4,-56,-92,-110,99}, 76).getBytes(com.pp.gossiphub.Guard.d(new byte[]{119,6,55,-38,-5}, 54));
-            final byte[] bAnimTo = com.pp.gossiphub.Guard.d(new byte[]{48,35,-14,-18,-68,-128,99,119,59,29,-2,-45,-91,-103,96,64,25,3}, 93).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-31,-20,-99,-76,85}, 160));
-            final byte[] bPropType = com.pp.gossiphub.Guard.d(new byte[]{-87,-69,120,70,56,2,-12,-47,-67,-73,123,81,37}, 204).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-24,-101,-92,79,108}, 169));
-            final byte[] bGold = com.pp.gossiphub.Guard.d(new byte[]{17,-6,-40,-73}, 118).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-31,-20,-99,-76,85}, 160));
-            final byte[] bGd = com.pp.gossiphub.Guard.d(new byte[]{124,94}, 27).getBytes(com.pp.gossiphub.Guard.d(new byte[]{50,-63,-14,-103,-90}, 115));
-            final byte[] bGem = com.pp.gossiphub.Guard.d(new byte[]{-7,-40,-79}, 158).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-24,-101,-92,79,108}, 169));
-            final byte[] bFgem = com.pp.gossiphub.Guard.d(new byte[]{-40,-70,-103,118}, 190).getBytes(com.pp.gossiphub.Guard.d(new byte[]{20,39,-48,-5,-104}, 85));
-            final byte[] bGemGive = com.pp.gossiphub.Guard.d(new byte[]{60,31,-12,-25,-112,-97,99,81}, 91).getBytes(com.pp.gossiphub.Guard.d(new byte[]{122,9,58,-47,-2}, 59));
-            final byte[] bGemBuy = com.pp.gossiphub.Guard.d(new byte[]{-82,-115,106,121,7,17,-6}, 201).getBytes(com.pp.gossiphub.Guard.d(new byte[]{97,108,29,52,-43}, 32));
-            final byte[] bGoldGive = com.pp.gossiphub.Guard.d(new byte[]{-42,-65,-125,106,114,11,2,-4,-52}, 177).getBytes(com.pp.gossiphub.Guard.d(new byte[]{1,12,61,-44,-11}, 64));
-            final byte[] bGoldBuy = com.pp.gossiphub.Guard.d(new byte[]{-2,-41,-69,-110,74,118,38,11}, 153).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-1,-114,-65,82,115}, 190));
-            final byte[] bValueKey = com.pp.gossiphub.Guard.d(new byte[]{-25,-47,-93,-101,104}, 145).getBytes(com.pp.gossiphub.Guard.d(new byte[]{86,101,22,61,-38}, 23));
+            final byte[] bEnergy = com.pp.gossiphub.Guard.d(new byte[]{124,86,50,4,-14,-51}, 25).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-56,-5,-124,-81,76}, 137));
+            final byte[] bEnergyVal = com.pp.gossiphub.Guard.d(new byte[]{112,90,54,0,-10,-55,-103,-113,97,89,46}, 21).getBytes(com.pp.gossiphub.Guard.d(new byte[]{93,104,25,48,-47}, 28));
+            final byte[] bLastEnergy = com.pp.gossiphub.Guard.d(new byte[]{90,9,25,-11,-64,-90,-76,126,74,60,10,-11}, 55).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-27,-112,-95,72,105}, 164));
+            final byte[] bMValue = com.pp.gossiphub.Guard.d(new byte[]{22,-59,-49,-71,-101,99,80}, 123).getBytes(com.pp.gossiphub.Guard.d(new byte[]{57,-60,-11,-100,-67}, 120));
+            final byte[] bAnimTo = com.pp.gossiphub.Guard.d(new byte[]{74,25,12,-48,-58,-70,-107,65,113,87,48,29,-17,-45,-74,-106,67,89}, 39).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-42,-27,-106,-67,90}, 151));
+            final byte[] bPropType = com.pp.gossiphub.Guard.d(new byte[]{-96,-76,113,77,49,5,13,-22,-60,-120,-126,106,92}, 197).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-4,-113,-72,83,112}, 189));
+            final byte[] bGold = com.pp.gossiphub.Guard.d(new byte[]{-77,-100,126,85}, 212).getBytes(com.pp.gossiphub.Guard.d(new byte[]{44,-33,-24,-125,-96}, 109));
+            final byte[] bGd = com.pp.gossiphub.Guard.d(new byte[]{19,-9}, 116).getBytes(com.pp.gossiphub.Guard.d(new byte[]{117,0,49,-40,-7}, 52));
+            final byte[] bGem = com.pp.gossiphub.Guard.d(new byte[]{30,-3,-38}, 121).getBytes(com.pp.gossiphub.Guard.d(new byte[]{44,-33,-24,-125,-96}, 109));
+            final byte[] bFgem = com.pp.gossiphub.Guard.d(new byte[]{56,26,-7,-42}, 94).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-111,-68,77,100,5}, 208));
+            final byte[] bGemGive = com.pp.gossiphub.Guard.d(new byte[]{24,-5,-48,-125,-68,115,79,61}, 127).getBytes(com.pp.gossiphub.Guard.d(new byte[]{2,49,-62,-23,-10}, 67));
+            final byte[] bGemBuy = com.pp.gossiphub.Guard.d(new byte[]{-93,-122,111,126,2,42,7}, 196).getBytes(com.pp.gossiphub.Guard.d(new byte[]{88,107,20,63,-36}, 25));
+            final byte[] bGoldGive = com.pp.gossiphub.Guard.d(new byte[]{-63,-86,-120,103,125,6,9,9,-5}, 166).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-128,-77,-68,87,116}, 193));
+            final byte[] bGoldBuy = com.pp.gossiphub.Guard.d(new byte[]{41,2,-32,-49,-107,-85,125,94}, 78).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-3,-120,-71,80,113}, 188));
+            final byte[] bValueKey = com.pp.gossiphub.Guard.d(new byte[]{64,52,24,-26,-41}, 54).getBytes(com.pp.gossiphub.Guard.d(new byte[]{121,4,53,-36,-3}, 56));
 
-            final byte[] bLevel = com.pp.gossiphub.Guard.d(new byte[]{-62,-88,-102,110,70}, 174).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-9,-122,-73,90,123}, 182));
-            final byte[] bUserLevel = com.pp.gossiphub.Guard.d(new byte[]{-62,-91,-112,102,127,55,7,-11,-61}, 183).getBytes(com.pp.gossiphub.Guard.d(new byte[]{42,-39,-22,-127,-82}, 107));
-            final byte[] bExp = com.pp.gossiphub.Guard.d(new byte[]{-94,-98,117}, 199).getBytes(com.pp.gossiphub.Guard.d(new byte[]{80,99,12,39,-60}, 17));
+            final byte[] bLevel = com.pp.gossiphub.Guard.d(new byte[]{0,-18,-36,-84,-124}, 108).getBytes(com.pp.gossiphub.Guard.d(new byte[]{127,14,63,-46,-13}, 62));
+            final byte[] bUserLevel = com.pp.gossiphub.Guard.d(new byte[]{24,-1,-50,-72,-91,109,81,35,9}, 109).getBytes(com.pp.gossiphub.Guard.d(new byte[]{24,43,-44,-1,-100}, 89));
+            final byte[] bExp = com.pp.gossiphub.Guard.d(new byte[]{60,0,-25}, 89).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-9,-122,-73,90,123}, 182));
 
             // Pass 1: collect candidate xLua TString bases dynamically without lock contention
             final java.util.HashSet<Long> sEnergy = new java.util.HashSet<>();
@@ -538,7 +545,7 @@ public final class RootMemWorker {
                     for (int k = 0; k < 17; k++) loc[k] = new java.util.HashSet<>();
                     RandomAccessFile raf = null;
                     try {
-                        raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{-118,-76,-111,109,66,111}, 165) + pid + com.pp.gossiphub.Guard.d(new byte[]{-25,-118,99,72}, 200), "r");
+                        raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{55,71,36,26,-9,-100}, 24) + pid + com.pp.gossiphub.Guard.d(new byte[]{58,89,54,31}, 21), "r");
                         FileChannel ch = raf.getChannel();
                         byte[] buf = new byte[1048576];
                         ByteBuffer bb = ByteBuffer.wrap(buf);
@@ -639,7 +646,7 @@ public final class RootMemWorker {
                     AutoHitList res = new AutoHitList();
                     RandomAccessFile raf = null;
                     try {
-                        raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{123,3,-32,-34,-77,-64}, 84) + pid + com.pp.gossiphub.Guard.d(new byte[]{66,-31,-50,-89}, 109), "r");
+                        raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{17,45,14,-12,-39,-10}, 62) + pid + com.pp.gossiphub.Guard.d(new byte[]{62,93,42,3}, 17), "r");
                         FileChannel ch = raf.getChannel();
                         byte[] buf = new byte[1048576];
                         ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
@@ -899,7 +906,7 @@ public final class RootMemWorker {
 
             long ms = System.currentTimeMillis() - t0;
             if (enList.isEmpty() && gdList.isEmpty() && gmList.isEmpty() && lvList.isEmpty()) {
-                emit(com.pp.gossiphub.Guard.d(new byte[]{17,41,-14,-99,-80}, 80) + ms + com.pp.gossiphub.Guard.d(new byte[]{110,1,44,95,-14,-99,-80,-37,118,25,52,86,-6}, 18) + getGameMaxLevel());
+                emit(com.pp.gossiphub.Guard.d(new byte[]{-61,-25,-68,-17,-126}, 130) + ms + com.pp.gossiphub.Guard.d(new byte[]{-78,-35,112,27,54,89,-12,-105,-70,-43,120,18,62}, 206) + getGameMaxLevel());
                 return;
             }
             hitCount = enList.size();
@@ -939,25 +946,25 @@ public final class RootMemWorker {
             }
             cachedCurLevel = (refLv >= 1) ? (int) refLv : 1;
             String enStr = (refEn >= 0) ? String.valueOf(refEn) : "0";
-            String coinsStr = (refGold >= 0) ? String.valueOf(refGold) : com.pp.gossiphub.Guard.d(new byte[]{18,115}, 63);
-            String gemsStr = (refGem >= 0) ? String.valueOf(refGem) : com.pp.gossiphub.Guard.d(new byte[]{113,86}, 92);
-            emit(com.pp.gossiphub.Guard.d(new byte[]{6,32,-7}, 71) + hitCount + "|" + ms + "|" + enStr + "|" + coinsStr + "|" + gemsStr + "|" + goldCount + "|" + gemCount + "|" + cachedCurLevel + "|" + getGameMaxLevel());
+            String coinsStr = (refGold >= 0) ? String.valueOf(refGold) : com.pp.gossiphub.Guard.d(new byte[]{59,24}, 22);
+            String gemsStr = (refGem >= 0) ? String.valueOf(refGem) : com.pp.gossiphub.Guard.d(new byte[]{-111,-10}, 188);
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-32,-122,-93}, 161) + hitCount + "|" + ms + "|" + enStr + "|" + coinsStr + "|" + gemsStr + "|" + goldCount + "|" + gemCount + "|" + cachedCurLevel + "|" + getGameMaxLevel());
         } catch (Throwable t) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{52,-20}, 113) + t.getMessage());
+            emit(com.pp.gossiphub.Guard.d(new byte[]{121,39}, 60) + t.getMessage());
         }
     }
 
     private static File rocketHitPrefsFile() {
-        File p1 = new File(com.pp.gossiphub.Guard.d(new byte[]{64,-22,-52,-72,-118,37,77,41,19,-25,-118,-89,-116,111,15,50,48,29,-10,-39,-81,-44,113,81,35,89,-26,-36,-78,-128,116,84,16,30,-1,-55,-83,-103,38,75,40,11,-85,-42,-84,-127,106,69,75,112,21,-11,-49,-12,-113,42,25,38,25,-11,-54,-73,-125,96,93,43,11,-1,-123,-78,-124,100}, 111));
+        File p1 = new File(com.pp.gossiphub.Guard.d(new byte[]{-24,-126,100,80,34,77,-27,-63,-53,-65,-46,127,84,55,87,-22,-40,-75,-98,113,71,124,25,-7,-37,-31,-98,100,74,56,12,-20,-8,-74,-105,97,69,49,78,-29,-16,-45,-13,-114,116,89,50,29,-29,-104,-67,-99,103,28,39,66,-95,-34,-95,-115,114,79,59,24,-11,-61,-93,-105,45,90,44,12}, 199));
         if (p1.exists()) return p1;
-        return new File(com.pp.gossiphub.Guard.d(new byte[]{92,-10,-48,-92,-114,33,88,63,14,-8,-122,-8,-56,101,74,41,77,-16,-50,-93,-76,-101,105,18,51,19,-19,-105,-92,-98,116,70,54,22,-50,-64,-67,-117,107,95,100,9,-26,-59,-23,-108,106,71,40,7,-11,-114,-41,-73,-119,50,77,104,87,-24,-37,-73,-116,113,65,34,3,-11,-55,-67,-61,116,70,38}, 115));
+        return new File(com.pp.gossiphub.Guard.d(new byte[]{67,-17,-53,-67,-119,40,83,54,1,-15,-115,-15,-49,-100,113,80,114,9,-11,-38,-77,-110,98,27,60,26,-26,-98,-93,-121,111,95,41,15,-43,-39,-70,-126,96,86,107,0,-19,-52,-18,-83,-111,126,87,62,14,-73,-48,-66,-126,59,66,97,92,-31,-36,-82,-105,104,94,59,24,-20,-50,-76,-56,125,73,47}, 108));
     }
 
     private static int readIntPrefFromXml(String xml, String key, int defVal) {
         if (xml == null || key == null) return defVal;
         try {
             java.util.regex.Matcher m = java.util.regex.Pattern
-                    .compile(com.pp.gossiphub.Guard.d(new byte[]{83,-25,-61,-72,-73,121,2,38,6,-21,-64,-7,-63}, 111) + java.util.regex.Pattern.quote(key) + com.pp.gossiphub.Guard.d(new byte[]{48,109,35,68,-8,-52,-96,-98,111,20,106,79,-85,-102,-104,-121,41,8,98,3,13,-73,-109,-28,-60}, 18))
+                    .compile(com.pp.gossiphub.Guard.d(new byte[]{98,20,-14,-49,-122,-118,51,89,55,24,-15,-114,-16}, 94) + java.util.regex.Pattern.quote(key) + com.pp.gossiphub.Guard.d(new byte[]{-66,-25,-87,-46,110,86,58,0,-15,-114,-16,-39,61,16,18,9,-89,-126,-24,-75,123,13,105,90,-70}, 156))
                     .matcher(xml);
             if (m.find()) return Integer.parseInt(m.group(1));
         } catch (Throwable ignored) {}
@@ -966,14 +973,14 @@ public final class RootMemWorker {
 
     private static String upsertIntPrefXml(String xml, String key, int val) {
         if (xml == null || xml.trim().isEmpty()) {
-            xml = com.pp.gossiphub.Guard.d(new byte[]{-87,-117,-85,-97,125,16,57,11,-1,-33,-94,-123,103,21,96,87,-85,-108,-28,-62,100,78,92,49,25,-11,-43,-67,-60,63,66,34,19,-71,-117,-11,-47,99,91,47,3,-24,-54,-90,-122,102,66,123,66,-3,-58,-79,-58,32,32,0,87,64,-10,-37,-87,-58,29,10,122,25,-14,-62,-17,-6}, 149);
+            xml = com.pp.gossiphub.Guard.d(new byte[]{15,109,9,-3,-61,-18,-101,105,89,57,0,-25,-55,-5,-62,53,13,114,70,-96,-6,-48,-66,-109,127,83,55,31,-86,-111,-96,-128,117,31,105,87,-81,-35,-71,-115,101,78,40,4,-24,-56,-96,-39,36,91,36,19,88,-66,-126,-30,-15,38,84,57,7,-88,-65,-24,-36,127,80,32,81,-124}, 51);
         }
-        String entry = com.pp.gossiphub.Guard.d(new byte[]{-23,-56,39,6,121,13,-19,-42,-31,-114,-98,115,88,97,89}, 201) + key + com.pp.gossiphub.Guard.d(new byte[]{-88,-119,-66,-122,106,80,33,94,-96}, 138) + val + com.pp.gossiphub.Guard.d(new byte[]{-28,-59,43,29}, 198);
-        String pat = com.pp.gossiphub.Guard.d(new byte[]{-127,-75,-107,110,101,43,92,-8,-44,-71,-106,47,19}, 189) + java.util.regex.Pattern.quote(key) + com.pp.gossiphub.Guard.d(new byte[]{1,30,18,-85,-23,-33,-79,-119,126,7,123,85,-88,-22,-79,-33,49,110,34,90,-96,-111,-13}, 35);
+        String entry = com.pp.gossiphub.Guard.d(new byte[]{79,-82,-115,-20,-41,99,71,60,71,-24,-60,-87,-122,63,3}, 111) + key + com.pp.gossiphub.Guard.d(new byte[]{-126,-97,-88,-100,112,78,63,68,-70}, 160) + val + com.pp.gossiphub.Guard.d(new byte[]{-69,-104,-8,-56}, 153);
+        String pat = com.pp.gossiphub.Guard.d(new byte[]{-21,-97,123,64,15,1,-70,-34,-82,-125,104,17,105}, 215) + java.util.regex.Pattern.quote(key) + com.pp.gossiphub.Guard.d(new byte[]{123,36,-28,-99,-93,-107,127,71,52,77,-83,-125,-14,-80,111,1,107,52,-12,-116,-22,-37,61}, 89);
         if (java.util.regex.Pattern.compile(pat).matcher(xml).find()) {
             return xml.replaceAll(pat, java.util.regex.Matcher.quoteReplacement(entry.trim()));
         }
-        int idx = xml.lastIndexOf(com.pp.gossiphub.Guard.d(new byte[]{-8,-52,111,64,48,97}, 196));
+        int idx = xml.lastIndexOf(com.pp.gossiphub.Guard.d(new byte[]{122,74,-23,-62,-78,-33}, 70));
         if (idx >= 0) {
             return xml.substring(0, idx) + entry + "\n" + xml.substring(idx);
         }
@@ -990,7 +997,7 @@ public final class RootMemWorker {
                 if (r <= 0) break;
                 n += r;
             }
-            return new String(buf, 0, n, com.pp.gossiphub.Guard.d(new byte[]{123,25,42,-90,-110}, 46));
+            return new String(buf, 0, n, com.pp.gossiphub.Guard.d(new byte[]{-11,-21,-104,-48,36}, 160));
         } catch (Throwable ignored) {
             return "";
         }
@@ -1002,33 +1009,33 @@ public final class RootMemWorker {
             File dir = f.getParentFile();
             if (dir == null) return false;
             if (!dir.exists()) {
-                File dataDir = new File(com.pp.gossiphub.Guard.d(new byte[]{77,-27,-63,-53,-65,-46,120,90,46,24,-73,-44,-71,-104,58,65,61,18,-5,-54,-70,-61,100,66,62}, 98));
+                File dataDir = new File(com.pp.gossiphub.Guard.d(new byte[]{-89,-61,-89,-111,101,12,38,0,-12,-2,-111,-66,-109,118,20,43,23,-12,-35,-80,-128,61,90,56,4}, 136));
                 if (!dataDir.exists()) return false;
                 dir.mkdirs();
             }
             String xml = readFileUtf8(f);
             if (setCoins >= 0) {
-                xml = upsertIntPrefXml(xml, com.pp.gossiphub.Guard.d(new byte[]{60,-44,-10,-111,-94,75,126,19,63,-59,-3,-119,-85,89,102,11,42,-52,-14}, 115), setCoins);
+                xml = upsertIntPrefXml(xml, com.pp.gossiphub.Guard.d(new byte[]{62,-42,-24,-113,-96,73,120,21,61,-57,-13,-121,-87,91,96,13,40,-50,-52}, 113), setCoins);
             }
             if (setStage >= 1) {
                 int bossNext = ((setStage + 4) / 5) * 5;
                 if (bossNext < setStage) bossNext = setStage + 5;
-                xml = upsertIntPrefXml(xml, com.pp.gossiphub.Guard.d(new byte[]{114,26,60,-37,-12,-99,-92,73,102,21,37,-41,-11,-113,-95,65,127,1,42,-58,-10,-124,-94,80,96,8}, 61), setStage);
-                xml = upsertIntPrefXml(xml, com.pp.gossiphub.Guard.d(new byte[]{-47,-5,-101,-70,87,124,11,40,-59,-12,-126,-74,86,110,18,32,-35,-2,-109,-65,75,123,15,34,-46,-6,-118,-84,80,108,1,19,33,-47,-7,-115,-65,85}, 158), bossNext);
-                int curWins = readIntPrefFromXml(xml, com.pp.gossiphub.Guard.d(new byte[]{32,-29,-49,-76,-119,121,125,32,6,-12}, 112), 0);
+                xml = upsertIntPrefXml(xml, com.pp.gossiphub.Guard.d(new byte[]{-50,-26,-8,-97,-80,89,104,5,42,-39,-31,-109,-79,75,125,29,35,-35,-18,-126,-78,64,110,28,44,-60}, 129), setStage);
+                xml = upsertIntPrefXml(xml, com.pp.gossiphub.Guard.d(new byte[]{-31,-117,-85,74,103,12,59,-40,-11,-124,-78,70,102,30,34,48,-51,-18,-125,-81,91,107,31,50,-62,-22,-102,-68,64,124,17,35,-47,-31,-119,-67,79,101}, 174), bossNext);
+                int curWins = readIntPrefFromXml(xml, com.pp.gossiphub.Guard.d(new byte[]{60,-25,-53,-80,-115,117,113,44,10,-16}, 108), 0);
                 if (curWins < setStage - 1) {
-                    xml = upsertIntPrefXml(xml, com.pp.gossiphub.Guard.d(new byte[]{21,8,-30,-37,-92,-110,-88,119,83,47}, 69), setStage - 1);
+                    xml = upsertIntPrefXml(xml, com.pp.gossiphub.Guard.d(new byte[]{50,-19,-63,-58,-69,-113,75,82,52,10}, 98), setStage - 1);
                 }
             }
             String path = f.getAbsolutePath();
-            String pkgDir = com.pp.gossiphub.Guard.d(new byte[]{-80,-38,-68,-120,122,21,61,25,-29,-41,-6,-105,124,95,127,2,-32,-51,-90,-119,127,4,33,1,-13}, 159);
+            String pkgDir = com.pp.gossiphub.Guard.d(new byte[]{83,-1,-37,-83,-103,56,82,52,0,-14,-99,-78,-97,98,0,63,3,-24,-63,-84,-100,41,78,44,16}, 124);
             try (java.io.FileOutputStream fos = new java.io.FileOutputStream(f, false)) {
-                fos.write(xml.getBytes(com.pp.gossiphub.Guard.d(new byte[]{126,30,47,-91,-97}, 43)));
+                fos.write(xml.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-14,-110,-93,41,27}, 167)));
             }
-            String fixCmd = com.pp.gossiphub.Guard.d(new byte[]{27,36,-56,-106,-18,-63,123,83,39,17,-92,-114,-95,-63,37,106,4,120,27,-69}, 78) + pkgDir + com.pp.gossiphub.Guard.d(new byte[]{64,77,-96,-110,-72,-98,108,22,54,2,-6,-39,-3,-56,50}, 96)
-                    + com.pp.gossiphub.Guard.d(new byte[]{123,31,115,19,-68,-103,-2,-84,81,115,116,85,-55,-109,-12,-41,48,76,38,2,-5,-59,-22,-51,93,110,2,69}, 32) + pkgDir + com.pp.gossiphub.Guard.d(new byte[]{31,60,6,-20,-34,-82,-114,86,88,53,3,-29,-41,-29}, 48) + path + com.pp.gossiphub.Guard.d(new byte[]{-67,-123}, 134)
-                    + com.pp.gossiphub.Guard.d(new byte[]{-57,-85,-113,110,68,31,105,74,-83,-101}, 164) + pkgDir + com.pp.gossiphub.Guard.d(new byte[]{59,64,58,16,-30,-54,-86,-78,124,89,47,15,-5,-100,-26,-122,108,78,45,5,-96,-87,-120,-19,-36}, 20) + path;
-            Process p = Runtime.getRuntime().exec(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-59,-67}, 182), com.pp.gossiphub.Guard.d(new byte[]{-101,-74}, 182), fixCmd });
+            String fixCmd = com.pp.gossiphub.Guard.d(new byte[]{-99,-82,66,24,96,75,-15,-43,-95,-85,-34,48,95,123,95,-20,-126,-14,-111,53}, 200) + pkgDir + com.pp.gossiphub.Guard.d(new byte[]{118,71,-86,-100,-74,-108,102,0,32,24,-32,-57,-29,-46,40}, 86)
+                    + com.pp.gossiphub.Guard.d(new byte[]{-40,-126,-20,-114,-33,60,25,9,50,-34,-101,-8,-86,54,19,114,83,-15,-39,-65,-104,96,13,104,62,-61,-19,-24}, 131) + pkgDir + com.pp.gossiphub.Guard.d(new byte[]{73,-10,-52,-94,-112,100,68,96,46,15,-7,-35,-87,-39}, 102) + path + com.pp.gossiphub.Guard.d(new byte[]{1,121}, 58)
+                    + com.pp.gossiphub.Guard.d(new byte[]{127,83,55,22,-4,-105,-31,-62,37,19}, 28) + pkgDir + com.pp.gossiphub.Guard.d(new byte[]{13,50,8,30,-20,-40,-72,-92,106,75,61,17,-27,-114,-12,-112,122,92,63,11,-82,-101,-6,-37,42}, 34) + path;
+            Process p = Runtime.getRuntime().exec(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-49,-77}, 188), com.pp.gossiphub.Guard.d(new byte[]{114,29}, 95), fixCmd });
             p.waitFor();
             return true;
         } catch (Throwable ignored) {
@@ -1040,21 +1047,21 @@ public final class RootMemWorker {
         if (xml == null || xml.trim().isEmpty()) return xml;
         long iv = Math.round(dVal);
         String qKey = java.util.regex.Pattern.quote(key);
-        if (com.pp.gossiphub.Guard.d(new byte[]{123,80,52,27,-19}, 29).equals(valType)) {
-            String entry = com.pp.gossiphub.Guard.d(new byte[]{88,-73,-106,-11,-56,117,94,62,17,-5,-114,-93,-115,102,79,116,74}, 120) + key + com.pp.gossiphub.Guard.d(new byte[]{95,-68,-51,-69,-107,109,82,107,87}, 125) + formatNum(dVal) + com.pp.gossiphub.Guard.d(new byte[]{75,-88,-120,-8}, 105);
-            String pat = com.pp.gossiphub.Guard.d(new byte[]{77,-10,-61,-95,-116,120,119,57,66,-26,-58,-85,-128,57,1}, 113) + qKey + com.pp.gossiphub.Guard.d(new byte[]{-112,-115,-125,36,88,44,0,-2,-49,-12,-54,92,120,103,57,-87,-128,-99,-109,-43,49,2,98}, 178);
+        if (com.pp.gossiphub.Guard.d(new byte[]{121,82,50,29,-17}, 31).equals(valType)) {
+            String entry = com.pp.gossiphub.Guard.d(new byte[]{58,25,120,87,-86,-45,-72,-100,115,69,112,1,-17,-64,-87,-42,40}, 26) + key + com.pp.gossiphub.Guard.d(new byte[]{-17,-52,125,75,37,29,-30,-101,-25}, 205) + formatNum(dVal) + com.pp.gossiphub.Guard.d(new byte[]{-16,-47,63,17}, 210);
+            String pat = com.pp.gossiphub.Guard.d(new byte[]{42,83,56,28,-13,-59,-116,-100,37,67,45,6,-17,-108,-22}, 22) + qKey + com.pp.gossiphub.Guard.d(new byte[]{96,61,-13,-76,-56,-68,-112,110,95,100,90,-52,-24,-9,-87,57,16,13,3,-91,-127,-14,-46}, 66);
             if (java.util.regex.Pattern.compile(pat).matcher(xml).find()) {
                 return xml.replaceAll(pat, java.util.regex.Matcher.quoteReplacement(entry.trim()));
             }
-        } else if (com.pp.gossiphub.Guard.d(new byte[]{-54,-86,-118,100}, 166).equals(valType)) {
-            String entry = com.pp.gossiphub.Guard.d(new byte[]{-107,-12,-45,50,13,60,0,-32,-54,-20,-123,107,68,45,90,-92}, 181) + key + com.pp.gossiphub.Guard.d(new byte[]{-23,-54,127,73,43,19,-32,-103,-31}, 203) + iv + com.pp.gossiphub.Guard.d(new byte[]{-24,-55,39,25}, 202);
-            String pat = com.pp.gossiphub.Guard.d(new byte[]{113,0,-28,-60,-82,-76,116,13,43,5,-18,-57,-4,-62}, 77) + qKey + com.pp.gossiphub.Guard.d(new byte[]{105,54,-6,-125,-79,-121,105,81,38,95,-93,-5,-31,-4,-96,54,25,6,10,-78,-104,-23,-53}, 75);
+        } else if (com.pp.gossiphub.Guard.d(new byte[]{121,91,61,21}, 21).equals(valType)) {
+            String entry = com.pp.gossiphub.Guard.d(new byte[]{124,91,-70,-103,-28,-101,121,91,51,83,-4,-48,-67,-118,51,15}, 92) + key + com.pp.gossiphub.Guard.d(new byte[]{59,24,33,23,-7,-63,-74,-49,51}, 25) + iv + com.pp.gossiphub.Guard.d(new byte[]{-31,-62,46,30}, 195);
+            String pat = com.pp.gossiphub.Guard.d(new byte[]{108,3,-31,-61,-85,-73,121,2,38,6,-21,-64,-7,-63}, 80) + qKey + com.pp.gossiphub.Guard.d(new byte[]{124,33,-17,-112,-84,-104,116,66,51,72,-74,-24,-116,-45,77,5,108,49,-1,-127,-27,-42,54}, 94);
             if (java.util.regex.Pattern.compile(pat).matcher(xml).find()) {
                 return xml.replaceAll(pat, java.util.regex.Matcher.quoteReplacement(entry.trim()));
             }
-        } else if (com.pp.gossiphub.Guard.d(new byte[]{-2,-40,-71}, 141).equals(valType)) {
-            String entry = com.pp.gossiphub.Guard.d(new byte[]{94,-14,-44,-51,-73,-109,123,27,52,24,-11,-46,-21,-41}, 98) + key + com.pp.gossiphub.Guard.d(new byte[]{97,92}, 67) + iv + com.pp.gossiphub.Guard.d(new byte[]{-15,-61,120,94,59,1,-23,-63,-5}, 205);
-            String pat = com.pp.gossiphub.Guard.d(new byte[]{-97,-79,-107,114,118,80,58,32,-24,-111,-73,-103,122,83,104,86}, 163) + qKey + com.pp.gossiphub.Guard.d(new byte[]{112,42,-50,-111,-109,-57,50,112,20,85,-43,-115,-6,-54,119,87,48,8,-18,-8,-128}, 82);
+        } else if (com.pp.gossiphub.Guard.d(new byte[]{-15,-43,-78}, 130).equals(valType)) {
+            String entry = com.pp.gossiphub.Guard.d(new byte[]{66,-18,-56,-87,-109,119,95,119,24,-12,-39,-74,-49,51}, 126) + key + com.pp.gossiphub.Guard.d(new byte[]{-68,-125}, 158) + iv + com.pp.gossiphub.Guard.d(new byte[]{-124,-8,-123,97,70,58,28,-10,-114}, 184);
+            String pat = com.pp.gossiphub.Guard.d(new byte[]{-128,-88,-114,107,81,57,17,-55,-57,-8,-100,112,93,42,83,-81}, 188) + qKey + com.pp.gossiphub.Guard.d(new byte[]{118,40,-52,-113,-115,-59,48,118,18,87,-41,-125,-12,-56,117,81,54,10,-20,-58,-2}, 84);
             if (java.util.regex.Pattern.compile(pat).matcher(xml).find()) {
                 return xml.replaceAll(pat, java.util.regex.Matcher.quoteReplacement(entry));
             }
@@ -1081,10 +1088,10 @@ public final class RootMemWorker {
                 String updated = content;
                 int hitsInFile = 0;
                 for (PrefTarget pt : en.getValue()) {
-                    if (com.pp.gossiphub.Guard.d(new byte[]{34,20,-23,-53}, 72).equals(pt.valType)) {
-                        String pat = com.pp.gossiphub.Guard.d(new byte[]{24,109}, 48) + java.util.regex.Pattern.quote(pt.keyName) + com.pp.gossiphub.Guard.d(new byte[]{81,-50,-62,-6,-43,82,94,102,66,-94,-124,-9,-68,54,8,125,62,-87,-119,-1,-27,-94,51,103,107,87,-96,-27,-4,-33,42,29}, 115);
+                    if (com.pp.gossiphub.Guard.d(new byte[]{47,23,-20,-52}, 69).equals(pt.valType)) {
+                        String pat = com.pp.gossiphub.Guard.d(new byte[]{-125,-24}, 171) + java.util.regex.Pattern.quote(pt.keyName) + com.pp.gossiphub.Guard.d(new byte[]{61,98,46,86,-95,-26,-86,-46,62,30,120,75,-56,-126,-4,-55,82,5,101,83,-79,-10,-25,-77,55,11,124,57,-88,-117,-2,-55}, 31);
                         String numTxt = (Math.abs(dVal - Math.round(dVal)) < 0.0001 ? String.valueOf(Math.round(dVal)) : String.valueOf(dVal));
-                        String next = updated.replaceAll(pat, com.pp.gossiphub.Guard.d(new byte[]{-97,-21}, 187) + numTxt);
+                        String next = updated.replaceAll(pat, com.pp.gossiphub.Guard.d(new byte[]{22,96}, 50) + numTxt);
                         if (!next.equals(updated)) { updated = next; hitsInFile++; }
                     } else {
                         String next = upsertPrefXmlAuto(updated, pt.keyName, pt.valType, dVal);
@@ -1093,15 +1100,15 @@ public final class RootMemWorker {
                 }
                 if (hitsInFile > 0) {
                     try (java.io.FileOutputStream fos = new java.io.FileOutputStream(f, false)) {
-                        fos.write(updated.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-127,-89,84,28,104}, 212)));
+                        fos.write(updated.getBytes(com.pp.gossiphub.Guard.d(new byte[]{48,-48,-27,-17,-39}, 101)));
                     }
-                    String baseDir = com.pp.gossiphub.Guard.d(new byte[]{76,-26,-64,-76,-66,-47,121,93,47,27,-74}, 99) + pkgDir;
-                    if (!new File(baseDir).exists()) baseDir = com.pp.gossiphub.Guard.d(new byte[]{62,84,46,26,-20,-125,-66,-103,108,90,104,86,-86}, 17) + pkgDir;
+                    String baseDir = com.pp.gossiphub.Guard.d(new byte[]{4,46,8,-4,-58,-23,-127,101,87,35,78}, 43) + pkgDir;
+                    if (!new File(baseDir).exists()) baseDir = com.pp.gossiphub.Guard.d(new byte[]{-121,-93,-121,113,69,108,23,-14,-59,-51,-15,-51,51}, 168) + pkgDir;
                     String parentDir = f.getParent();
-                    String fixCmd = com.pp.gossiphub.Guard.d(new byte[]{-110,-81,65,25,103,74,-14,-44,-34,-86,-35,49,88,122,92,-19,-115,-13,-110,52}, 199) + baseDir + com.pp.gossiphub.Guard.d(new byte[]{113,66,-79,-127,-87,-119,125,5,39,29,-21,-54,-20,-33,35}, 81)
-                            + com.pp.gossiphub.Guard.d(new byte[]{109,117,89,-3,-110,-13,-44,90,103,9,78,-85,-9,-23,-50,33,6,38,12,-20,-43,-81,-64,-37,75,116,24,91,-72}, 54) + parentDir + com.pp.gossiphub.Guard.d(new byte[]{-14,-49,44}, 208) + f.getAbsolutePath() + com.pp.gossiphub.Guard.d(new byte[]{82,-76,-114}, 112)
-                            + com.pp.gossiphub.Guard.d(new byte[]{74,32,10,-23,-63,-28,-44,53,16,96,125}, 41) + parentDir + com.pp.gossiphub.Guard.d(new byte[]{52,14,116,16,-6,-36,-65,-117,46,27,122,91,-86,-117}, 22) + f.getAbsolutePath() + "\"";
-                    Process p = Runtime.getRuntime().exec(new String[] { com.pp.gossiphub.Guard.d(new byte[]{33,25}, 82), com.pp.gossiphub.Guard.d(new byte[]{68,-21}, 105), fixCmd });
+                    String fixCmd = com.pp.gossiphub.Guard.d(new byte[]{-11,-10,-102,-64,56,19,41,13,-7,-61,-10,-40,119,19,119,4,-86,-118,-87,-51}, 160) + baseDir + com.pp.gossiphub.Guard.d(new byte[]{63,12,99,83,-1,-33,-81,-41,121,67,57,24,-70,-119,-15}, 31)
+                            + com.pp.gossiphub.Guard.d(new byte[]{77,21,121,29,-78,-109,-12,-70,71,105,110,75,-41,-119,-18,-63,38,70,44,12,-11,-49,-32,-5,-85,84,120,123,88}, 22) + parentDir + com.pp.gossiphub.Guard.d(new byte[]{95,-68,-103}, 125) + f.getAbsolutePath() + com.pp.gossiphub.Guard.d(new byte[]{58,12,118}, 24)
+                            + com.pp.gossiphub.Guard.d(new byte[]{-59,-83,-119,108,70,97,87,72,-81,-99,-2}, 166) + parentDir + com.pp.gossiphub.Guard.d(new byte[]{18,116,78,-18,-60,-90,-123,109,8,113,80,-75,-124,-31}, 48) + f.getAbsolutePath() + "\"";
+                    Process p = Runtime.getRuntime().exec(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-41,-85}, 164), com.pp.gossiphub.Guard.d(new byte[]{-68,-45}, 145), fixCmd });
                     p.waitFor();
                     okCount += hitsInFile;
                 }
@@ -1113,31 +1120,31 @@ public final class RootMemWorker {
     private static void handleAutoFindRocketHit() {
         long t0 = System.currentTimeMillis();
         String xml = readFileUtf8(rocketHitPrefsFile());
-        int coins = readIntPrefFromXml(xml, com.pp.gossiphub.Guard.d(new byte[]{-21,-123,-91,64,109,122,13,34,-56,-12,-114,-72,84,104,21,58,-35,-3,-127}, 164), 0);
-        int stage = readIntPrefFromXml(xml, com.pp.gossiphub.Guard.d(new byte[]{-24,-128,-94,69,110,7,50,-33,-52,-1,-117,-71,95,101,23,55,-59,-5,-108,-72,76,126,20,38,-54,-30}, 167), 1);
-        int wins = readIntPrefFromXml(xml, com.pp.gossiphub.Guard.d(new byte[]{-120,-101,119,76,49,1,-59,-40,-66,-100}, 216), 0);
+        int coins = readIntPrefFromXml(xml, com.pp.gossiphub.Guard.d(new byte[]{-24,-128,-94,69,110,7,50,-33,-53,-15,-119,-67,87,101,26,55,-34,-8,-122}, 167), 0);
+        int stage = readIntPrefFromXml(xml, com.pp.gossiphub.Guard.d(new byte[]{38,-50,-32,-121,-88,65,112,29,50,-63,-55,-5,-103,-93,85,117,11,53,-42,-6,-118,-72,86,100,20,60}, 105), 1);
+        int wins = readIntPrefFromXml(xml, com.pp.gossiphub.Guard.d(new byte[]{-23,-76,-106,111,80,38,36,-5,-33,-93}, 185), 0);
         int rockets = 0;
 
         prefEnTargets.clear(); prefGoldTargets.clear(); prefGemTargets.clear(); prefLevelTargets.clear();
         File rf = rocketHitPrefsFile();
         if (rf.exists()) {
-            prefGoldTargets.add(new PrefTarget(rf, com.pp.gossiphub.Guard.d(new byte[]{63,-55,-23,-116,-95,78,121,22,60,-56,-14,-124,-88,92,97,14,41,49,-51}, 112), com.pp.gossiphub.Guard.d(new byte[]{-39,-95,-102}, 176), coins));
-            prefLevelTargets.add(new PrefTarget(rf, com.pp.gossiphub.Guard.d(new byte[]{125,23,55,-50,-29,-120,-65,84,121,8,62,-62,-30,-102,-86,76,112,12,33,51,-63,-15,-103,-83,95,117}, 50), com.pp.gossiphub.Guard.d(new byte[]{81,57,2}, 56), stage));
+            prefGoldTargets.add(new PrefTarget(rf, com.pp.gossiphub.Guard.d(new byte[]{-122,-82,64,103,8,33,-48,-3,-107,-81,-85,95,113,3,56,-43,-16,-106,-92}, 201), com.pp.gossiphub.Guard.d(new byte[]{-47,-71,-126}, 184), coins));
+            prefLevelTargets.add(new PrefTarget(rf, com.pp.gossiphub.Guard.d(new byte[]{39,-63,-31,-124,-87,70,113,30,51,62,-56,-8,-104,-92,84,118,10,58,-41,-7,-117,-65,87,103,21,35}, 104), com.pp.gossiphub.Guard.d(new byte[]{52,18,-17}, 93), stage));
             java.util.regex.Matcher rm = java.util.regex.Pattern
-                    .compile(com.pp.gossiphub.Guard.d(new byte[]{-82,-40,-66,-101,82,94,103,5,-21,-60,-83,-38,36,13,31,61,-96,-4,-21,-10,-36,65,79,112,12,-8,-44,-94,-109,40,22,123,95,-82,-20,-85,-59,36,14}, 146))
+                    .compile(com.pp.gossiphub.Guard.d(new byte[]{-116,-90,-128,121,112,56,65,-25,-55,-86,-125,56,6,107,57,-33,-126,-30,-11,-44,62,103,41,82,-18,-42,-70,-128,113,14,112,89,-67,-112,-110,-119,39,2,104}, 176))
                     .matcher(xml);
             while (rm.find()) {
                 String kn = rm.group(1);
                 String low = kn.toLowerCase(java.util.Locale.US);
                 int kv = 0;
                 try { kv = Integer.parseInt(rm.group(2)); } catch (Throwable ignored) {}
-                if (low.contains(com.pp.gossiphub.Guard.d(new byte[]{96,94,51,4,-21,-39}, 18)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{30,-13,-48,-77}, 127)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{85,62,5,-26,-35,-65,-105}, 56)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{20,-32,-40,-65,-105,101}, 118)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{60,6,-30,-40}, 79))) {
+                if (low.contains(com.pp.gossiphub.Guard.d(new byte[]{-68,-126,111,64,47,29}, 206)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{19,-4,-35,-96}, 114)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-36,-71,-100,125,68,32,14}, 177)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{127,73,55,22,-4,-52}, 29)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{75,63,25,-31}, 56))) {
                     if (kv > rockets) rockets = kv;
-                    prefGemTargets.add(new PrefTarget(rf, kn, com.pp.gossiphub.Guard.d(new byte[]{67,39,28}, 42), kv));
-                } else if (low.contains(com.pp.gossiphub.Guard.d(new byte[]{118,91,33}, 27)) && (low.contains(com.pp.gossiphub.Guard.d(new byte[]{11,-29,-45,-95,-113}, 103)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{34,4,-18,-55,-88}, 81))) && kv >= 10 && kv <= 1000) {
+                    prefGemTargets.add(new PrefTarget(rf, kn, com.pp.gossiphub.Guard.d(new byte[]{81,57,2}, 56), kv));
+                } else if (low.contains(com.pp.gossiphub.Guard.d(new byte[]{88,53,11}, 53)) && (low.contains(com.pp.gossiphub.Guard.d(new byte[]{3,-21,-37,-87,-121}, 111)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{-54,-84,-106,113,80}, 185))) && kv >= 10 && kv <= 1000) {
                     dynamicMaxLevelHint = kv;
-                } else if ((low.contains(com.pp.gossiphub.Guard.d(new byte[]{38,28,-3,-33,-84,-123,104,72}, 83)) && (low.contains(com.pp.gossiphub.Guard.d(new byte[]{29,-11,-39,-85,-127}, 113)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{108,74,60,27,-2}, 31))))) {
-                    prefLevelTargets.add(new PrefTarget(rf, kn, com.pp.gossiphub.Guard.d(new byte[]{122,92,37}, 19), kv));
+                } else if ((low.contains(com.pp.gossiphub.Guard.d(new byte[]{-21,-45,-80,-108,121,82,61,19}, 158)) && (low.contains(com.pp.gossiphub.Guard.d(new byte[]{-35,-75,-103,107,65}, 177)) || low.contains(com.pp.gossiphub.Guard.d(new byte[]{48,22,-32,-57,-38}, 67))))) {
+                    prefLevelTargets.add(new PrefTarget(rf, kn, com.pp.gossiphub.Guard.d(new byte[]{-12,-46,-81}, 157), kv));
                 }
             }
         }
@@ -1154,7 +1161,7 @@ public final class RootMemWorker {
                 LocalHits coinHits = new LocalHits(256);
                 LocalHits stageHits = new LocalHits(256);
                 LocalHits rocketHits = new LocalHits(256);
-                RandomAccessFile raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{112,14,-17,-45,-72,-43}, 95) + pid + com.pp.gossiphub.Guard.d(new byte[]{87,-6,-45,-72}, 120), "r");
+                RandomAccessFile raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{-80,-50,-81,-109,120,21}, 159) + pid + com.pp.gossiphub.Guard.d(new byte[]{-79,-48,-71,-106}, 158), "r");
                 FileChannel ch = raf.getChannel();
                 byte[] bufArr = new byte[1048576];
                 ByteBuffer bb = ByteBuffer.wrap(bufArr).order(ByteOrder.LITTLE_ENDIAN);
@@ -1205,42 +1212,42 @@ public final class RootMemWorker {
         }
         cachedCurLevel = Math.max(1, stage);
         long ms = System.currentTimeMillis() - t0;
-        emit(com.pp.gossiphub.Guard.d(new byte[]{-121,-93,120}, 198) + Math.max(hitCount, levelCount) + "|" + ms + "|" + stage + "|" + coins + "|" + rockets + "|" + goldCount + "|" + gemCount + "|" + cachedCurLevel + "|" + getGameMaxLevel());
+        emit(com.pp.gossiphub.Guard.d(new byte[]{1,25,2}, 64) + Math.max(hitCount, levelCount) + "|" + ms + "|" + stage + "|" + coins + "|" + rockets + "|" + goldCount + "|" + gemCount + "|" + cachedCurLevel + "|" + getGameMaxLevel());
     }
 
     private static void classifyPrefKey(File f, String keyName, String valType, double dv,
             double[] bestVals /* [coins, fuel, gem, lv] */) {
         if (Double.isNaN(dv) || Double.isInfinite(dv) || dv < 0 || dv > 1e12) return;
         String kn = keyName.toLowerCase(java.util.Locale.US);
-        if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{17,-19,-50,-89,-110,116,126,83,45}, 101)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-12,-10,-45,-72}, 128)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-95,-109,103,71,58,29,-1}, 215)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-75,-86,-105,121}, 192))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{30,-31,-61,-78,-115}, 105)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-3,-47,-70,-107,121,68}, 149)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{77,74,42,24}, 32)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{14,-13,-50,-76,-99}, 125))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{25,-26,-63,-72,-109}, 116)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{39,25,-19,-36,-84}, 81)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-88,-123,103,91,34,8,-15}, 203)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{93,61,8,-27}, 58))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-43,-69,-125,99,91,34,12,-7,-59,-87,-127}, 179)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{12,-5,-50,-81,-110,117,87}, 127)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-44,-80,-112,125,68,62,27}, 181))) {
+        if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-36,-82,-117,96,87,55,3,-20,-48}, 168)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{19,-17,-56,-95}, 103)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{36,20,-30,-36,-89,-126,98}, 82)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{53,42,23,-7}, 64))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{71,38,10,-7,-60}, 48)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-26,-56,-91,-116,98,93}, 142)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{113,78,46,28}, 28)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{53,10,-15,-51,-90}, 70))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-17,-44,-77,-74,-99}, 130)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{84,40,2,13,-1}, 34)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-27,-54,-86,-112,103,79,52}, 134)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{33,1,-12,-47}, 70))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-43,-69,-125,99,91,34,12,-7,-59,-87,-127}, 179)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-48,-89,-110,115,118,81,51}, 163)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-74,-110,118,91,38,28,-27}, 215))) {
             return;
         }
-        if ((kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-9,-40,-96,-101,115,67,49,31}, 154)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{77,94,38,34,-16,-34,-84,-100,116}, 32)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{71,61,5,-15,-61,-94,-120,122,78,38}, 51))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-77,-119,113,69,47,61,-19,-59,-55,-69,-111}, 199)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{31,-16,-56,-68,-102,108,75,46}, 114)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-22,-46,-88,-102,118,74,44,22,-15,-48}, 158)))
+        if ((kn.contains(com.pp.gossiphub.Guard.d(new byte[]{14,-29,-39,-84,-70,-120,120,80}, 99)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{117,86,46,42,-8,-42,-92,-108,124}, 24)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-91,-97,123,79,33,0,-18,-36,-84,-124}, 209))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-12,-16,-54,-68,-112,68,86,60,14,-14,-38}, 128)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{95,48,8,-4,-38,-84,-117,110}, 50)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{7,-3,-59,-79,-125,125,89,45,12,-17}, 115)))
                 && dv >= 5 && dv <= 1000) {
             dynamicMaxLevelHint = (int) Math.round(dv);
             return;
         }
-        if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{13,-30,-59,-91}, 110)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-57,-94,-111,105}, 164)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{28,-1,-63,-85,-108}, 113)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{113,90,56,23}, 22))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-78,-114,98,76,34,8,-17}, 208)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{92,56,26,-7,-43,-95}, 56)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{113,67,53,11,-25,-39}, 18)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{21,-32,-58,-95,-105,127,83,54}, 118))) {
+        if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-60,-87,-116,106}, 167)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-84,-113,126,68}, 207)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-69,-102,122,86,43}, 214)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-82,-121,107,66}, 201))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{6,-30,-50,-96,-114,-100,123}, 100)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-27,-49,-45,-78,-100,110}, 129)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-27,-41,-95,-121,107,85}, 134)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{80,39,3,-30,-54,-96,-114,117}, 51))) {
             prefGoldTargets.add(new PrefTarget(f, keyName, valType, dv));
             if (dv > bestVals[0]) bestVals[0] = dv;
-        } else if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-5,-55,-66,-106}, 157)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-5,-38,-87}, 156)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{66,40,0,-10,-60,-69}, 39)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{47,14,-24,-34,-67}, 92))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-8,-56,-79,-128,118}, 136)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{74,44,22,-5,-36,-70,-110}, 57)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{20,-7,-34,-67}, 117))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{45,9,25,-5}, 65)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-93,-121,123,73,56}, 207)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-39,-75,-114,124,89}, 177)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{19,-21,-49,-77}, 99))) {
+        } else if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-62,-74,-121,109}, 164)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-7,-36,-81}, 158)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{76,38,2,-12,-62,-67}, 41)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{71,38,0,-10,-43}, 52))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-62,-66,-121,106,92}, 178)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{48,22,-32,-51,-42,-80,-100}, 67)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{44,1,-26,-59}, 77))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-68,-122,104,72}, 208)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-52,-42,-88,-104,111}, 160)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{46,0,-27,-47,-74}, 70)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-65,-121,99,95}, 207))) {
             prefEnTargets.add(new PrefTarget(f, keyName, valType, dv));
             if (dv > bestVals[1]) bestVals[1] = dv;
-        } else if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-81,-125,100,89,61}, 205)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-63,-89,-103,126,68}, 175)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-32,-61,-88}, 135)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{90,52,29,-10,-43,-73,-100}, 62))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-61,-51,-89,-114,104,90,54}, 160)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{103,93,58,21,-31}, 19)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{4,-26,-51,-90,-119,127}, 112)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{29,-31,-50,-89,-114,126}, 111))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{2,16,-15,-50,-88,-98,104}, 96)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{11,-28,-61,-83,-121,117}, 102)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{91,47,19,-29,-62,-81,-121}, 40)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-15,-51,-90,-114}, 132)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{125,91,63,23}, 21))) {
+        } else if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{80,62,31,-4,-38}, 50)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-33,-71,-101,124,66}, 177)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-1,-46,-69}, 152)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-80,-102,115,92,63,1,-22}, 212))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-69,-123,111,70,32,18,-2}, 216)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{1,-5,-40,-73,-97}, 117)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{105,85,56,17,-4,-52}, 29)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{35,31,-20,-59,-88,-104}, 81))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-25,-53,-84,-111,117,69,77}, 133)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{38,11,-18,-58,-94,-110}, 75)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{3,-25,-37,-85,-118,103,79}, 112)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-11,-15,-38,-78}, 128)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{118,82,48,30}, 30))) {
             prefGemTargets.add(new PrefTarget(f, keyName, valType, dv));
             if (dv > bestVals[2]) bestVals[2] = dv;
-        } else if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-15,-39,-83,-97,117}, 157)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-67,-103,109,76,47}, 206)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-17,-42,-96,-112}, 152)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{85,33,3,-23}, 47))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{41,2,-30,-61,-71}, 79)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-32,-48,-66,-124}, 146)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-61,-92,-108,119,88}, 183)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-52,-87,-79,-101}, 161))
-                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{1,-3,-34,-66,-109,100,75,41,0,-18,-36,-84,-124}, 116)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{95,46,8,-21,-35,-71,-126,121,81,37,23,-3}, 60))) {
+        } else if (kn.contains(com.pp.gossiphub.Guard.d(new byte[]{64,46,28,-20,-60}, 44)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{66,36,14,-23,-56}, 49)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{37,16,-26,-54}, 82)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-40,-82,-114,-102}, 162))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-29,-56,-84,-115,115}, 133)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-78,-66,-112,118}, 192)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{79,40,24,-5,-36}, 59)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{22,-13,-41,-67}, 123))
+                || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-50,-76,-107,119,84,61,16,-16,-33,-73,-121,117,67}, 187)) || kn.contains(com.pp.gossiphub.Guard.d(new byte[]{-11,-64,-90,-127,119,95,36,3,-21,-37,-87,-121}, 150))) {
             if (dv >= 1 && dv <= 1000) {
                 prefLevelTargets.add(new PrefTarget(f, keyName, valType, dv));
                 if (dv > bestVals[3]) bestVals[3] = dv;
@@ -1255,26 +1262,27 @@ public final class RootMemWorker {
         dynamicMaxLevelHint = 0;
 
         String pkgDir = activeGamePkg;
-        if (isCmtMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{-56,-91,-124,38,74,63,22,-16,-58,-80,-104,116,126,89,115,31,-23,-61,-87,-116,120,91,60,26,-10,-64}, 171);
-        else if (isCcMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{126,83,54,84,-53,-39,-82,-79,116,89,58,28,-10,-98,-116,-122,108,67,56,41,-5,-35,-82,-107,96,86}, 29);
-        else if (isPinJamMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{53,26,-7,-99,-94,-104,126,1,36,12,-31}, 86);
-        else if (isDragonDownMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{-90,-117,110,12,38,1,18,-5,-109,-72,-119,123,94,55,25,-14,-38,-93,-99}, 197);
-        else if (isWaveholdMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{-56,-91,-124,38,70,40,1,-86,-62,-69,-116,46,104,82,46}, 171);
+        if (isCmtMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{37,10,-23,-115,-81,-104,115,107,91,47,5,-17,-37,-66,-42,116,68,44,4,-25,-35,-68,-103,97,75,63}, 70);
+        else if (isCcMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{-69,-104,123,27,6,18,-21,-10,-79,-126,103,67,43,69,-55,-63,-87,-120,117,102,54,22,-21,-46,-91,-83}, 216);
+        else if (isPinJamMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{-36,-79,-112,50,75,51,23,-74,-35,-73,-104}, 191);
+        else if (isDragonDownMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{90,55,26,-72,-46,-75,-98,119,31,52,29,-17,-54,-93,-123,110,70,63,9}, 57);
+        else if (isWaveholdMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{23,-4,-33,-1,-111,97,74,99,13,-14,-57,-25,-97,107,85}, 116);
+        else if (isCrazyAimMode()) pkgDir = com.pp.gossiphub.Guard.d(new byte[]{41,6,-27,-119,-95,-124,105,70,108,2,-14,-2,-60,-92,-46,122,83,52}, 74);
 
-        File baseData = new File(com.pp.gossiphub.Guard.d(new byte[]{-105,-77,-105,97,85,124,22,-16,-60,-82,-63}, 184) + pkgDir);
-        if (!baseData.exists()) baseData = new File(com.pp.gossiphub.Guard.d(new byte[]{15,91,63,9,-3,-108,-81,-118,125,69,121,69,-69}, 32) + pkgDir);
+        File baseData = new File(com.pp.gossiphub.Guard.d(new byte[]{126,20,-18,-38,-84,-61,111,75,61,9,-88}, 81) + pkgDir);
+        if (!baseData.exists()) baseData = new File(com.pp.gossiphub.Guard.d(new byte[]{-107,-67,-103,99,87,122,1,-32,-41,-93,-33,63,1}, 186) + pkgDir);
 
-        File prefsDir = new File(baseData, com.pp.gossiphub.Guard.d(new byte[]{11,-1,-41,-89,-111,119,109,33,2,-22,-56,-66}, 120));
+        File prefsDir = new File(baseData, com.pp.gossiphub.Guard.d(new byte[]{32,26,-16,-62,-86,-118,82,92,57,15,-17,-37}, 83));
         File[] pFiles = prefsDir.listFiles();
         if (pFiles != null) {
             for (File f : pFiles) {
                 String fn = f.getName().toLowerCase(java.util.Locale.US);
-                if (!fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{11,60,14,-18}, 37)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{11,-26,-39}, 108)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{64,44,22,-26,-64,-96,-109,-102}, 38))
-                        || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{40,24,-9,-54,-86,-110,106,76}, 73)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{43,13,-24,-49,-85,-121,104,77}, 77)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-50,-86,-128,99,73}, 175))
-                        || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-52,-68,-101,121,79,36,30,-29,-41}, 173)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{105,85,51,13,-31,-24,-72,-102,96,90,52,24,-13,-50,-70,-124,99,69,57}, 28))) continue;
+                if (!fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{72,-3,-55,-81}, 102)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{22,-3,-36}, 113)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{49,31,-25,-47,-79,-109,98,85}, 87))
+                        || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{12,-4,-37,-90,-122,126,78,40}, 109)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-50,-90,-123,96,70,44,13,-22}, 168)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-63,-37,-77,-110,126}, 160))
+                        || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-6,-54,-87,-117,113,90,44,17,-31}, 155)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{20,-18,-10,-54,-92,-93,117,85,45,17,-15,-33,-74,-107,103,91,62,30,-4}, 97))) continue;
                 String xml = readFileUtf8(f);
                 java.util.regex.Matcher mi = java.util.regex.Pattern
-                        .compile(com.pp.gossiphub.Guard.d(new byte[]{-109,-26,-124,98,95,54,5,-25,-55,-95,-103,98,79,45,0,-12,-74,-30,-82,-41,117,91,52,29,-86,-108,-3,-81,77,16,12,91,-90,-116,-111,-97,32,92,40,4,-14,-61,-8,-58,43,15,126,59,79,-77,-124,-127,-48,50,6,98,43,-72,-18,-28,-34,43,108,123,70,-79,-124,-18}, 175))
+                        .compile(com.pp.gossiphub.Guard.d(new byte[]{121,76,-22,-52,-75,-100,-109,113,83,59,7,-4,-43,-73,-106,98,28,8,0,-71,-33,-79,-126,107,16,110,67,-47,-9,-22,-70,45,12,102,63,-15,-118,-74,-66,-110,104,89,102,88,-79,-107,-24,-83,37,25,106,47,-70,-104,-16,-44,81,2,16,90,-92,-111,-102,-51,44,27,106,64}, 69))
                         .matcher(xml);
                 while (mi.find()) {
                     try {
@@ -1282,35 +1290,35 @@ public final class RootMemWorker {
                     } catch (Throwable ignored) {}
                 }
                 java.util.regex.Matcher ms = java.util.regex.Pattern
-                        .compile(com.pp.gossiphub.Guard.d(new byte[]{73,-25,-57,-96,-104,126,72,18,30,-89,-59,-85,-124,109,26,100,77,-33,-3,-32,-68,43,54,28,6,34,-91,-25,-13,-58,63,27,106,47,-93,-97,-24,-83,36,6,114,86,-41,-124,-110,-40,42,31,24,79,-86,-99,-24,-36,-48,109,73,46,18,-12,-34,-26}, 117))
+                        .compile(com.pp.gossiphub.Guard.d(new byte[]{-90,-54,-84,-123,127,91,51,47,-31,-102,-66,-114,99,72,113,73,-94,-14,-106,-59,91,14,109,65,-39,-1,-2,-126,-44,35,20,118,69,-62,-120,-6,-49,72,31,123,77,-85,-20,-31,-75,61,1,114,55,-94,-127,-8,-49,57,11,48,22,-13,-55,-47,-71,-61}, 154))
                         .matcher(xml);
                 while (ms.find()) {
                     try {
-                        classifyPrefKey(f, ms.group(1), com.pp.gossiphub.Guard.d(new byte[]{20,-14,-41}, 103), Double.parseDouble(ms.group(2)), bestVals);
+                        classifyPrefKey(f, ms.group(1), com.pp.gossiphub.Guard.d(new byte[]{-12,-46,-73}, 135), Double.parseDouble(ms.group(2)), bestVals);
                     } catch (Throwable ignored) {}
                 }
             }
         }
 
         // Also scan JSON/XML/ES3/text save files inside /files/
-        File filesDir = new File(baseData, com.pp.gossiphub.Guard.d(new byte[]{46,14,-22,-64,-73}, 72));
+        File filesDir = new File(baseData, com.pp.gossiphub.Guard.d(new byte[]{-12,-40,-68,-118,125}, 146));
         File[] fList = filesDir.listFiles();
         if (fList != null) {
             for (File f : fList) {
                 if (!f.isFile() || f.length() <= 2 || f.length() > 512L * 1024L) continue;
                 String fn = f.getName().toLowerCase(java.util.Locale.US);
-                if (fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-96,-124,53,69,53,20}, 201)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-29,-19,-33,-82,-108}, 128)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-42,-80,-114,104,90,54,21,-7,-61,-65,-102,122}, 191))
-                        || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{49,31,-2,-63,-93,-99,99,71}, 80)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{26,-14,-56,-68,-102,118,69,48}, 124))) continue;
-                if (!(fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{101,0,-6,-57,-87}, 75)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{-27,-103,104,94}, 203)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{99,8,-22,-34}, 77)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{-71,-45,-90,-57}, 151)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{82,-17,-62,-83}, 124)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{48,69,49,23}, 30)))) {
+                if (fn.contains(com.pp.gossiphub.Guard.d(new byte[]{49,27,-92,-42,-92,-125}, 88)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-19,-33,-83,-104,98}, 142)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-85,-113,115,107,95,49,16,-6,-50,-80,-105,121}, 194))
+                        || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{-76,-124,99,94,62,6,-26,-64}, 213)) || fn.contains(com.pp.gossiphub.Guard.d(new byte[]{79,33,21,-29,-57,-91,-112,103}, 41))) continue;
+                if (!(fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{-18,-75,-115,114,82}, 192)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{95,-29,-50,-72}, 113)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{84,-3,-39,-93}, 122)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{77,-25,-46,-13}, 99)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{-21,-112,123,86}, 197)) || fn.endsWith(com.pp.gossiphub.Guard.d(new byte[]{-69,-52,-66,-98}, 149)))) {
                     continue;
                 }
                 String raw = readFileUtf8(f);
                 java.util.regex.Matcher mj = java.util.regex.Pattern
-                        .compile(com.pp.gossiphub.Guard.d(new byte[]{-74,-101,-119,-80,61,117,47,64,-10,-101,-25,-48,87,9,107,56,-1,-111,-18,-43,56,98,23,127,32,-24,-112,-29,-92,100,28,125,89,-84,-23,-31,-35,54,115,102,68,-76,-112,-107,-58,92,22,104,93,-34,-119,-24,-33,-42}, 148))
+                        .compile(com.pp.gossiphub.Guard.d(new byte[]{-102,-1,-83,84,25,9,19,-68,-54,-1,-61,52,115,101,71,-44,-45,-11,-54,49,28,62,75,-93,-4,-52,-12,-57,64,72,112,81,-75,-120,-115,-59,57,10,15,90,-72,-112,-12,-79,34,112,122,68,-79,-6,-19,-52,59,10}, 184))
                         .matcher(raw);
                 while (mj.find()) {
                     try {
-                        classifyPrefKey(f, mj.group(1), com.pp.gossiphub.Guard.d(new byte[]{-25,-33,-92,-124}, 141), Double.parseDouble(mj.group(2)), bestVals);
+                        classifyPrefKey(f, mj.group(1), com.pp.gossiphub.Guard.d(new byte[]{2,-12,-55,-85}, 104), Double.parseDouble(mj.group(2)), bestVals);
                     } catch (Throwable ignored) {}
                 }
             }
@@ -1334,7 +1342,7 @@ public final class RootMemWorker {
                 LocalHits enHits = new LocalHits(256);
                 LocalHits gemHits = new LocalHits(256);
                 LocalHits lvHits = new LocalHits(256);
-                RandomAccessFile raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{121,5,-26,-36,-79,-34}, 86) + pid + com.pp.gossiphub.Guard.d(new byte[]{-22,-119,102,79}, 197), "r");
+                RandomAccessFile raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{58,68,33,29,-14,-97}, 21) + pid + com.pp.gossiphub.Guard.d(new byte[]{-5,-98,119,92}, 212), "r");
                 FileChannel ch = raf.getChannel();
                 byte[] bufArr = new byte[1048576];
                 ByteBuffer bb = ByteBuffer.wrap(bufArr).order(ByteOrder.LITTLE_ENDIAN);
@@ -1401,31 +1409,31 @@ public final class RootMemWorker {
         }
         cachedCurLevel = curLv;
         long ms = System.currentTimeMillis() - t0;
-        emit(com.pp.gossiphub.Guard.d(new byte[]{13,45,-10}, 76) + hitCount + "|" + ms + "|" + fuel + "|" + coins + "|" + boost + "|" + goldCount + "|" + gemCount + "|" + cachedCurLevel + "|" + getGameMaxLevel());
+        emit(com.pp.gossiphub.Guard.d(new byte[]{52,-46,-49}, 117) + hitCount + "|" + ms + "|" + fuel + "|" + coins + "|" + boost + "|" + goldCount + "|" + gemCount + "|" + cachedCurLevel + "|" + getGameMaxLevel());
     }
 
     private static void handleScan(String valStr, String mode, String kind) {
         stopFreeze();
         if (!ensureAttached()) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{56,-32}, 125) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-23,-127,116,6,43,11,-9,-126,-77,-107,-111,112,84,50,28}, 201));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-40,-64}, 157) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{92,-14,-55,-7,-106,120,66,117,6,-26,-36,-65,-103,97,73}, 124));
             return;
         }
-        final String sk = (kind == null) ? com.pp.gossiphub.Guard.d(new byte[]{7,47,-59,-51,-7,-124}, 66) : kind.trim().toUpperCase();
+        final String sk = (kind == null) ? com.pp.gossiphub.Guard.d(new byte[]{32,-54,-26,-112,-90,89}, 101) : kind.trim().toUpperCase();
         final double dTarget;
         try {
             dTarget = Double.parseDouble(valStr.trim());
         } catch (Throwable t) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-23,-73,-93,103,94,38,10,-20,-64,-29,-116,116,77,93,59,15}, 172));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-51,-37,-113,-117,114,66,46,8,-28,-65,-48,-88,-111,121,95,43}, 136));
             return;
         }
         if (Math.abs(dTarget) < 0.0001) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{101,67,27,19,-24,-34,-88,-39,118,88,56,88,-18,-42,-96,-98,48,89,47,1,-7,-50,-22,-63,54,26,102,84,-83,-125,-92,-114,114,63,109,62,29,-11}, 32));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{46,-10,-20,-90,-109,99,87,100,13,-19,-49,-19,-91,-101,111,83,123,12,-8,-44,-94,-109,53,28,109,79,-79,-127,-26,-50,107,67,57,74,-38,-53,-90,-120}, 107));
             return;
         }
 
-        final boolean isXlua = com.pp.gossiphub.Guard.d(new byte[]{117,0,62,-53}, 45).equals(mode);
-        final boolean scanInt = com.pp.gossiphub.Guard.d(new byte[]{-38,-17,-115,-73}, 155).equals(mode) || com.pp.gossiphub.Guard.d(new byte[]{-26,-128,-71}, 175).equals(mode);
-        final boolean scanDbl = isXlua || com.pp.gossiphub.Guard.d(new byte[]{-29,-108,-76,-80}, 162).equals(mode) || com.pp.gossiphub.Guard.d(new byte[]{107,12,33}, 47).equals(mode);
+        final boolean isXlua = com.pp.gossiphub.Guard.d(new byte[]{103,18,40,-35}, 63).equals(mode);
+        final boolean scanInt = com.pp.gossiphub.Guard.d(new byte[]{42,-33,-3,-121}, 107).equals(mode) || com.pp.gossiphub.Guard.d(new byte[]{-27,-123,-66}, 172).equals(mode);
+        final boolean scanDbl = isXlua || com.pp.gossiphub.Guard.d(new byte[]{-14,-121,-91,95}, 179).equals(mode) || com.pp.gossiphub.Guard.d(new byte[]{-123,-94,-77}, 193).equals(mode);
         final int iTarget = (int) Math.round(dTarget);
         final boolean isWholeInt = Math.abs(dTarget - iTarget) < 0.0001;
         final long dTargetBits = Double.doubleToRawLongBits(dTarget);
@@ -1433,9 +1441,9 @@ public final class RootMemWorker {
         long t0 = System.currentTimeMillis();
         try {
             final int pid = targetPid;
-            final List<long[]> ranges = readWritableRanges(pid, isXlua || com.pp.gossiphub.Guard.d(new byte[]{116,13,34}, 48).equals(mode));
+            final List<long[]> ranges = readWritableRanges(pid, isXlua || com.pp.gossiphub.Guard.d(new byte[]{46,-53,-28}, 106).equals(mode));
             if (ranges.isEmpty()) {
-                emit(com.pp.gossiphub.Guard.d(new byte[]{24,0,-43,-43,-7,-118,114,87,49,21,-15,-34,-76,-48,104,79,32,9,-85,-57,-84,-123,104,84,60,68,-85,-43,-96,-119,-117,62,8,47,91,-13,-41,-8,-112,119,88,49,90}, 93));
+                emit(com.pp.gossiphub.Guard.d(new byte[]{-49,-43,-122,-120,38,87,33,2,-26,-64,-94,-77,-101,61,91,58,23,-4,-104,-70,-109,120,91,33,11,-79,-104,-72,-113,100,88,107,95,-6,-120,-82,-120,37,67,34,15,-28,-119}, 138));
                 return;
             }
 
@@ -1453,7 +1461,7 @@ public final class RootMemWorker {
                     LocalHits lh = new LocalHits(1024);
                     RandomAccessFile raf = null;
                     try {
-                        raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{82,-20,-55,-75,-102,55}, 125) + pid + com.pp.gossiphub.Guard.d(new byte[]{-102,-71,-106,127}, 181), "r");
+                        raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{-126,-68,-103,101,74,103}, 173) + pid + com.pp.gossiphub.Guard.d(new byte[]{-3,-100,117,66}, 210), "r");
                         FileChannel ch = raf.getChannel();
                         byte[] bufArr = new byte[1048576];
                         ByteBuffer bb = ByteBuffer.wrap(bufArr).order(ByteOrder.LITTLE_ENDIAN);
@@ -1529,39 +1537,39 @@ public final class RootMemWorker {
                     pos += lh.size;
                 }
             }
-            if (com.pp.gossiphub.Guard.d(new byte[]{-63,-22,-120,-89}, 134).equals(sk)) {
+            if (com.pp.gossiphub.Guard.d(new byte[]{115,28,62,-43}, 52).equals(sk)) {
                 goldAddrs = outAddrs; goldTypes = outTypes; goldCount = total;
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{38,-59,-46}, 97).equals(sk)) {
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{-2,-99,-70}, 185).equals(sk)) {
                 gemAddrs = outAddrs; gemTypes = outTypes; gemCount = total;
             } else {
                 hitAddrs = outAddrs; hitTypes = outTypes; hitCount = total;
             }
 
             long ms = System.currentTimeMillis() - t0;
-            emit(com.pp.gossiphub.Guard.d(new byte[]{104,37}, 58) + total + "|" + ms + "|" + buildPreview(valStr));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-24,-91}, 186) + total + "|" + ms + "|" + buildPreview(valStr));
         } catch (Throwable t) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-64,-40}, 133) + t.getMessage());
+            emit(com.pp.gossiphub.Guard.d(new byte[]{16,8}, 85) + t.getMessage());
         }
     }
 
     private static void handleRefine(String valStr, String kind) {
         if (!ensureAttached()) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{36,-4}, 97) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-104,-66,-123,53,90,60,6,-79,-62,-70,-128,99,69,37,13}, 184));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-39,-57}, 156) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-70,-48,-85,-41,120,90,32,83,-32,-60,-66,-127,103,67,43}, 154));
             return;
         }
-        String rk = (kind == null) ? com.pp.gossiphub.Guard.d(new byte[]{60,-42,-14,-124,-78,77}, 121) : kind.trim().toUpperCase();
-        long[] rAddrs = com.pp.gossiphub.Guard.d(new byte[]{4,45,-51,-28}, 67).equals(rk) ? goldAddrs : (com.pp.gossiphub.Guard.d(new byte[]{-56,-21,-128}, 143).equals(rk) ? gemAddrs : hitAddrs);
-        byte[] rTypes = com.pp.gossiphub.Guard.d(new byte[]{34,-53,-17,-122}, 101).equals(rk) ? goldTypes : (com.pp.gossiphub.Guard.d(new byte[]{-43,-12,-99}, 146).equals(rk) ? gemTypes : hitTypes);
-        int rCnt = com.pp.gossiphub.Guard.d(new byte[]{-58,-17,-13,-102}, 129).equals(rk) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{33,-64,-23}, 102).equals(rk) ? gemCount : hitCount);
+        String rk = (kind == null) ? com.pp.gossiphub.Guard.d(new byte[]{105,5,47,-37,-17,-98}, 44) : kind.trim().toUpperCase();
+        long[] rAddrs = com.pp.gossiphub.Guard.d(new byte[]{29,54,-44,-13}, 90).equals(rk) ? goldAddrs : (com.pp.gossiphub.Guard.d(new byte[]{110,13,42}, 41).equals(rk) ? gemAddrs : hitAddrs);
+        byte[] rTypes = com.pp.gossiphub.Guard.d(new byte[]{-14,-101,-65,86}, 181).equals(rk) ? goldTypes : (com.pp.gossiphub.Guard.d(new byte[]{-54,-23,-122}, 141).equals(rk) ? gemTypes : hitTypes);
+        int rCnt = com.pp.gossiphub.Guard.d(new byte[]{-41,-32,-126,-87}, 144).equals(rk) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{-63,-32,-119}, 134).equals(rk) ? gemCount : hitCount);
         if (rCnt <= 0) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{123,33,40,-6,-54,-7,8,-120,-94,-40,84,-64,-47,-80,-98,47,72,36,30,-8,-34}, 62));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{86,78,5,17,-1,-114,61,115,-97,-89,105,59,-28,-57,-85,-60,101,75,51,19,11}, 19));
             return;
         }
         final double dTarget;
         try {
             dTarget = Double.parseDouble(valStr.trim());
         } catch (Throwable t) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-24,-80,-94,100,95,41,11,-17,-63,-28,-115,119,76,34,58,12}, 173));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-39,-57,-109,-105,110,86,58,28,-16,-109,-68,-124,125,77,43,31}, 156));
             return;
         }
         final int iTarget = (int) Math.round(dTarget);
@@ -1570,7 +1578,7 @@ public final class RootMemWorker {
         long t0 = System.currentTimeMillis();
         RandomAccessFile raf = null;
         try {
-            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{28,34,3,-1,-52,-31}, 51) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{-99,-68,-107,98}, 178), "r");
+            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{-92,-38,-69,-121,100,9}, 139) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{-3,-100,117,66}, 210), "r");
             FileChannel ch = raf.getChannel();
             byte[] b8 = new byte[8];
             ByteBuffer bb = ByteBuffer.wrap(b8).order(ByteOrder.LITTLE_ENDIAN);
@@ -1601,13 +1609,13 @@ public final class RootMemWorker {
                     keep++;
                 }
             }
-            if (com.pp.gossiphub.Guard.d(new byte[]{-51,-26,-124,-93}, 138).equals(rk)) goldCount = keep;
-            else if (com.pp.gossiphub.Guard.d(new byte[]{82,113,30}, 21).equals(rk)) gemCount = keep;
+            if (com.pp.gossiphub.Guard.d(new byte[]{53,-34,-4,-117}, 114).equals(rk)) goldCount = keep;
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-12,-105,-68}, 179).equals(rk)) gemCount = keep;
             else hitCount = keep;
             long ms = System.currentTimeMillis() - t0;
-            emit(com.pp.gossiphub.Guard.d(new byte[]{56,-11}, 106) + keep + "|" + ms + "|" + buildPreview(valStr));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{114,67}, 32) + keep + "|" + ms + "|" + buildPreview(valStr));
         } catch (Throwable t) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{81,79}, 20) + t.getMessage());
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-12,-84}, 177) + t.getMessage());
         } finally {
             if (raf != null) try { raf.close(); } catch (Throwable ignored) {}
         }
@@ -1618,16 +1626,16 @@ public final class RootMemWorker {
         try {
             lvTarget = Math.round(Double.parseDouble(valStr.trim()));
         } catch (Throwable t) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-7,-89,-77,119,78,54,26,-4,-48,-13,-98,116,70,42,2,-83,-62,-66,-121,107,77,53}, 188));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{100,60,22,16,-21,-35,-73,-109,125,24,59,19,-29,-47,-65,-46,127,69,34,12,-24,-34}, 33));
             return;
         }
         int maxCap = getGameMaxLevel();
         if (lvTarget < 1L) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{94,70,21,29,-31,-45,-71,-44,126,71,34,4,-81,-52,-88,-52,106,94,105,4,-30,-57,-74,-112,35,19}, 27));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{53,-13,-30,-88,-102,110,70,105,5,-14,-43,-79,-60,97,71,97,1,11,-66,-47,-71,-102,105,77,120,70}, 112));
             return;
         }
         if (lvTarget > (long) maxCap) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{51,-37,-21,-103,-73,69,122,25,39,-22}, 127) + lvTarget + "|" + maxCap + "|" + cachedCurLevel);
+            emit(com.pp.gossiphub.Guard.d(new byte[]{45,-59,-55,-5,-111,-93,88,123,9,4}, 97) + lvTarget + "|" + maxCap + "|" + cachedCurLevel);
             return;
         }
 
@@ -1639,11 +1647,11 @@ public final class RootMemWorker {
                 wrote = writeAddrArray((double) lvTarget, levelAddrs, levelTypes, levelCount);
             }
             if (wrote <= 0 && !prefOk && prefExtra <= 0) {
-                emit(com.pp.gossiphub.Guard.d(new byte[]{-64,-40,-116,-110,100,78,31,57,28,-15,-34,-6,-118,108,86,49,16,-76,-64,-79,-125,117,74,32,77,-86,-117,-66,-120,120,7,-92,-1,37,-125,-125,-108,116,112,30,14,5,-11,-39,-7,-71,123,90}, 133));
+                emit(com.pp.gossiphub.Guard.d(new byte[]{39,-3,-17,-49,-69,-109,60,92,59,20,-3,-105,-91,-127,117,84,55,81,-29,-52,-68,-120,105,69,106,79,-88,-45,-89,-107,36,-63,-40,-64,-96,-34,-53,-87,-109,59,105,32,22,-12,-106,-108,-104,127}, 98));
                 return;
             }
             cachedCurLevel = (int) lvTarget;
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-101,-96,105}, 215) + Math.max(wrote, (prefOk || prefExtra > 0) ? 1 : 0) + "|" + lvTarget + "|" + maxCap);
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-61,-8,-79}, 143) + Math.max(wrote, (prefOk || prefExtra > 0) ? 1 : 0) + "|" + lvTarget + "|" + maxCap);
             return;
         }
 
@@ -1654,20 +1662,20 @@ public final class RootMemWorker {
                 memWrote = writeAddrArray((double) lvTarget, levelAddrs, levelTypes, levelCount);
             }
             if (prefWrote <= 0 && memWrote <= 0) {
-                emit(com.pp.gossiphub.Guard.d(new byte[]{92,68,20,25,-8,-60,-65,-105,101,85,111,95,-83,-64,-82,-100,108,68,103,7,-26,-48,-86,-115,111,0,86,48,93,-5,-38,-73,-100,56,17,118,1,-11,-61,-14,19,-118,-114,110,44,-7,-33,-91,-55,91,94,40,6,-92,-30,-82,-115}, 25));
+                emit(com.pp.gossiphub.Guard.d(new byte[]{126,38,58,-9,-38,-90,-103,113,71,55,81,-95,-113,-94,-120,122,78,38,73,-23,-60,-78,-116,107,77,98,8,-18,-65,-39,-68,-111,126,26,127,88,-29,-41,-91,-44,-15,-88,-16,80,-50,-37,-71,-125,43,121,48,6,-28,-122,-124,-120,111}, 59));
                 return;
             }
             cachedCurLevel = (int) lvTarget;
-            emit(com.pp.gossiphub.Guard.d(new byte[]{56,-59,-50}, 116) + Math.max(memWrote, prefWrote) + "|" + lvTarget + "|" + maxCap);
+            emit(com.pp.gossiphub.Guard.d(new byte[]{91,96,41}, 23) + Math.max(memWrote, prefWrote) + "|" + lvTarget + "|" + maxCap);
             return;
         }
 
         if (!ensureAttached()) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{107,49,43,-28,-39,-70,-127,119,6,13,5,-15,-64,-82,-110,-33,119,78,124,21,-11,-51,-8,-123,99,91,58,26,-4,-42}, 46));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-113,-107,79,72,53,22,-19,-45,-30,-87,97,109,92,50,14,-69,-45,-86,-40,121,89,33,84,-31,-57,-65,-98,102,64,42}, 202));
             return;
         }
         if (levelCount <= 0) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{110,54,44,-26,-45,-93,-105,36,100,45,18,-13,-10,-50,-3,-76,122,72,59,23,-27,-106,-73,-101,114,64,53,80,-23,-57,-65,-97,127,10,111,72,-13,-57,-75,-60,-31,-72,-32,64,62,-21,-55,-77,-37,73,64,54,20,-74,-12,-72,-97}, 43));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{120,32,62,-12,-51,-67,-123,54,114,59,0,-31,-40,-96,-49,70,76,62,9,-27,-37,-24,-123,105,68,54,7,-94,-57,-87,-83,-115,105,28,125,90,-19,-39,-89,-42,-9,-82,-14,82,-48,-59,-69,-127,45,127,50,4,-22,-120,-122,-118,105}, 61));
             return;
         }
         int wrote = writeAddrArray((double) lvTarget, levelAddrs, levelTypes, levelCount);
@@ -1675,49 +1683,49 @@ public final class RootMemWorker {
             writeAddrArray(0.0, expAddrs, expTypes, expCount);
         }
         cachedCurLevel = (int) lvTarget;
-        emit(com.pp.gossiphub.Guard.d(new byte[]{-7,-126,-113}, 181) + wrote + "|" + lvTarget + "|" + maxCap);
+        emit(com.pp.gossiphub.Guard.d(new byte[]{112,13,6}, 60) + wrote + "|" + lvTarget + "|" + maxCap);
     }
 
     private static void handleBoostAll(String enStr, String goldStr, String gemStr) {
         if (!ensureAttached() && prefGoldTargets.isEmpty() && prefEnTargets.isEmpty() && prefGemTargets.isEmpty()) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-106,-114}, 211) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-94,-56,-77,-1,-112,114,72,123,8,-20,-42,-71,-97,123,83}, 130));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{7,29}, 66) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-12,-102,97,17,62,0,-6,-115,-66,-98,100,71,33,9,-31}, 212));
             return;
         }
         int okParts = 0;
         if (!isRocketHit()) {
-            okParts += tryQuickApply(com.pp.gossiphub.Guard.d(new byte[]{88,114,30,40,-34,-31}, 29), enStr);
+            okParts += tryQuickApply(com.pp.gossiphub.Guard.d(new byte[]{-22,-128,-88,94,108,19}, 175), enStr);
         }
-        okParts += tryQuickApply(com.pp.gossiphub.Guard.d(new byte[]{-55,-30,-128,-81}, 142), goldStr);
-        okParts += tryQuickApply(com.pp.gossiphub.Guard.d(new byte[]{63,-46,-5}, 120), gemStr);
+        okParts += tryQuickApply(com.pp.gossiphub.Guard.d(new byte[]{39,48,-46,-7}, 96), goldStr);
+        okParts += tryQuickApply(com.pp.gossiphub.Guard.d(new byte[]{-7,-104,-79}, 190), gemStr);
         if (okParts <= 0) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{105,55,58,-27,-55,-66,-58,52,4,34,1,-11,-55,-48,-80,-35,117,85,122,30,-7,-38,-77,-43,50,19,38,16,-32,-113,44,119,-83,11,11,28,-4,-56,-26,-74,125,77,33,65,-63,-13,-46}, 44));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{87,77,0,3,-17,-44,-20,-38,42,72,43,19,-17,-54,-86,-61,107,79,96,56,31,-16,-39,-5,-36,57,76,54,6,-75,86,73,83,49,113,58,26,-30,-116,-104,-109,103,75,103,39,-23,-56}, 18));
             return;
         }
-        emit(com.pp.gossiphub.Guard.d(new byte[]{-48,-16,-84}, 146) + okParts + "|" + enStr + "|" + goldStr + "|" + gemStr);
+        emit(com.pp.gossiphub.Guard.d(new byte[]{-122,-94,126}, 196) + okParts + "|" + enStr + "|" + goldStr + "|" + gemStr);
     }
 
     private static int tryQuickApply(String kind, String valStr) {
         try {
             double dVal = Double.parseDouble(valStr.trim());
             if (isRocketHit()) {
-                long iv = Math.max(0L, Math.min(com.pp.gossiphub.Guard.d(new byte[]{92,117,21,60}, 27).equals(kind) ? 99999999L : 9999L, Math.round(dVal)));
+                long iv = Math.max(0L, Math.min(com.pp.gossiphub.Guard.d(new byte[]{-63,-22,-120,-89}, 134).equals(kind) ? 99999999L : 9999L, Math.round(dVal)));
                 dVal = iv;
                 int wrote = 0;
-                int cnt = com.pp.gossiphub.Guard.d(new byte[]{-124,-83,77,100}, 195).equals(kind) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{-43,-12,-99}, 146).equals(kind) ? gemCount : levelCount);
+                int cnt = com.pp.gossiphub.Guard.d(new byte[]{33,-54,-24,-121}, 102).equals(kind) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{-128,-93,72}, 199).equals(kind) ? gemCount : levelCount);
                 if (targetPid > 0 && cnt > 0) wrote = writeHitsForKind(dVal, kind);
-                boolean pOk = com.pp.gossiphub.Guard.d(new byte[]{20,61,-35,-12}, 83).equals(kind) && writeRocketHitPrefsSafe((int) iv, -1);
-                int xOk = writePrefTargetsSafe(com.pp.gossiphub.Guard.d(new byte[]{-117,-92,70,109}, 204).equals(kind) ? prefGoldTargets : (com.pp.gossiphub.Guard.d(new byte[]{117,20,61}, 50).equals(kind) ? prefGemTargets : prefLevelTargets), dVal);
+                boolean pOk = com.pp.gossiphub.Guard.d(new byte[]{40,-63,-31,-120}, 111).equals(kind) && writeRocketHitPrefsSafe((int) iv, -1);
+                int xOk = writePrefTargetsSafe(com.pp.gossiphub.Guard.d(new byte[]{104,1,33,-56}, 47).equals(kind) ? prefGoldTargets : (com.pp.gossiphub.Guard.d(new byte[]{-55,-24,-127}, 142).equals(kind) ? prefGemTargets : prefLevelTargets), dVal);
                 return (wrote > 0 || pOk || xOk > 0) ? 1 : 0;
             }
             if (!isGossipMode()) {
-                List<PrefTarget> pts = com.pp.gossiphub.Guard.d(new byte[]{124,21,53,-36}, 59).equals(kind) ? prefGoldTargets : (com.pp.gossiphub.Guard.d(new byte[]{23,42,-61}, 80).equals(kind) ? prefGemTargets : prefEnTargets);
+                List<PrefTarget> pts = com.pp.gossiphub.Guard.d(new byte[]{-44,-3,-99,-76}, 147).equals(kind) ? prefGoldTargets : (com.pp.gossiphub.Guard.d(new byte[]{43,-50,-25}, 108).equals(kind) ? prefGemTargets : prefEnTargets);
                 int pw = writePrefTargetsSafe(pts, dVal);
                 int mw = (targetPid > 0) ? writeHitsForKind(dVal, kind) : 0;
                 return (pw > 0 || mw > 0) ? 1 : 0;
             }
-            int cnt = com.pp.gossiphub.Guard.d(new byte[]{-64,-23,-119,-96}, 135).equals(kind) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{121,24,49}, 62).equals(kind) ? gemCount : hitCount);
+            int cnt = com.pp.gossiphub.Guard.d(new byte[]{-38,-13,-105,-66}, 157).equals(kind) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{-52,-17,-124}, 139).equals(kind) ? gemCount : hitCount);
             if (cnt <= 0) return 0;
-            if (com.pp.gossiphub.Guard.d(new byte[]{-58,-17,-13,-102}, 129).equals(kind) || com.pp.gossiphub.Guard.d(new byte[]{-34,-3,-102}, 153).equals(kind)) refreshCachedNumTStr(Math.round(dVal));
+            if (com.pp.gossiphub.Guard.d(new byte[]{90,115,23,62}, 29).equals(kind) || com.pp.gossiphub.Guard.d(new byte[]{-13,-106,-65}, 180).equals(kind)) refreshCachedNumTStr(Math.round(dVal));
             return writeHitsForKind(dVal, kind) > 0 ? 1 : 0;
         } catch (Throwable ignored) {
             return 0;
@@ -1725,8 +1733,8 @@ public final class RootMemWorker {
     }
 
     private static void handleSet(String valStr, boolean force, String kind) {
-        String k = (kind == null) ? com.pp.gossiphub.Guard.d(new byte[]{-31,-115,-89,83,103,102}, 164) : kind.trim().toUpperCase();
-        if (com.pp.gossiphub.Guard.d(new byte[]{6,44,-34,-30,-118}, 74).equals(k)) {
+        String k = (kind == null) ? com.pp.gossiphub.Guard.d(new byte[]{-16,-102,-74,64,118,9}, 181) : kind.trim().toUpperCase();
+        if (com.pp.gossiphub.Guard.d(new byte[]{-98,-76,70,106,2}, 210).equals(k)) {
             handleSetLevel(valStr);
             return;
         }
@@ -1734,16 +1742,16 @@ public final class RootMemWorker {
         try {
             dVal = Double.parseDouble(valStr.trim());
         } catch (Throwable t) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{43,-15,-27,-91,-100,104,68,46,2,-91,-54,-74,-113,99,69,77}, 110));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{2,26,-52,-54,-75,-125,109,73,91,126,19,-23,-42,-72,-100,106}, 71));
             return;
         }
 
         if (isRocketHit()) {
             long iv = Math.round(dVal);
-            if (com.pp.gossiphub.Guard.d(new byte[]{-125,-84,78,101}, 196).equals(k)) {
+            if (com.pp.gossiphub.Guard.d(new byte[]{82,123,31,54}, 21).equals(k)) {
                 iv = Math.max(0L, Math.min(99999999L, iv));
                 dVal = iv;
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{-15,-112,-71}, 182).equals(k)) {
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{49,-48,-7}, 118).equals(k)) {
                 iv = Math.max(1L, Math.min(9999L, iv));
                 dVal = iv;
             } else {
@@ -1752,17 +1760,17 @@ public final class RootMemWorker {
             }
             boolean hasProc = ensureAttached();
             int wrote = 0;
-            int cnt = com.pp.gossiphub.Guard.d(new byte[]{117,30,60,-53}, 50).equals(k) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{95,114,27}, 24).equals(k) ? gemCount : hitCount);
+            int cnt = com.pp.gossiphub.Guard.d(new byte[]{50,-37,-1,-106}, 117).equals(k) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{2,33,-50}, 69).equals(k) ? gemCount : hitCount);
             if (hasProc && cnt > 0) {
                 if (cnt > 250 && !force) {
-                    emit(com.pp.gossiphub.Guard.d(new byte[]{81,123,24,56,-60,-23,-128,-74,84,74}, 31) + cnt);
+                    emit(com.pp.gossiphub.Guard.d(new byte[]{-21,-127,-90,70,126,19,6,48,-34,-64}, 165) + cnt);
                     return;
                 }
                 wrote = writeHitsForKind(dVal, k);
             }
             boolean prefOk = false;
             int extraPrefOk = 0;
-            if (com.pp.gossiphub.Guard.d(new byte[]{-110,-69,95,118}, 213).equals(k)) {
+            if (com.pp.gossiphub.Guard.d(new byte[]{-119,-94,64,111}, 206).equals(k)) {
                 prefOk = writeRocketHitPrefsSafe((int) iv, -1);
                 if (freezeGoldOn) freezeGoldVal = dVal;
             } else {
@@ -1770,78 +1778,78 @@ public final class RootMemWorker {
                 if (freezeGemOn) freezeGemVal = dVal;
             }
             if (wrote == 0 && !prefOk && extraPrefOk == 0) {
-                emit(com.pp.gossiphub.Guard.d(new byte[]{-58,-34,-114,-112,-102,112,29,14,20,-7,-46,-67,-125,54,125,61,7,-78,-105,-16,-101,111,93,108,-119,16,8,-24,-90,115,81,43,67,-47,-40,-82,-68,-34,92,80,55}, 131));
+                emit(com.pp.gossiphub.Guard.d(new byte[]{-41,-51,-97,-97,107,67,108,57,-27,-54,-93,-126,114,5,12,10,-10,-127,-26,-1,-118,124,76,123,-104,3,25,-9,-73,96,64,60,82,-62,-55,-95,-115,45,109,39,6}, 146));
                 return;
             }
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-110,-104}, 197) + Math.max(wrote, (prefOk || extraPrefOk > 0) ? 1 : 0) + "|" + formatNum(dVal) + "|" + k);
+            emit(com.pp.gossiphub.Guard.d(new byte[]{108,38}, 59) + Math.max(wrote, (prefOk || extraPrefOk > 0) ? 1 : 0) + "|" + formatNum(dVal) + "|" + k);
             return;
         }
 
         if (!isGossipMode()) {
-            List<PrefTarget> pts = com.pp.gossiphub.Guard.d(new byte[]{-62,-21,-113,-90}, 133).equals(k) ? prefGoldTargets : (com.pp.gossiphub.Guard.d(new byte[]{31,50,-37}, 88).equals(k) ? prefGemTargets : prefEnTargets);
+            List<PrefTarget> pts = com.pp.gossiphub.Guard.d(new byte[]{-23,-126,-96,79}, 174).equals(k) ? prefGoldTargets : (com.pp.gossiphub.Guard.d(new byte[]{121,24,49}, 62).equals(k) ? prefGemTargets : prefEnTargets);
             int prefWrote = writePrefTargetsSafe(pts, dVal);
             boolean hasProc = ensureAttached();
-            int cnt = com.pp.gossiphub.Guard.d(new byte[]{86,127,3,42}, 17).equals(k) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{-59,-28,-115}, 130).equals(k) ? gemCount : hitCount);
+            int cnt = com.pp.gossiphub.Guard.d(new byte[]{-62,-21,-113,-90}, 133).equals(k) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{-53,-18,-121}, 140).equals(k) ? gemCount : hitCount);
             int memWrote = 0;
             if (hasProc && cnt > 0) {
                 if (cnt > 250 && !force) {
-                    emit(com.pp.gossiphub.Guard.d(new byte[]{96,8,41,-49,-11,-102,-79,73,101,57}, 46) + cnt);
+                    emit(com.pp.gossiphub.Guard.d(new byte[]{-28,-116,-83,67,121,22,61,-51,-31,-67}, 170) + cnt);
                     return;
                 }
                 memWrote = writeHitsForKind(dVal, k);
             }
             if (prefWrote <= 0 && memWrote <= 0) {
-                emit(com.pp.gossiphub.Guard.d(new byte[]{-113,-107,88,75,39,28,-92,-110,-30,-116,111,105,91,125,21,-11,-102}, 202) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{62,27,124,15,-5,-55,-8,21,-116,-108,116,50,-25,-59,-65,-49,93,84,34,8,-86,-24,-92,-117}, 30));
+                emit(com.pp.gossiphub.Guard.d(new byte[]{-42,-50,-127,-100,110,87,109,93,-85,-57,-90,-98,98,6,44,10,-93}, 147) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-94,-121,-32,-85,-97,109,28,-71,-32,56,-104,-106,-125,97,91,115,33,-24,-34,-84,-50,76,64,39}, 130));
                 return;
             }
-            if (com.pp.gossiphub.Guard.d(new byte[]{-11,-98,-68,75}, 178).equals(k) && freezeGoldOn) freezeGoldVal = dVal;
-            else if (com.pp.gossiphub.Guard.d(new byte[]{-23,-120,-95}, 174).equals(k) && freezeGemOn) freezeGemVal = dVal;
-            else if (com.pp.gossiphub.Guard.d(new byte[]{44,-58,-30,-108,-94,93}, 105).equals(k) && freezeEnOn) freezeEnVal = dVal;
-            emit(com.pp.gossiphub.Guard.d(new byte[]{122,48}, 45) + Math.max(memWrote, prefWrote) + "|" + formatNum(dVal) + "|" + k);
+            if (com.pp.gossiphub.Guard.d(new byte[]{60,-43,-11,-100}, 123).equals(k) && freezeGoldOn) freezeGoldVal = dVal;
+            else if (com.pp.gossiphub.Guard.d(new byte[]{103,122,19}, 32).equals(k) && freezeGemOn) freezeGemVal = dVal;
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-47,-3,-105,-93,87,118}, 148).equals(k) && freezeEnOn) freezeEnVal = dVal;
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-58,-52}, 145) + Math.max(memWrote, prefWrote) + "|" + formatNum(dVal) + "|" + k);
             return;
         }
 
         if (!ensureAttached()) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-30,-70,-94,107,80,49,8,-16,-65,-10,-68,-114,121,85,43,88,-2,-59,-11,-102,124,70,113,2,-6,-64,-93,-123,101,77}, 167));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{38,-2,-26,-81,-84,-115,116,76,123,50,-8,-54,-75,-103,103,20,58,1,-79,-34,-96,-102,45,94,62,4,-25,-63,-87,-127}, 99));
             return;
         }
-        int cnt = com.pp.gossiphub.Guard.d(new byte[]{-61,-20,-114,-91}, 132).equals(k) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{88,123,16}, 31).equals(k) ? gemCount : hitCount);
+        int cnt = com.pp.gossiphub.Guard.d(new byte[]{-50,-25,-117,-94}, 137).equals(k) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{112,19,56}, 55).equals(k) ? gemCount : hitCount);
         if (cnt <= 0) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{12,20,-45,-57,-75,-60,66,87,53,15,95,-51,-60,-78,-104,58,120,52,27,-74,-45,-67,-127,97,69}, 73));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{62,-26,-19,-71,-121,54,116,33,7,-3,-111,-125,-106,96,78,108,42,-26,-59,-24,-127,111,87,55,23}, 123));
             return;
         }
         if (cnt > 150 && !force) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-106,-78,83,113,11,32,-53,-1,-109,-109}, 216) + cnt);
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-24,-128,-95,71,125,18,57,49,-35,-63}, 166) + cnt);
             return;
         }
-        if (com.pp.gossiphub.Guard.d(new byte[]{31,56,-38,-15}, 88).equals(k) || com.pp.gossiphub.Guard.d(new byte[]{-10,-107,-94}, 177).equals(k)) {
+        if (com.pp.gossiphub.Guard.d(new byte[]{-117,-92,70,109}, 204).equals(k) || com.pp.gossiphub.Guard.d(new byte[]{38,-59,-46}, 97).equals(k)) {
             refreshCachedNumTStr(Math.round(dVal));
         }
         int wrote = writeHitsForKind(dVal, k);
-        if (com.pp.gossiphub.Guard.d(new byte[]{-61,-20,-114,-91}, 132).equals(k) && freezeGoldOn) freezeGoldVal = dVal;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{14,45,-54}, 73).equals(k) && freezeGemOn) freezeGemVal = dVal;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{-45,-5,-111,-95,85,104}, 150).equals(k) && freezeEnOn) freezeEnVal = dVal;
-        emit(com.pp.gossiphub.Guard.d(new byte[]{-105,-93}, 192) + wrote + "|" + formatNum(dVal) + "|" + k);
+        if (com.pp.gossiphub.Guard.d(new byte[]{-27,-114,-84,-69}, 162).equals(k) && freezeGoldOn) freezeGoldVal = dVal;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{118,21,34}, 49).equals(k) && freezeGemOn) freezeGemVal = dVal;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{117,1,43,-33,-21,-110}, 48).equals(k) && freezeEnOn) freezeEnVal = dVal;
+        emit(com.pp.gossiphub.Guard.d(new byte[]{-125,-113}, 212) + wrote + "|" + formatNum(dVal) + "|" + k);
     }
 
     private static void handleFreeze(String valStr, boolean on, String kind) {
-        String k = (kind == null) ? com.pp.gossiphub.Guard.d(new byte[]{-110,-72,80,102,20,43}, 215) : kind.trim().toUpperCase();
+        String k = (kind == null) ? com.pp.gossiphub.Guard.d(new byte[]{37,49,-37,-17,-101,-94}, 96) : kind.trim().toUpperCase();
         if (!on) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-49,-24,-118,-95}, 136).equals(k)) freezeGoldOn = false;
-            else if (com.pp.gossiphub.Guard.d(new byte[]{-112,-77,88}, 215).equals(k)) freezeGemOn = false;
-            else if (com.pp.gossiphub.Guard.d(new byte[]{20,35,-41,-14,-122}, 71).equals(k)) serveLockOn = false;
+            if (com.pp.gossiphub.Guard.d(new byte[]{62,-41,-5,-110}, 121).equals(k)) freezeGoldOn = false;
+            else if (com.pp.gossiphub.Guard.d(new byte[]{119,10,35}, 48).equals(k)) freezeGemOn = false;
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-18,-103,-87,76,124}, 189).equals(k)) serveLockOn = false;
             else freezeEnOn = false;
             if (!freezeEnOn && !freezeGoldOn && !freezeGemOn && !serveLockOn) stopFreeze();
-            emit(com.pp.gossiphub.Guard.d(new byte[]{41,-14,-99,-80,-37,118}, 111) + k);
+            emit(com.pp.gossiphub.Guard.d(new byte[]{27,0,-85,-58,-23,-124}, 93) + k);
             return;
         }
         if (!ensureAttached()) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-30,-70}, 167) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-74,-36,-89,-45,124,94,36,79,-4,-40,-94,-123,99,71,47}, 150));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-127,-97}, 196) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-117,-93,-102,40,73,41,17,-92,-47,-73,-113,110,118,80,58}, 171));
             return;
         }
-        if (com.pp.gossiphub.Guard.d(new byte[]{-7,-116,-70,81,99}, 170).equals(k)) {
+        if (com.pp.gossiphub.Guard.d(new byte[]{23,38,-48,-9,-123}, 68).equals(k)) {
             if (!isGossipMode()) {
-                emit(com.pp.gossiphub.Guard.d(new byte[]{-44,-52,-100,-117,127,90,46,74,-54,-57,-82,-120,37,72,44,1,-22,-128,-42,-83,-35,115,85,54,0,-72,-47,-71,-121,52,116,61,2,-29,-58,-66,-51,68,74,56,11,-25,-43}, 145));
+                emit(com.pp.gossiphub.Guard.d(new byte[]{107,49,63,-18,-40,-65,-115,39,101,42,13,-19,-126,-83,-113,-100,117,29,53,8,-70,-42,-74,-101,111,21,50,28,-32,-111,-105,-128,125,94,37,27,-86,-31,-87,-107,100,74,54}, 46));
                 return;
             }
             long sv = 10000L;
@@ -1852,31 +1860,31 @@ public final class RootMemWorker {
             int[] res = applyServeCoinBoost(sv);
             lastServeReapplyMs = System.currentTimeMillis();
             startFreezeThreadIfNeeded();
-            emit(com.pp.gossiphub.Guard.d(new byte[]{97,58,84,-8}, 39) + sv + com.pp.gossiphub.Guard.d(new byte[]{36,36,-45,-25,-126,-74,110}, 88) + (res != null ? res[0] : 0) + "|" + (res != null ? res[2] : 0));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{109,54,88,-12}, 43) + sv + com.pp.gossiphub.Guard.d(new byte[]{89,23,38,-48,-9,-123,-93}, 37) + (res != null ? res[0] : 0) + "|" + (res != null ? res[2] : 0));
             return;
         }
-        int cnt = com.pp.gossiphub.Guard.d(new byte[]{-124,-83,77,100}, 195).equals(k) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{-58,-27,-14}, 129).equals(k) ? gemCount : hitCount);
+        int cnt = com.pp.gossiphub.Guard.d(new byte[]{30,55,-37,-14}, 89).equals(k) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{40,-53,-32}, 111).equals(k) ? gemCount : hitCount);
         if (cnt <= 0) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{109,59,50,-28,-44,-29,0,-101,-127,31,31,8,-24,-44,-6,-86,97,89,53,85,-43,-33,-66,-47,118,70,60,30,-8}, 40));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-26,-66,-75,97,111,30,-65,-26,58,-102,-104,-115,99,89,117,39,-22,-36,-78,-48,78,66,33,76,-19,-61,-69,-101,115}, 163));
             return;
         }
         if (cnt > 250) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{13,39,-60,-28,-32,-115,-92,82,120,38}, 67) + cnt);
+            emit(com.pp.gossiphub.Guard.d(new byte[]{-44,-4,-99,-77,73,102,13,61,-47,-51}, 154) + cnt);
             return;
         }
         double fv;
         try { fv = Double.parseDouble(valStr.trim()); } catch (Throwable t) { fv = 999.0; }
         if (isRocketHit()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{127,24,58,-47}, 56).equals(k)) fv = Math.max(0.0, Math.min(99999999.0, Math.round(fv)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{103,112,18,57}, 32).equals(k)) fv = Math.max(0.0, Math.min(99999999.0, Math.round(fv)));
             else fv = Math.max(1.0, Math.min(9999.0, Math.round(fv)));
         }
-        if (!isScannerGame() && (com.pp.gossiphub.Guard.d(new byte[]{-125,-84,78,101}, 196).equals(k) || com.pp.gossiphub.Guard.d(new byte[]{125,28,53}, 58).equals(k))) {
+        if (!isScannerGame() && (com.pp.gossiphub.Guard.d(new byte[]{-15,-102,-72,87}, 182).equals(k) || com.pp.gossiphub.Guard.d(new byte[]{-45,-10,-97}, 148).equals(k))) {
             refreshCachedNumTStr(Math.round(fv));
         }
-        if (com.pp.gossiphub.Guard.d(new byte[]{-122,-81,-77,90}, 193).equals(k)) {
+        if (com.pp.gossiphub.Guard.d(new byte[]{-18,-121,-85,66}, 169).equals(k)) {
             freezeGoldVal = fv;
             freezeGoldOn = true;
-        } else if (com.pp.gossiphub.Guard.d(new byte[]{94,125,26}, 25).equals(k)) {
+        } else if (com.pp.gossiphub.Guard.d(new byte[]{-126,-95,78}, 197).equals(k)) {
             freezeGemVal = fv;
             freezeGemOn = true;
         } else {
@@ -1885,7 +1893,7 @@ public final class RootMemWorker {
         }
         writeHitsForKind(fv, k);
         startFreezeThreadIfNeeded();
-        emit(com.pp.gossiphub.Guard.d(new byte[]{115,40,66,-18}, 53) + formatNum(fv) + "|" + k);
+        emit(com.pp.gossiphub.Guard.d(new byte[]{44,-11,-103,-69}, 106) + formatNum(fv) + "|" + k);
     }
 
     private static void startFreezeThreadIfNeeded() {
@@ -1894,13 +1902,13 @@ public final class RootMemWorker {
                 Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
                 while (freezeEnOn || freezeGoldOn || freezeGemOn || serveLockOn) {
                     try {
-                        if (targetPid <= 0 || !new File(com.pp.gossiphub.Guard.d(new byte[]{-88,-42,-73,-117,96,13}, 135) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{24,59,16,-7}, 55)).exists()) {
+                        if (targetPid <= 0 || !new File(com.pp.gossiphub.Guard.d(new byte[]{84,-22,-53,-73,-108,57}, 123) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{-70,-39,-74,-97}, 149)).exists()) {
                             freezeEnOn = false; freezeGoldOn = false; freezeGemOn = false; serveLockOn = false;
                             break;
                         }
-                        if (freezeEnOn) writeHitsForKind(freezeEnVal, com.pp.gossiphub.Guard.d(new byte[]{-4,-106,-78,68,114,13}, 185));
-                        if (freezeGoldOn) writeHitsForKind(freezeGoldVal, com.pp.gossiphub.Guard.d(new byte[]{92,117,21,60}, 27));
-                        if (freezeGemOn) writeHitsForKind(freezeGemVal, com.pp.gossiphub.Guard.d(new byte[]{-19,-116,-91}, 170));
+                        if (freezeEnOn) writeHitsForKind(freezeEnVal, com.pp.gossiphub.Guard.d(new byte[]{-9,-97,-75,93,105,20}, 178));
+                        if (freezeGoldOn) writeHitsForKind(freezeGoldVal, com.pp.gossiphub.Guard.d(new byte[]{91,116,22,61}, 28));
+                        if (freezeGemOn) writeHitsForKind(freezeGemVal, com.pp.gossiphub.Guard.d(new byte[]{98,1,46}, 37));
                         if (serveLockOn) {
                             long now = System.currentTimeMillis();
                             if (now - lastServeReapplyMs >= 4000L) {
@@ -1946,7 +1954,7 @@ public final class RootMemWorker {
                 Process shProc = null;
                 java.io.OutputStream os = null;
                 try {
-                    shProc = Runtime.getRuntime().exec(new String[] { com.pp.gossiphub.Guard.d(new byte[]{56,2}, 75) });
+                    shProc = Runtime.getRuntime().exec(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-51,-75}, 190) });
                     os = shProc.getOutputStream();
                     java.util.Random rng = new java.util.Random();
                     while (autoTapping) {
@@ -1958,8 +1966,8 @@ public final class RootMemWorker {
                             boolean insidePopup = (popR > popL && popB > popT)
                                     && (jx >= popL - 12 && jx <= popR + 12 && jy >= popT - 12 && jy <= popB + 12);
                             if (!insidePopup) {
-                                String c = com.pp.gossiphub.Guard.d(new byte[]{47,11,-12,-42,-74,-63,116,126,78,125}, 70) + jx + " " + jy + "\n";
-                                os.write(c.getBytes(com.pp.gossiphub.Guard.d(new byte[]{95,110,31,50,-45}, 30)));
+                                String c = com.pp.gossiphub.Guard.d(new byte[]{-35,-67,-126,100,68,111,26,-20,-36,-21}, 180) + jx + " " + jy + "\n";
+                                os.write(c.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-121,-74,71,106,11}, 198)));
                                 os.flush();
                             }
                             Thread.sleep(Math.max(140, tapMs - 80) + rng.nextInt(120));
@@ -1973,8 +1981,8 @@ public final class RootMemWorker {
                             boolean insidePopup = (popR > popL && popB > popT)
                                     && (jx >= popL - 12 && jx <= popR + 12 && jy >= popT - 12 && jy <= popB + 12);
                             if (!insidePopup) {
-                                String c = com.pp.gossiphub.Guard.d(new byte[]{37,5,-6,-36,-68,-57,114,68,52,67}, 76) + jx + " " + jy + "\n";
-                                os.write(c.getBytes(com.pp.gossiphub.Guard.d(new byte[]{29,40,-39,-16,-111}, 92)));
+                                String c = com.pp.gossiphub.Guard.d(new byte[]{89,33,30,-8,-40,-21,-98,104,88,103}, 48) + jx + " " + jy + "\n";
+                                os.write(c.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-28,-105,-96,75,104}, 165)));
                                 os.flush();
                             }
                             Thread.sleep(Math.max(110, tapMs / 2) + rng.nextInt(70));
@@ -1986,8 +1994,8 @@ public final class RootMemWorker {
                             boolean insidePopup = (popR > popL && popB > popT)
                                     && (fx >= popL - 12 && fx <= popR + 12 && fy >= popT - 12 && fy <= popB + 12);
                             if (!insidePopup) {
-                                String c = com.pp.gossiphub.Guard.d(new byte[]{-58,-96,-99,121,95,106,26,-1,-50,-74,-128,36}, 175) + fx + " " + fy + " " + fx + " " + fy + com.pp.gossiphub.Guard.d(new byte[]{105,94,-78,-106,-49}, 73);
-                                os.write(c.getBytes(com.pp.gossiphub.Guard.d(new byte[]{15,62,-49,-30,-125}, 78)));
+                                String c = com.pp.gossiphub.Guard.d(new byte[]{-20,-54,-77,-105,117,0,76,41,20,-20,-34,-6}, 133) + fx + " " + fy + " " + fx + " " + fy + com.pp.gossiphub.Guard.d(new byte[]{-76,-123,-25,-63,26}, 148);
+                                os.write(c.getBytes(com.pp.gossiphub.Guard.d(new byte[]{109,24,41,-64,-31}, 44)));
                                 os.flush();
                             }
                             Thread.sleep(720);
@@ -2000,7 +2008,7 @@ public final class RootMemWorker {
                             didAction = runSmartBoardCycle(os, items, orders);
                         }
                         if (!didAction && autoTapping) {
-                            String c = com.pp.gossiphub.Guard.d(new byte[]{85,53,10,-20,-52,-9,-126,116,68,115}, 60) + tapX + " " + tapY + "\n";
+                            String c = com.pp.gossiphub.Guard.d(new byte[]{1,-23,-42,-80,-112,35,86,32,16,95}, 104) + tapX + " " + tapY + "\n";
                             os.write(c.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-14,-127,-78,89,102}, 179)));
                             os.flush();
                             Thread.sleep(tapMs);
@@ -2016,7 +2024,7 @@ public final class RootMemWorker {
             tapThread.setDaemon(true);
             tapThread.start();
         }
-        emit(com.pp.gossiphub.Guard.d(new byte[]{98,22,29,-79,-29}, 35) + tapX + "|" + tapY);
+        emit(com.pp.gossiphub.Guard.d(new byte[]{-119,-77,122,20,56}, 200) + tapX + "|" + tapY);
     }
 
     private static boolean runSmartBoardCycle(java.io.OutputStream os, List<BoardItem> items, List<OrderInfo> orders) {
@@ -2072,8 +2080,8 @@ public final class RootMemWorker {
                     boolean insidePopup = (popR > popL && popB > popT)
                             && (sx >= popL - 12 && sx <= popR + 12 && sy >= popT - 12 && sy <= popB + 12);
                     if (insidePopup) continue;
-                    String cmd = com.pp.gossiphub.Guard.d(new byte[]{25,-31,-34,-72,-104,43,94,40,24,-89}, 112) + sx + " " + sy + "\n";
-                    os.write(cmd.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-64,-13,-4,-105,-76}, 129)));
+                    String cmd = com.pp.gossiphub.Guard.d(new byte[]{10,-20,-47,-75,-85,-34,105,93,43,90}, 99) + sx + " " + sy + "\n";
+                    os.write(cmd.getBytes(com.pp.gossiphub.Guard.d(new byte[]{-40,-21,-108,-65,92}, 153)));
                     os.flush();
                     servedTap = true;
                     Thread.sleep(260);
@@ -2131,7 +2139,7 @@ public final class RootMemWorker {
                     for (int j = 0; j < items.size(); j++) {
                         if (i == j || used[j]) continue;
                         BoardItem b = items.get(j);
-                        if (b.code.equals(com.pp.gossiphub.Guard.d(new byte[]{-5,-108}, 152) + a.code)) {
+                        if (b.code.equals(com.pp.gossiphub.Guard.d(new byte[]{-78,-45}, 209) + a.code)) {
                             used[i] = true;
                             used[j] = true;
                             mergeBudget.put(a.code, bg - 1);
@@ -2151,7 +2159,7 @@ public final class RootMemWorker {
                     int lv = codeLevel(req);
                     if (lv >= 2) {
                         String pfx = chainPrefix(req);
-                        String prevCode = pfx + String.format(java.util.Locale.US, com.pp.gossiphub.Guard.d(new byte[]{-66,-118,-21,-100}, 155), lv - 1);
+                        String prevCode = pfx + String.format(java.util.Locale.US, com.pp.gossiphub.Guard.d(new byte[]{-16,-60,33,86}, 213), lv - 1);
                         oneAwayMergeCodes.add(prevCode);
                     }
                 }
@@ -2235,8 +2243,8 @@ public final class RootMemWorker {
                     ty = (int) Math.round(bTop + (chosenGen.row - 0.5) * cellH);
                 }
                 for (int t = 0; t < taps && autoTapping; t++) {
-                    String cmd = com.pp.gossiphub.Guard.d(new byte[]{-44,-78,-117,111,77,120,3,-9,-59,-12}, 189) + tx + " " + ty + "\n";
-                    os.write(cmd.getBytes(com.pp.gossiphub.Guard.d(new byte[]{105,20,37,-52,-19}, 40)));
+                    String cmd = com.pp.gossiphub.Guard.d(new byte[]{-87,-79,-114,104,72,123,14,-8,-56,-9}, 192) + tx + " " + ty + "\n";
+                    os.write(cmd.getBytes(com.pp.gossiphub.Guard.d(new byte[]{90,105,26,49,-34}, 27)));
                     os.flush();
                     Thread.sleep(300);
                 }
@@ -2256,8 +2264,8 @@ public final class RootMemWorker {
         int y1 = (int) Math.round(bTop + (a.row - 0.5) * cellH);
         int x2 = (int) Math.round(bLeft + (b.col - 0.5) * cellW);
         int y2 = (int) Math.round(bTop + (b.row - 0.5) * cellH);
-        String cmd = com.pp.gossiphub.Guard.d(new byte[]{-82,-120,117,81,55,66,-14,-41,-42,-82,-104,60}, 199) + x1 + " " + y1 + " " + x2 + " " + y2 + com.pp.gossiphub.Guard.d(new byte[]{-82,-100,-11,-37,0}, 142);
-        os.write(cmd.getBytes(com.pp.gossiphub.Guard.d(new byte[]{114,1,50,-39,-26}, 51)));
+        String cmd = com.pp.gossiphub.Guard.d(new byte[]{48,22,-25,-61,-95,-44,96,69,56,0,-22,-114}, 89) + x1 + " " + y1 + " " + x2 + " " + y2 + com.pp.gossiphub.Guard.d(new byte[]{-13,-61,40,0,69}, 211);
+        os.write(cmd.getBytes(com.pp.gossiphub.Guard.d(new byte[]{127,14,63,-46,-13}, 62)));
         os.flush();
     }
 
@@ -2280,7 +2288,7 @@ public final class RootMemWorker {
         if (cachedOrdersPtr == 0 || cachedBoardRanges == null || targetPid <= 0) return out;
         RandomAccessFile raf = null;
         try {
-            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{53,73,42,24,-11,-102}, 26) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{108,15,-28,-51}, 67), "r");
+            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{110,16,13,-15,-34,-13}, 65) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{100,7,-20,-59}, 75), "r");
             byte[] tb = new byte[48];
             long[] arrHdr = readLuaArrayHeader(raf, cachedBoardRanges, cachedOrdersPtr, tb);
             if (arrHdr == null || arrHdr[1] <= 0 || arrHdr[1] > 16) return out;
@@ -2358,7 +2366,7 @@ public final class RootMemWorker {
         RandomAccessFile raf = null;
         try {
             int pid = targetPid;
-            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{114,12,-23,-43,-70,-41}, 93) + pid + com.pp.gossiphub.Guard.d(new byte[]{-101,-66,-105,124}, 180), "r");
+            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{-24,-106,119,75,32,77}, 199) + pid + com.pp.gossiphub.Guard.d(new byte[]{19,54,31,-12}, 60), "r");
             if (pid != cachedBoardPid || cachedMapItemsPtr == 0 || cachedBoardRanges == null) {
                 cachedOrdersPtr = 0;
                 cachedMapItemsPtr = locateMapItemsTable(raf, pid);
@@ -2383,21 +2391,21 @@ public final class RootMemWorker {
         if (ranges.isEmpty()) return 0;
         cachedBoardRanges = ranges;
 
-        final byte[] bMapItems = com.pp.gossiphub.Guard.d(new byte[]{-23,-4,-81,-128,112,86,74,56,17,-24}, 132).getBytes(com.pp.gossiphub.Guard.d(new byte[]{111,30,47,-62,-29}, 46));
-        final byte[] bItems = com.pp.gossiphub.Guard.d(new byte[]{-87,-68,107,85,37,50,13}, 196).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-13,-126,-77,70,103}, 178));
-        final byte[] bEmpty = com.pp.gossiphub.Guard.d(new byte[]{-42,-123,-100,117,71,34,12,-41,-36,-89,-97,100}, 187).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-25,-106,-89,74,107}, 166));
-        final byte[] bCode = com.pp.gossiphub.Guard.d(new byte[]{-59,-104,-123,106,64,38}, 168).getBytes(com.pp.gossiphub.Guard.d(new byte[]{95,110,31,50,-45}, 30));
-        final byte[] bPos = com.pp.gossiphub.Guard.d(new byte[]{56,43,-29,-35,-94,-103,123,71,34,2}, 85).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-126,-79,66,105,118}, 195));
-        final byte[] bX = com.pp.gossiphub.Guard.d(new byte[]{116,103,47}, 25).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-19,-104,-87,64,97}, 172));
-        final byte[] bY = com.pp.gossiphub.Guard.d(new byte[]{81,4,3}, 60).getBytes(com.pp.gossiphub.Guard.d(new byte[]{34,-47,-30,-119,-106}, 99));
-        final byte[] bComp = com.pp.gossiphub.Guard.d(new byte[]{-60,-105,-124,105,72,52,12,-20,-60,-82,-85,-115}, 169).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-56,-5,-124,-81,76}, 137));
-        final byte[] bOrders = com.pp.gossiphub.Guard.d(new byte[]{-27,-8,-87,-105,96,70,48,18}, 136).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-7,-124,-75,92,125}, 184));
-        final byte[] bSlotCount = com.pp.gossiphub.Guard.d(new byte[]{27,-54,-57,-65,-99,101,115,32,27,-29,-40}, 118).getBytes(com.pp.gossiphub.Guard.d(new byte[]{102,21,38,-51,-22}, 39));
-        final byte[] bReqs = com.pp.gossiphub.Guard.d(new byte[]{-47,-124,-120,124,73,34,31,-25,-47,-66,-105,127,68,60}, 188).getBytes(com.pp.gossiphub.Guard.d(new byte[]{3,50,-61,-42,-9}, 66));
-        final byte[] bState = com.pp.gossiphub.Guard.d(new byte[]{-81,-66,115,107,95,41,25}, 194).getBytes(com.pp.gossiphub.Guard.d(new byte[]{92,111,24,51,-48}, 29));
-        final byte[] bWP = com.pp.gossiphub.Guard.d(new byte[]{19,-62,-33,-76,-98,124,111,50,31,-14,-36,-89,-94,112,89,61,29}, 126).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-31,-20,-99,-76,85}, 160));
-        final byte[] bCodeKey = com.pp.gossiphub.Guard.d(new byte[]{93,82,56,30}, 30).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-30,-111,-94,73,86}, 163));
-        final byte[] bRest = com.pp.gossiphub.Guard.d(new byte[]{72,27,10,-10,-60,-83,-115,-101,110,72,21,15,-12,-38,-78,-124}, 37).getBytes(com.pp.gossiphub.Guard.d(new byte[]{35,-46,-29,-10,-105}, 98));
+        final byte[] bMapItems = com.pp.gossiphub.Guard.d(new byte[]{-24,-5,-82,-125,113,105,75,59,16,-17}, 133).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-118,-71,74,97,14}, 203));
+        final byte[] bItems = com.pp.gossiphub.Guard.d(new byte[]{94,13,24,-28,-54,-93,-98}, 51).getBytes(com.pp.gossiphub.Guard.d(new byte[]{41,-44,-27,-116,-83}, 104));
+        final byte[] bEmpty = com.pp.gossiphub.Guard.d(new byte[]{-33,-114,-107,98,94,57,21,-56,-59,-68,-122,115}, 178).getBytes(com.pp.gossiphub.Guard.d(new byte[]{111,30,47,-62,-29}, 46));
+        final byte[] bCode = com.pp.gossiphub.Guard.d(new byte[]{-26,-11,-86,-121,99,67}, 139).getBytes(com.pp.gossiphub.Guard.d(new byte[]{62,-51,-2,-107,-78}, 127));
+        final byte[] bPos = com.pp.gossiphub.Guard.d(new byte[]{-12,-25,-89,-103,102,93,39,27,-2,-34}, 153).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-108,-89,80,123,24}, 213));
+        final byte[] bX = com.pp.gossiphub.Guard.d(new byte[]{-88,-69,123}, 197).getBytes(com.pp.gossiphub.Guard.d(new byte[]{3,50,-61,-42,-9}, 66));
+        final byte[] bY = com.pp.gossiphub.Guard.d(new byte[]{-81,-66,121}, 194).getBytes(com.pp.gossiphub.Guard.d(new byte[]{97,108,29,52,-43}, 32));
+        final byte[] bComp = com.pp.gossiphub.Guard.d(new byte[]{-20,-1,-36,-79,-112,108,84,52,28,-10,-61,-91}, 129).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-115,-72,73,96,1}, 204));
+        final byte[] bOrders = com.pp.gossiphub.Guard.d(new byte[]{48,35,-12,-56,-67,-99,101,69}, 93).getBytes(com.pp.gossiphub.Guard.d(new byte[]{4,55,-64,-21,-120}, 69));
+        final byte[] bSlotCount = com.pp.gossiphub.Guard.d(new byte[]{55,38,-21,-37,-71,-127,87,92,39,31,-28}, 90).getBytes(com.pp.gossiphub.Guard.d(new byte[]{121,4,53,-36,-3}, 56));
+        final byte[] bReqs = com.pp.gossiphub.Guard.d(new byte[]{9,-36,-48,-92,-111,-118,119,79,57,22,-1,-41,-84,-124}, 100).getBytes(com.pp.gossiphub.Guard.d(new byte[]{47,-34,-17,-126,-93}, 110));
+        final byte[] bState = com.pp.gossiphub.Guard.d(new byte[]{115,98,47,15,-5,-51,-67}, 30).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-11,-128,-79,88,121}, 180));
+        final byte[] bWP = com.pp.gossiphub.Guard.d(new byte[]{-25,-10,-85,-120,98,64,19,6,-21,-58,-88,-85,-82,124,85,41,9}, 138).getBytes(com.pp.gossiphub.Guard.d(new byte[]{80,99,12,39,-60}, 17));
+        final byte[] bCodeKey = com.pp.gossiphub.Guard.d(new byte[]{-39,-42,-68,-110}, 154).getBytes(com.pp.gossiphub.Guard.d(new byte[]{125,8,57,-48,-15}, 60));
+        final byte[] bRest = com.pp.gossiphub.Guard.d(new byte[]{-69,-86,125,71,55,28,-62,-54,-67,-103,66,94,39,11,-19,-43}, 214).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-59,-16,-127,-88,73}, 132));
 
         final java.util.Set<Long> sMap = java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
         final java.util.Set<Long> sItems = java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
@@ -2433,7 +2441,7 @@ public final class RootMemWorker {
             f1.add(pool1.submit(() -> {
                 RandomAccessFile localRaf = null;
                 try {
-                    localRaf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{59,67,32,30,-13,-128}, 20) + pid + com.pp.gossiphub.Guard.d(new byte[]{16,51,24,-15}, 63), "r");
+                    localRaf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{93,-31,-62,-96,-115,34}, 114) + pid + com.pp.gossiphub.Guard.d(new byte[]{116,23,-4,-43}, 91), "r");
                     FileChannel ch = localRaf.getChannel();
                     byte[] buf = new byte[1048576];
                     ByteBuffer bb = ByteBuffer.wrap(buf);
@@ -2527,7 +2535,7 @@ public final class RootMemWorker {
             f2.add(pool2.submit(() -> {
                 RandomAccessFile localRaf = null;
                 try {
-                    localRaf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{-75,-55,-86,-104,117,26}, 154) + pid + com.pp.gossiphub.Guard.d(new byte[]{28,63,20,-3}, 51), "r");
+                    localRaf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{-94,-36,-71,-123,106,7}, 141) + pid + com.pp.gossiphub.Guard.d(new byte[]{-95,-64,-87,-122}, 142), "r");
                     FileChannel ch = localRaf.getChannel();
                     byte[] buf = new byte[1048576];
                     ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
@@ -3076,9 +3084,9 @@ public final class RootMemWorker {
         cachedStrPtr = 0L;
         if (targetPid <= 0 || val < 0) return;
         try {
-            byte[] pat = String.valueOf(val).getBytes(com.pp.gossiphub.Guard.d(new byte[]{-35,-24,-103,-80,81}, 156));
+            byte[] pat = String.valueOf(val).getBytes(com.pp.gossiphub.Guard.d(new byte[]{112,3,44,-57,-28}, 49));
             List<long[]> ranges = readWritableRanges(targetPid, true);
-            RandomAccessFile raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{70,-8,-43,-87,-122,43}, 105) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{-24,-117,96,73}, 199), "r");
+            RandomAccessFile raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{57,69,38,28,-15,-98}, 22) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{103,10,-29,-56}, 72), "r");
             FileChannel ch = raf.getChannel();
             byte[] buf = new byte[1048576];
             ByteBuffer bb = ByteBuffer.wrap(buf);
@@ -3112,13 +3120,13 @@ public final class RootMemWorker {
     }
 
     private static int writeAllHits(double dVal) {
-        return writeHitsForKind(dVal, com.pp.gossiphub.Guard.d(new byte[]{-50,-28,-116,-70,64,127}, 139));
+        return writeHitsForKind(dVal, com.pp.gossiphub.Guard.d(new byte[]{-114,-92,76,122,0,63}, 203));
     }
 
     private static int writeHitsForKind(double dVal, String kind) {
-        long[] addrs = com.pp.gossiphub.Guard.d(new byte[]{49,-38,-8,-105}, 118).equals(kind) ? goldAddrs : (com.pp.gossiphub.Guard.d(new byte[]{-17,-126,-85}, 168).equals(kind) ? gemAddrs : (com.pp.gossiphub.Guard.d(new byte[]{7,47,-33,-19,-117}, 75).equals(kind) ? levelAddrs : hitAddrs));
-        byte[] types = com.pp.gossiphub.Guard.d(new byte[]{21,62,-36,-21}, 82).equals(kind) ? goldTypes : (com.pp.gossiphub.Guard.d(new byte[]{83,118,31}, 20).equals(kind) ? gemTypes : (com.pp.gossiphub.Guard.d(new byte[]{1,41,-35,-17,-123}, 77).equals(kind) ? levelTypes : hitTypes));
-        int cnt = com.pp.gossiphub.Guard.d(new byte[]{-62,-21,-113,-90}, 133).equals(kind) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{108,15,36}, 43).equals(kind) ? gemCount : (com.pp.gossiphub.Guard.d(new byte[]{-15,-103,-83,95,117}, 189).equals(kind) ? levelCount : hitCount));
+        long[] addrs = com.pp.gossiphub.Guard.d(new byte[]{120,17,49,-40}, 63).equals(kind) ? goldAddrs : (com.pp.gossiphub.Guard.d(new byte[]{43,-50,-25}, 108).equals(kind) ? gemAddrs : (com.pp.gossiphub.Guard.d(new byte[]{-28,-126,-80,64,104}, 168).equals(kind) ? levelAddrs : hitAddrs));
+        byte[] types = com.pp.gossiphub.Guard.d(new byte[]{40,-63,-31,-120}, 111).equals(kind) ? goldTypes : (com.pp.gossiphub.Guard.d(new byte[]{47,-62,-21}, 104).equals(kind) ? gemTypes : (com.pp.gossiphub.Guard.d(new byte[]{-33,-9,-121,-75,67}, 147).equals(kind) ? levelTypes : hitTypes));
+        int cnt = com.pp.gossiphub.Guard.d(new byte[]{45,-58,-28,-125}, 106).equals(kind) ? goldCount : (com.pp.gossiphub.Guard.d(new byte[]{-3,-100,-75}, 186).equals(kind) ? gemCount : (com.pp.gossiphub.Guard.d(new byte[]{-36,-22,-104,-88,64}, 144).equals(kind) ? levelCount : hitCount));
         return writeAddrArray(dVal, addrs, types, cnt);
     }
 
@@ -3130,7 +3138,7 @@ public final class RootMemWorker {
         int wrote = 0;
         RandomAccessFile raf = null;
         try {
-            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{71,-9,-44,-86,-121,44}, 104) + pid + com.pp.gossiphub.Guard.d(new byte[]{-97,-94,-117,96}, 176), com.pp.gossiphub.Guard.d(new byte[]{67,39}, 49));
+            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{-99,-95,-126,96,77,98}, 178) + pid + com.pp.gossiphub.Guard.d(new byte[]{69,-28,-51,-86}, 106), com.pp.gossiphub.Guard.d(new byte[]{-55,-83}, 187));
             FileChannel ch = raf.getChannel();
             byte[] b4 = new byte[4];
             byte[] b8 = new byte[8];
@@ -3197,7 +3205,7 @@ public final class RootMemWorker {
     }
 
     private static String buildPreview(String valStr) {
-        return com.pp.gossiphub.Guard.d(new byte[]{87,60}, 56);
+        return com.pp.gossiphub.Guard.d(new byte[]{-30,-57}, 141);
     }
 
     private static String formatNum(double v) {
@@ -3221,11 +3229,11 @@ public final class RootMemWorker {
 
     private static void handleServeBoost(String valStr) {
         if (!isGossipMode()) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-10,-82,-94,117,93,56,8,-84,-24,-91,-128,102,7,36,10,-21,-48,-74,-63,105,108,30,50,18,-9,-61,-7,-98,120,68,117,51,-4,-63,-94,-103,127,14,5,13,-7,-56,-90,-102}, 179));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{48,-24,-32,-73,-125,102,74,110,46,-29,-62,-92,-55,106,72,41,22,-16,-125,-85,-110,32,112,80,49,5,-69,-36,-74,-118,55,113,58,7,-32,-37,-95,-48,71,79,63,14,-28,-40}, 117));
             return;
         }
         if (!ensureAttached()) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{-119,-105}, 204) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-75,-35,-96,-46,127,95,59,78,-1,-39,-91,-124,96,70,32}, 149));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{35,-7}, 102) + activeGameLabel() + com.pp.gossiphub.Guard.d(new byte[]{-91,-51,-80,-62,111,79,75,126,15,-23,-43,-76,-112,118,80}, 133));
             return;
         }
         long targetCoins = 10000L;
@@ -3237,34 +3245,34 @@ public final class RootMemWorker {
         if (serveLockOn) serveLockVal = targetCoins;
         int[] res = applyServeCoinBoost(targetCoins);
         if (res == null || (res[0] == 0 && res[1] == 0 && res[2] == 0)) {
-            emit(com.pp.gossiphub.Guard.d(new byte[]{34,-6,-22,-76,-122,108,1,7,48,13,-18,-43,-85,-38,81,89,37,20,-6,-58,-13,-112,126,81,61,10,-83,-54,-94,-104,122,92,107,70,-15,-52,-90,-116,33,84,94,46,93,-35,-53,-86,-107,97,23,5,16,-26,-59,-73}, 103));
+            emit(com.pp.gossiphub.Guard.d(new byte[]{91,65,19,11,-1,-41,-8,-80,121,70,39,26,-30,-111,-104,-114,124,79,35,25,-86,-53,-89,-122,116,65,100,5,-21,-45,-77,-85,-46,61,72,51,31,-9,-104,-93,-105,101,20,18,2,-31,-36,-74,-50,94,73,57,28,-20}, 30));
             return;
         }
-        emit(com.pp.gossiphub.Guard.d(new byte[]{-27,-112,-90,69,119,14,63,-60,-46}, 182) + res[0] + "|" + res[1] + "|" + res[2] + "|" + targetCoins);
+        emit(com.pp.gossiphub.Guard.d(new byte[]{34,-43,-3,-104,-88,83,100,1,21}, 113) + res[0] + "|" + res[1] + "|" + res[2] + "|" + targetCoins);
     }
 
     private static List<long[]> readServeLuaRanges(int pid) throws Exception {
         List<long[]> out = new ArrayList<>();
-        try (BufferedReader br = new BufferedReader(new FileReader(com.pp.gossiphub.Guard.d(new byte[]{93,-31,-62,-96,-115,34}, 114) + pid + com.pp.gossiphub.Guard.d(new byte[]{51,86,59,9,-21}, 28)))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(com.pp.gossiphub.Guard.d(new byte[]{-116,-78,-109,111,124,17}, 163) + pid + com.pp.gossiphub.Guard.d(new byte[]{54,85,54,6,-26}, 25)))) {
             String line;
             while ((line = br.readLine()) != null) {
-                if (!line.contains(com.pp.gossiphub.Guard.d(new byte[]{-117,-72,-98,37,87,102}, 171))) continue;
-                if (line.contains(com.pp.gossiphub.Guard.d(new byte[]{-73,-45,-77,-125,59}, 152)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{103,20,-1,-42,-80,-122,111,14}, 72)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-30,-102,110,68,45,7,-11,-119}, 205))
-                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{20,-18,-62,-69,-123,96,7}, 112)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-69,-43,-93,-103}, 149)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{81,-15,-39,-71,-125}, 127))
-                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-20,-128,114,107}, 194)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-19,-106,117,70}, 195)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-53,-70,-128,106,67,40}, 170))
-                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{48,29,-22,-44}, 91)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-36,-90,-116,96,67,37,5,-22,-64,-75,-119,104,65}, 176)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{99,36,2,-12,-41,-72}, 56))) {
+                if (!line.contains(com.pp.gossiphub.Guard.d(new byte[]{120,5,-31,-104,-92,-45}, 88))) continue;
+                if (line.contains(com.pp.gossiphub.Guard.d(new byte[]{11,39,7,-9,-113}, 36)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{81,-18,-59,-88,-114,124,85,120}, 126)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{53,79,61,25,-14,-38,-90,-36}, 26))
+                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-42,-80,-100,121,71,38,65}, 178)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-114,-34,-82,-106}, 160)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-96,-62,-88,-114,114}, 142))
+                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-6,-110,96,69}, 212)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-32,-103,120,77}, 206)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{18,-31,-39,-67,-118,99}, 115))
+                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-15,-34,-85,-101}, 154)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-61,-89,-113,97,68,36,6,-21,-49,-76,-118,105,70}, 175)) || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-97,-112,118,64,35,52}, 196))) {
                     continue;
                 }
                 int sp = line.indexOf(' ');
                 int dash = line.indexOf('-');
                 if (dash <= 0 || sp <= dash) continue;
-                String[] toks = line.trim().split(com.pp.gossiphub.Guard.d(new byte[]{56,-16,-119}, 100), 6);
+                String[] toks = line.trim().split(com.pp.gossiphub.Guard.d(new byte[]{-22,-90,-33}, 182), 6);
                 boolean isBareAnon = (toks.length < 6 || toks[5].trim().length() == 0);
-                boolean isLuaHeap = line.contains(com.pp.gossiphub.Guard.d(new byte[]{22,13,-27,-59,-89,-46,74,67,40,59}, 77))
-                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{48,-21,-57,-89,-119,60,73,45,1,-31,-2,-83,-66,-110,113,83,56,39}, 107))
-                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{76,87,59,27,-3,-120,-94,-109,122,74,34}, 23))
-                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{49,-24,-58,-88,-120,63,78,38,15,-32,-52,-45,-79,-98}, 106))
-                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-52,-34,-80,-107,99,111}, 151));
+                boolean isLuaHeap = line.contains(com.pp.gossiphub.Guard.d(new byte[]{-16,-85,-121,103,73,124,40,-31,-50,-99}, 171))
+                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-97,-126,108,78,46,101,18,-12,-34,-72,-91,116,89,59,26,-6,-41,-114}, 196))
+                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{-102,-127,-111,113,83,102,8,-7,-52,-68,-104}, 193))
+                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{31,2,-20,-50,-82,-27,-108,120,81,58,22,-11,-41,-76}, 68))
+                        || line.contains(com.pp.gossiphub.Guard.d(new byte[]{68,86,56,29,-21,-25}, 31));
                 if (!isBareAnon && !isLuaHeap) continue;
                 long a = Long.parseUnsignedLong(line.substring(0, dash), 16);
                 long b = Long.parseUnsignedLong(line.substring(dash + 1, sp), 16);
@@ -3320,7 +3328,7 @@ public final class RootMemWorker {
         try {
             List<long[]> ranges = readServeLuaRanges(targetPid);
             if (ranges.isEmpty()) return null;
-            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{29,33,2,-32,-51,-30}, 50) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{-109,-74,-97,116}, 188), com.pp.gossiphub.Guard.d(new byte[]{-29,-57}, 145));
+            raf = new RandomAccessFile(com.pp.gossiphub.Guard.d(new byte[]{111,47,12,-14,-33,-12}, 64) + targetPid + com.pp.gossiphub.Guard.d(new byte[]{96,3,-24,-63}, 79), com.pp.gossiphub.Guard.d(new byte[]{45,9}, 95));
             java.nio.channels.FileChannel ch = raf.getChannel();
             byte[] buf = new byte[1048576];
             ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
@@ -3331,12 +3339,12 @@ public final class RootMemWorker {
             long[] sSell = new long[32]; int nSell = 0;
             long gold500Ptr = 0L;
 
-            byte[] bCodeMap = com.pp.gossiphub.Guard.d(new byte[]{49,36,-13,-51,-67,-102,85,90,48,22,-47,-34,-66,-119,103,74,1,10,-6}, 92).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-            byte[] bPrice = com.pp.gossiphub.Guard.d(new byte[]{-61,-64,-72,-109,106}, 147).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-            byte[] bColl = com.pp.gossiphub.Guard.d(new byte[]{43,-24,-54,-87,-127,96,86,19,5,8,-1,-49,-72,-120}, 104).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-            byte[] bGold500 = com.pp.gossiphub.Guard.d(new byte[]{-47,-70,-104,119,31,100,64,-65}, 182).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-            byte[] bSell1 = com.pp.gossiphub.Guard.d(new byte[]{31,14,-26,-59,-95,-119,97,117,54,10,-31,-60}, 76).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-            byte[] bSell2 = com.pp.gossiphub.Guard.d(new byte[]{-52,-97,-84,-101,113,80,50,20,-2,-24,-91,-97,118,81}, 161).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bCodeMap = com.pp.gossiphub.Guard.d(new byte[]{10,-39,-52,-80,-122,111,98,47,59,27,-34,-45,-75,-100,112,95,26,23,-27}, 103).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bPrice = com.pp.gossiphub.Guard.d(new byte[]{21,22,-22,-63,-92}, 69).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bColl = com.pp.gossiphub.Guard.d(new byte[]{-30,-81,-77,-110,120,95,47,40,-4,-49,-74,-124,113,71}, 161).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bGold500 = com.pp.gossiphub.Guard.d(new byte[]{-88,-127,97,72,102,95,-71,-104}, 207).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bSell1 = com.pp.gossiphub.Guard.d(new byte[]{-10,-95,-113,110,72,46,56,46,-17,-43,-72,-97}, 165).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] bSell2 = com.pp.gossiphub.Guard.d(new byte[]{-15,-28,-87,-100,116,91,63,27,-13,-29,-96,-104,115,74}, 156).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
 
             for (long[] r : ranges) {
                 long off = 0L;
@@ -3467,7 +3475,7 @@ public final class RootMemWorker {
                                     if ((abb.getInt(8) & 0x0f) == 4) {
                                         String cur = readLuaPrintableShortString(
                                                 raf, resolveLuaPtr(ranges, abb.getLong(0), abb.getInt(0)), hdr);
-                                        if (cur != null && cur.startsWith(com.pp.gossiphub.Guard.d(new byte[]{64,41,9,-32,-114}, 39))) {
+                                        if (cur != null && cur.startsWith(com.pp.gossiphub.Guard.d(new byte[]{-95,-118,104,71,111}, 198))) {
                                             wb.clear();
                                             wb.putLong(0, gold500Ptr);
                                             raf.seek(ah[0]);
