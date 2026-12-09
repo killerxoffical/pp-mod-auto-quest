@@ -250,6 +250,10 @@ public final class RootMemWorker {
         return "cryptominer".equals(activeGameId) || "com.mysterytag.cryptominer".equals(activeGamePkg);
     }
 
+    private static boolean isPinJamMode() {
+        return "pinjam".equals(activeGameId) || "com.pin.jam".equals(activeGamePkg);
+    }
+
     private static boolean isGossipMode() {
         return "gossipharbor".equals(activeGameId) || "com.mergegames.gossipharbor".equals(activeGamePkg);
     }
@@ -265,6 +269,7 @@ public final class RootMemWorker {
         if (isRocketHit()) return 250;
         if (isCcMode()) return 100;
         if (isCmtMode()) return 200;
+        if (isPinJamMode()) return 250;
         if (isGossipMode()) return 200;
         return 150;
     }
@@ -273,6 +278,7 @@ public final class RootMemWorker {
         if (isRocketHit()) return "Rocket Hit";
         if (isCcMode()) return "Chaos Cruiser";
         if (isCmtMode()) return "Crypto Miner Tycoon";
+        if (isPinJamMode()) return "Pin Jam";
         if (isGossipMode()) return "Gossip Harbor";
         return activeGameId.isEmpty() ? "Game" : activeGameId;
     }
@@ -296,7 +302,8 @@ public final class RootMemWorker {
                 if (activeGamePkg.equals(cmd)
                         || (isRocketHit() && "com.rocket.hit".equals(cmd))
                         || (isCcMode() && "com.RayGaming.ChaosCruiser".equals(cmd))
-                        || (isCmtMode() && "com.mysterytag.cryptominer".equals(cmd))) {
+                        || (isCmtMode() && "com.mysterytag.cryptominer".equals(cmd))
+                        || (isPinJamMode() && "com.pin.jam".equals(cmd))) {
                     try {
                         gamePid = Integer.parseInt(name);
                         gameName = cmd;
@@ -1208,11 +1215,13 @@ public final class RootMemWorker {
             prefGoldTargets.add(new PrefTarget(f, keyName, valType, dv));
             if (dv > bestVals[0]) bestVals[0] = dv;
         } else if (kn.contains("fuel") || kn.contains("gas") || kn.contains("energy") || kn.contains("surge")
-                || kn.contains("power") || kn.contains("stamina") || kn.contains("battery") || kn.contains("ammo")) {
+                || kn.contains("power") || kn.contains("stamina") || kn.contains("ammo")
+                || kn.contains("life") || kn.contains("lives") || kn.contains("heart") || kn.contains("pins")) {
             prefEnTargets.add(new PrefTarget(f, keyName, valType, dv));
             if (dv > bestVals[1]) bestVals[1] = dv;
         } else if (kn.contains("boost") || kn.contains("nitro") || kn.contains("gem") || kn.contains("diamond")
-                || kn.contains("crystal") || kn.contains("token") || kn.contains("ticket") || kn.contains("rocket")) {
+                || kn.contains("crystal") || kn.contains("token") || kn.contains("ticket") || kn.contains("rocket")
+                || kn.contains("booster") || kn.contains("magnet") || kn.contains("shuffle") || kn.contains("undo") || kn.contains("hole")) {
             prefGemTargets.add(new PrefTarget(f, keyName, valType, dv));
             if (dv > bestVals[2]) bestVals[2] = dv;
         } else if (kn.contains("level") || kn.contains("stage") || kn.contains("wave") || kn.contains("zone")
@@ -1234,6 +1243,7 @@ public final class RootMemWorker {
         String pkgDir = activeGamePkg;
         if (isCmtMode()) pkgDir = "com.mysterytag.cryptominer";
         else if (isCcMode()) pkgDir = "com.RayGaming.ChaosCruiser";
+        else if (isPinJamMode()) pkgDir = "com.pin.jam";
 
         File baseData = new File("/data/data/" + pkgDir);
         if (!baseData.exists()) baseData = new File("/data/user/0/" + pkgDir);

@@ -160,6 +160,10 @@ public final class OverlayService extends Service {
         return "cryptominer".equalsIgnoreCase(activeGameId) || "com.mysterytag.cryptominer".equals(activeGamePkg);
     }
 
+    private boolean isPinJamMode() {
+        return "pinjam".equalsIgnoreCase(activeGameId) || "com.pin.jam".equals(activeGamePkg);
+    }
+
     private boolean isGossipMode() {
         return "gossipharbor".equalsIgnoreCase(activeGameId);
     }
@@ -173,6 +177,7 @@ public final class OverlayService extends Service {
         if (isRocketHit()) return 250;
         if (isCcMode()) return 100;
         if (isCmtMode()) return 200;
+        if (isPinJamMode()) return 250;
         if (isGossipMode()) return 200;
         return 150;
     }
@@ -200,7 +205,8 @@ public final class OverlayService extends Service {
             activeGameTitle = isRocketHit() ? "Rocket Hit"
                     : (isCcMode() ? "Chaos Cruiser"
                     : (isCmtMode() ? "Crypto Miner Tycoon"
-                    : (isGossipMode() ? "Gossip Harbor" : activeGameId)));
+                    : (isPinJamMode() ? "Pin Jam"
+                    : (isGossipMode() ? "Gossip Harbor" : activeGameId))));
         }
 
         String gp = (intent != null && intent.hasExtra("game_pkg"))
@@ -212,7 +218,8 @@ public final class OverlayService extends Service {
             activeGamePkg = isRocketHit() ? "com.rocket.hit"
                     : (isCcMode() ? "com.RayGaming.ChaosCruiser"
                     : (isCmtMode() ? "com.mysterytag.cryptominer"
-                    : (isGossipMode() ? "com.mergegames.gossipharbor" : "")));
+                    : (isPinJamMode() ? "com.pin.jam"
+                    : (isGossipMode() ? "com.mergegames.gossipharbor" : ""))));
         }
     }
 
@@ -1151,7 +1158,7 @@ public final class OverlayService extends Service {
             sendCmd("STOP_AUTOTAP");
             String stoppedTxt = isRocketHit() ? "Auto-Fire stopped"
                     : (isCcMode() ? "Auto-Drive stopped"
-                    : (isCmtMode() ? "Auto-Tap stopped" : "AI Auto Play stopped"));
+                    : ((isCmtMode() || isPinJamMode()) ? "Auto-Tap stopped" : "AI Auto Play stopped"));
             showCustomPillToast(stoppedTxt);
             return;
         }
@@ -1166,7 +1173,7 @@ public final class OverlayService extends Service {
         }, 120);
         String startedTxt = isRocketHit() ? "Auto-Fire ON • Tap bubble to stop"
                 : (isCcMode() ? "Auto-Drive ON • Tap bubble to stop"
-                : (isCmtMode() ? "Auto-Tap ON • Tap bubble to stop" : "AI ON • Tap bubble to stop"));
+                : ((isCmtMode() || isPinJamMode()) ? "Auto-Tap ON • Tap bubble to stop" : "AI ON • Tap bubble to stop"));
         showCustomPillToast(startedTxt);
     }
 
@@ -1230,7 +1237,7 @@ public final class OverlayService extends Service {
             }
             return;
         }
-        if (isCmtMode()) {
+        if (isCmtMode() || isPinJamMode()) {
             if (isAutoPlaying) {
                 btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Auto-Tap ON"));
                 btnAutoPlay.setTextColor(Color.WHITE);
@@ -1357,6 +1364,13 @@ public final class OverlayService extends Service {
             levelDigits = "25";
             btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
             selectResourceTab("GOLD");
+        } else if (isPinJamMode()) {
+            energyDigits = "99";
+            goldDigits = "50000";
+            gemDigits = "250";
+            levelDigits = "25";
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
+            selectResourceTab("GOLD");
         } else if (isGossipMode()) {
             energyDigits = "300";
             goldDigits = "50000";
@@ -1407,6 +1421,10 @@ public final class OverlayService extends Service {
             if ("GOLD".equals(activeKind)) presets = new String[] { "5000", "25000", "100000", "500000", "1000000", "9999999" };
             else if ("ENERGY".equals(activeKind)) presets = new String[] { "50", "100", "250", "500", "999", "9999" };
             else presets = new String[] { "100", "500", "1000", "5000", "25000", "100000" };
+        } else if (isPinJamMode()) {
+            if ("GOLD".equals(activeKind)) presets = new String[] { "1000", "5000", "25000", "100000", "500000", "999999" };
+            else if ("ENERGY".equals(activeKind)) presets = new String[] { "5", "15", "50", "99", "250", "999" };
+            else presets = new String[] { "25", "100", "250", "500", "1000", "9999" };
         } else {
             if ("SERVE".equals(activeKind)) presets = new String[] { "500", "1000", "5000", "10000", "50000", "100000" };
             else if ("GOLD".equals(activeKind)) presets = new String[] { "1000", "5000", "25000", "100000", "500000", "1000000" };
@@ -1477,6 +1495,20 @@ public final class OverlayService extends Service {
                 btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, "Apply Gems"));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
+        } else if (isPinJamMode()) {
+            if ("GOLD".equals(kind)) {
+                lblTarget.setText("COINS");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, "Apply Coins"));
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
+            } else if ("ENERGY".equals(kind)) {
+                lblTarget.setText("PINS / LIVES");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Apply Lives"));
+                btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
+            } else {
+                lblTarget.setText("BOOSTERS");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, "Apply Boosters"));
+                btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
+            }
         } else {
             if ("GOLD".equals(kind)) {
                 lblTarget.setText("COINS");
@@ -1520,7 +1552,7 @@ public final class OverlayService extends Service {
         int color = 0xFF0F172A;
         int icon = VectorIcons.ICON_BOLT;
         if ("LEVEL".equals(kind)) {
-            label = isRocketHit() ? "Stage" : "Level";
+            label = (isRocketHit() || isPinJamMode()) ? "Stage" : "Level";
             color = 0xFF0284C7;
             icon = VectorIcons.ICON_LEVEL;
         } else if (isRocketHit()) {
@@ -1535,6 +1567,10 @@ public final class OverlayService extends Service {
             if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
             else if ("ENERGY".equals(kind)) { label = "Surge"; color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
             else { label = "Gems"; color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+        } else if (isPinJamMode()) {
+            if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if ("ENERGY".equals(kind)) { label = "Pins / Lives"; color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = "Boosters"; color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isGossipMode()) {
             if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
             else if ("SERVE".equals(kind)) { label = "Serve Coin"; color = 0xFF059669; icon = VectorIcons.ICON_GIFT; }
@@ -1570,6 +1606,11 @@ public final class OverlayService extends Service {
             items.add(new String[] { "ENERGY", "Surge" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
             items.add(new String[] { "GEM", "Gems" }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
             items.add(new String[] { "LEVEL", "Level" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+        } else if (isPinJamMode()) {
+            items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { "ENERGY", "Pins / Lives" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { "GEM", "Boosters" }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { "LEVEL", "Stage" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isGossipMode()) {
             items.add(new String[] { "ENERGY", "Energy" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFFEA580C });
             items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
@@ -1859,6 +1900,13 @@ public final class OverlayService extends Service {
                     "Pick from the dropdown, enter any amount or preset, and tap Apply or Lock Value.");
             addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Level Bypass (Max Lv. 200)",
                     "Select Level, enter level (1-200) and tap Unlock Lv. Unsupported high levels are blocked safely.");
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, "Auto-Tap & Speed",
+                    "Tap Auto-Tap to automate taps and switch Safe / Fast / Turbo speed anytime.");
+        } else if (isPinJamMode()) {
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, "Coins, Pins & Boosters",
+                    "Pick Coins, Pins / Lives or Boosters from dropdown & tap Apply or Lock Value.");
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Stage Bypass (Max Lv. 250)",
+                    "Select Stage, enter target stage (1-250) and tap Unlock Lv.");
             addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, "Auto-Tap & Speed",
                     "Tap Auto-Tap to automate taps and switch Safe / Fast / Turbo speed anytime.");
         } else {
@@ -2261,8 +2309,8 @@ public final class OverlayService extends Service {
                     showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, 0xFF38BDF8, 14, "Stage set -> Lv." + parts[2]));
                 }
             } else if (!isGossipMode()) {
-                String lbl = "GEM".equals(wk) ? (isCcMode() ? "Boost" : "Gems")
-                        : ("GOLD".equals(wk) ? "Coins" : (isCcMode() ? "Fuel" : (isCmtMode() ? "Surge" : "Energy")));
+                String lbl = "GEM".equals(wk) ? (isCcMode() ? "Boost" : (isPinJamMode() ? "Boosters" : "Gems"))
+                        : ("GOLD".equals(wk) ? "Coins" : (isCcMode() ? "Fuel" : (isCmtMode() ? "Surge" : (isPinJamMode() ? "Lives" : "Energy"))));
                 tvStatus.setText(lbl + " set to " + parts[2]);
                 tvInfo.setText("Applied • Reopen / do 1 move to refresh HUD");
                 showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, lbl + " -> " + parts[2]));
@@ -2291,7 +2339,7 @@ public final class OverlayService extends Service {
             String fName = isRocketHit()
                     ? ("GEM".equals(fk) ? "Rockets" : ("GOLD".equals(fk) ? "Coins" : "Stage"))
                     : (!isGossipMode()
-                        ? ("GEM".equals(fk) ? (isCcMode() ? "Boost" : "Gems") : ("GOLD".equals(fk) ? "Coins" : (isCcMode() ? "Fuel" : "Surge")))
+                        ? ("GEM".equals(fk) ? (isCcMode() ? "Boost" : (isPinJamMode() ? "Boosters" : "Gems")) : ("GOLD".equals(fk) ? "Coins" : (isCcMode() ? "Fuel" : (isPinJamMode() ? "Lives" : "Surge"))))
                         : ("SERVE".equals(fk) ? "Serve Coin" : ("GEM".equals(fk) ? "Gems" : ("GOLD".equals(fk) ? "Coins" : "Energy"))));
             if (lockedNow) {
                 tvStatus.setText(fName + " Locked @ " + parts[2]);

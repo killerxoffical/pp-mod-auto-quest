@@ -2182,6 +2182,8 @@ public final class MainActivity extends Activity {
                     "Auto Coins • Fuel Lock • Boost • Level Bypass", "ROOT", 4, true, 3, 300, 7, 850, 18, 2100, "07 Dec 2026"));
             catalogGames.add(new GameEntry("cryptominer", "Crypto Miner Tycoon", "com.mysterytag.cryptominer",
                     "Auto Coins • Gems • Surge • Level Bypass", "ROOT", 7, true, 3, 350, 8, 950, 20, 2400, "07 Dec 2026"));
+            catalogGames.add(new GameEntry("pinjam", "Pin Jam", "com.pin.jam",
+                    "Auto Coins • Boosters • Stage Bypass • Auto-Tap", "ROOT", 19, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
         }
     }
 
@@ -2191,6 +2193,7 @@ public final class MainActivity extends Activity {
         if ("rockethit".equals(k)) return "com.rocket.hit";
         if ("chaoscruiser".equals(k)) return "com.RayGaming.ChaosCruiser";
         if ("cryptominer".equals(k)) return "com.mysterytag.cryptominer";
+        if ("pinjam".equals(k)) return "com.pin.jam";
         if ("gossipharbor".equals(k)) return "com.mergegames.gossipharbor";
         return "";
     }
@@ -2202,6 +2205,7 @@ public final class MainActivity extends Activity {
         if ("rockethit".equals(k)) return 1;
         if ("chaoscruiser".equals(k)) return 2;
         if ("cryptominer".equals(k)) return 3;
+        if ("pinjam".equals(k)) return 4;
         return 10;
     }
 
@@ -2527,6 +2531,8 @@ public final class MainActivity extends Activity {
             iv.setImageResource(R.drawable.ic_g_cc);
         } else if ("cryptominer".equals(id)) {
             iv.setImageResource(R.drawable.ic_g_cmt);
+        } else if ("pinjam".equals(id)) {
+            iv.setImageResource(R.drawable.ic_g_pin);
         } else {
             iv.setImageResource(R.drawable.app_icon);
         }
@@ -3092,6 +3098,7 @@ public final class MainActivity extends Activity {
         boolean isRh = "rockethit".equalsIgnoreCase(g.id) || "com.rocket.hit".equals(g.pkg);
         boolean isCc = "chaoscruiser".equalsIgnoreCase(g.id) || "com.RayGaming.ChaosCruiser".equals(g.pkg);
         boolean isCmt = "cryptominer".equalsIgnoreCase(g.id) || "com.mysterytag.cryptominer".equals(g.pkg);
+        boolean isPj = "pinjam".equalsIgnoreCase(g.id) || "com.pin.jam".equals(g.pkg);
         if (detailFeaturesList != null) {
             detailFeaturesList.removeAllViews();
             CharSequence[] lines;
@@ -3112,6 +3119,12 @@ public final class MainActivity extends Activity {
                     iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো মাইনার কয়েনস ও জেমস", "Auto Miner Coins & Crypto Gems")),
                     iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("পাওয়ার সার্জ বুস্ট ও ফুল বুস্ট", "Power Surge Boost & 1-Tap Boost All")),
                     iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট লেভেল বাইপাস (Lv. ১-২০০) + অটো-ট্যাপ", "Smart Level Bypass (Lv. 1–200) + Auto-Tap"))
+                };
+            } else if (isPj) {
+                lines = new CharSequence[] {
+                    iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো কয়েন ও বুস্টার ইনজেক্টর", "Auto Coins & Boosters Injector")),
+                    iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("আনলিমিটেড পিনস / লাইভস লক", "Pins / Lives Boost & Lock Value")),
+                    iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট স্টেজ বাইপাস (Lv. ১-২৫০) + অটো-ট্যাপ", "Smart Stage Bypass (Lv. 1–250) + Auto-Tap"))
                 };
             } else {
                 lines = new CharSequence[] {

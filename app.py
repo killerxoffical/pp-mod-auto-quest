@@ -9310,6 +9310,17 @@ LHP_DEFAULT_GAMES = [
         "last_updated": "07 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+    },
+    {
+        "id": "pinjam",
+        "title": "Pin Jam",
+        "package": "com.pin.jam",
+        "subtitle": "Auto Coins • Boosters • Stage Bypass • Auto-Tap",
+        "access_mode": "ROOT",
+        "min_version_code": 19,
+        "last_updated": "09 Dec 2026",
+        "enabled": True,
+        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
     }
 ]
 
@@ -9430,7 +9441,7 @@ def _lhp_fb_load_all():
                 item["package"] = pkg
                 item["package_name"] = pkg
             g_list.append(item)
-        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3}
+        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3, "pinjam": 4}
         g_list.sort(key=lambda x: (rank.get(x["id"], 99), str(x.get("title") or x["id"])))
         if g_list:
             out["games"] = g_list
