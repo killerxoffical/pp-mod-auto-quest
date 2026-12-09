@@ -1140,7 +1140,7 @@ public final class MainActivity extends Activity {
         btnHeaderGift.setLayoutParams(giftBtnLp);
         btnHeaderGift.setBackground(roundBox(0xFFFFFBEB, 11, 0xFFFCD34D, 1));
         ImageView ivHeaderGift = new ImageView(this);
-        ivHeaderGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_GIFT, 0xFF6D28D9));
+        ivHeaderGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_KEY, 0xFF6D28D9));
         ivHeaderGift.setLayoutParams(new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         btnHeaderGift.addView(ivHeaderGift);
         attachPressAnim(btnHeaderGift);
@@ -1626,8 +1626,8 @@ public final class MainActivity extends Activity {
         srTitle.setTypeface(Typeface.DEFAULT_BOLD);
         TextView srSub = new TextView(this);
         srSub.setText(tr(
-                "অ্যাডমিন অনুমোদিত টুল — রুট ছাড়া (Non-Root / Virtual) বা রুটে গেম ডেটা, Ad ID ও ডিভাইস আইডি রিসেট করুন:",
-                "Admin-unlocked tool — reset game data, Ad ID & device identity on Root or Non-Root / Virtual:"));
+                "লাইসেন্সধারীদের জন্য Gossip Harbor ব্যান ফিক্স ও ডিভাইস রিসেট টুল (Root / Non-Root):",
+                "Unlocked for active license holders — reset Gossip Harbor data, Ad ID & device identity on Root or Non-Root:"));
         srSub.setTextColor(0xFF7F1D1D);
         srSub.setTextSize(11f);
         srSub.setPadding(0, dp(4), 0, dp(10));
@@ -2047,8 +2047,10 @@ public final class MainActivity extends Activity {
     }
 
     private void openAdminTelegram() {
-        String url = licPrefs().getString("admin_telegram", "https://t.me/ppquest_bot");
-        if (url == null || url.trim().isEmpty()) url = "https://t.me/ppquest_bot";
+        String url = licPrefs().getString("admin_telegram", "https://t.me/Blackmoney54");
+        if (url == null || url.trim().isEmpty() || url.toLowerCase(Locale.US).contains("ppquest_bot")) {
+            url = "https://t.me/Blackmoney54";
+        }
         url = url.trim();
         if (url.startsWith("@")) url = "https://t.me/" + url.substring(1);
         try {
@@ -2914,7 +2916,7 @@ public final class MainActivity extends Activity {
 
             TextView es = new TextView(this);
             es.setText(libraryTabActive && currentGameQuery.isEmpty()
-                    ? tr("Store থেকে গেম দেখুন অথবা হেডারের গিফট বক্স থেকে কোড রিডিম করুন।", "Browse Store or tap the Gift Box in header to redeem a game key.")
+                    ? tr("Store থেকে গেম দেখুন অথবা হেডারের লাইসেন্স বাটন থেকে কোড রিডিম করুন।", "Browse Store or tap the Key button in header to redeem a license.")
                     : tr("অন্য নাম দিয়ে সার্চ করে দেখুন অথবা সার্চ ক্লিয়ার করুন।", "Try another search keyword or clear your search filter."));
             es.setTextColor(0xFF64748B);
             es.setTextSize(11.5f);
@@ -3340,7 +3342,7 @@ public final class MainActivity extends Activity {
     private void showDeviceResetDialog() {
         if (isFinishing()) return;
         if (!Guard.isDeviceResetAllowed(this)) {
-            showToastPill(iconTxt(VectorIcons.ICON_LOCK, 0xFFDC2626, tr("অ্যাডমিন থেকে Reset অনুমতি চালু করা নেই", "Device Reset is only enabled by Admin")));
+            showToastPill(iconTxt(VectorIcons.ICON_LOCK, 0xFFDC2626, tr("এই টুলটি ব্যবহার করতে গেম লাইসেন্স অ্যাক্টিভ থাকতে হবে", "Purchase & redeem a license to unlock Device Reset")));
             return;
         }
         final boolean hasRoot = findSuBinaryPath() != null;
@@ -4477,7 +4479,7 @@ public final class MainActivity extends Activity {
         giftIconBox.setLayoutParams(gibLp);
         giftIconBox.setBackground(cardBg(0xFFFFFBEB, 10, 0xFFFCD34D, 1));
         ImageView ivPopGift = new ImageView(this);
-        ivPopGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_GIFT, 0xFF6D28D9));
+        ivPopGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_KEY, 0xFF6D28D9));
         ivPopGift.setLayoutParams(new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
         giftIconBox.addView(ivPopGift);
 
@@ -4487,8 +4489,8 @@ public final class MainActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText(targetEntry != null && gameId != null && !gameId.trim().isEmpty()
-                ? tr("রিডিম গিফট: ", "Redeem Gift: ") + targetEntry.title
-                : tr("গিফট কী রিডিম করুন", "Redeem Gift Key"));
+                ? tr("রিডিম লাইসেন্স: ", "Redeem License: ") + targetEntry.title
+                : tr("লাইসেন্স রিডিম করুন", "Redeem License"));
         title.setTextColor(0xFF0F172A);
         title.setTextSize(16.5f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -4582,7 +4584,7 @@ public final class MainActivity extends Activity {
         btnCancel.setPadding(dp(14), dp(8), dp(14), dp(8));
         btnCancel.setOnClickListener(v -> dlg.dismiss());
 
-        final Button btnVerify = makeGradBtn(tr("রিডিম গিফট", "Redeem Gift"),
+        final Button btnVerify = makeGradBtn(tr("রিডিম লাইসেন্স", "Redeem License"),
                 0xFF4F46E5, 0xFF7C3AED, null);
         btnVerify.setOnClickListener(v -> {
             final String inputKey = etKey.getText() == null ? "" : etKey.getText().toString().trim().toUpperCase(Locale.US);
@@ -4602,7 +4604,7 @@ public final class MainActivity extends Activity {
                 ui.post(() -> {
                     btnVerify.setEnabled(true);
                     btnVerify.setAlpha(1f);
-                    btnVerify.setText(tr("রিডিম গিফট", "Redeem Gift"));
+                    btnVerify.setText(tr("রিডিম লাইসেন্স", "Redeem License"));
                     if (res.ok) {
                         saveAccountState(res);
                         refreshLicenseBadge();
@@ -4707,7 +4709,7 @@ public final class MainActivity extends Activity {
         miniGiftCorner.setBackground(cardBg(0xFFFFFBEB, 17, 0xFFFBBF24, 2));
         miniGiftCorner.setElevation(dp(4));
         ImageView ivMiniGift = new ImageView(this);
-        ivMiniGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_GIFT, 0xFF6D28D9));
+        ivMiniGift.setImageDrawable(VectorIcons.make(VectorIcons.ICON_KEY, 0xFF6D28D9));
         ivMiniGift.setLayoutParams(new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         miniGiftCorner.addView(ivMiniGift);
         heroStage.addView(miniGiftCorner);
@@ -4716,7 +4718,7 @@ public final class MainActivity extends Activity {
         card3D.addView(space(12));
 
         TextView tvBadgeTop = new TextView(this);
-        tvBadgeTop.setText(tr("গিফট রিডিম সফল!", "GIFT UNLOCKED"));
+        tvBadgeTop.setText(tr("লাইসেন্স আনলক সফল!", "LICENSE UNLOCKED"));
         tvBadgeTop.setTextColor(0xFF059669);
         tvBadgeTop.setTextSize(10.5f);
         tvBadgeTop.setTypeface(Typeface.DEFAULT_BOLD);

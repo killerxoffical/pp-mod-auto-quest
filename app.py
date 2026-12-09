@@ -711,7 +711,7 @@ def privacy_policy():
     <p><strong>Developer:</strong> VAREON STUDIO OFFICIAL &nbsp;|&nbsp; <strong>Last Updated:</strong> November 27, 2026</p>
     <p>PP QUEST (<code>com.ppm.quest</code>) uses Google Sign-In and Google Play Games services strictly to authenticate your account, display your gaming profile, and complete requested quest services upon your explicit confirmation.</p>
     <p>We never sell, rent, or store your Google password. Account email, order history, and wallet balance are securely managed over HTTPS via Cloudflare infrastructure. One-time quest sessions are not stored permanently.</p>
-    <p>For full details or account deletion requests, visit our main privacy page at <a href="https://ppmod.netlify.app/privacy.html">https://ppmod.netlify.app/privacy.html</a> or contact support via <a href="https://t.me/ppquest_bot">https://t.me/ppquest_bot</a>.</p>
+    <p>For full details or account deletion requests, visit our main privacy page at <a href="https://ppmod.netlify.app/privacy.html">https://ppmod.netlify.app/privacy.html</a> or contact support via <a href="https://t.me/Blackmoney54">https://t.me/Blackmoney54</a>.</p>
     <p><a href="/">Return to Home</a></p>
     </body></html>"""
 
@@ -9366,7 +9366,7 @@ def _default_lhp_app_update():
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly.",
-        "admin_telegram": "https://t.me/ppquest_bot"
+        "admin_telegram": "https://t.me/Blackmoney54"
     }
 
 

@@ -23,7 +23,7 @@ public class GenericFileProvider extends ContentProvider {
         if (file != null && file.exists()) {
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
         }
-        throw new FileNotFoundException(com.pp.gossiphub.Guard.d(new byte[]{-46,-41,-82,-113,114,84,62,88,-15,-33,-71,-111}, 159));
+        throw new FileNotFoundException(com.pp.gossiphub.Guard.d(new byte[]{34,-25,-34,-65,-126,100,78,104,1,-17,-55,-95}, 111));
     }
 
     private File getTargetFile(Uri uri) {
@@ -31,7 +31,7 @@ public class GenericFileProvider extends ContentProvider {
         String path = uri.getPath();
         if (path == null) return null;
         if (path.startsWith("/")) path = path.substring(1);
-        if (path.contains(com.pp.gossiphub.Guard.d(new byte[]{126,65}, 80))) return null;
+        if (path.contains(com.pp.gossiphub.Guard.d(new byte[]{73,-88}, 103))) return null;
 
         File ext = getContext().getExternalFilesDir(null);
         if (ext != null) {
@@ -46,7 +46,7 @@ public class GenericFileProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        return com.pp.gossiphub.Guard.d(new byte[]{45,27,-6,-59,-95,-124,103,81,45,12,-20,-114,-74,-79,-102,51,93,53,30,-21,-41,-66,-110,59,68,50,17,-6,-47,-88,-117,32,77,57,9,-31,-63,-79,-125}, 76);
+        return com.pp.gossiphub.Guard.d(new byte[]{50,2,-31,-36,-90,-115,108,88,34,5,-25,-121,-79,-120,97,10,34,12,-27,-46,-48,-73,-103,50,75,59,26,-13,-42,-79,-112,57,82,32,18,-8,-58,-72,-120}, 83);
     }
 
     @Override

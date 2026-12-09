@@ -151,9 +151,37 @@
   .btn-green { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
   .btn-red { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
   .btn-sky { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+  .btn-amber { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+  .btn-amber:hover { background: #fef3c7; }
   .btn-ghost { background: var(--sub-bg); color: var(--text); border-color: var(--border-strong); }
   .btn-ghost:hover { background: var(--hover-bg); }
   .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: var(--r-sm); }
+
+  .users-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(365px, 1fr)); gap: 12px; }
+  .user-box {
+    background: var(--sub-bg); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+    display: flex; flex-direction: column; overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .user-box:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(79,70,229,0.08); }
+  .user-box-head {
+    background: var(--panel); padding: 11px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .user-avatar {
+    width: 34px; height: 34px; border-radius: var(--r-md); background: linear-gradient(135deg, #4f46e5, #6366f1);
+    color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .user-box-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .user-meta-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px; font-size: 11px;
+  }
+  .user-meta-lbl { color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 9.5px; letter-spacing: .3px; }
+  .user-meta-val { color: var(--text); font-weight: 600; word-break: break-all; margin-top: 1px; }
+  .user-box-foot {
+    background: var(--panel); padding: 9px 14px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+  }
 
   .item-row {
     background: var(--sub-bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 11px 14px;
@@ -380,16 +408,19 @@
     <div class="card">
       <h3>
         <span>📋 All Redeem Keys</span>
-        <div style="display:flex; gap:7px; flex-wrap:wrap;">
+        <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
           <select id="keyGameFilter" style="width:auto;" onchange="renderKeys()">
             <option value="all">All Games</option>
           </select>
           <select id="keyFilter" style="width:auto;" onchange="renderKeys()">
-            <option value="all">All Status</option>
+            <option value="all">All Keys</option>
             <option value="ready">Ready (Unused)</option>
             <option value="redeemed">Redeemed</option>
+            <option value="expired">Expired</option>
+            <option value="disabled">Disabled</option>
           </select>
-          <input id="keySearch" name="lhp_key_search_box" autocomplete="off" type="search" placeholder="Search key or email..." style="width:185px;" oninput="renderKeys()">
+          <input id="keySearch" name="lhp_key_search_box" autocomplete="off" type="search" placeholder="Search key, email, device, note..." style="width:225px;" oninput="renderKeys()">
+          <button id="keySearchClearBtn" type="button" class="btn btn-sm btn-ghost hidden" onclick="clearKeyFilter()">✕ Clear</button>
         </div>
       </h3>
       <div id="keysList"></div>
@@ -491,7 +522,7 @@
         <div><label>Latest Version Name</label><input id="otaVerName" type="text" value="2.1"></div>
         <div><label>Min Required Version Code</label><input id="otaMinCode" type="number" min="1" value="15"></div>
         <div><label>Latest Build ID</label><input id="otaBuildId" type="text" value="BCD0B2326CAE" placeholder="BCD0B2326CAE" style="text-transform:uppercase;"></div>
-        <div><label>Admin Contact Link (Telegram)</label><input id="otaTg" type="text" value="https://t.me/ppquest_bot"></div>
+        <div><label>Admin Contact Link (Telegram)</label><input id="otaTg" type="text" value="https://t.me/Blackmoney54"></div>
         <div><label>Release Notes</label><input id="otaNotes" type="text" value="PP LHP v2.1 • Account/Device Ban, Anti-Scam Lock & 4.5s Banner Toast"></div>
       </div>
       <div style="margin-bottom:10px;"><label>Download APK URL (.apk)</label><input id="otaUrl" type="url" value="https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v2.1_b15_BCD0B2326CAE.apk"></div>
@@ -1058,25 +1089,73 @@ async function createRedeemKeys() {
   }
 }
 
+function fmtRemainingDur(sec) {
+  if (!sec || sec <= 0) return "0m";
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${Math.max(1, m)}m`;
+}
+
+function clearKeyFilter() {
+  const s = document.getElementById("keySearch");
+  const g = document.getElementById("keyGameFilter");
+  const f = document.getElementById("keyFilter");
+  if (s) s.value = "";
+  if (g) g.value = "all";
+  if (f) f.value = "all";
+  renderKeys();
+}
+
 function renderKeys() {
   const box = document.getElementById("keysList");
-  const gf = document.getElementById("keyGameFilter").value;
-  const filter = document.getElementById("keyFilter").value;
-  const q = document.getElementById("keySearch").value.trim().toLowerCase();
+  const gfEl = document.getElementById("keyGameFilter");
+  const fEl = document.getElementById("keyFilter");
+  const sEl = document.getElementById("keySearch");
+  const clrBtn = document.getElementById("keySearchClearBtn");
+  const gf = gfEl ? gfEl.value : "all";
+  const filter = fEl ? fEl.value : "all";
+  const rawQ = sEl ? sEl.value.trim() : "";
+  const q = rawQ.toLowerCase();
+  if (clrBtn) clrBtn.classList.toggle("hidden", !rawQ && gf === "all" && filter === "all");
+
+  const now = Math.floor(Date.now() / 1000);
   let arr = Object.values(store.licenses).filter(Boolean).sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
   if (gf && gf !== "all") arr = arr.filter(x => String(x.game_id || "").toLowerCase() === gf.toLowerCase());
-  if (filter === "ready") arr = arr.filter(x => !x.redeemed && x.active !== false);
+  if (filter === "ready") arr = arr.filter(x => !x.redeemed && x.active !== false && !(x.expires_at > 0 && x.expires_at <= now));
   if (filter === "redeemed") arr = arr.filter(x => !!x.redeemed);
-  if (q) arr = arr.filter(x => JSON.stringify(x).toLowerCase().includes(q));
-  if (!arr.length) { box.innerHTML = `<div style="color:var(--muted);font-size:13px;">No matching keys.</div>`; return; }
+  if (filter === "expired") arr = arr.filter(x => x.expires_at > 0 && x.expires_at <= now);
+  if (filter === "disabled") arr = arr.filter(x => x.active === false);
+  if (q) arr = arr.filter(x => (JSON.stringify(x) + " " + getTitleForGame(x.game_id)).toLowerCase().includes(q));
+  if (!arr.length) {
+    box.innerHTML = `<div style="color:var(--muted);font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span>No matching keys found.</span>
+      ${(rawQ || gf !== "all" || filter !== "all") ? `<button type="button" class="btn btn-sm btn-primary" onclick="clearKeyFilter()">Reset Filters</button>` : ""}
+    </div>`;
+    return;
+  }
 
   box.innerHTML = arr.map(k => {
+    let effExp = Number(k.expires_at || 0);
+    if (!effExp && k.redeemed && k.redeemed_by && store.users && store.users[k.redeemed_by] && store.users[k.redeemed_by].game_licenses) {
+      const ul = store.users[k.redeemed_by].game_licenses[k.game_id];
+      if (ul && ul.expires_at) effExp = Number(ul.expires_at || 0);
+    }
+    const isExp = effExp > 0 && effExp <= now;
     const badge = k.redeemed
       ? `<span class="pill pill-info">REDEEMED (${esc(k.redeemed_email || k.redeemed_by || "")})</span>`
-      : (k.active === false ? `<span class="pill pill-bad">DISABLED</span>` : `<span class="pill pill-ok">READY</span>`);
+      : (isExp ? `<span class="pill pill-bad">⌛ EXPIRED</span>`
+      : (k.active === false ? `<span class="pill pill-bad">DISABLED</span>` : `<span class="pill pill-ok">READY</span>`));
     const dur = k.duration_days > 0 ? `${k.duration_days} Days` : "Lifetime";
+    const expPill = effExp > 0
+      ? (isExp
+        ? `<span class="pill pill-bad">Expired: ${new Date(effExp * 1000).toLocaleDateString()}</span>`
+        : `<span class="pill pill-ok">⏳ ${fmtRemainingDur(effExp - now)} left (${new Date(effExp * 1000).toLocaleDateString()})</span>`)
+      : (k.redeemed ? `<span class="pill pill-ok">♾️ Lifetime Active</span>` : "");
     return `<div class="item-row">
-      <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:240px;">
+      <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:250px;">
         <img src="${esc(getLogoForGame(k.game_id))}" class="game-logo-sm" alt="${esc(getTitleForGame(k.game_id))}">
         <div>
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
@@ -1084,17 +1163,63 @@ function renderKeys() {
             <span class="pill pill-warn">${esc(getTitleForGame(k.game_id))}</span>
             <span class="pill pill-sky">${dur}</span>
             ${badge}
+            ${expPill}
           </div>
-          ${k.note ? `<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Note: ${esc(k.note)}</div>` : ""}
+          <div style="font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap;">
+            ${k.redeemed_device ? `<span class="mono">Dev: ${esc(k.redeemed_device)}</span>` : ""}
+            ${k.note ? `<span>Note: ${esc(k.note)}</span>` : ""}
+          </div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="btn btn-sm btn-ghost" onclick="copyText('${esc(k.key)}')">📋 Copy</button>
+        ${k.redeemed ? `<button class="btn btn-sm btn-amber" onclick="resetKey('${esc(k.key)}')" title="Reset binding so key can be redeemed again without resetting remaining expiry">🔄 Reset Key</button>` : ""}
         <button class="btn btn-sm btn-ghost" onclick="toggleKeyActive('${esc(k.key)}')">${k.active === false ? "Enable" : "Disable"}</button>
         <button class="btn btn-sm btn-red" onclick="deleteKey('${esc(k.key)}')">🗑️</button>
       </div>
     </div>`;
   }).join("");
+}
+
+async function resetKey(k) {
+  const cur = store.licenses[k]; if (!cur) return;
+  const now = Math.floor(Date.now() / 1000);
+  const oldUid = String(cur.redeemed_by || "").trim();
+  const gid = String(cur.game_id || "").trim().toLowerCase();
+  let expAt = Number(cur.expires_at || 0);
+  if (!expAt && oldUid && gid && store.users && store.users[oldUid] && store.users[oldUid].game_licenses && store.users[oldUid].game_licenses[gid]) {
+    expAt = Number(store.users[oldUid].game_licenses[gid].expires_at || 0);
+  }
+  const remMsg = expAt > 0
+    ? (expAt <= now ? "EXPIRED (0d left)" : `${fmtRemainingDur(expAt - now)} left (expires ${new Date(expAt * 1000).toLocaleDateString()})`)
+    : (cur.duration_days > 0 ? `${cur.duration_days} Days (not started yet)` : "Lifetime");
+
+  if (!confirm(`Reset key ${k}?\n\n• User can redeem this key again on a new account/device.\n• Remaining validity will STAY AS IS (${remMsg}) — expiry will NOT reset or increase.\n• Previous user (${cur.redeemed_email || oldUid || "-"}) binding will be cleared.`)) return;
+
+  try {
+    const patch = {
+      redeemed: false,
+      redeemed_by: "",
+      redeemed_email: "",
+      redeemed_device: "",
+      redeemed_at: 0,
+      expires_at: expAt
+    };
+    await rtdb(`/licenses/${encodeURIComponent(k)}`, "PATCH", patch);
+    Object.assign(cur, patch);
+
+    if (oldUid && gid && store.users && store.users[oldUid] && store.users[oldUid].game_licenses && store.users[oldUid].game_licenses[gid]) {
+      const uLic = store.users[oldUid].game_licenses[gid];
+      if (!uLic.key || String(uLic.key).toUpperCase() === String(k).toUpperCase()) {
+        await rtdb(`/users/${encodeURIComponent(oldUid)}/game_licenses/${encodeURIComponent(gid)}`, "DELETE");
+        delete store.users[oldUid].game_licenses[gid];
+      }
+    }
+    refreshUI();
+    showToast(`Key ${k} reset! Remaining validity kept: ${remMsg}`, "ok");
+  } catch (e) {
+    showToast("Reset key failed: " + e.message, "err");
+  }
 }
 
 async function toggleKeyActive(k) {
@@ -1161,54 +1286,85 @@ function renderUsers() {
   const gamesOpts = (Object.values(store.games).length ? Object.values(store.games) : Object.values(DEFAULT_GAMES))
     .map(g => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join("");
 
-  box.innerHTML = arr.map(u => {
+  box.innerHTML = `<div class="users-grid">` + arr.map(u => {
     const gl = u.game_licenses && typeof u.game_licenses === "object" ? Object.values(u.game_licenses) : [];
     const licHtml = gl.map(l => {
-      const exp = l.expires_at ? (l.expires_at < now ? "Expired" : new Date(l.expires_at * 1000).toLocaleDateString()) : "Lifetime";
-      return `<span class="pill ${l.expires_at && l.expires_at < now ? "pill-bad" : "pill-ok"}" style="margin-right:4px;">
+      const exp = l.expires_at
+        ? (l.expires_at < now ? "Expired" : `${fmtRemainingDur(l.expires_at - now)} • ${new Date(l.expires_at * 1000).toLocaleDateString()}`)
+        : "Lifetime";
+      return `<span class="pill ${l.expires_at && l.expires_at < now ? "pill-bad" : "pill-ok"}" style="margin:2px 4px 2px 0;">
         <img src="${esc(getLogoForGame(l.game_id))}" class="game-logo-xs" alt="">
         ${esc(getTitleForGame(l.game_id))}: ${exp}
-        <a href="#" onclick="revokeUserGame('${esc(u.uid)}','${esc(l.game_id)}');return false;" style="color:#dc2626;margin-left:5px;text-decoration:none;font-weight:900;">✕</a>
+        <a href="#" onclick="revokeUserGame('${esc(u.uid)}','${esc(l.game_id)}');return false;" title="Revoke License" style="color:#dc2626;margin-left:5px;text-decoration:none;font-weight:900;">✕</a>
       </span>`;
-    }).join("") || `<span style="font-size:11.5px;color:var(--muted);">No active games</span>`;
+    }).join("") || `<span style="font-size:11.5px;color:var(--muted);">No active game licenses</span>`;
 
     const isAccBanned = u.active === false || !!u.banned;
     const isDevBanned = u.bound_device_id && store.banned_devices && store.banned_devices[u.bound_device_id] && store.banned_devices[u.bound_device_id].banned !== false;
-    const canReset = !!u.allow_reset;
+    const initCh = esc((u.display_name || u.email || u.uid || "U").trim().charAt(0).toUpperCase());
+    const lastLoginStr = u.last_login ? new Date(u.last_login * 1000).toLocaleString() : "-";
 
-    return `<div class="item-row" style="align-items:flex-start;">
-      <div style="flex:1;min-width:260px;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <strong>${esc(u.email || u.uid)}</strong>
-          ${u.display_name ? `<span class="pill pill-info">${esc(u.display_name)}</span>` : ""}
-          <span class="pill ${isAccBanned ? "pill-bad" : "pill-ok"}">${isAccBanned ? "BANNED" : "ACTIVE"}</span>
-          ${isDevBanned ? `<span class="pill pill-bad">DEVICE BANNED</span>` : ""}
-          ${canReset ? `<span class="pill pill-info">🛡️ RESET ON</span>` : ""}
+    return `<div class="user-box">
+      <div class="user-box-head">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+          <div class="user-avatar">${initCh}</div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:800;font-size:13.5px;color:var(--text);word-break:break-all;">${esc(u.email || u.uid)}</div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px;">
+              ${u.display_name ? `<span class="pill pill-info">${esc(u.display_name)}</span>` : ""}
+              <span class="pill ${isAccBanned ? "pill-bad" : "pill-ok"}">${isAccBanned ? "BANNED" : "ACTIVE"}</span>
+              <span class="pill ${u.bound_device_id ? "pill-sky" : "pill-warn"}">${u.bound_device_id ? "🔒 BOUND" : "🔓 UNBOUND"}</span>
+              ${isDevBanned ? `<span class="pill pill-bad">DEV BANNED</span>` : ""}
+            </div>
+          </div>
         </div>
-        ${isAccBanned && u.ban_reason ? `<div style="font-size:11.5px;color:#dc2626;margin-top:3px;font-weight:700;">Reason: ${esc(u.ban_reason)}</div>` : ""}
-        <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">
-          Device: ${esc(u.bound_device_id || "UNBOUND")} ${u.device_model ? `(${esc(u.device_model)})` : ""} • UID: ${esc(u.uid)}
-        </div>
-        <div style="margin-top:8px;">${licHtml}</div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
-        <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <select id="grantG_${esc(u.uid)}" style="width:auto;padding:4px 8px;font-size:11.5px;">${gamesOpts}</select>
-          <select id="grantD_${esc(u.uid)}" style="width:auto;padding:4px 8px;font-size:11.5px;">
-            <option value="7">7d</option><option value="30">30d</option><option value="0">Lifetime</option>
+
+      <div class="user-box-body">
+        ${isAccBanned && u.ban_reason ? `<div style="font-size:11.5px;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;padding:5px 8px;border-radius:3px;font-weight:700;">Reason: ${esc(u.ban_reason)}</div>` : ""}
+        <div class="user-meta-grid">
+          <div>
+            <div class="user-meta-lbl">Device ID</div>
+            <div class="user-meta-val mono">${esc(u.bound_device_id || "UNBOUND")}</div>
+          </div>
+          <div>
+            <div class="user-meta-lbl">Model / App</div>
+            <div class="user-meta-val">${esc(u.device_model || "-")} ${u.app_version ? `• v${esc(u.app_version)}` : ""}</div>
+          </div>
+          <div>
+            <div class="user-meta-lbl">Last Login</div>
+            <div class="user-meta-val">${esc(lastLoginStr)}</div>
+          </div>
+          <div>
+            <div class="user-meta-lbl">User UID</div>
+            <div class="user-meta-val mono" style="cursor:pointer;" onclick="copyText('${esc(u.uid)}')" title="Copy UID">${esc(u.uid)}</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="user-meta-lbl" style="margin-bottom:4px;">Active Game Licenses (${gl.length})</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;">${licHtml}</div>
+        </div>
+
+        <div style="display:flex;gap:5px;align-items:center;background:var(--panel);border:1px solid var(--border);padding:6px 8px;border-radius:4px;">
+          <select id="grantG_${esc(u.uid)}" style="flex:1;min-width:0;padding:5px 7px;font-size:11.5px;">${gamesOpts}</select>
+          <select id="grantD_${esc(u.uid)}" style="width:82px;padding:5px 6px;font-size:11.5px;">
+            <option value="7">7 Days</option><option value="30">30 Days</option><option value="0">Lifetime</option>
           </select>
           <button class="btn btn-sm btn-primary" onclick="grantUserGame('${esc(u.uid)}')">➕ Grant</button>
         </div>
+      </div>
+
+      <div class="user-box-foot">
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <button class="btn btn-sm ${canReset ? "btn-primary" : "btn-ghost"}" onclick="toggleUserResetTool('${esc(u.uid)}')" title="Allow user to see Ban Fix / Device Reset in Settings">${canReset ? "🛡️ Reset: ON" : "🛡️ Reset: OFF"}</button>
-          <button class="btn btn-sm btn-ghost" onclick="unbindUserDevice('${esc(u.uid)}')">🔓 Unbind</button>
+          <button class="btn btn-sm btn-sky" onclick="unbindUserDevice('${esc(u.uid)}')" title="Reset device login lock so user can login again">🔓 Reset Login</button>
           <button class="btn btn-sm ${isAccBanned ? "btn-green" : "btn-red"}" onclick="toggleBanAccount('${esc(u.uid)}')">${isAccBanned ? "✅ Unban Acc" : "🚫 Ban Acc"}</button>
           ${u.bound_device_id ? `<button class="btn btn-sm ${isDevBanned ? "btn-green" : "btn-red"}" onclick="toggleBanDevice('${esc(u.bound_device_id)}','${esc(u.email || "")}')">${isDevBanned ? "✅ Unban Dev" : "🔨 Ban Dev"}</button>` : ""}
-          <button class="btn btn-sm btn-red" onclick="deleteUserRec('${esc(u.uid)}')">🗑️</button>
         </div>
+        <button class="btn btn-sm btn-red" onclick="deleteUserRec('${esc(u.uid)}')" title="Delete User Record">🗑️</button>
       </div>
     </div>`;
-  }).join("");
+  }).join("") + `</div>`;
 }
 
 async function grantUserGame(uid) {
@@ -1235,16 +1391,7 @@ async function unbindUserDevice(uid) {
   await rtdb(`/users/${encodeURIComponent(uid)}/bound_device_id`, "PUT", "");
   store.users[uid].bound_device_id = "";
   refreshUI();
-  showToast("Device unbound! User can log in on a new phone.", "ok");
-}
-
-async function toggleUserResetTool(uid) {
-  const u = store.users[uid]; if (!u) return;
-  const next = !u.allow_reset;
-  await rtdb(`/users/${encodeURIComponent(uid)}/allow_reset`, "PUT", next);
-  u.allow_reset = next;
-  refreshUI();
-  showToast(next ? `Reset Tool ON for ${u.email || uid}` : `Reset Tool OFF for ${u.email || uid}`, next ? "ok" : "err");
+  showToast("Login reset! User can log in on a new device.", "ok");
 }
 
 async function toggleBanAccount(uid) {

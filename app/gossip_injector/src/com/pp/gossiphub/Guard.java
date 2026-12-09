@@ -469,15 +469,13 @@ public final class Guard {
     }
 
     private static String computeAccountSeal(Context ctx, String email, String uid, String glJson, boolean allowReset) {
-        if (!verify(ctx) || sLiveCertSha == null || sLiveManifestSha == null) return "";
+        if (!verify(ctx) || sLiveCertSha == null) return "";
         try {
             MessageDigest kd = MessageDigest.getInstance("SHA-256");
-            kd.update("SEAL|".getBytes("UTF-8"));
+            kd.update("SEAL_V2|".getBytes("UTF-8"));
             kd.update(sLiveCertSha);
             kd.update((byte) '|');
-            kd.update(sLiveManifestSha);
-            kd.update((byte) '|');
-            kd.update(unmask(ENC_VAULT_PEPPER));
+            kd.update(ctx.getPackageName().getBytes("UTF-8"));
             byte[] keyBytes = kd.digest();
 
             String payload = "LHP|" + getDeviceId(ctx) + "|"
@@ -580,8 +578,29 @@ public final class Guard {
         if (ctx == null) return false;
         if (isAdminBuild()) return verify(ctx);
         if (!verifySignedAccountPrefs(ctx)) return false;
-        return ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE)
-                .getBoolean("acc_allow_reset", false);
+        return hasAnySignedActiveLicense(ctx);
+    }
+
+    public static boolean hasAnySignedActiveLicense(Context ctx) {
+        if (ctx == null) return false;
+        if (isAdminBuild()) return verify(ctx);
+        if (!verifySignedAccountPrefs(ctx)) return false;
+        try {
+            String rawGl = ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE)
+                    .getString("acc_game_licenses_json", "");
+            if (rawGl == null || rawGl.trim().isEmpty()) return false;
+            JSONObject obj = new JSONObject(rawGl);
+            long nowSec = System.currentTimeMillis() / 1000L;
+            java.util.Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                JSONObject item = obj.optJSONObject(keys.next());
+                if (item != null && item.optBoolean("active", false)) {
+                    long expAt = item.optLong("expires_at", 0L);
+                    if (expAt == 0L || nowSec <= expAt) return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     public static boolean isSignedGameLicensed(Context ctx, String gameId) {
@@ -1258,6 +1277,13 @@ public final class Guard {
             }
 
             int durDays = lic.optInt("duration_days", 0);
+            long licExpiresAt = lic.optLong("expires_at", 0L);
+            long firstRedeemedAt = lic.optLong("first_redeemed_at", 0L);
+            if (durDays > 0 && licExpiresAt > 0L && nowSec >= licExpiresAt) {
+                out.code = "KEY_EXPIRED";
+                out.error = "This license key has already expired.";
+                return out;
+            }
             JSONObject curGl = uObj.optJSONObject("game_licenses");
             long curExp = 0L;
             if (curGl != null && curGl.optJSONObject(licGame) != null) {
@@ -1265,8 +1291,13 @@ public final class Guard {
             }
             long newExp = 0L;
             if (durDays > 0) {
-                long baseTs = (curExp > nowSec) ? curExp : nowSec;
-                newExp = baseTs + ((long) durDays * 86400L);
+                if (licExpiresAt > 0L) {
+                    // Key was previously activated & reset: keep remaining validity intact (do not extend)
+                    newExp = licExpiresAt;
+                } else {
+                    long baseTs = (curExp > nowSec) ? curExp : nowSec;
+                    newExp = baseTs + ((long) durDays * 86400L);
+                }
             }
 
             JSONObject entry = new JSONObject();
@@ -1289,6 +1320,8 @@ public final class Guard {
             licPatch.put("redeemed_email", uObj.optString("email", email));
             licPatch.put("redeemed_device", devId);
             licPatch.put("redeemed_at", nowSec);
+            if (firstRedeemedAt == 0L) licPatch.put("first_redeemed_at", nowSec);
+            if (durDays > 0 && licExpiresAt == 0L) licPatch.put("expires_at", newExp);
             String pLic = httpRequestDirect(appendAuth(fbDb + "/licenses/" + cleanKey + ".json", tok), "PATCH", licPatch.toString());
             if (pLic != null && pLic.contains("\"_http\"")) {
                 out.code = "REDEEM_FAIL";
