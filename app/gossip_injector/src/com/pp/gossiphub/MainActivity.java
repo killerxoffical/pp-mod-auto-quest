@@ -1682,14 +1682,14 @@ public final class MainActivity extends Activity {
         settingsResetCard.setPadding(dp(14), dp(13), dp(14), dp(13));
         settingsResetCard.setBackground(roundBox(0xFFFEF2F2, 14, 0xFFFECACA, 1));
         TextView srTitle = new TextView(this);
-        srTitle.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF991B1B, tr("ব্যান ফিক্স ও ডিভাইস রিসেট", "Ban Fix & Device Reset (Root / Non-Root)")));
+        srTitle.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF991B1B, tr("ব্যান ফিক্স ও ডিভাইস রিসেট (Root)", "Ban Fix & Device Reset (Root)")));
         srTitle.setTextColor(0xFF991B1B);
         srTitle.setTextSize(13f);
         srTitle.setTypeface(Typeface.DEFAULT_BOLD);
         TextView srSub = new TextView(this);
         srSub.setText(tr(
-                "লাইসেন্সধারীদের জন্য Gossip Harbor ব্যান ফিক্স ও ডিভাইস রিসেট টুল (Root / Non-Root):",
-                "Unlocked for active license holders — reset Gossip Harbor data, Ad ID & device identity on Root or Non-Root:"));
+                "লাইসেন্সধারীদের জন্য Gossip Harbor ব্যান ফিক্স ও ডিভাইস রিসেট টুল (Root):",
+                "Unlocked for active license holders — reset Gossip Harbor data, Ad ID & device identity (Root):"));
         srSub.setTextColor(0xFF7F1D1D);
         srSub.setTextSize(11f);
         srSub.setPadding(0, dp(4), 0, dp(10));
@@ -3510,7 +3510,6 @@ public final class MainActivity extends Activity {
             return;
         }
         final boolean hasRoot = findSuBinaryPath() != null;
-        final String targetPkg = "com.mergegames.gossipharbor";
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -3519,34 +3518,22 @@ public final class MainActivity extends Activity {
 
         TextView tt = new TextView(this);
         tt.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF991B1B,
-                tr("ব্যান ফিক্স ও ডিভাইস রিসেট", "Ban Fix & Device Reset") + (hasRoot ? " (Root)" : " (Non-Root)")));
+                tr("ব্যান ফিক্স ও ডিভাইস রিসেট (Root)", "Ban Fix & Device Reset (Root)")));
         tt.setTextColor(0xFF991B1B);
         tt.setTextSize(15f);
         tt.setTypeface(Typeface.DEFAULT_BOLD);
         box.addView(tt);
 
         TextView ts = new TextView(this);
-        ts.setText(hasRoot
-                ? tr(
-                "Root Mode সনাক্ত হয়েছে — ১ ক্লিকেই অটো রিসেট হবে:\n" +
+        ts.setText(tr(
+                "Root অ্যাক্সেস দিয়ে ১ ক্লিকেই অটো রিসেট হবে:\n" +
                 "১. নিচে 'Open Play Games Settings' টিপে অটো সাইন-ইন বন্ধ/নতুন জিমেইল দিন।\n" +
                 "২. 'Reset Device & Ad ID (Root)' চাপুন — গেম ডেটা, Ad ID ও Device ID অটো রিসেট হবে।\n" +
                 "৩. নতুন অ্যাকাউন্টে Gems <= 400 ও Energy <= 300 রাখুন।",
-                "Root Mode detected — 1-tap auto reset:\n" +
+                "Root Mode — 1-tap auto reset:\n" +
                 "1. Tap 'Open Play Games Settings' and turn off auto-login / switch account.\n" +
                 "2. Tap 'Reset Device & Ad ID (Root)' below to wipe data, Ad ID & Device ID.\n" +
-                "3. Keep Gems <= 400 & Energy <= 300 in new account.")
-                : tr(
-                "Non-Root / Virtual Mode — রুট ছাড়া যেভাবে রিসেট করবেন:\n" +
-                "১. 'Open Play Games Settings' → গেমের অটো সাইন-ইন বন্ধ করে নতুন জিমেইল দিন।\n" +
-                "২. 'Open Google Ads ID' → Reset advertising ID চাপুন।\n" +
-                "৩. 'Clear Data & Cache (Non-Root)' বা 'Open Game App Info' থেকে Storage -> Clear Data দিন।\n" +
-                "৪. Virtual App (VMOS/VPhone/Lulubox) হলে গেম ক্লোন ডিলিট করে নতুন ক্লোন বানান (নতুন ID পাবেন)।",
-                "Non-Root / Virtual Mode — How to reset without Root:\n" +
-                "1. 'Open Play Games Settings' -> turn off auto-login / pick fresh Gmail.\n" +
-                "2. 'Open Google Ads ID' -> tap 'Reset advertising ID'.\n" +
-                "3. Tap 'Clear Android/data' below + 'Open Game App Info' -> Storage -> Clear Data.\n" +
-                "4. On Virtual Apps (VMOS/VPhone/Lulubox), re-cloning gives a fresh Virtual Device ID."));
+                "3. Keep Gems <= 400 & Energy <= 300 in new account."));
         ts.setTextColor(0xFF334155);
         ts.setTextSize(11.5f);
         ts.setLineSpacing(dp(2), 1.0f);
@@ -3555,8 +3542,8 @@ public final class MainActivity extends Activity {
 
         final TextView tvLog = new TextView(this);
         tvLog.setText(hasRoot ? tr("স্ট্যাটাস: Root প্রস্তুত", "Status: Root Ready")
-                : tr("স্ট্যাটাস: Non-Root ধাপগুলো অনুসরণ করুন", "Status: Follow Non-Root steps below"));
-        tvLog.setTextColor(0xFF0F172A);
+                : tr("স্ট্যাটাস: Root পাওয়া যায়নি (VPhoneGaga-তে Root ON করুন)", "Status: Root required (enable Root in VPhoneGaga)"));
+        tvLog.setTextColor(hasRoot ? 0xFF0F172A : 0xFFDC2626);
         tvLog.setTextSize(11f);
         tvLog.setTypeface(Typeface.MONOSPACE);
         tvLog.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -3581,68 +3568,15 @@ public final class MainActivity extends Activity {
             }
         });
 
-        Button btnAdId = makeGradBtn(iconTxt(VectorIcons.ICON_SPARKLE, Color.WHITE, tr("২. Google Ad ID রিসেট খুলুন", "2. Open Google Ads ID Settings")),
-                0xFF4F46E5, 0xFF6366F1, v -> {
-            boolean opened = false;
-            try {
-                Intent ai = new Intent("com.google.android.gms.settings.ADS_PRIVACY");
-                ai.setPackage("com.google.android.gms");
-                ai.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(ai);
-                opened = true;
-            } catch (Throwable ignored) {}
-            if (!opened) {
-                try {
-                    Intent ai2 = new Intent();
-                    ai2.setClassName("com.google.android.gms", "com.google.android.gms.ads.settings.AdsSettingsActivity");
-                    ai2.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(ai2);
-                    opened = true;
-                } catch (Throwable ignored) {}
+        final Button btnRunReset = makeGradBtn(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, tr("২. Reset Device & Ad ID (Root)", "2. Reset Device & Ad ID (Root)")),
+                0xFFDC2626, 0xFFB91C1C, null);
+        btnRunReset.setOnClickListener(v -> {
+            if (!hasRoot) {
+                tvLog.setText(tr("Root অ্যাক্সেস পাওয়া যায়নি! VPhoneGaga-তে Root অন করে ব্যবহার করুন।", "Root access required! Enable Root in VPhoneGaga."));
+                showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFDC2626, tr("Root প্রয়োজন!", "Root access required!")));
+                return;
             }
-            if (!opened) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_PRIVACY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                    opened = true;
-                } catch (Throwable ignored) {}
-            }
-            if (!opened) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                } catch (Throwable ignored) {}
-            }
-            tvLog.setText("Opened Ads / Privacy Settings -> Tap 'Reset advertising ID'");
-        });
-
-        box.addView(btnPg);
-        box.addView(space(7));
-        box.addView(btnAdId);
-        box.addView(space(7));
-
-        if (hasRoot) {
-            final Button btnRunReset = makeGradBtn(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, "3. Reset Device & Ad ID (Root)"),
-                    0xFFDC2626, 0xFFB91C1C, null);
-            btnRunReset.setOnClickListener(v -> runIdentityResetTool(tvLog, btnRunReset));
-            box.addView(btnRunReset);
-            box.addView(space(7));
-        }
-
-        Button btnNonRootExt = makeGradBtn(iconTxt(VectorIcons.ICON_RESTORE, Color.WHITE,
-                hasRoot ? "Non-Root: Clear /Android/data Only" : tr("৩. Android/data ক্যাশ ক্লিন (Non-Root)", "3. Clear /Android/data Cache (Non-Root)")),
-                0xFFD97706, 0xFFB45309, v -> runNonRootDataCleanup(targetPkg, tvLog));
-
-        Button btnAppInfo = makeGradBtn(iconTxt(VectorIcons.ICON_INFO, Color.WHITE,
-                hasRoot ? "Open Game App Info (Storage)" : tr("৪. গেম App Info -> Clear Data দিন", "4. Open Game App Info -> Clear Data")),
-                0xFF0284C7, 0xFF0369A1, v -> {
-            try {
-                Intent si = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.parse("package:" + targetPkg));
-                si.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(si);
-                tvLog.setText("Opened " + targetPkg + " App Info -> Tap Storage -> Clear Data");
-            } catch (Throwable e) {
-                showToastPill(tr("গেম ইনস্টল করা নেই", "Target game not installed"));
-            }
+            runIdentityResetTool(tvLog, btnRunReset);
         });
 
         Button btnClose = new Button(this);
@@ -3653,9 +3587,9 @@ public final class MainActivity extends Activity {
         btnClose.setBackground(cardBg(0xFFF1F5F9, 10, 0xFFE2E8F0, 1));
         btnClose.setPadding(dp(12), dp(9), dp(12), dp(9));
 
-        box.addView(btnNonRootExt);
+        box.addView(btnPg);
         box.addView(space(7));
-        box.addView(btnAppInfo);
+        box.addView(btnRunReset);
         box.addView(space(7));
         box.addView(btnClose);
 
@@ -3665,49 +3599,6 @@ public final class MainActivity extends Activity {
         if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         btnClose.setOnClickListener(v -> dlg.dismiss());
         dlg.show();
-    }
-
-    private void runNonRootDataCleanup(final String targetPkg, final TextView tvLog) {
-        tvLog.setText("Scanning accessible game folders (Non-Root)...");
-        new Thread(() -> {
-            int deletedFiles = 0;
-            StringBuilder sb = new StringBuilder();
-            String[] dirs = {
-                "/sdcard/Android/data/" + targetPkg,
-                "/storage/emulated/0/Android/data/" + targetPkg
-            };
-            for (String d : dirs) {
-                java.io.File f = new java.io.File(d);
-                if (f.exists()) {
-                    deletedFiles += deleteDirRecursiveCount(f);
-                }
-            }
-            if (deletedFiles > 0) {
-                sb.append("[OK] Deleted ").append(deletedFiles).append(" files in Android/data.\n");
-            } else {
-                sb.append("[INFO] No accessible external files (Android 11+ or already clean).\n");
-            }
-            sb.append("[NEXT] Tap 'Open Game App Info -> Clear Data' & 'Reset Ads ID'.");
-            final String out = sb.toString();
-            ui.post(() -> {
-                tvLog.setText(out);
-                showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981,
-                        tr("Non-Root ক্লিনআপ সম্পন্ন! এবার App Info থেকে Clear Data দিন", "Cleanup done! Now tap App Info -> Clear Data")));
-            });
-        }).start();
-    }
-
-    private int deleteDirRecursiveCount(java.io.File f) {
-        if (f == null || !f.exists()) return 0;
-        int cnt = 0;
-        if (f.isDirectory()) {
-            java.io.File[] children = f.listFiles();
-            if (children != null) {
-                for (java.io.File c : children) cnt += deleteDirRecursiveCount(c);
-            }
-        }
-        if (f.delete()) cnt++;
-        return cnt;
     }
 
     private void runIdentityResetTool(final TextView tvLog, final Button btnRun) {
