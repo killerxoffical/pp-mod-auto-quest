@@ -93,7 +93,10 @@ public class SmsParser {
                 break;
             }
         }
-        if (!hasIncoming && Pattern.compile("(?i)(?:tk\\.?|bdt|টাকা)\\s*[\\d,]+(?:\\.\\d+)?\\s*(?:has\\s+been\\s+)?(?:received|credited|deposited)").matcher(text).find()) {
+        if (!hasIncoming && Pattern.compile("(?i)(?:tk\\.?|bdt|টাকা)\\s*(?:\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)\\s*(?:from|to|in|on|by|has\\s+been)?\\s*(?:received|credited|deposited)").matcher(text).find()) {
+            hasIncoming = true;
+        }
+        if (!hasIncoming && lowerText.contains("received") && (lowerText.contains("a/c:") || lowerText.contains("nexuspay")) && lowerText.contains("txnid")) {
             hasIncoming = true;
         }
         for (String bad : OUTGOING_OR_NON_DEPOSIT) {
@@ -155,17 +158,17 @@ public class SmsParser {
         // 4. Parse Received Amount accurately (ignoring Fee: Tk 0.00 & Balance: Tk ...)
         // Strip Balance & Fee segments first so we never accidentally read Fee or Balance as payment amount!
         String amountSearchText = text
-            .replaceAll("(?i)(?:Current\\s*)?(?:Balance|ব্যালেন্স)[:\\s]*(?:Tk\\.?|BDT|টাকা)?\\s*[\\d,]+(?:\\.\\d+)?", " ")
-            .replaceAll("(?i)(?:Fee|Charge|Comm)[:\\s]*(?:Tk\\.?|BDT|টাকা)?\\s*[\\d,]+(?:\\.\\d+)?", " ");
+            .replaceAll("(?i)(?:Your\\s*)?(?:A/C\\s*)?(?:Current\\s*)?(?:Balance|ব্যালেন্স)[:\\s]*(?:Tk\\.?|BDT|টাকা)?\\s*(?:\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)", " ")
+            .replaceAll("(?i)(?:Fee|Charge|Comm)[:\\s]*(?:Tk\\.?|BDT|টাকা)?\\s*(?:\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)", " ");
 
         double amount = 0.0;
         Pattern[] amtPatterns = new Pattern[] {
             // "Amount: Tk 500.00" or "Amount: 500.00" (Nagad/Upay)
-            Pattern.compile("(?:Amount|Received|Cash[\\s-]*In|Credited|Deposited)[:\\s]*(?:Tk\\.?|BDT|টাকা)?\\s*([\\d,]+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("(?:Amount|Received|Cash[\\s-]*In|Credited|Deposited)[:\\s]*(?:Tk\\.?|BDT|টাকা)?\\s*(\\d[\\d,]*(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE),
             // "Tk 500.00" / "Tk. 500.00" / "Tk500.00" / "BDT 500"
-            Pattern.compile("(?:Tk\\.?|BDT|টাকা)\\s*([\\d,]+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("(?:Tk\\.?|BDT|টাকা)\\s*(\\d[\\d,]*(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE),
             // "500.00 Tk" / "500 টাকা"
-            Pattern.compile("([\\d,]+(?:\\.\\d+)?)\\s*(?:Tk\\.?|BDT|টাকা)", Pattern.CASE_INSENSITIVE)
+            Pattern.compile("(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:Tk\\.?|BDT|টাকা)", Pattern.CASE_INSENSITIVE)
         };
 
         for (Pattern p : amtPatterns) {

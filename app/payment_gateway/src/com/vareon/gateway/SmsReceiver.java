@@ -47,13 +47,20 @@ public class SmsReceiver extends BroadcastReceiver {
                     message = SmsMessage.createFromPdu((byte[]) pdu);
                 }
                 if (message != null) {
-                    if (sender.isEmpty()) {
-                        sender = message.getDisplayOriginatingAddress();
+                    if (sender == null || sender.isEmpty()) {
+                        String addr = message.getDisplayOriginatingAddress();
+                        if (addr == null || addr.trim().isEmpty()) {
+                            addr = message.getOriginatingAddress();
+                        }
+                        sender = addr != null ? addr.trim() : "";
                         if (message.getTimestampMillis() > 0) {
                             timestamp = message.getTimestampMillis();
                         }
                     }
-                    fullBody.append(message.getMessageBody());
+                    String bodyPart = message.getMessageBody();
+                    if (bodyPart != null) {
+                        fullBody.append(bodyPart);
+                    }
                 }
             } catch (Exception ignored) {}
         }

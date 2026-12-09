@@ -1255,9 +1255,27 @@ public final class Guard {
                 out.error = "This redeem code has been disabled.";
                 return out;
             }
-            if (lic.optBoolean("redeemed", false)) {
+            int maxDev = Math.max(1, lic.optInt("max_devices", 1));
+            JSONObject usedMap = lic.optJSONObject("used_devices");
+            if (usedMap == null) usedMap = new JSONObject();
+            String legacyDev = lic.optString("redeemed_device", "").trim();
+            if (usedMap.length() == 0 && lic.optBoolean("redeemed", false) && !legacyDev.isEmpty()) {
+                JSONObject leg = new JSONObject();
+                leg.put("device_id", legacyDev);
+                leg.put("uid", lic.optString("redeemed_by", ""));
+                leg.put("email", lic.optString("redeemed_email", ""));
+                leg.put("redeemed_at", lic.optLong("redeemed_at", 0L));
+                usedMap.put(legacyDev, leg);
+            }
+            if (usedMap.has(devId)) {
+                out.code = "KEY_ALREADY_USED_DEVICE";
+                out.error = "This license key is already activated on this device.";
+                return out;
+            }
+            int curUsedCnt = Math.max(usedMap.length(), lic.optInt("used_count", 0));
+            if (curUsedCnt >= maxDev || (maxDev <= 1 && lic.optBoolean("redeemed", false))) {
                 out.code = "KEY_ALREADY_REDEEMED";
-                out.error = "This redeem code has already been used.";
+                out.error = "This key has reached its maximum device limit (" + curUsedCnt + "/" + maxDev + " devices).";
                 return out;
             }
             String licGame = lic.optString("game_id", "").trim().toLowerCase(Locale.US);
@@ -1314,8 +1332,19 @@ public final class Guard {
                 return out;
             }
 
+            JSONObject devRec = new JSONObject();
+            devRec.put("device_id", devId);
+            devRec.put("uid", uid);
+            devRec.put("email", uObj.optString("email", email));
+            devRec.put("redeemed_at", nowSec);
+            usedMap.put(devId, devRec);
+            int newUsedCnt = usedMap.length();
+
             JSONObject licPatch = new JSONObject();
-            licPatch.put("redeemed", true);
+            licPatch.put("used_devices", usedMap);
+            licPatch.put("used_count", newUsedCnt);
+            licPatch.put("max_devices", maxDev);
+            licPatch.put("redeemed", newUsedCnt >= maxDev);
             licPatch.put("redeemed_by", uid);
             licPatch.put("redeemed_email", uObj.optString("email", email));
             licPatch.put("redeemed_device", devId);
@@ -1351,5 +1380,64 @@ public final class Guard {
             out.error = "Unable to redeem key. Check internet connection.";
             return out;
         }
+    }
+
+    public static JSONObject fetchLivePaymentNumbers() {
+        JSONObject out = new JSONObject();
+        try {
+            out.put("bkash", "01647712206");
+            out.put("nagad", "01647712206");
+            out.put("rocket", "01647712206");
+            String raw = httpRequestDirect("https://firestore.googleapis.com/v1/projects/ppmod1/databases/(default)/documents/config/app", "GET", null);
+            if (raw != null && raw.trim().startsWith("{")) {
+                JSONObject doc = new JSONObject(raw);
+                JSONObject fields = doc.optJSONObject("fields");
+                if (fields != null) {
+                    for (String k : new String[]{"bkash", "nagad", "rocket"}) {
+                        JSONObject fo = fields.optJSONObject(k);
+                        if (fo != null) {
+                            String v = fo.optString("stringValue", "").trim();
+                            if (!v.isEmpty()) out.put(k, v);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    public static JSONObject purchaseKeyWithGateway(Context ctx, String email, String gameId, int durationDays, String method, String trxId) {
+        JSONObject out = new JSONObject();
+        try {
+            if (!verify(ctx)) {
+                out.put("ok", false);
+                out.put("error", "Integrity verification failed.");
+                return out;
+            }
+            android.content.SharedPreferences sp = ctx.getSharedPreferences("pp_lhp_lic", Context.MODE_PRIVATE);
+            String uid = sp.getString("acc_uid", "");
+            if (uid == null) uid = "";
+            JSONObject body = new JSONObject();
+            body.put("email", email == null ? "" : email.trim().toLowerCase(Locale.US));
+            body.put("uid", uid);
+            body.put("device_id", getDeviceId(ctx));
+            body.put("game_id", gameId == null ? "" : gameId.trim().toLowerCase(Locale.US));
+            body.put("duration_days", durationDays);
+            body.put("method", method == null ? "bKash" : method.trim());
+            body.put("trx_id", trxId == null ? "" : trxId.trim().toUpperCase(Locale.US));
+
+            String raw = httpRequestDirect("https://pp-mod-auto-quest.onrender.com/api/lhp/buy-key", "POST", body.toString());
+            if (raw != null && raw.trim().startsWith("{")) {
+                return new JSONObject(raw);
+            }
+            out.put("ok", false);
+            out.put("error", "Invalid server response.");
+        } catch (Throwable t) {
+            try {
+                out.put("ok", false);
+                out.put("error", "Unable to reach payment gateway server. Please try again.");
+            } catch (Throwable ignored) {}
+        }
+        return out;
     }
 }

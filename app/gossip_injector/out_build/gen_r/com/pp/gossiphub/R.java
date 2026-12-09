@@ -16,6 +16,10 @@ public final class R {
     public static final int ic_g_gh=0x7f010004;
     public static final int ic_g_pin=0x7f010005;
     public static final int ic_g_rh=0x7f010006;
+    public static final int ic_g_wh=0x7f010007;
+    public static final int ic_pay_bkash=0x7f010008;
+    public static final int ic_pay_nagad=0x7f010009;
+    public static final int ic_pay_rocket=0x7f01000a;
   }
   public static final class string {
     public static final int app_name=0x7f020000;

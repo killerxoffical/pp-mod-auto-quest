@@ -258,6 +258,10 @@ public final class RootMemWorker {
         return "dragondown".equals(activeGameId) || "com.game.dragondown".equals(activeGamePkg);
     }
 
+    private static boolean isWaveholdMode() {
+        return "wavehold".equals(activeGameId) || "com.and.aym.wls".equals(activeGamePkg);
+    }
+
     private static boolean isGossipMode() {
         return "gossipharbor".equals(activeGameId) || "com.mergegames.gossipharbor".equals(activeGamePkg);
     }
@@ -275,6 +279,7 @@ public final class RootMemWorker {
         if (isCmtMode()) return 200;
         if (isPinJamMode()) return 250;
         if (isDragonDownMode()) return 250;
+        if (isWaveholdMode()) return 250;
         if (isGossipMode()) return 200;
         return 150;
     }
@@ -285,6 +290,7 @@ public final class RootMemWorker {
         if (isCmtMode()) return "Crypto Miner Tycoon";
         if (isPinJamMode()) return "Pin Jam";
         if (isDragonDownMode()) return "Dragon Down";
+        if (isWaveholdMode()) return "Wavehold:Last Stand";
         if (isGossipMode()) return "Gossip Harbor";
         return activeGameId.isEmpty() ? "Game" : activeGameId;
     }
@@ -310,7 +316,8 @@ public final class RootMemWorker {
                         || (isCcMode() && "com.RayGaming.ChaosCruiser".equals(cmd))
                         || (isCmtMode() && "com.mysterytag.cryptominer".equals(cmd))
                         || (isPinJamMode() && "com.pin.jam".equals(cmd))
-                        || (isDragonDownMode() && "com.game.dragondown".equals(cmd))) {
+                        || (isDragonDownMode() && "com.game.dragondown".equals(cmd))
+                        || (isWaveholdMode() && "com.and.aym.wls".equals(cmd))) {
                     try {
                         gamePid = Integer.parseInt(name);
                         gameName = cmd;
@@ -1252,6 +1259,7 @@ public final class RootMemWorker {
         else if (isCcMode()) pkgDir = "com.RayGaming.ChaosCruiser";
         else if (isPinJamMode()) pkgDir = "com.pin.jam";
         else if (isDragonDownMode()) pkgDir = "com.game.dragondown";
+        else if (isWaveholdMode()) pkgDir = "com.and.aym.wls";
 
         File baseData = new File("/data/data/" + pkgDir);
         if (!baseData.exists()) baseData = new File("/data/user/0/" + pkgDir);

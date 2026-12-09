@@ -9332,6 +9332,17 @@ LHP_DEFAULT_GAMES = [
         "last_updated": "09 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+    },
+    {
+        "id": "wavehold",
+        "title": "Wavehold:Last Stand",
+        "package": "com.and.aym.wls",
+        "subtitle": "Wave Clear • Coins • Gems • Upgrades • Auto-Tap",
+        "access_mode": "ROOT",
+        "min_version_code": 19,
+        "last_updated": "09 Dec 2026",
+        "enabled": True,
+        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
     }
 ]
 
@@ -9452,7 +9463,7 @@ def _lhp_fb_load_all():
                 item["package"] = pkg
                 item["package_name"] = pkg
             g_list.append(item)
-        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3, "pinjam": 4, "dragondown": 5}
+        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3, "pinjam": 4, "dragondown": 5, "wavehold": 6}
         g_list.sort(key=lambda x: (rank.get(x["id"], 99), str(x.get("title") or x["id"])))
         if g_list:
             out["games"] = g_list
@@ -9469,7 +9480,18 @@ def _lhp_fb_load_all():
                     item["game_id"] = gid
                     item["allowed_games"] = [gid] if gid else []
                     item["active"] = bool(item.get("active", True))
-                    item["redeemed"] = bool(item.get("redeemed", False))
+                    item["max_devices"] = max(1, int(item.get("max_devices") or 1))
+                    ud = item.get("used_devices") if isinstance(item.get("used_devices"), dict) else {}
+                    item["used_devices"] = ud
+                    item["used_count"] = max(len(ud), int(item.get("used_count") or 0))
+                    item["redeemed"] = bool(item.get("redeemed", False)) or (item["used_count"] >= item["max_devices"])
+                    if item["used_count"] > 0 and not item.get("devices"):
+                        devs = []
+                        for did, dinfo in ud.items():
+                            if isinstance(dinfo, dict):
+                                devs.append({"device_id": str(dinfo.get("device_id") or did), "model": str(dinfo.get("email") or dinfo.get("uid") or "User")})
+                        if devs:
+                            item["devices"] = devs
                     if item["redeemed"] and not item.get("devices"):
                         dev_id = str(item.get("redeemed_device") or "").strip()
                         if dev_id:
@@ -9990,8 +10012,16 @@ def lhp_account_redeem():
         return jsonify({"ok": False, "code": "KEY_NOT_FOUND", "error": "Redeem code not found. Check code or contact admin."}), 404
     if not bool(lic.get("active", True)):
         return jsonify({"ok": False, "code": "KEY_REVOKED", "error": "This redeem code has been disabled."}), 403
-    if bool(lic.get("redeemed")) or (lic.get("devices") and len(lic.get("devices", [])) > 0):
-        return jsonify({"ok": False, "code": "KEY_ALREADY_REDEEMED", "error": "This redeem code has already been used."}), 409
+    max_dev = max(1, int(lic.get("max_devices") or 1))
+    used_devices = lic.get("used_devices") if isinstance(lic.get("used_devices"), dict) else {}
+    if not used_devices and bool(lic.get("redeemed")) and str(lic.get("redeemed_device") or "").strip():
+        ldev = str(lic.get("redeemed_device") or "").strip()
+        used_devices[ldev] = {"device_id": ldev, "uid": lic.get("redeemed_by", ""), "email": lic.get("redeemed_email", "")}
+    if device_id in used_devices:
+        return jsonify({"ok": False, "code": "KEY_ALREADY_USED_DEVICE", "error": "This license key is already activated on this device."}), 409
+    cur_used_cnt = max(len(used_devices), int(lic.get("used_count") or 0))
+    if cur_used_cnt >= max_dev or (max_dev <= 1 and bool(lic.get("redeemed"))):
+        return jsonify({"ok": False, "code": "KEY_ALREADY_REDEEMED", "error": f"This key reached its max device limit ({cur_used_cnt}/{max_dev})."}), 409
 
     now_ts = int(time.time())
     key_games = lic.get("allowed_games") or []
@@ -10008,8 +10038,11 @@ def lhp_account_redeem():
         }), 400
 
     dur_days = int(lic.get("duration_days") or 0)
-    if dur_days <= 0 and int(lic.get("expires_at", 0) or 0) > now_ts:
-        dur_days = max(1, (int(lic.get("expires_at", 0)) - int(lic.get("created_at", now_ts) or now_ts) + 43200) // 86400)
+    lic_exp = int(lic.get("expires_at", 0) or 0)
+    if dur_days > 0 and lic_exp > 0 and now_ts >= lic_exp:
+        return jsonify({"ok": False, "code": "KEY_EXPIRED", "error": "This license key has already expired."}), 403
+    if dur_days <= 0 and lic_exp > now_ts:
+        dur_days = max(1, (lic_exp - int(lic.get("created_at", now_ts) or now_ts) + 43200) // 86400)
 
     gl = acc.get("game_licenses")
     if not isinstance(gl, dict):
@@ -10017,18 +10050,32 @@ def lhp_account_redeem():
     cur = gl.get(raw_single) if isinstance(gl.get(raw_single), dict) else {}
     cur_exp = int(cur.get("expires_at", 0) or 0)
     if dur_days > 0:
-        base_ts = max(now_ts, cur_exp) if cur_exp > now_ts else now_ts
-        new_exp = base_ts + dur_days * 86400
-    else:
-        if int(lic.get("expires_at", 0) or 0) == 0:
-            new_exp = 0
+        if lic_exp > 0:
+            new_exp = lic_exp
         else:
-            new_exp = int(lic.get("expires_at", 0))
+            base_ts = max(now_ts, cur_exp) if cur_exp > now_ts else now_ts
+            new_exp = base_ts + dur_days * 86400
+    else:
+        new_exp = 0 if lic_exp == 0 else lic_exp
 
-    lic["redeemed"] = True
+    used_devices[device_id] = {
+        "device_id": device_id,
+        "uid": str(acc.get("uid") or ""),
+        "email": email,
+        "redeemed_at": now_ts
+    }
+    new_used_cnt = len(used_devices)
+    lic["used_devices"] = used_devices
+    lic["used_count"] = new_used_cnt
+    lic["max_devices"] = max_dev
+    lic["redeemed"] = (new_used_cnt >= max_dev)
     lic["redeemed_by"] = email
     lic["redeemed_device"] = device_id
     lic["redeemed_at"] = now_ts
+    if not lic.get("first_redeemed_at"):
+        lic["first_redeemed_at"] = now_ts
+    if dur_days > 0 and lic_exp == 0:
+        lic["expires_at"] = new_exp
     lic["updated_at"] = now_ts
     lic["devices"] = [{
         "device_id": device_id,
@@ -10064,6 +10111,233 @@ def lhp_account_redeem():
         "server_time": now_ts,
         "message": f"Redeemed {g_title} successfully!"
     }), 200
+
+
+LHP_GW_CF_API = "https://ppmod-api.tredarskvt.workers.dev"
+
+
+@app.route("/api/lhp/buy-key", methods=["POST"])
+def lhp_buy_key_gateway():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip().lower()
+    uid = str(data.get("uid") or "").strip()[:128]
+    game_id = _normalize_lhp_game_id(data.get("game_id") or "")
+    try:
+        dur_days = int(data.get("duration_days"))
+    except Exception:
+        dur_days = -1
+    method = str(data.get("method") or "").strip()
+    method_low = method.lower()
+    trx_id = re.sub(r"[^A-Z0-9_-]", "", str(data.get("trx_id") or data.get("trxId") or "").strip().upper())
+
+    if not email or "@" not in email:
+        return jsonify({"ok": False, "error": "Please sign in first before purchasing."}), 401
+    if not game_id:
+        return jsonify({"ok": False, "error": "Invalid game selected."}), 400
+    if dur_days not in (0, 7, 30):
+        return jsonify({"ok": False, "error": "Invalid license plan selected (choose 7d, 30d, or Lifetime)."}), 400
+    if method_low in ("other", "other country", "international"):
+        return jsonify({"ok": False, "error": "Please contact Admin (@Blackmoney54) on Telegram for international payments."}), 400
+    if method_low not in ("bkash", "nagad", "rocket"):
+        return jsonify({"ok": False, "error": "Invalid payment method. Choose bKash, Nagad, or Rocket."}), 400
+    if len(trx_id) < 5 or len(trx_id) > 40:
+        return jsonify({"ok": False, "error": "Invalid Transaction ID (TrxID)."}), 400
+
+    store = load_lhp_store(force_refresh=True)
+    games_list = store.get("games") or LHP_DEFAULT_GAMES
+    target_game = None
+    for g in games_list:
+        if isinstance(g, dict) and str(g.get("id") or "").strip().lower() == game_id:
+            target_game = g
+            break
+    if not target_game:
+        for dg in LHP_DEFAULT_GAMES:
+            if dg["id"] == game_id:
+                target_game = dg
+                break
+    if not target_game:
+        return jsonify({"ok": False, "error": f"Unknown game '{game_id}'."}), 404
+
+    game_title = str(target_game.get("title") or game_id)
+    pricing = _sanitize_lhp_pricing(target_game.get("pricing"))
+    if dur_days == 7:
+        amount_bdt = int(pricing.get("d7_bdt", 350))
+    elif dur_days == 30:
+        amount_bdt = int(pricing.get("d30_bdt", 950))
+    else:
+        amount_bdt = int(pricing.get("life_bdt", 2400))
+    if amount_bdt <= 0:
+        return jsonify({"ok": False, "error": "Invalid plan price configuration."}), 400
+
+    with LHP_LOCK:
+        # 1. Pre-check Firebase used_trx lock
+        ok_fb_chk, existing_trx = _lhp_fb_req(f"/used_trx/{trx_id}", "GET")
+        if ok_fb_chk and existing_trx is not None:
+            return jsonify({"ok": False, "code": "TRX_USED", "error": "This Transaction ID has already been used!"}), 409
+
+        # 2. Pre-check global Cloudflare D1 TrxID lock (shared with PP Quest)
+        try:
+            r_chk = requests.post(
+                f"{LHP_GW_CF_API}/api/trx/check-lock",
+                json={"trxId": trx_id, "uid": f"LHP:{email}", "amount": amount_bdt, "lockNow": False},
+                timeout=12
+            )
+            chk_data = r_chk.json() if r_chk.content else {}
+            if not r_chk.ok or chk_data.get("duplicate"):
+                return jsonify({
+                    "ok": False,
+                    "code": "TRX_DUPLICATE",
+                    "error": "This Transaction ID has already been used in PP Quest or PP LHP!"
+                }), 409
+        except Exception as e:
+            return jsonify({"ok": False, "error": f"Unable to verify TrxID lock status: {e}"}), 502
+
+        # 3. Verify incoming SMS in Payment Gateway /api/gateway/recent
+        try:
+            r_gw = requests.get(f"{LHP_GW_CF_API}/api/gateway/recent", timeout=12)
+            gw_data = r_gw.json() if r_gw.content else {}
+            if not r_gw.ok or not gw_data.get("ok"):
+                return jsonify({"ok": False, "error": "Payment gateway temporarily unavailable. Please retry shortly."}), 502
+        except Exception as e:
+            return jsonify({"ok": False, "error": f"Failed to reach Payment Gateway: {e}"}), 502
+
+        tx_list = gw_data.get("transactions") or gw_data.get("list") or []
+        matched = None
+        for t in tx_list:
+            if isinstance(t, dict) and str(t.get("trxId") or "").strip().upper() == trx_id:
+                matched = t
+                break
+        if not matched:
+            return jsonify({
+                "ok": False,
+                "code": "TRX_NOT_FOUND",
+                "error": "Payment SMS not found yet for this TrxID. Wait 15-30s after sending money and try again."
+            }), 404
+        if int(matched.get("claimed") or 0) == 1:
+            return jsonify({
+                "ok": False,
+                "code": "TRX_CLAIMED",
+                "error": "This Transaction ID has already been claimed!"
+            }), 409
+
+        server_ms = int((gw_data.get("stats") or {}).get("serverTime") or int(time.time() * 1000))
+        recv_ms = int(matched.get("receivedAt") or 0)
+        if recv_ms > 0 and (server_ms - recv_ms) > 30 * 60 * 1000:
+            return jsonify({
+                "ok": False,
+                "code": "TRX_EXPIRED",
+                "error": "This payment SMS is older than 30 minutes (expired). Contact Admin @Blackmoney54."
+            }), 400
+
+        tx_method = str(matched.get("method") or "").strip().lower()
+        if tx_method in ("bkash", "nagad", "rocket") and tx_method != method_low:
+            return jsonify({
+                "ok": False,
+                "code": "METHOD_MISMATCH",
+                "error": f"Payment received via {matched.get('method')}, not {method}. Select the right method!"
+            }), 400
+
+        try:
+            tx_amt = float(matched.get("amount") or 0)
+        except Exception:
+            tx_amt = 0.0
+        if tx_amt + 0.01 < float(amount_bdt):
+            return jsonify({
+                "ok": False,
+                "code": "AMOUNT_LOW",
+                "error": f"Insufficient amount: received Tk{tx_amt:g}, required Tk{amount_bdt} for {game_title}."
+            }), 400
+
+        # 4. Lock TrxID atomically in Cloudflare D1 (shared with PP Quest) + Gateway
+        try:
+            r_lock = requests.post(
+                f"{LHP_GW_CF_API}/api/trx/check-lock",
+                json={"trxId": trx_id, "uid": f"LHP:{email}", "amount": amount_bdt, "lockNow": True},
+                timeout=12
+            )
+            lock_data = r_lock.json() if r_lock.content else {}
+            if not r_lock.ok or not lock_data.get("ok") or lock_data.get("duplicate"):
+                return jsonify({
+                    "ok": False,
+                    "code": "TRX_LOCK_FAILED",
+                    "error": "Transaction ID could not be locked (possibly just used elsewhere)."
+                }), 409
+        except Exception as e:
+            return jsonify({"ok": False, "error": f"Failed to lock TrxID in D1: {e}"}), 502
+
+        try:
+            requests.post(
+                f"{LHP_GW_CF_API}/api/gateway/admin-claim",
+                json={
+                    "trxId": trx_id,
+                    "uid": f"LHP:{email}",
+                    "coins": 0,
+                    "adminName": f"PP LHP Auto ({game_title})"
+                },
+                timeout=8
+            )
+        except Exception as e:
+            print(f"[!] Gateway admin-claim warning for {trx_id}: {e}")
+
+        # 5. Generate unique 2-device license key & save in Firebase RTDB
+        now_ts = int(time.time())
+        licenses = store.get("licenses") or {}
+        _, raw_fb_lics = _lhp_fb_req("/licenses", "GET")
+        existing_keys = set(licenses.keys())
+        if isinstance(raw_fb_lics, dict):
+            existing_keys.update(str(k).upper() for k in raw_fb_lics.keys())
+        new_key = _generate_lhp_license_key(existing_keys)
+
+        lic_record = {
+            "key": new_key,
+            "game_id": game_id,
+            "allowed_games": [game_id],
+            "duration_days": dur_days,
+            "max_devices": 1,
+            "used_count": 0,
+            "used_devices": {},
+            "active": True,
+            "redeemed": False,
+            "created_at": now_ts,
+            "expires_at": 0,
+            "buyer_email": email,
+            "buyer_uid": uid,
+            "payment_method": method,
+            "payment_trx": trx_id,
+            "amount_bdt": amount_bdt,
+            "note": f"Auto Buy ({method} Trx:{trx_id} • Tk{amount_bdt})"
+        }
+        used_trx_rec = {
+            "trx_id": trx_id,
+            "email": email,
+            "uid": uid,
+            "game_id": game_id,
+            "duration_days": dur_days,
+            "amount_bdt": amount_bdt,
+            "method": method,
+            "key": new_key,
+            "created_at": now_ts
+        }
+
+        ok_put_trx, _ = _lhp_fb_req(f"/used_trx/{trx_id}", "PUT", used_trx_rec)
+        ok_put_lic, _ = _lhp_fb_req(f"/licenses/{new_key}", "PUT", lic_record)
+        if not ok_put_lic or not ok_put_trx:
+            return jsonify({"ok": False, "error": "Payment locked, but failed to persist license key. Contact Admin with TrxID!"}), 500
+
+        licenses[new_key] = lic_record
+        store["licenses"] = licenses
+        save_lhp_store(store)
+
+        return jsonify({
+            "ok": True,
+            "key": new_key,
+            "game_id": game_id,
+            "game_title": game_title,
+            "duration_days": dur_days,
+            "amount_bdt": amount_bdt,
+            "max_devices": 1,
+            "trx_id": trx_id
+        }), 200
 
 
 @app.route("/api/lhp/games", methods=["GET"])

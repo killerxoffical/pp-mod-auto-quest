@@ -610,7 +610,7 @@ public class MainActivity extends Activity implements View.OnClickListener {
                     new String[] { "address", "body", "date" },
                     "date >= ?",
                     new String[] { String.valueOf(cutoff) },
-                    "date DESC LIMIT 25"
+                    "date DESC LIMIT 40"
                 );
                 if (cursor != null) {
                     while (cursor.moveToNext()) {
@@ -626,6 +626,30 @@ public class MainActivity extends Activity implements View.OnClickListener {
                                 GatewayHttp.forwardSmsSync(storage, rec, null);
                                 uploaded++;
                             }
+                        }
+                    }
+                    cursor.close();
+                    cursor = null;
+                }
+                cursor = activity.getContentResolver().query(
+                    Uri.parse("content://sms"),
+                    new String[] { "address", "body", "date" },
+                    "type = 1 AND date >= ?",
+                    new String[] { String.valueOf(cutoff) },
+                    "date DESC LIMIT 40"
+                );
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        String address = cursor.getString(0);
+                        String body = cursor.getString(1);
+                        long date = cursor.getLong(2);
+
+                        SmsRecord rec = SmsParser.parse(address, body, date);
+                        if (rec != null && !storage.isTrxSynced(rec.getTrxId())) {
+                            found++;
+                            storage.addRecord(rec);
+                            GatewayHttp.forwardSmsSync(storage, rec, null);
+                            uploaded++;
                         }
                     }
                 }
