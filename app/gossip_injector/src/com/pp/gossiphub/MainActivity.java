@@ -2184,6 +2184,8 @@ public final class MainActivity extends Activity {
                     "Auto Coins • Gems • Surge • Level Bypass", "ROOT", 7, true, 3, 350, 8, 950, 20, 2400, "07 Dec 2026"));
             catalogGames.add(new GameEntry("pinjam", "Pin Jam", "com.pin.jam",
                     "Auto Coins • Boosters • Stage Bypass • Auto-Tap", "ROOT", 19, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
+            catalogGames.add(new GameEntry("dragondown", "Dragon Down", "com.game.dragondown",
+                    "Coins • Gems • Stamina • Stage Bypass • Auto-Tap", "ROOT", 19, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
         }
     }
 
@@ -2194,6 +2196,7 @@ public final class MainActivity extends Activity {
         if ("chaoscruiser".equals(k)) return "com.RayGaming.ChaosCruiser";
         if ("cryptominer".equals(k)) return "com.mysterytag.cryptominer";
         if ("pinjam".equals(k)) return "com.pin.jam";
+        if ("dragondown".equals(k)) return "com.game.dragondown";
         if ("gossipharbor".equals(k)) return "com.mergegames.gossipharbor";
         return "";
     }
@@ -2206,6 +2209,7 @@ public final class MainActivity extends Activity {
         if ("chaoscruiser".equals(k)) return 2;
         if ("cryptominer".equals(k)) return 3;
         if ("pinjam".equals(k)) return 4;
+        if ("dragondown".equals(k)) return 5;
         return 10;
     }
 
@@ -2533,6 +2537,8 @@ public final class MainActivity extends Activity {
             iv.setImageResource(R.drawable.ic_g_cmt);
         } else if ("pinjam".equals(id)) {
             iv.setImageResource(R.drawable.ic_g_pin);
+        } else if ("dragondown".equals(id)) {
+            iv.setImageResource(R.drawable.ic_g_dd);
         } else {
             iv.setImageResource(R.drawable.app_icon);
         }
@@ -3099,6 +3105,7 @@ public final class MainActivity extends Activity {
         boolean isCc = "chaoscruiser".equalsIgnoreCase(g.id) || "com.RayGaming.ChaosCruiser".equals(g.pkg);
         boolean isCmt = "cryptominer".equalsIgnoreCase(g.id) || "com.mysterytag.cryptominer".equals(g.pkg);
         boolean isPj = "pinjam".equalsIgnoreCase(g.id) || "com.pin.jam".equals(g.pkg);
+        boolean isDd = "dragondown".equalsIgnoreCase(g.id) || "com.game.dragondown".equals(g.pkg);
         if (detailFeaturesList != null) {
             detailFeaturesList.removeAllViews();
             CharSequence[] lines;
@@ -3124,6 +3131,12 @@ public final class MainActivity extends Activity {
                 lines = new CharSequence[] {
                     iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো কয়েন ও বুস্টার ইনজেক্টর", "Auto Coins & Boosters Injector")),
                     iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("আনলিমিটেড পিনস / লাইভস লক", "Pins / Lives Boost & Lock Value")),
+                    iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট স্টেজ বাইপাস (Lv. ১-২৫০) + অটো-ট্যাপ", "Smart Stage Bypass (Lv. 1–250) + Auto-Tap"))
+                };
+            } else if (isDd) {
+                lines = new CharSequence[] {
+                    iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো কয়েনস ও জেমস ইনজেক্টর", "Auto Coins & Gems Injector")),
+                    iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("আনলিমিটেড স্ট্যামিনা বুস্ট ও ভ্যালু লক", "Stamina Boost & Lock Value")),
                     iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট স্টেজ বাইপাস (Lv. ১-২৫০) + অটো-ট্যাপ", "Smart Stage Bypass (Lv. 1–250) + Auto-Tap"))
                 };
             } else {
@@ -3173,6 +3186,24 @@ public final class MainActivity extends Activity {
                         "1. Tap 'Launch Crypto Miner Tycoon + Open Panel' to auto-connect.\n" +
                         "2. Pick Coins / Surge / Gems in dropdown and tap Apply or Lock Value.\n" +
                         "3. Use 'Level' for Level Bypass (Max Lv. 200) & Speed Selector!"
+                ));
+            } else if (isPj) {
+                tvGuideBody.setText(tr(
+                        "১. 'Launch Pin Jam + Open Panel' চাপলে গেমের ওপর বাবল আসবে ও অটো-সিঙ্ক হবে।\n" +
+                        "২. Coins / Pins / Boosters বেছে ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock Value দিন।\n" +
+                        "৩. 'Stage' দিয়ে স্টেজ আনলক (ম্যাক্স ২৫০) ও 'Auto-Tap' স্পিড কন্ট্রোল করুন!",
+                        "1. Tap 'Launch Pin Jam + Open Panel' to auto-connect.\n" +
+                        "2. Pick Coins / Pins / Boosters in dropdown and tap Apply or Lock Value.\n" +
+                        "3. Use 'Stage' for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
+                ));
+            } else if (isDd) {
+                tvGuideBody.setText(tr(
+                        "১. 'Launch Dragon Down + Open Panel' চাপলে গেমের ওপর বাবল আসবে ও অটো-সিঙ্ক হবে।\n" +
+                        "২. Coins / Stamina / Gems বেছে ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock Value দিন।\n" +
+                        "৩. 'Stage' দিয়ে স্টেজ আনলক (ম্যাক্স ২৫০) ও 'Auto-Tap' স্পিড কন্ট্রোল করুন!",
+                        "1. Tap 'Launch Dragon Down + Open Panel' to auto-connect.\n" +
+                        "2. Pick Coins / Stamina / Gems in dropdown and tap Apply or Lock Value.\n" +
+                        "3. Use 'Stage' for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
                 ));
             } else {
                 tvGuideBody.setText(tr(
