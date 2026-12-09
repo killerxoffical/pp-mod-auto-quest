@@ -224,7 +224,7 @@ public final class MainActivity extends Activity {
     private volatile boolean catalogSyncInFlight = false;
     private ValueAnimator skeletonPulseAnim = null;
     private TextView tvGuideBody, tvGuideHdr, tvDetModePill, tvDetLicPill, tvAuthErr;
-    private LinearLayout detailFeaturesList, detailRunWrap, detailLockedWrap, detailPriceRows, detailBanFixWrap, detailSaveBackupWrap, settingsResetCard;
+    private LinearLayout detailFeaturesList, detailRunWrap, detailLockedWrap, detailPriceRows, detailBanFixWrap, detailSaveBackupWrap;
     private Button btnDetBuyTg, btnDetActivateKey, btnBanFixTool;
     private volatile boolean verifyingLicense = false;
 
@@ -1675,31 +1675,6 @@ public final class MainActivity extends Activity {
         setGuidesCard.addView(space(6));
         setGuidesCard.addView(btnCommunity);
         sSec.addView(setGuidesCard);
-        sSec.addView(space(10));
-
-        settingsResetCard = new LinearLayout(this);
-        settingsResetCard.setOrientation(LinearLayout.VERTICAL);
-        settingsResetCard.setPadding(dp(14), dp(13), dp(14), dp(13));
-        settingsResetCard.setBackground(roundBox(0xFFFEF2F2, 14, 0xFFFECACA, 1));
-        TextView srTitle = new TextView(this);
-        srTitle.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF991B1B, tr("ব্যান ফিক্স ও ডিভাইস রিসেট (Root)", "Ban Fix & Device Reset (Root)")));
-        srTitle.setTextColor(0xFF991B1B);
-        srTitle.setTextSize(13f);
-        srTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        TextView srSub = new TextView(this);
-        srSub.setText(tr(
-                "লাইসেন্সধারীদের জন্য Gossip Harbor ব্যান ফিক্স ও ডিভাইস রিসেট টুল (Root):",
-                "Unlocked for active license holders — reset Gossip Harbor data, Ad ID & device identity (Root):"));
-        srSub.setTextColor(0xFF7F1D1D);
-        srSub.setTextSize(11f);
-        srSub.setPadding(0, dp(4), 0, dp(10));
-        Button btnSetReset = makeGradBtn(iconTxt(VectorIcons.ICON_SHIELD, Color.WHITE, tr("ব্যান ফিক্স / ডিভাইস রিসেট খুলুন", "Open Device Reset Tool")),
-                0xFFDC2626, 0xFFB91C1C, v -> showDeviceResetDialog());
-        settingsResetCard.addView(srTitle);
-        settingsResetCard.addView(srSub);
-        settingsResetCard.addView(btnSetReset);
-        settingsResetCard.setVisibility(Guard.isDeviceResetAllowed(this) ? View.VISIBLE : View.GONE);
-        sSec.addView(settingsResetCard);
         sSec.addView(space(10));
 
         LinearLayout infoFoot = new LinearLayout(this);
@@ -3505,8 +3480,8 @@ public final class MainActivity extends Activity {
 
     private void showDeviceResetDialog() {
         if (isFinishing()) return;
-        if (!Guard.isDeviceResetAllowed(this)) {
-            showToastPill(iconTxt(VectorIcons.ICON_LOCK, 0xFFDC2626, tr("এই টুলটি ব্যবহার করতে গেম লাইসেন্স অ্যাক্টিভ থাকতে হবে", "Purchase & redeem a license to unlock Device Reset")));
+        if (!Guard.isAdminBuild() && (!Guard.isDeviceResetAllowed(this) || !isGameAllowedByLicense("gossipharbor"))) {
+            showToastPill(iconTxt(VectorIcons.ICON_LOCK, 0xFFDC2626, tr("এই টুলটি ব্যবহার করতে Gossip Harbor লাইসেন্স অ্যাক্টিভ থাকতে হবে", "Purchase Gossip Harbor license to unlock Ban Fix")));
             return;
         }
         final boolean hasRoot = findSuBinaryPath() != null;
@@ -4277,8 +4252,10 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshSettingsResetUi() {
-        if (settingsResetCard != null) {
-            settingsResetCard.setVisibility(Guard.isDeviceResetAllowed(this) ? View.VISIBLE : View.GONE);
+        if (detailBanFixWrap != null && gameDetailSection != null && gameDetailSection.getVisibility() == View.VISIBLE) {
+            GameEntry cur = findGameById(selectedGameId);
+            boolean isGh = cur != null && ("gossipharbor".equalsIgnoreCase(cur.id) || "com.mergegames.gossipharbor".equals(cur.pkg));
+            detailBanFixWrap.setVisibility((isGh && isGameAllowedByLicense("gossipharbor") && Guard.isDeviceResetAllowed(this)) ? View.VISIBLE : View.GONE);
         }
     }
 

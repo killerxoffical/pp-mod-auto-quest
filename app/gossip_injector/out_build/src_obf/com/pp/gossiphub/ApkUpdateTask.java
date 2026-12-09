@@ -22,19 +22,19 @@ public final class ApkUpdateTask {
             final ProgressBar bar, final TextView statusTv, final Button actionBtn) {
         if (act == null || downloading) return;
         if (urlStr == null || urlStr.trim().isEmpty()) {
-            if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{105,81,40,28,-16,-46,-66,-39,124,88,33,27,-8,-36,-77,-107,48,67,39,3,-25,-123}, 32));
+            if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{-11,-75,-116,120,84,62,18,-75,-48,-68,-123,127,92,32,15,-23,-116,-89,-125,103,67,105}, 188));
             return;
         }
         downloading = true;
         if (actionBtn != null) {
             actionBtn.setEnabled(false);
-            actionBtn.setText(com.pp.gossiphub.Guard.d(new byte[]{121,51,12,-12,-43,-73,-106,114,92,58,20,-68,-97,-2}, 61));
+            actionBtn.setText(com.pp.gossiphub.Guard.d(new byte[]{-41,-35,-90,-98,99,65,44,8,-30,-60,-82,-58,41,8}, 147));
         }
         if (bar != null) {
             bar.setIndeterminate(true);
             bar.setProgress(0);
         }
-        if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{-117,-120,104,75,33,0,-10,-56,-82,-72,-34,105,83,123,9,-4,-54,-95,-109,103,26,125,92}, 200));
+        if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{50,-1,-63,-96,-120,111,95,35,7,-17,-121,-78,-118,36,80,39,19,-10,-6,-52,-13,-46,53}, 113));
 
         new Thread(() -> {
             InputStream in = null;
@@ -48,13 +48,13 @@ public final class ApkUpdateTask {
                     conn.setInstanceFollowRedirects(true);
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(30000);
-                    conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{-32,-93,-68,-101,109,72,118,63,-9,-37,-72,-110,124,90,52}, 161), com.pp.gossiphub.Guard.d(new byte[]{-39,-85,-117,99,88,34,30,-16}, 176));
-                    conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{108,43,18,-28,-104,-107,-108,119,95,36}, 57), com.pp.gossiphub.Guard.d(new byte[]{-53,-22,-107,-80,71,27,0,4,-9,-45,-91,-107,125,1,124,66,-69}, 155));
+                    conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{6,5,-26,-63,-77,-106,44,101,81,61,18,-8,-46,-76,-98}, 71), com.pp.gossiphub.Guard.d(new byte[]{79,33,1,-19,-42,-88,-108,-122}, 38));
+                    conn.setRequestProperty(com.pp.gossiphub.Guard.d(new byte[]{44,-21,-46,-92,-40,85,84,55,31,-28}, 121), com.pp.gossiphub.Guard.d(new byte[]{-122,-91,88,123,2,92,-59,-33,-86,-116,120,78,56,70,-71,-119,-10}, 214));
                     conn.connect();
                     status = conn.getResponseCode();
                     if (status == HttpURLConnection.HTTP_MOVED_PERM || status == HttpURLConnection.HTTP_MOVED_TEMP
                             || status == 307 || status == 308) {
-                        String loc = conn.getHeaderField(com.pp.gossiphub.Guard.d(new byte[]{11,9,-26,-59,-73,-117,110,78}, 71));
+                        String loc = conn.getHeaderField(com.pp.gossiphub.Guard.d(new byte[]{34,-30,-49,-86,-98,96,71,41}, 110));
                         if (loc != null && !loc.isEmpty()) {
                             url = new URL(url, loc);
                             conn.disconnect();
@@ -64,12 +64,12 @@ public final class ApkUpdateTask {
                     break;
                 }
                 if (status < 200 || status >= 400) {
-                    throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{13,48,-41,-14,-31}, 69) + status);
+                    throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{81,108,3,38,-75}, 25) + status);
                 }
                 long total = Build.VERSION.SDK_INT >= 24 ? conn.getContentLengthLong() : conn.getContentLength();
                 File dir = act.getCacheDir();
                 if (dir == null) dir = act.getExternalFilesDir(null);
-                File outApk = new File(dir, com.pp.gossiphub.Guard.d(new byte[]{-102,-71,87,107,14,53,-37,-10,-78,-123,97,107,91,115,29,-21,-47}, 202));
+                File outApk = new File(dir, com.pp.gossiphub.Guard.d(new byte[]{-120,-89,73,121,28,35,-51,-28,-96,-117,111,89,41,69,-21,-39,-93}, 216));
                 if (outApk.exists()) outApk.delete();
 
                 in = conn.getInputStream();
@@ -82,7 +82,7 @@ public final class ApkUpdateTask {
                     if (!checkedSig && n >= 2) {
                         checkedSig = true;
                         if (buf[0] != 0x50 || buf[1] != 0x4B) {
-                            throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{93,93,36,16,-4,-58,-86,-51,77,123,1,73,-18,-50,-86,-128,36,81,39,2,-27,-10,-56,-72,-104,53}, 20));
+                            throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{45,-19,-44,-96,-116,-106,122,29,29,43,-47,-103,-66,-98,122,80,116,1,-9,-46,-75,-122,120,72,40,69}, 100));
                         }
                     }
                     out.write(buf, 0, n);
@@ -97,8 +97,8 @@ public final class ApkUpdateTask {
                             }
                         }
                         if (statusTv != null) {
-                            String kb = String.valueOf(fGot / 1024) + com.pp.gossiphub.Guard.d(new byte[]{58,114,26}, 26);
-                            statusTv.setText(pct >= 0 ? (com.pp.gossiphub.Guard.d(new byte[]{110,38,31,-23,-54,-86,-123,103,75,47,7,81,-80,-109,-4}, 42) + pct + com.pp.gossiphub.Guard.d(new byte[]{11,109,68}, 46) + kb + ")") : (com.pp.gossiphub.Guard.d(new byte[]{60,-8,-63,-69,-104,124,83,53,25,-31,-55,-29,-62,37,10}, 120) + kb));
+                            String kb = String.valueOf(fGot / 1024) + com.pp.gossiphub.Guard.d(new byte[]{-78,-6,-110}, 146);
+                            statusTv.setText(pct >= 0 ? (com.pp.gossiphub.Guard.d(new byte[]{51,-7,-62,-70,-97,125,80,52,6,-32,-54,-30,-59,36,9}, 119) + pct + com.pp.gossiphub.Guard.d(new byte[]{-24,-52,35}, 205) + kb + ")") : (com.pp.gossiphub.Guard.d(new byte[]{6,14,-9,-15,-46,-78,-99,127,83,55,31,-71,-104,-5,-44}, 66) + kb));
                         }
                     });
                 }
@@ -108,18 +108,18 @@ public final class ApkUpdateTask {
                 in.close();
                 in = null;
                 if (got < 50000 || (total > 0 && got < total)) {
-                    throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{-35,-35,-79,-98,125,95,34,8,-8,-50,-22,-115,103,80,40,9,-21,-62,-90,-63,40}, 148) + got + (total > 0 ? "/" + total : "") + com.pp.gossiphub.Guard.d(new byte[]{97,2,6,-22,-40,-81,-46,52}, 65));
+                    throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{121,33,13,-30,-63,-69,-122,108,92,34,70,-31,-53,-76,-116,109,79,94,58,93,-76}, 48) + got + (total > 0 ? "/" + total : "") + com.pp.gossiphub.Guard.d(new byte[]{110,15,-11,-33,-81,-102,33,9}, 78));
                 }
                 try {
                     android.content.pm.PackageInfo archInfo = act.getPackageManager().getPackageArchiveInfo(outApk.getAbsolutePath(), 0);
                     if (archInfo == null) {
-                        throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{32,-48,-44,-98,-68,-114,120,82,48,14,-14,-106,-68,-102,101,83,61,25,-21,-128,-19,-71,120,79,105,43,-24,-42,-68,-60,86,112,13,64,89,-66,-44,-78,-120,110,88,52,27,-74,-61,-67,-110,50,83,34,0,-7,-34,-87,-103,36}, 97));
+                        throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{-11,-125,-71,49,81,61,13,-27,-59,-67,-113,41,65,41,16,-28,-56,-86,-122,47,0,106,45,24,-68,-8,-75,-119,97,23,3,39,-40,-109,-12,-47,121,65,61,25,-19,-57,-90,-55,126,78,39,69,-26,-47,-83,-106,115,122,76,115}, 180));
                     }
                     int archVer = Build.VERSION.SDK_INT >= 28 ? (int) archInfo.getLongVersionCode() : archInfo.versionCode;
                     android.content.pm.PackageInfo curInfo = act.getPackageManager().getPackageInfo(act.getPackageName(), 0);
                     int curVer = curInfo != null ? (Build.VERSION.SDK_INT >= 28 ? (int) curInfo.getLongVersionCode() : curInfo.versionCode) : 1;
                     if (archVer < curVer) {
-                        throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{8,31,-21,-50,-78,-124,53,117,3,57,-79,-39,-68,-50,98,64,47,15,-5,-120,-17,-124}, 91) + archVer + com.pp.gossiphub.Guard.d(new byte[]{0,3,126,20,-14,-56,-82,-104,116,91,51,17,-76,-47}, 32) + curVer + com.pp.gossiphub.Guard.d(new byte[]{-30,-60,41,124,38,22,-91,-25,-84,-110,120,0,106,12,49,-68,-44,-88,-39,109,71,50,20,-32,-42,-14,-93,34,15,34,4,-30,-64,-28}, 203));
+                        throw new Exception(com.pp.gossiphub.Guard.d(new byte[]{-64,-41,-93,-122,106,92,109,45,-37,-31,-23,-127,116,6,42,8,-25,-57,-77,-64,-41,124}, 147) + archVer + com.pp.gossiphub.Guard.d(new byte[]{92,-89,-102,-80,-106,100,66,52,24,-1,-41,-75,-48,109}, 124) + curVer + com.pp.gossiphub.Guard.d(new byte[]{-104,-2,-49,90,76,60,75,-55,-58,-72,-98,38,112,22,47,-94,-50,-78,-1,-117,109,88,58,14,-4,-104,-123,-60,53,88,58,28,-6,-98}, 177));
                     }
                 } catch (Exception verEx) {
                     throw verEx;
@@ -131,23 +131,23 @@ public final class ApkUpdateTask {
                         bar.setIndeterminate(false);
                         bar.setProgress(100);
                     }
-                    if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{45,114,-120,12,15,5,-2,-58,-85,-119,100,64,99,1,-18,-51,-49,-78,-104,104,94,123,89,-41,-57,-77,-101,125,93,53,81,-7,-63,-67,-103,109,71,38,12,-6,-119,-24,-53}, 207));
+                    if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{-118,27,35,-27,-96,108,85,47,12,16,-1,-39,-4,-104,117,84,40,27,-13,-63,-79,-46,50,126,32,10,-32,-60,-94,-116,42,64,38,20,-14,-60,-88,-113,103,83,110,113,80}, 104));
                     if (actionBtn != null) {
                         actionBtn.setEnabled(true);
-                        actionBtn.setText(com.pp.gossiphub.Guard.d(new byte[]{-50,-62,-17,41,-102,-112,-106,100,66,52,24,-1,-110,-124,-128,107,79,57,9,-85,-28,-90,-97}, 62));
+                        actionBtn.setText(com.pp.gossiphub.Guard.d(new byte[]{-43,-37,-16,48,-127,-119,-79,-115,105,93,55,22,-71,-19,-89,-110,116,64,54,82,-33,-33,-72}, 37));
                         actionBtn.setOnClickListener(v -> installApk(act, finalApk, statusTv));
                     }
                     installApk(act, finalApk, statusTv);
                 });
             } catch (Throwable e) {
                 downloading = false;
-                final String msg = e.getMessage() == null ? com.pp.gossiphub.Guard.d(new byte[]{-62,-54,-77,-115,110,78,33,59,94,-5,-35,-78,-106,124,92}, 134) : e.getMessage();
+                final String msg = e.getMessage() == null ? com.pp.gossiphub.Guard.d(new byte[]{-41,-35,-90,-98,99,65,44,8,-85,-52,-88,-127,107,67,33}, 147) : e.getMessage();
                 act.runOnUiThread(() -> {
                     if (bar != null) bar.setIndeterminate(false);
-                    if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{35,122,95,-15,-123,-45,91}, 193) + msg);
+                    if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{-83,-12,45,67,115,101,41}, 79) + msg);
                     if (actionBtn != null) {
                         actionBtn.setEnabled(true);
-                        actionBtn.setText(com.pp.gossiphub.Guard.d(new byte[]{-74,-6,16,39,-30,-77,101,107,76,36,92,-33,-43,-82,-106,123,89,52,16}, 70));
+                        actionBtn.setText(com.pp.gossiphub.Guard.d(new byte[]{-127,15,59,74,-51,94,78,62,27,-15,-121,-126,-118,115,77,46,14,-31,-5}, 113));
                     }
                 });
             } finally {
@@ -161,8 +161,8 @@ public final class ApkUpdateTask {
     public static void installApk(Activity act, File apk, TextView statusTv) {
         try {
             if (Build.VERSION.SDK_INT >= 26 && !act.getPackageManager().canRequestPackageInstalls()) {
-                if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{-21,-91,-124,104,81,101,67,-54,-52,-78,-108,-98,114,81,124,14,-12,-46,-74,-104,97,91,116,18,-30,-63,-93,-56,34,13,56,3,-17,-57,-24,-109,103,85,100,42,-20,-46,-76,-66,-110,113,28,58,29,-8,-47,-71,-40}, 170));
-                Intent p = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse(com.pp.gossiphub.Guard.d(new byte[]{-24,-42,-75,-98,117,84,55,75}, 152) + act.getPackageName()));
+                if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{-105,-103,120,92,37,81,-73,-26,-96,-98,120,74,38,5,-88,-46,-88,-114,106,76,53,15,-96,-2,-50,-83,-113,60,22,121,12,-1,-45,-69,-44,103,83,33,80,-58,-64,-66,-104,106,70,37,72,-26,-63,-92,-115,109,12}, 214));
+                Intent p = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse(com.pp.gossiphub.Guard.d(new byte[]{99,83,50,27,-18,-55,-88,-42}, 19) + act.getPackageName()));
                 act.startActivity(p);
                 return;
             }
@@ -170,12 +170,12 @@ public final class ApkUpdateTask {
             Intent intent = new Intent(Intent.ACTION_VIEW);
             Uri uri;
             if (Build.VERSION.SDK_INT >= 24) {
-                uri = Uri.parse(com.pp.gossiphub.Guard.d(new byte[]{-27,-54,-86,-105,103,79,52,101,81,-78}, 134) + act.getPackageName() + com.pp.gossiphub.Guard.d(new byte[]{29,34,3,-1,-39,-89,-119,105,89,101}, 51) + apk.getName());
+                uri = Uri.parse(com.pp.gossiphub.Guard.d(new byte[]{6,-21,-51,-74,-124,110,107,4,114,83}, 101) + act.getPackageName() + com.pp.gossiphub.Guard.d(new byte[]{72,-11,-42,-84,-108,104,68,90,44,82}, 102) + apk.getName());
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             } else {
                 uri = Uri.fromFile(apk);
             }
-            intent.setDataAndType(uri, com.pp.gossiphub.Guard.d(new byte[]{-54,-70,-103,100,78,37,4,-16,-54,-83,-113,47,105,80,57,82,-6,-44,-67,-118,120,95,49,90,-29,-45,-78,-101,110,73,40,65,-22,-40,-86,-128,110,80,32}, 171));
+            intent.setDataAndType(uri, com.pp.gossiphub.Guard.d(new byte[]{-38,-86,-119,116,94,53,20,-32,-38,-67,-97,63,89,32,9,-94,-54,-92,-115,122,72,47,1,-86,-45,-93,-126,107,126,89,56,81,-6,-56,-70,-112,126,64,48}, 187));
             intent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             try {
@@ -188,7 +188,7 @@ public final class ApkUpdateTask {
                 act.startActivity(alt);
             }
         } catch (Throwable e) {
-            if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{93,68,93,-13,-125,-43,89,-47,-39,-91,-127,117,95,62,81,-11,-35,-68,-126,126,17,106}, 191) + e.getMessage());
+            if (statusTv != null) statusTv.setText(com.pp.gossiphub.Guard.d(new byte[]{107,50,103,9,-67,-85,99,43,-17,-45,-53,-65,-111,112,27,63,11,-22,-40,-92,-49,52}, 137) + e.getMessage());
         }
     }
 }
