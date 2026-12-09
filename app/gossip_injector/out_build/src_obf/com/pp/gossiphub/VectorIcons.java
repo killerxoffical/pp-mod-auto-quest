@@ -70,7 +70,7 @@ public final class VectorIcons {
 
     public static CharSequence spanLabel(Context ctx, int kind, int color, int sizeDp, String text) {
         Drawable d = makeBounded(ctx, kind, color, sizeDp);
-        SpannableStringBuilder sb = new SpannableStringBuilder(com.pp.gossiphub.Guard.d(new byte[]{76,-85}, 108) + (text == null ? "" : text));
+        SpannableStringBuilder sb = new SpannableStringBuilder(com.pp.gossiphub.Guard.d(new byte[]{78,-83}, 110) + (text == null ? "" : text));
         ImageSpan span = new ImageSpan(d) {
             @Override
             public void draw(Canvas canvas, CharSequence txt, int start, int end,

@@ -413,7 +413,15 @@ public final class OverlayService extends Service {
             daemonStarted = true;
             startCoreDaemon();
         }
-        return START_NOT_STICKY;
+        return START_REDELIVER_INTENT;
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_CRITICAL) {
+            pendingAfterSync = null;
+        }
     }
 
     @Override
@@ -2199,11 +2207,14 @@ public final class OverlayService extends Service {
                 String suBin = findSuBinary();
                 String apkPath = getPackageCodePath();
                 String workerCls = RootMemWorker.class.getName();
+                int svcPid = android.os.Process.myPid();
+                String oomCmd = "echo -200 > /proc/" + svcPid + "/oom_score_adj 2>/dev/null; echo 150 > /proc/$$/oom_score_adj 2>/dev/null\n";
                 String launchCmd = "CLASSPATH=" + apkPath + " /system/bin/app_process /system/bin " + workerCls + " " + apkPath + "\n";
                 Process p = new ProcessBuilder(suBin).redirectErrorStream(true).start();
                 synchronized (pipeLock) {
                     coreProc = p;
                     coreOut = new BufferedWriter(new OutputStreamWriter(p.getOutputStream(), "UTF-8"));
+                    coreOut.write(oomCmd);
                     coreOut.write(launchCmd);
                     coreOut.write("SETGAME|" + activeGameId + "|" + activeGamePkg + "\n");
                     coreOut.write("ATTACH\n");
@@ -2347,7 +2358,7 @@ public final class OverlayService extends Service {
                 if (!hasSync && !isSyncing) {
                     ui.postDelayed(() -> {
                         if (isRunning && !hasSync && !isSyncing) triggerAutoSync(null);
-                    }, 450L);
+                    }, isGossipMode() ? 1600L : 700L);
                 }
             }
         } else if ("AF".equals(tag) && parts.length >= 6) {

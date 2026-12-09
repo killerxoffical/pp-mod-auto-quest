@@ -547,7 +547,7 @@ public final class RootMemWorker {
                     try {
                         raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
                         FileChannel ch = raf.getChannel();
-                        byte[] buf = new byte[1048576];
+                        byte[] buf = new byte[262144];
                         ByteBuffer bb = ByteBuffer.wrap(buf);
                         while (true) {
                             int idx = idx1.getAndIncrement();
@@ -648,7 +648,7 @@ public final class RootMemWorker {
                     try {
                         raf = new RandomAccessFile("/proc/" + pid + "/mem", "r");
                         FileChannel ch = raf.getChannel();
-                        byte[] buf = new byte[1048576];
+                        byte[] buf = new byte[262144];
                         ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
                         while (true) {
                             int idx = idx2.getAndIncrement();

@@ -423,6 +423,21 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN && OverlayService.isRunning) {
+            if (authView != null && rootHost != null && authView.getVisibility() != View.VISIBLE) {
+                rootHost.removeView(authView);
+                authView = null;
+            }
+            if (gamesContainer != null && (dashboardView == null || dashboardView.getVisibility() != View.VISIBLE)) {
+                gamesContainer.removeAllViews();
+                lastCatalogRenderSig = "";
+            }
+        }
+    }
+
+    @Override
     public void onBackPressed() {
         if (authView != null && authView.getVisibility() == View.VISIBLE) {
             super.onBackPressed();
@@ -5072,6 +5087,9 @@ public final class MainActivity extends Activity {
             if (gi != null) {
                 gi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(gi);
+                if (gamesContainer != null) gamesContainer.removeAllViews();
+                lastCatalogRenderSig = "";
+                finish();
             } else {
                 showToastPill(selectedGameTitle + " not found!");
             }
