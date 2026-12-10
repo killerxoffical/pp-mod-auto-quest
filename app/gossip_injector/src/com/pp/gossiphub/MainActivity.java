@@ -3566,7 +3566,7 @@ public final class MainActivity extends Activity {
 
         TextView tt = new TextView(this);
         tt.setText(iconTxt(VectorIcons.ICON_SHIELD, 0xFF991B1B,
-                tr("ব্যান ফিক্স ও ডিভাইস রিসেট (Root)", "Ban Fix & Device Reset (Root)")));
+                tr("অটো ব্যান ফিক্স ও ডিভাইস রিসেট (Root)", "1-Tap Auto Ban Fix (Root)")));
         tt.setTextColor(0xFF991B1B);
         tt.setTextSize(15f);
         tt.setTypeface(Typeface.DEFAULT_BOLD);
@@ -3574,14 +3574,12 @@ public final class MainActivity extends Activity {
 
         TextView ts = new TextView(this);
         ts.setText(tr(
-                "Root অ্যাক্সেস দিয়ে ১ ক্লিকেই সম্পূর্ণ রিসেট হবে:\n" +
-                "১. নিচে 'Play Games সেটিংস' টিপে অটো সাইন-ইন বন্ধ/নতুন জিমেইল দিন।\n" +
-                "২. 'Reset Device & Ad ID (Root)' চাপুন — গেম ডেটা, SSAID (Android ID), Ad ID ও AppSet ID নতুনভাবে তৈরি হবে (গেম অটো রি-ইনস্টল হতে পারে)।\n" +
-                "৩. নতুন অ্যাকাউন্টে Gems <= 400 ও Energy <= 300 রাখুন (পুরোনো ব্যানড সেভ রিস্টোর করবেন না)।",
-                "Root Mode — full 1-tap ban reset:\n" +
-                "1. Tap 'Open Play Games Settings' and turn off auto-login / switch Gmail.\n" +
-                "2. Tap 'Reset Device & Ad ID (Root)' — wipes game traces, flushes SSAID (Android ID), rotates Ad ID & AppSet ID.\n" +
-                "3. Keep Gems <= 400 & Energy <= 300 in new account (avoid restoring old flagged save)."));
+                "Root দিয়ে অটোমেটিকভাবে সবকিছু রিসেট হচ্ছে:\n" +
+                "• গেম ডেটা, SSAID (Android ID), Ad ID, AppSetId ও Play Games ক্যাশ।\n" +
+                "• নতুন অ্যাকাউন্টে Gems <= 400 ও Energy <= 300 রাখুন (পুরোনো ব্যানড সেভ রিস্টোর করবেন না)।",
+                "Everything resets automatically via Root:\n" +
+                "• Game traces, SSAID (Android ID), Ad ID, AppSetId & Play Games auto-login.\n" +
+                "• Keep Gems <= 400 & Energy <= 300 in new account (do not restore old flagged save)."));
         ts.setTextColor(0xFF334155);
         ts.setTextSize(11.5f);
         ts.setLineSpacing(dp(2), 1.0f);
@@ -3589,7 +3587,7 @@ public final class MainActivity extends Activity {
         box.addView(ts);
 
         final TextView tvLog = new TextView(this);
-        tvLog.setText(tr("স্ট্যাটাস: Root চেক হচ্ছে...", "Status: Checking Root (Magisk / KernelSU / APatch)..."));
+        tvLog.setText(tr("অটো রিসেট শুরু হচ্ছে...", "Starting automatic root reset..."));
         tvLog.setTextColor(0xFF0F172A);
         tvLog.setTextSize(11f);
         tvLog.setTypeface(Typeface.MONOSPACE);
@@ -3598,59 +3596,9 @@ public final class MainActivity extends Activity {
         box.addView(tvLog);
         box.addView(space(10));
 
-        Button btnPg = makeGradBtn(iconTxt(VectorIcons.ICON_GEAR, Color.WHITE, tr("১. Play Games সেটিংস খুলুন", "1. Open Play Games Settings")),
-                0xFF059669, 0xFF10B981, v -> {
-            String pgPkg = "com.google.android.play.games";
-            try {
-                Intent pi = getPackageManager().getLaunchIntentForPackage(pgPkg);
-                if (pi != null) {
-                    pi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(pi);
-                } else {
-                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            android.net.Uri.parse("package:" + pgPkg)));
-                }
-            } catch (Throwable e) {
-                showToastPill(tr("Play Games পাওয়া যায়নি", "Play Games app not found"));
-            }
-        });
-
-        Button btnAdId = makeGradBtn(iconTxt(VectorIcons.ICON_SPARKLE, Color.WHITE, tr("২. Google Ads ID সেটিংস খুলুন", "2. Open Google Ads ID Settings")),
-                0xFF4F46E5, 0xFF6366F1, v -> {
-            boolean opened = false;
-            try {
-                Intent ai = new Intent("com.google.android.gms.settings.ADS_PRIVACY");
-                ai.setPackage("com.google.android.gms");
-                ai.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(ai);
-                opened = true;
-            } catch (Throwable ignored) {}
-            if (!opened) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_PRIVACY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                } catch (Throwable e2) {
-                    showToastPill(tr("Settings -> Google -> Ads থেকে Ad ID রিসেট করুন", "Open Settings -> Google -> Ads to reset Ad ID"));
-                }
-            }
-        });
-
-        final Button btnRunReset = makeGradBtn(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, tr("৩. Reset Device & Ad ID (Root)", "3. Reset Device & Ad ID (Root)")),
+        final Button btnRunReset = makeGradBtn(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, tr("আবার রিসেট করুন (Root)", "Re-Run Auto Ban Fix (Root)")),
                 0xFFDC2626, 0xFFB91C1C, null);
         btnRunReset.setOnClickListener(v -> runIdentityResetTool(tvLog, btnRunReset));
-
-        new Thread(() -> {
-            final String su = findSuBinaryPath();
-            ui.post(() -> {
-                if (su != null) {
-                    tvLog.setText(tr("স্ট্যাটাস: Root প্রস্তুত (" + su + ")", "Status: Root Ready (" + su + ")"));
-                    tvLog.setTextColor(0xFF047857);
-                } else {
-                    tvLog.setText(tr("স্ট্যাটাস: Root পাওয়া যায়নি — Magisk/KernelSU/APatch বা VPhoneGaga-তে Root অনুমতি দিন",
-                            "Status: Root not detected yet — grant Root in Magisk / KernelSU / APatch & tap button"));
-                    tvLog.setTextColor(0xFFDC2626);
-                }
-            });
-        }).start();
 
         Button btnClose = new Button(this);
         btnClose.setText(tr("বন্ধ করুন", "Close"));
@@ -3660,10 +3608,6 @@ public final class MainActivity extends Activity {
         btnClose.setBackground(cardBg(0xFFF1F5F9, 10, 0xFFE2E8F0, 1));
         btnClose.setPadding(dp(12), dp(9), dp(12), dp(9));
 
-        box.addView(btnPg);
-        box.addView(space(7));
-        box.addView(btnAdId);
-        box.addView(space(7));
         box.addView(btnRunReset);
         box.addView(space(7));
         box.addView(btnClose);
@@ -3674,12 +3618,16 @@ public final class MainActivity extends Activity {
         if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         btnClose.setOnClickListener(v -> dlg.dismiss());
         dlg.show();
+
+        // Automatically execute full root ban reset immediately on open
+        runIdentityResetTool(tvLog, btnRunReset);
     }
 
     private void runIdentityResetTool(final TextView tvLog, final Button btnRun) {
         btnRun.setEnabled(false);
-        btnRun.setText(tr("রিসেট হচ্ছে (১০-২০ সেকেন্ড)...", "Resetting IDs (10-20s)..."));
+        btnRun.setText(tr("অটো রিসেট হচ্ছে (১০-২০ সেকেন্ড)...", "Auto Resetting All IDs (10-20s)..."));
         tvLog.setText("Checking root & backing up Gossip Harbor APKs...");
+        tvLog.setTextColor(0xFF0F172A);
         new Thread(() -> {
             String suBin = findSuBinaryPath();
             if (suBin == null) suBin = "su";
@@ -3767,6 +3715,7 @@ public final class MainActivity extends Activity {
                 "  echo \"[OK] Updated android_id -> $NEW_HEX\"\n" +
                 "fi\n" +
                 "am force-stop com.google.android.play.games >/dev/null 2>&1\n" +
+                "pm clear com.google.android.play.games >/dev/null 2>&1 || true\n" +
                 "am force-stop com.google.android.gms >/dev/null 2>&1\n" +
                 "am force-stop com.google.android.adservices.api >/dev/null 2>&1\n" +
                 "am force-stop com.android.adservices.api >/dev/null 2>&1\n" +
@@ -3778,13 +3727,9 @@ public final class MainActivity extends Activity {
                 "  fi\n" +
                 "  rm -f \"$GMS_DIR\"/shared_prefs/*app_set*.xml \"$GMS_DIR\"/shared_prefs/com.google.android.gms.appid.xml \"$GMS_DIR\"/shared_prefs/games*.xml \"$GMS_DIR\"/databases/games_*.db* \"$GMS_DIR\"/databases/*appset* 2>/dev/null || true\n" +
                 "done\n" +
-                "for PG_DIR in /data/data/com.google.android.play.games /data/user/0/com.google.android.play.games; do\n" +
-                "  [ -d \"$PG_DIR\" ] || continue\n" +
-                "  rm -rf \"$PG_DIR/shared_prefs/playGames.sharedPrefs.xml\" \"$PG_DIR/shared_prefs/per-user-\"* \"$PG_DIR/cache\" \"$PG_DIR/databases\" 2>/dev/null || true\n" +
-                "done\n" +
                 "rm -rf /data/user_de/0/com.google.android.adservices.api/shared_prefs/* /data/user_de/0/com.android.adservices.api/shared_prefs/* 2>/dev/null || true\n" +
-                "echo \"[OK] Rotated Ad ID -> $NEW_AD\"\n" +
-                "echo '[OK] Cleared AppSetId & Play Games GMS auto-login cache'\n" +
+                "echo \"[OK] Auto-rotated Ad ID -> $NEW_AD\"\n" +
+                "echo '[OK] Cleared AppSetId & Play Games auto-login cleanly'\n" +
                 "echo 'DONE_RESET'\n";
 
             StringBuilder out = new StringBuilder();
@@ -3804,12 +3749,12 @@ public final class MainActivity extends Activity {
             final boolean ok = rc == 0 && logTxt.contains("DONE_RESET");
             ui.post(() -> {
                 btnRun.setEnabled(true);
-                btnRun.setText(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, tr("৩. Reset Device & Ad ID (Root)", "3. Reset Device & Ad ID (Root)")));
-                tvLog.setText(logTxt.isEmpty() ? "Root access failed (grant SU permission)" : logTxt);
-                tvLog.setTextColor(ok ? 0xFF0F172A : 0xFFDC2626);
+                btnRun.setText(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, tr("আবার রিসেট করুন (Root)", "Re-Run Auto Ban Fix (Root)")));
+                tvLog.setText(logTxt.isEmpty() ? "Root access failed (grant SU permission in Magisk / KernelSU / APatch)" : logTxt);
+                tvLog.setTextColor(ok ? 0xFF047857 : 0xFFDC2626);
                 if (ok) {
-                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("ব্যান ফিক্স সম্পন্ন! Play Games নতুন/অফ করে গেম চালু করুন",
-                            "Ban Reset Complete! Switch/disable Play Games & launch game")));
+                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("১ ক্লিকে সব রিসেট সম্পন্ন! এখন Gossip Harbor চালু করুন",
+                            "Full Auto Ban Reset Done! Launch Gossip Harbor cleanly")));
                 } else {
                     showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("রুট পারমিশন দিন বা লগ দেখুন", "Grant Root permission & check log")));
                 }
