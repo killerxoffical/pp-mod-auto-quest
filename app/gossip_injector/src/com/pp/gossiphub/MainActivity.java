@@ -3552,6 +3552,8 @@ public final class MainActivity extends Activity {
         return null;
     }
 
+    private volatile boolean identityResetRunning = false;
+
     private void showDeviceResetDialog() {
         if (isFinishing()) return;
         if (!Guard.isAdminBuild() && (!Guard.isDeviceResetAllowed(this) || !isGameAllowedByLicense("gossipharbor"))) {
@@ -3624,9 +3626,14 @@ public final class MainActivity extends Activity {
     }
 
     private void runIdentityResetTool(final TextView tvLog, final Button btnRun) {
+        if (identityResetRunning) {
+            showToastPill(tr("রিসেট ইতিমধ্যে চলছে, একটু অপেক্ষা করুন...", "Reset already in progress, please wait..."));
+            return;
+        }
+        identityResetRunning = true;
         btnRun.setEnabled(false);
-        btnRun.setText(tr("অটো রিসেট হচ্ছে (১০-২০ সেকেন্ড)...", "Auto Resetting All IDs (10-20s)..."));
-        tvLog.setText("Checking root & backing up Gossip Harbor APKs...");
+        btnRun.setText(tr("অটো রিসেট হচ্ছে (৫-১০ সেকেন্ড)...", "Auto Resetting All IDs (5-10s)..."));
+        tvLog.setText("Running safe root cleanup (no app uninstall)...");
         tvLog.setTextColor(0xFF0F172A);
         new Thread(() -> {
             String suBin = findSuBinaryPath();
@@ -3642,74 +3649,35 @@ public final class MainActivity extends Activity {
                 "PKG='" + targetPkg + "'\n" +
                 "NEW_AD='" + newUuid + "'\n" +
                 "NEW_HEX='" + newHex16 + "'\n" +
-                "BAK='/data/local/tmp/gh_apk_bak'\n" +
-                "OBB_BAK='/data/local/tmp/gh_obb_bak'\n" +
                 "UID_OUT=$(id 2>/dev/null)\n" +
                 "case \"$UID_OUT\" in *\"uid=0\"*) ;; *) echo 'NO_ROOT_UID0'; exit 1;; esac\n" +
                 "am force-stop \"$PKG\" >/dev/null 2>&1\n" +
                 "pm clear \"$PKG\" >/dev/null 2>&1\n" +
-                "SDK=$(getprop ro.build.version.sdk 2>/dev/null)\n" +
-                "REINSTALLED=0\n" +
-                "if [ -n \"$SDK\" ] && [ \"$SDK\" -ge 26 ] 2>/dev/null; then\n" +
-                "  APK_LIST=$(pm path \"$PKG\" 2>/dev/null | sed 's/^package://')\n" +
-                "  if [ -n \"$APK_LIST\" ]; then\n" +
-                "    rm -rf \"$BAK\" \"$OBB_BAK\" 2>/dev/null\n" +
-                "    mkdir -p \"$BAK\"\n" +
-                "    for P in $APK_LIST; do cp -f \"$P\" \"$BAK/$(basename \"$P\")\" 2>/dev/null; done\n" +
-                "    TOTAL=0\n" +
-                "    for F in \"$BAK\"/*.apk; do\n" +
-                "      [ -f \"$F\" ] || continue\n" +
-                "      SZ=$(wc -c < \"$F\" | tr -d ' \\r\\n')\n" +
-                "      [ -n \"$SZ\" ] && TOTAL=$((TOTAL + SZ))\n" +
-                "    done\n" +
-                "    if [ \"$TOTAL\" -gt 1000000 ] 2>/dev/null; then\n" +
-                "      TEST_SID=$(pm install-create -S \"$TOTAL\" -i com.android.vending 2>&1 | grep -oE '[0-9]+' | tail -n 1)\n" +
-                "      if [ -n \"$TEST_SID\" ]; then\n" +
-                "        pm install-abandon \"$TEST_SID\" >/dev/null 2>&1 || true\n" +
-                "        if [ -d \"/sdcard/Android/obb/$PKG\" ] && [ -n \"$(ls -A \"/sdcard/Android/obb/$PKG\" 2>/dev/null)\" ]; then\n" +
-                "          mkdir -p \"$OBB_BAK\" && mv \"/sdcard/Android/obb/$PKG\"/* \"$OBB_BAK/\" 2>/dev/null || true\n" +
-                "        fi\n" +
-                "        pm uninstall \"$PKG\" >/dev/null 2>&1 || true\n" +
-                "        REINSTALLED=1\n" +
-                "      fi\n" +
-                "    fi\n" +
-                "  fi\n" +
-                "fi\n" +
-                "rm -rf \"/data/data/$PKG\" \"/data/user/0/$PKG\" \"/data/user_de/0/$PKG\" 2>/dev/null || true\n" +
+                "for DDIR in \"/data/data/$PKG\" \"/data/user/0/$PKG\" \"/data/user_de/0/$PKG\"; do\n" +
+                "  [ -d \"$DDIR\" ] || continue\n" +
+                "  rm -rf \"$DDIR/shared_prefs\" \"$DDIR/files\" \"$DDIR/databases\" \"$DDIR/cache\" \"$DDIR/code_cache\" \"$DDIR/no_backup\" \"$DDIR\"/app_* 2>/dev/null || true\n" +
+                "done\n" +
                 "rm -rf \"/sdcard/Android/data/$PKG\" \"/storage/emulated/0/Android/data/$PKG\" \"/sdcard/Android/media/$PKG\" \"/storage/emulated/0/Android/media/$PKG\" 2>/dev/null || true\n" +
                 "rm -rf /sdcard/.microfun* /sdcard/.mergegames* /sdcard/.gossip* /sdcard/Android/data/.microfun* /sdcard/Documents/.microfun* 2>/dev/null || true\n" +
-                "echo '[OK] Wiped game data, user_de & external traces'\n" +
+                "echo '[OK] Wiped game data, user_de & external traces (APK & OBB kept safe)'\n" +
+                "SDK=$(getprop ro.build.version.sdk 2>/dev/null)\n" +
                 "SSAID='/data/system/users/0/settings_ssaid.xml'\n" +
+                "SSAID_DONE=0\n" +
                 "if [ -f \"$SSAID\" ]; then\n" +
                 "  if head -c 4 \"$SSAID\" 2>/dev/null | grep -q 'ABX' && command -v abx2xml >/dev/null 2>&1; then\n" +
-                "    abx2xml \"$SSAID\" /data/local/tmp/_ssaid.xml 2>/dev/null && sed -i \"/$PKG/d\" /data/local/tmp/_ssaid.xml && xml2abx /data/local/tmp/_ssaid.xml \"$SSAID\" 2>/dev/null && echo '[OK] Flushed ABX SSAID entry (Android 12+)'\n" +
+                "    abx2xml \"$SSAID\" /data/local/tmp/_ssaid.xml 2>/dev/null\n" +
+                "    if grep -q \"$PKG\" /data/local/tmp/_ssaid.xml 2>/dev/null; then\n" +
+                "      sed -i \"/$PKG/s/value=\\\"[^\\\"]*\\\"/value=\\\"$NEW_HEX\\\"/g; /$PKG/s/defaultValue=\\\"[^\\\"]*\\\"/defaultValue=\\\"$NEW_HEX\\\"/g\" /data/local/tmp/_ssaid.xml 2>/dev/null || true\n" +
+                "      xml2abx /data/local/tmp/_ssaid.xml \"$SSAID\" 2>/dev/null && SSAID_DONE=1\n" +
+                "    fi\n" +
                 "    rm -f /data/local/tmp/_ssaid.xml\n" +
                 "  elif grep -q \"$PKG\" \"$SSAID\" 2>/dev/null; then\n" +
-                "    sed -i \"/$PKG/d\" \"$SSAID\" 2>/dev/null || true\n" +
-                "    echo '[OK] Flushed XML SSAID entry'\n" +
+                "    sed -i \"/$PKG/s/value=\\\"[^\\\"]*\\\"/value=\\\"$NEW_HEX\\\"/g; /$PKG/s/defaultValue=\\\"[^\\\"]*\\\"/defaultValue=\\\"$NEW_HEX\\\"/g\" \"$SSAID\" 2>/dev/null && SSAID_DONE=1\n" +
                 "  fi\n" +
                 "  chown 1000:1000 \"$SSAID\" 2>/dev/null; chmod 600 \"$SSAID\" 2>/dev/null; restorecon \"$SSAID\" >/dev/null 2>&1 || true\n" +
                 "fi\n" +
-                "if [ \"$REINSTALLED\" = '1' ]; then\n" +
-                "  SID=$(pm install-create -S \"$TOTAL\" -i com.android.vending 2>&1 | grep -oE '[0-9]+' | tail -n 1)\n" +
-                "  if [ -n \"$SID\" ]; then\n" +
-                "    IDX=0\n" +
-                "    for F in \"$BAK\"/*.apk; do\n" +
-                "      [ -f \"$F\" ] || continue\n" +
-                "      SZ=$(wc -c < \"$F\" | tr -d ' \\r\\n')\n" +
-                "      pm install-write -S \"$SZ\" \"$SID\" \"s_${IDX}.apk\" \"$F\" >/dev/null 2>&1\n" +
-                "      IDX=$((IDX + 1))\n" +
-                "    done\n" +
-                "    if pm install-commit \"$SID\" >/dev/null 2>&1; then\n" +
-                "      echo '[OK] Reinstalled Gossip Harbor cleanly -> fresh ANDROID_ID active!'\n" +
-                "    else\n" +
-                "      echo '[WARN] Reinstall failed — APKs saved at /data/local/tmp/gh_apk_bak'\n" +
-                "    fi\n" +
-                "  fi\n" +
-                "  if [ -d \"$OBB_BAK\" ] && [ -n \"$(ls -A \"$OBB_BAK\" 2>/dev/null)\" ]; then\n" +
-                "    mkdir -p \"/sdcard/Android/obb/$PKG\" && mv \"$OBB_BAK\"/* \"/sdcard/Android/obb/$PKG/\" 2>/dev/null || true\n" +
-                "  fi\n" +
-                "  rm -rf \"$BAK\" \"$OBB_BAK\" 2>/dev/null\n" +
+                "if [ \"$SSAID_DONE\" = '1' ]; then\n" +
+                "  echo \"[OK] Rotated Android 8+ SSAID -> $NEW_HEX (reboot once if ban stays)\"\n" +
                 "elif [ -n \"$SDK\" ] && [ \"$SDK\" -le 25 ] 2>/dev/null; then\n" +
                 "  settings put secure android_id \"$NEW_HEX\" 2>/dev/null\n" +
                 "  echo \"[OK] Updated android_id -> $NEW_HEX\"\n" +
@@ -3748,13 +3716,14 @@ public final class MainActivity extends Activity {
             final String logTxt = out.toString().trim();
             final boolean ok = rc == 0 && logTxt.contains("DONE_RESET");
             ui.post(() -> {
+                identityResetRunning = false;
                 btnRun.setEnabled(true);
                 btnRun.setText(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, tr("আবার রিসেট করুন (Root)", "Re-Run Auto Ban Fix (Root)")));
                 tvLog.setText(logTxt.isEmpty() ? "Root access failed (grant SU permission in Magisk / KernelSU / APatch)" : logTxt);
                 tvLog.setTextColor(ok ? 0xFF047857 : 0xFFDC2626);
                 if (ok) {
-                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("১ ক্লিকে সব রিসেট সম্পন্ন! এখন Gossip Harbor চালু করুন",
-                            "Full Auto Ban Reset Done! Launch Gossip Harbor cleanly")));
+                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("সব রিসেট সম্পন্ন! তারপরও ব্যান দেখালে ফোন একবার রিস্টার্ট করে গেম খুলুন",
+                            "Reset Done! If ban persists on Android 8+, reboot once & launch game")));
                 } else {
                     showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("রুট পারমিশন দিন বা লগ দেখুন", "Grant Root permission & check log")));
                 }

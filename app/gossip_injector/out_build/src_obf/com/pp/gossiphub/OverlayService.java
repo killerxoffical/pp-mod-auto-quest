@@ -112,9 +112,9 @@ public final class OverlayService extends Service {
     private boolean dropdownOpen = false;
     private final Button[] presetBtns = new Button[6];
 
-    private String activeGameId = com.pp.gossiphub.Guard.d(new byte[]{-33,-72,-123,102,93,35,26,-16,-62,-83,-127,127}, 184);
-    private String activeGameTitle = com.pp.gossiphub.Guard.d(new byte[]{31,24,-27,-58,-67,-125,50,121,49,29,-20,-62,-66}, 88);
-    private String activeGamePkg = com.pp.gossiphub.Guard.d(new byte[]{34,15,18,-80,-48,-71,-119,125,92,63,22,-5,-48,-89,-35,117,94,35,28,-25,-35,-92,-118,120,75,39,21}, 65);
+    private String activeGameId = com.pp.gossiphub.Guard.d(new byte[]{-63,-86,-105,112,75,49,8,30,-20,-33,-77,-119}, 166);
+    private String activeGameTitle = com.pp.gossiphub.Guard.d(new byte[]{43,-28,-39,-70,-127,119,6,13,5,-15,-64,-82,-110}, 108);
+    private String activeGamePkg = com.pp.gossiphub.Guard.d(new byte[]{30,-13,-42,-12,-108,125,69,49,16,-13,-46,-65,-108,99,1,41,2,-1,-40,-93,-103,96,70,52,7,-21,-47}, 125);
 
     private boolean bubbleHidden = false;
     private int stealthTapCount = 0;
@@ -125,13 +125,13 @@ public final class OverlayService extends Service {
         }
     };
 
-    private String activeKind = com.pp.gossiphub.Guard.d(new byte[]{-29,-117,-95,81,101,24}, 166);
-    private String energyDigits = com.pp.gossiphub.Guard.d(new byte[]{95,-69,-102}, 108);
-    private String goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-10,-42,53,20,115}, 199);
-    private String gemDigits = com.pp.gossiphub.Guard.d(new byte[]{-128,-29,-62}, 180);
-    private String levelDigits = com.pp.gossiphub.Guard.d(new byte[]{86,-74}, 100);
-    private String serveDigits = com.pp.gossiphub.Guard.d(new byte[]{-110,-14,-47,48,47}, 163);
-    private String inputDigits = com.pp.gossiphub.Guard.d(new byte[]{-5,-41,54}, 200);
+    private String activeKind = com.pp.gossiphub.Guard.d(new byte[]{-113,-89,77,117,1,60}, 202);
+    private String energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-86,-120,-25}, 153);
+    private String goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-124,-28,-61,34,1}, 181);
+    private String gemDigits = com.pp.gossiphub.Guard.d(new byte[]{95,-70,-103}, 107);
+    private String levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-113,-23}, 189);
+    private String serveDigits = com.pp.gossiphub.Guard.d(new byte[]{3,97,64,-65,-98}, 50);
+    private String inputDigits = com.pp.gossiphub.Guard.d(new byte[]{-113,-21,-54}, 188);
     private boolean freshTabInput = true;
     private int dynamicGameMaxLevel = 0;
     private int currentCurLevel = 1;
@@ -147,45 +147,45 @@ public final class OverlayService extends Service {
     private String pendingAfterSync = null;
 
     private boolean isRocketHit() {
-        return com.pp.gossiphub.Guard.d(new byte[]{88,38,11,-20,-61,-79,-116,106,86}, 42).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{74,39,10,-88,-41,-85,-128,105,68,52,113,22,-12,-56}, 41).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{-92,-102,119,88,55,5,-8,-58,-70}, 214).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-48,-67,-100,62,93,33,14,-25,-50,-66,-57,96,78,50}, 179).equals(activeGamePkg);
     }
 
     private ImageView bImgView;
 
     private boolean isCcMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{34,8,30,-15,-50,-65,-119,111,80,43,18,-28}, 65).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-96,-115,108,14,109,63,4,-37,-38,-73,-112,118,80,120,54,-4,-46,-67,-126,83,93,59,4,-1,-50,-72}, 195).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{26,-16,-42,-71,-122,119,65,39,24,-29,-54,-68}, 121).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{77,34,1,-91,-8,-88,-111,64,71,40,13,-19,-59,-17,-93,-105,127,82,47,56,-24,-52,-79,-124,115,71}, 46).equals(activeGamePkg);
     }
 
     private boolean isCmtMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{117,71,45,3,-26,-34,-67,-122,96,72,62}, 22).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{3,16,-13,-109,-79,-126,105,77,61,5,-17,-63,-75,-108,60,82,34,22,-2,-39,-93,-122,99,71,45,21}, 96).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{4,-12,-36,-76,-105,109,76,41,49,27,-17}, 103).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-73,-100,127,31,61,22,-3,-39,-87,-103,115,93,41,0,-88,-58,-74,-102,114,85,47,50,23,-13,-39,-87}, 212).equals(activeGamePkg);
     }
 
     private boolean isPinJamMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{33,25,-31,-60,-84,-127}, 81).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{35,48,19,-77,-52,-78,-108,55,82,54,27}, 64).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{-24,-34,-72,-97,117,94}, 152).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-30,-49,-46,-16,-115,117,85,116,19,-7,-38}, 129).equals(activeGamePkg);
     }
 
     private boolean isDragonDownMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{-55,-66,-118,109,70,38,3,-23,-46,-86}, 173).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-59,-86,-119,45,69,32,13,26,-80,-39,-82,-102,125,86,54,19,-7,-62,-70}, 166).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{121,78,58,29,-10,-42,-77,-103,98,90}, 29).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-20,-63,-96,-62,108,75,36,13,-87,-62,-73,-123,100,77,47,4,16,-23,-45}, 143).equals(activeGamePkg);
     }
 
     private boolean isWaveholdMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{111,86,32,16,-4,-36,-66,-107}, 24).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-75,-102,121,29,51,31,-12,-127,-81,-108,97,5,61,5,-5}, 214).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{22,-31,-23,-37,-75,-109,119,94}, 97).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{15,-28,-57,-25,-119,105,66,107,5,-6,-49,-17,-105,-109,109}, 108).equals(activeGamePkg);
     }
 
     private boolean isCrazyAimMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{-84,-100,108,86,50,11,-32,-59}, 207).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{38,11,-18,-116,-90,-127,-110,123,19,63,9,-5,-61,-95,-39,119,92,57}, 69).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{-82,-98,106,80,48,9,-18,-53}, 205).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{37,10,-23,-115,-91,-128,109,122,16,62,14,-6,-64,-96,-42,118,95,56}, 70).equals(activeGamePkg);
     }
 
     private boolean isPenguinFrostMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{2,-12,-34,-88,-101,100,66,45,24,-26,-37,-77}, 114).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-33,-76,-105,55,72,50,24,-14,-63,-70,-100,63,86,61,1,-2,-40,-27,-116,104,68,43,72,-31,-61}, 188).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{-71,-115,105,65,48,13,-19,-60,-77,-113,-116,106}, 201).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{26,-9,-38,-8,-123,113,93,53,4,-7,-63,-32,-117,126,68,57,29,-90,-63,-89,-119,104,13,38,6}, 121).equals(activeGamePkg);
     }
 
     private boolean isDeepSeaDiverMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{57,25,-2,-54,-86,-99,118,82,60,2,-10,-64}, 93).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{90,55,26,-72,-47,-79,-106,98,31,35,10,-17,-125,-88,-126,124,76,58,73,-30,-62}, 57).equals(activeGamePkg);
+        return com.pp.gossiphub.Guard.d(new byte[]{21,-11,-54,-66,-98,105,74,46,0,-2,-62,-76}, 113).equalsIgnoreCase(activeGameId) || com.pp.gossiphub.Guard.d(new byte[]{-28,-55,-88,-54,103,71,36,16,81,-19,-40,-67,-43,126,80,46,18,-28,-101,-80,-108}, 135).equals(activeGamePkg);
     }
 
     private boolean isGossipMode() {
-        return com.pp.gossiphub.Guard.d(new byte[]{-92,-115,114,83,86,46,21,-3,-55,-72,-106,106}, 195).equalsIgnoreCase(activeGameId);
+        return com.pp.gossiphub.Guard.d(new byte[]{-61,-84,-111,114,73,79,54,28,-18,-39,-75,-117}, 164).equalsIgnoreCase(activeGameId);
     }
 
     private boolean isScannerGame() {
@@ -214,47 +214,47 @@ public final class OverlayService extends Service {
     }
 
     private void syncGameConfig(Intent intent) {
-        android.content.SharedPreferences sp = getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-20,-53,-123,-107,112,71,9,25,-3,-48}, 156), MODE_PRIVATE);
-        String gid = (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{-28,-61,-84,-123,-96,119,89}, 131)))
-                ? intent.getStringExtra(com.pp.gossiphub.Guard.d(new byte[]{88,63,16,-7,-28,-77,-99}, 63))
-                : sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-60,-76,-126,102,72,36,9,-17,-11,-82,-119,106,67}, 178), com.pp.gossiphub.Guard.d(new byte[]{23,-32,-35,-66,-123,123,66,40,26,-27,-55,-73}, 112));
-        if (gid == null || gid.trim().isEmpty()) gid = com.pp.gossiphub.Guard.d(new byte[]{18,-5,-64,-95,-104,96,71,47,31,-18,-60,-72}, 117);
+        android.content.SharedPreferences sp = getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-94,-127,79,67,38,29,-45,-57,-93,-118}, 210), MODE_PRIVATE);
+        String gid = (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{-96,-121,104,65,28,11,-27}, 199)))
+                ? intent.getStringExtra(com.pp.gossiphub.Guard.d(new byte[]{-3,-40,-75,-110,73,92,48}, 154))
+                : sp.getString(com.pp.gossiphub.Guard.d(new byte[]{64,48,6,-6,-44,-72,-107,107,113,42,13,-26,-49}, 54), com.pp.gossiphub.Guard.d(new byte[]{-77,-100,97,66,57,31,-26,-52,-66,-119,101,91}, 212));
+        if (gid == null || gid.trim().isEmpty()) gid = com.pp.gossiphub.Guard.d(new byte[]{40,1,-2,-33,-94,-102,97,73,53,4,-22,-42}, 79);
         activeGameId = gid.trim().toLowerCase();
 
-        String gt = (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{42,13,-26,-49,-106,-100,110,82,41,1}, 77)))
-                ? intent.getStringExtra(com.pp.gossiphub.Guard.d(new byte[]{-82,-119,106,67,26,16,-22,-42,-83,-123}, 201))
-                : sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-7,-53,-65,-123,109,67,44,12,-40,-63,-92,-119,102,125,53,9,11,-14,-40}, 143), "");
+        String gt = (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{-60,-93,-116,101,64,74,52,8,-9,-33}, 163)))
+                ? intent.getStringExtra(com.pp.gossiphub.Guard.d(new byte[]{27,-6,-41,-68,-89,99,95,33,24,-10}, 124))
+                : sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-5,-55,-71,-125,111,65,34,2,-38,-61,-94,-113,100,127,75,55,9,-16,-34}, 141), "");
         if (gt != null && !gt.trim().isEmpty()) {
             activeGameTitle = gt.trim();
         } else {
-            activeGameTitle = isRocketHit() ? com.pp.gossiphub.Guard.d(new byte[]{-5,-89,-124,109,64,48,67,-54,-56,-76}, 169)
-                    : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{23,27,-13,-34,-93,-49,77,95,57,2,-7,-52,-70}, 84)
-                    : (isCmtMode() ? com.pp.gossiphub.Guard.d(new byte[]{-28,-76,-100,116,87,45,65,-51,-10,-48,-72,-114,59,110,32,27,-8,-39,-69}, 167)
-                    : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{55,-17,-53,-28,-87,99,76}, 103)
-                    : (isDragonDownMode() ? com.pp.gossiphub.Guard.d(new byte[]{-29,-76,-124,99,76,44,65,-60,-16,-55,-77}, 167)
-                    : (isWaveholdMode() ? com.pp.gossiphub.Guard.d(new byte[]{-4,-85,-97,109,79,41,9,-32,-103,-114,-128,115,107,30,14,8,-6,-44,-67}, 171)
-                    : (isCrazyAimMode() ? com.pp.gossiphub.Guard.d(new byte[]{-125,-83,-97,103,69,123,59,-16,-43}, 192)
-                    : (isPenguinFrostMode() ? com.pp.gossiphub.Guard.d(new byte[]{-53,-33,-73,-97,98,95,59,84,-43,-64,-66,-125,123,14,11,13,-25,-58}, 155)
-                    : (isDeepSeaDiverMode() ? com.pp.gossiphub.Guard.d(new byte[]{-3,-67,-110,102,21,7,22,-13,-111,-108,-122,120,72,62}, 185)
-                    : (isGossipMode() ? com.pp.gossiphub.Guard.d(new byte[]{48,-7,-58,-89,-102,98,17,24,14,-4,-49,-93,-103}, 119) : activeGameId)))))))));
+            activeGameTitle = isRocketHit() ? com.pp.gossiphub.Guard.d(new byte[]{20,10,-25,-56,-89,-107,32,87,87,41}, 70)
+                    : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{13,5,-19,-60,-71,-55,75,85,51,12,-9,-58,-80}, 78)
+                    : (isCmtMode() ? com.pp.gossiphub.Guard.d(new byte[]{20,4,-20,-60,-89,-99,49,125,38,0,-24,-34,-21,-66,112,75,40,9,-21}, 87)
+                    : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{67,91,63,80,-59,-49,-96}, 19)
+                    : (isDragonDownMode() ? com.pp.gossiphub.Guard.d(new byte[]{90,79,61,28,-11,-41,-8,-77,121,66,58}, 30)
+                    : (isWaveholdMode() ? com.pp.gossiphub.Guard.d(new byte[]{-3,-88,-98,98,78,42,8,-25,-104,-115,-127,-116,106,29,15,15,-5,-41,-68}, 170)
+                    : (isCrazyAimMode() ? com.pp.gossiphub.Guard.d(new byte[]{-53,-43,-89,-97,125,3,3,8,-19}, 136)
+                    : (isPenguinFrostMode() ? com.pp.gossiphub.Guard.d(new byte[]{21,1,-19,-59,-76,-119,-111,62,123,46,20,-23,-51,-8,-79,119,89,56}, 69)
+                    : (isDeepSeaDiverMode() ? com.pp.gossiphub.Guard.d(new byte[]{-5,-69,-104,108,27,9,28,-7,-105,-110,-100,98,86,32}, 191)
+                    : (isGossipMode() ? com.pp.gossiphub.Guard.d(new byte[]{59,-12,-55,-86,-111,103,22,29,21,-31,-48,-66,-126}, 124) : activeGameId)))))))));
         }
 
-        String gp = (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{10,-19,-58,-81,-74,120,76,33}, 109)))
-                ? intent.getStringExtra(com.pp.gossiphub.Guard.d(new byte[]{18,-11,-34,-73,-82,96,68,41}, 117))
-                : sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-21,-39,-87,-109,127,81,50,18,-54,-45,-78,-97,116,111,63,5,-22}, 157), "");
+        String gp = (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{125,88,53,18,-55,-59,-65,-108}, 26)))
+                ? intent.getStringExtra(com.pp.gossiphub.Guard.d(new byte[]{6,-31,-14,-37,-126,-116,112,93}, 97))
+                : sp.getString(com.pp.gossiphub.Guard.d(new byte[]{34,22,-32,-40,-74,-122,107,73,19,12,-21,-60,-83,-72,118,78,35}, 84), "");
         if (gp != null && !gp.trim().isEmpty()) {
             activeGamePkg = gp.trim();
         } else {
-            activeGamePkg = isRocketHit() ? com.pp.gossiphub.Guard.d(new byte[]{36,9,-24,-118,-79,-115,98,75,90,42,83,-12,-46,-82}, 71)
-                    : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{-82,-125,102,4,27,9,-2,-31,-92,-119,106,76,38,78,60,-10,-36,-77,-120,89,75,45,30,-27,-48,-90}, 205)
-                    : (isCmtMode() ? com.pp.gossiphub.Guard.d(new byte[]{25,-10,-43,-7,-101,108,71,39,23,-29,-55,-69,-113,106,2,40,24,-16,-40,-77,-119,104,77,45,7,-13}, 122)
-                    : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{-21,-56,-85,-53,116,74,44,79,-22,-2,-45}, 136)
-                    : (isDragonDownMode() ? com.pp.gossiphub.Guard.d(new byte[]{-9,-36,-65,-33,119,78,35,8,-94,-49,-72,-120,111,72,40,1,-21,-44,-84}, 148)
-                    : (isWaveholdMode() ? com.pp.gossiphub.Guard.d(new byte[]{29,-14,-47,-11,-101,119,92,121,23,-20,-39,-3,-123,125,67}, 126)
-                    : (isCrazyAimMode() ? com.pp.gossiphub.Guard.d(new byte[]{53,26,-7,-99,-75,-112,125,74,96,14,-2,-54,-80,-112,38,70,47,8}, 86)
-                    : (isPenguinFrostMode() ? com.pp.gossiphub.Guard.d(new byte[]{-23,-58,-91,-55,118,64,42,4,-9,-56,-82,-15,-104,111,83,40,14,-73,-34,-74,-102,121,26,55,21}, 138)
-                    : (isDeepSeaDiverMode() ? com.pp.gossiphub.Guard.d(new byte[]{93,50,17,-75,-34,-68,-99,103,24,38,17,-14,-100,-75,-103,121,75,63,66,-17,-51}, 62)
-                    : (isGossipMode() ? com.pp.gossiphub.Guard.d(new byte[]{19,-32,-61,-29,-127,110,88,46,13,-32,-57,-88,-127,112,12,38,15,12,-19,-44,-84,-109,123,75,58,24,-28}, 112) : "")))))))));
+            activeGamePkg = isRocketHit() ? com.pp.gossiphub.Guard.d(new byte[]{49,30,-3,-127,-68,-126,111,64,47,29,-90,-49,-81,-111}, 82)
+                    : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{-38,-73,-102,56,103,53,10,-43,-48,-67,-122,96,74,98,40,-30,-56,-89,-108,69,87,49,10,-15,-60,-78}, 185)
+                    : (isCmtMode() ? com.pp.gossiphub.Guard.d(new byte[]{-7,-42,-75,-39,123,76,39,7,-9,-61,-87,-101,111,74,98,8,-8,-48,-72,-109,105,72,45,13,-25,-45}, 154)
+                    : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{20,-7,-40,-6,-125,123,95,126,5,-17,-64}, 119)
+                    : (isDragonDownMode() ? com.pp.gossiphub.Guard.d(new byte[]{87,60,31,-65,-41,-82,-125,104,2,47,24,-24,-49,-88,-120,97,75,52,12}, 52)
+                    : (isWaveholdMode() ? com.pp.gossiphub.Guard.d(new byte[]{91,56,27,-69,-43,-67,-106,63,81,54,3,-93,-37,-89,-103}, 56)
+                    : (isCrazyAimMode() ? com.pp.gossiphub.Guard.d(new byte[]{87,60,31,-65,-41,-82,-125,104,2,40,24,-24,-46,-66,-56,100,77,46}, 52)
+                    : (isPenguinFrostMode() ? com.pp.gossiphub.Guard.d(new byte[]{32,13,-20,-114,-49,-69,-109,123,78,51,23,-74,-47,-92,-102,103,71,124,23,-15,-61,-94,-61,104,76}, 67)
+                    : (isDeepSeaDiverMode() ? com.pp.gossiphub.Guard.d(new byte[]{-75,-102,121,29,54,20,-11,-33,-32,-98,105,74,100,13,-31,-47,-93,-105,42,71,37}, 214)
+                    : (isGossipMode() ? com.pp.gossiphub.Guard.d(new byte[]{70,43,14,-84,-52,-91,-83,-103,120,91,58,23,-4,-53,-7,-111,122,71,32,27,-31,-40,-82,-100,111,67,57}, 37) : "")))))))));
         }
     }
 
@@ -272,7 +272,7 @@ public final class OverlayService extends Service {
 
     private boolean hasValidRecentLicense() {
         if (Guard.isAdminBuild()) return Guard.verify(this);
-        String gid = (activeGameId == null || activeGameId.trim().isEmpty()) ? com.pp.gossiphub.Guard.d(new byte[]{-18,-57,-76,-107,108,84,43,3,-13,-62,-48,-84}, 137) : activeGameId.trim().toLowerCase(java.util.Locale.US);
+        String gid = (activeGameId == null || activeGameId.trim().isEmpty()) ? com.pp.gossiphub.Guard.d(new byte[]{-34,-73,-124,101,92,36,27,-13,-61,-78,-128,124}, 185) : activeGameId.trim().toLowerCase(java.util.Locale.US);
         return Guard.isSignedGameLicensed(this, gid);
     }
 
@@ -290,19 +290,19 @@ public final class OverlayService extends Service {
                 if (!isRunning) break;
                 try {
                     if (!Guard.verify(OverlayService.this)) {
-                        enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{-58,-47,-80,-121,99,89,59,23,-83,-19,-89,-113,123,92}, 149), com.pp.gossiphub.Guard.d(new byte[]{124,44,11,-70,-48,-74,-125,115,82,38,26,-26,-56,-16,-103,107,95,37,13,-29,-54,-87,-109,111,74,42,67,-28,-64,-87,-77,-101,121,18}, 61));
+                        enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{-109,-70,-99,104,78,50,14,-32,-104,-106,-102,112,70,39}, 192), com.pp.gossiphub.Guard.d(new byte[]{97,79,46,93,-11,-43,-82,-100,127,69,63,1,-19,-109,-92,-108,98,70,40,4,-17,-54,-66,-128,103,73,102,3,-27,-54,-82,-124,100,49}, 32));
                         break;
                     }
-                    android.content.SharedPreferences sp = getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-15,-48,-32,-78,-107,108,100,54,16,-5}, 129), MODE_PRIVATE);
-                    String accEmail = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{72,43,4,-39,-64,-87,-126,107,77}, 41), "");
+                    android.content.SharedPreferences sp = getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{60,27,-43,-59,-96,-105,89,73,45,0}, 76), MODE_PRIVATE);
+                    String accEmail = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-50,-83,-114,83,78,39,8,-31,-53}, 175), "");
                     if (accEmail == null || accEmail.trim().isEmpty()) {
-                        enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{101,48,7,-32,-37,-66,-98,47,124,40,29,-2,-61,-69,-115,99}, 54), com.pp.gossiphub.Guard.d(new byte[]{-111,-116,-102,127,78,57,91,-10,-42,-65,-41,127,91,116,7,-3,-111,-128,-65,46,97,4,59,-86,-49,-95,-107,117,81,106}, 193));
+                        enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{18,5,12,-19,-44,-77,-107,58,107,61,6,-29,-36,-90,-106,118}, 65), com.pp.gossiphub.Guard.d(new byte[]{75,86,60,25,-28,-45,-11,-104,124,85,113,25,-31,-114,-71,-125,43,122,25,72,-53,-18,-107,-60,101,75,51,19,11,-80}, 27));
                         break;
                     }
                     Guard.AccountResult aRes = Guard.checkAccountStatus(OverlayService.this, accEmail);
-                    if (!aRes.ok && !com.pp.gossiphub.Guard.d(new byte[]{-63,-21,-103,-77,78,120,27}, 143).equals(aRes.code)) {
-                        enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{82,81,50,31,-6,-64,-71,-52,36,10,8,11,-28,-61,-74,-105,35,96,45,15,28,-11,-40,-72}, 19),
-                                aRes.error == null || aRes.error.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{114,46,0,-29,-55,-81,-54,102,90,103,21,-32,-41,-80,-117,110,78,31,44,24,-22,-44,-79,-100,124,23,52,12,-76,-14,-74,-100,121,65,96}, 48) : aRes.error);
+                    if (!aRes.ok && !com.pp.gossiphub.Guard.d(new byte[]{57,-45,-31,-117,-74,64,99}, 119).equals(aRes.code)) {
+                        enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{-32,-93,-68,-111,104,82,47,90,-74,-104,-106,-107,118,81,32,1,-79,-14,-93,-127,110,71,46,14}, 161),
+                                aRes.error == null || aRes.error.isEmpty() ? com.pp.gossiphub.Guard.d(new byte[]{52,-12,-38,-67,-105,117,16,32,28,-83,-33,-82,-103,122,65,40,8,-91,-42,-90,-108,110,75,90,58,93,-2,-62,-6,-72,124,90,63,27,-70}, 118) : aRes.error);
                         break;
                     } else if (aRes.ok) {
                         org.json.JSONObject map = new org.json.JSONObject();
@@ -310,23 +310,23 @@ public final class OverlayService extends Service {
                             Guard.GameLicInfo info = en.getValue();
                             if (info == null) continue;
                             org.json.JSONObject o = new org.json.JSONObject();
-                            o.put(com.pp.gossiphub.Guard.d(new byte[]{121,92,49,30,-59,-48,-68}, 30), info.gameId);
-                            o.put(com.pp.gossiphub.Guard.d(new byte[]{52,27,-28}, 95), info.key);
-                            o.put(com.pp.gossiphub.Guard.d(new byte[]{53,23,-2,-60,-66,-114,121,118,41,19}, 80), info.expiresAt);
-                            o.put(com.pp.gossiphub.Guard.d(new byte[]{-55,-71,-103,107,93,33,8,-24,-6,-96,-126,123,82}, 173), info.durationDays);
-                            o.put(com.pp.gossiphub.Guard.d(new byte[]{7,-26,-48,-86,-108,100}, 102), info.active);
-                            o.put(com.pp.gossiphub.Guard.d(new byte[]{3,-6,-9,-94,-98,117,77,49,7,-27}, 106), info.isExpired);
+                            o.put(com.pp.gossiphub.Guard.d(new byte[]{78,41,10,-29,-6,-83,-121}, 41), info.gameId);
+                            o.put(com.pp.gossiphub.Guard.d(new byte[]{-37,-86,-105}, 176), info.key);
+                            o.put(com.pp.gossiphub.Guard.d(new byte[]{-24,-44,-69,-125,123,77,52,57,-28,-48}, 141), info.expiresAt);
+                            o.put(com.pp.gossiphub.Guard.d(new byte[]{51,3,-25,-43,-89,-101,126,94,16,10,-20,-43,-72}, 87), info.durationDays);
+                            o.put(com.pp.gossiphub.Guard.d(new byte[]{-54,-87,-99,97,81,35}, 171), info.active);
+                            o.put(com.pp.gossiphub.Guard.d(new byte[]{117,72,5,28,-32,-57,-65,-121,113,87}, 28), info.isExpired);
                             map.put(info.gameId, o);
                         }
                         Guard.saveSignedAccountPrefs(OverlayService.this, aRes.email, aRes.uid, map.toString(), aRes.allowReset);
 
                         String[] otaBlock = Guard.checkRealtimeOtaEnforcement(OverlayService.this, aRes.appUpdateJson, aRes.gamesJson);
                         if (otaBlock != null) {
-                            if (com.pp.gossiphub.Guard.d(new byte[]{98,15,36,-62,-1}, 47).equals(otaBlock[0])) {
-                                enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{-124,-109,103,66,54,0,-79,-3,-82,-121,99,88,46,4,-24,-58,-92,-125}, 215), otaBlock[1]);
+                            if (com.pp.gossiphub.Guard.d(new byte[]{122,23,60,-38,-25}, 55).equals(otaBlock[0])) {
+                                enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{124,43,31,-6,-50,-72,-55,69,70,47,11,-16,-58,-84,-128,110,124,91}, 47), otaBlock[1]);
                             } else {
-                                enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{-12,-80,-69,-97,105,89,123,40,-4,-55,-94,-97,103,81,55,82,-71}, 161) + otaBlock[1] + ")",
-                                        com.pp.gossiphub.Guard.d(new byte[]{50,-78,-36,-79,-127,106,76,56,4,-8,-48,-24,-122,118,85,100,22,-14,-59,-95,-85,-101,61,85,40,90,-21,-35,-90,-125,124,70,54,22,-65,-112,-97,-126,104,77,56,15,-87,-57,-73,-125,107,4,19,50,-95,-20,-9,-114,-35,104,84,122,12,-24,-45,-73,-127,113,29}, 115));
+                                enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{24,28,-17,-53,-67,-115,39,116,32,21,-10,-53,-77,-123,-101,62,21}, 77) + otaBlock[1] + ")",
+                                        com.pp.gossiphub.Guard.d(new byte[]{42,-86,-60,-87,-119,98,68,48,12,-16,-40,-32,-66,-114,109,28,46,10,-3,-39,-93,-109,53,93,32,82,-29,-43,-66,-101,100,94,46,14,-89,-120,-105,-118,96,69,48,7,-95,-49,-49,-69,-109,60,107,10,89,-44,-1,-122,-43,96,92,114,4,-32,-53,-81,-103,105,5}, 107));
                             }
                             break;
                         }
@@ -334,8 +334,8 @@ public final class OverlayService extends Service {
                         Guard.GameLicInfo curG = aRes.gameLicenses.get(activeGameId == null ? "" : activeGameId.toLowerCase(java.util.Locale.US));
                         long nowSec = System.currentTimeMillis() / 1000L;
                         if (curG == null || !curG.active || (curG.expiresAt > 0L && nowSec > curG.expiresAt)) {
-                            enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{89,93,48,23,-1,-61,-86,-50,72,84,59,3,-5,-51,-93,-58,42,4,17,7,-9,-49,-44,-69,-103}, 21),
-                                    com.pp.gossiphub.Guard.d(new byte[]{-105,-106,119,86,33,2,-80,-55,-95,-97,44}, 214) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{7,49,4,-9,-125,-80,-124,118,112,85,56,24,-69,-43,-85,-40,114,78,37,29,-31,-41,-75,-34}, 39));
+                            enforceOverlayLockout(com.pp.gossiphub.Guard.d(new byte[]{50,-12,-33,-66,-108,106,93,119,51,-19,-60,-70,-128,116,84,111,65,-83,-2,-82,-100,102,67,34,2}, 126),
+                                    com.pp.gossiphub.Guard.d(new byte[]{-25,-90,-121,102,81,50,64,25,-15,-49,-4}, 166) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{-73,-63,-76,-121,51,64,52,6,-32,-59,-88,-120,43,69,59,72,-30,-34,-75,-115,113,71,37,78}, 151));
                             break;
                         }
                     }
@@ -363,7 +363,7 @@ public final class OverlayService extends Service {
                 blockCardView.setVisibility(View.VISIBLE);
             }
             try { wm.updateViewLayout(rootContainer, lp); } catch (Throwable ignored) {}
-            showCustomPillToast(VectorIcons.spanLabel(OverlayService.this, VectorIcons.ICON_WARN, 0xFFF87171, 14, title + com.pp.gossiphub.Guard.d(new byte[]{45,22}, 23) + msg));
+            showCustomPillToast(VectorIcons.spanLabel(OverlayService.this, VectorIcons.ICON_WARN, 0xFFF87171, 14, title + com.pp.gossiphub.Guard.d(new byte[]{73,-78}, 115) + msg));
         });
     }
 
@@ -394,20 +394,20 @@ public final class OverlayService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && com.pp.gossiphub.Guard.d(new byte[]{-20,-118,-78,76}, 191).equals(intent.getAction())) {
+        if (intent != null && com.pp.gossiphub.Guard.d(new byte[]{-45,-53,-15,-115}, 128).equals(intent.getAction())) {
             stopSelf();
             return START_NOT_STICKY;
         }
         String prevId = activeGameId;
         String prevPkg = activeGamePkg;
-        if (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{69,32,13,26,-63,-44,-72}, 34))) {
+        if (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{90,61,22,-1,-26,-79,-109}, 61))) {
             syncGameConfig(intent);
         }
         if (!Guard.verify(this) || !hasValidRecentLicense()) {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{-38,-67,-106,127,102,49,19}, 189))) {
+        if (intent != null && intent.hasExtra(com.pp.gossiphub.Guard.d(new byte[]{-27,-64,-83,-70,-95,116,88}, 130))) {
             startForegroundSafe();
             if (panelView != null && (!activeGameId.equals(prevId) || !activeGamePkg.equals(prevPkg))) {
                 hasSync = false;
@@ -419,7 +419,7 @@ public final class OverlayService extends Service {
                 applyGameUiMode();
                 restartBubbleLogoCycle();
                 if (daemonStarted) {
-                    sendCmd(com.pp.gossiphub.Guard.d(new byte[]{29,40,-40,-20,-117,-92,77,91}, 78) + activeGameId + "|" + activeGamePkg + com.pp.gossiphub.Guard.d(new byte[]{-57,-83,95,126,8,43,-49}, 205));
+                    sendCmd(com.pp.gossiphub.Guard.d(new byte[]{45,-40,-24,-100,-69,84,125,43}, 126) + activeGameId + "|" + activeGamePkg + com.pp.gossiphub.Guard.d(new byte[]{-82,-126,-74,85,97,124,22}, 164));
                 }
             }
         }
@@ -456,19 +456,19 @@ public final class OverlayService extends Service {
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                 if (nm != null) {
-                    NotificationChannel ch = new NotificationChannel(com.pp.gossiphub.Guard.d(new byte[]{11,-29,-11,-96,-122,109}, 108), com.pp.gossiphub.Guard.d(new byte[]{126,29,76,-57,-30,-103,-56,84,67,55,18,-22,-63,-92}, 46), NotificationManager.IMPORTANCE_LOW);
+                    NotificationChannel ch = new NotificationChannel(com.pp.gossiphub.Guard.d(new byte[]{68,42,62,-23,-15,-44}, 35), com.pp.gossiphub.Guard.d(new byte[]{-22,-119,-40,91,126,5,84,-64,-41,-93,-122,102,77,40}, 186), NotificationManager.IMPORTANCE_LOW);
                     nm.createNotificationChannel(ch);
                 }
-                Notification n = new Notification.Builder(this, com.pp.gossiphub.Guard.d(new byte[]{20,-6,-18,-71,-127,100}, 115))
-                        .setContentTitle(com.pp.gossiphub.Guard.d(new byte[]{-13,-110,-63,76,87,110}, 163))
-                        .setContentText(activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{-24,5,-122,-121,100,49,-25,-64,-92,-90}, 200))
+                Notification n = new Notification.Builder(this, com.pp.gossiphub.Guard.d(new byte[]{60,18,-58,-47,-71,-100}, 91))
+                        .setContentTitle(com.pp.gossiphub.Guard.d(new byte[]{111,14,93,-48,-13,-118}, 63))
+                        .setContentText(activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{-91,70,67,64,33,114,90,63,25,-27}, 133))
                         .setSmallIcon(android.R.drawable.ic_menu_manage)
                         .build();
                 startForeground(701, n);
             } else {
                 Notification n = new Notification.Builder(this)
-                        .setContentTitle(com.pp.gossiphub.Guard.d(new byte[]{-110,-79,32,83,118,13}, 194))
-                        .setContentText(activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{-126,35,96,93,62,111,57,26,-2,-64}, 162))
+                        .setContentTitle(com.pp.gossiphub.Guard.d(new byte[]{114,17,64,51,-42,-19}, 34))
+                        .setContentText(activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{28,-71,-6,59,-104,-123,-109,116,80,42}, 60))
                         .setSmallIcon(android.R.drawable.ic_menu_manage)
                         .build();
                 startForeground(701, n);
@@ -540,7 +540,7 @@ public final class OverlayService extends Service {
         clipRounded(pLogo, 3);
 
         TextView tvPromo = new TextView(this);
-        tvPromo.setText(com.pp.gossiphub.Guard.d(new byte[]{-55,-24,-9,-70,93,100,115}, 153) + getOverlayVerTag());
+        tvPromo.setText(com.pp.gossiphub.Guard.d(new byte[]{34,-63,-112,-125,-90,93,12}, 114) + getOverlayVerTag());
         tvPromo.setTextColor(0xFFFFFFFF);
         tvPromo.setTextSize(11.5f);
         tvPromo.setTypeface(Typeface.DEFAULT_BOLD);
@@ -660,7 +660,7 @@ public final class OverlayService extends Service {
                     ui.removeCallbacks(fadeHiddenHintTask);
                     bWrap.setAlpha(1.0f);
                     toggleExpanded(true);
-                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_SPARKLE, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{124,42,4,-20,-60,-25,-76,96,87,55,13,-13,-59,-37,-1}, 44)));
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_SPARKLE, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{119,39,11,-31,-49,-30,-77,101,108,74,50,14,-2,-34,-8}, 39)));
                 }
             } else {
                 toggleExpanded(true);
@@ -716,7 +716,7 @@ public final class OverlayService extends Service {
         hTitRow.setOrientation(LinearLayout.HORIZONTAL);
         hTitRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
-        title.setText(com.pp.gossiphub.Guard.d(new byte[]{58,-39,-120,-117,-82,85}, 106));
+        title.setText(com.pp.gossiphub.Guard.d(new byte[]{-53,-22,-7,-76,95,102}, 155));
         title.setTextColor(0xFF0F172A);
         title.setTextSize(11.5f);
         title.setSingleLine(true);
@@ -742,9 +742,9 @@ public final class OverlayService extends Service {
         nameCol.addView(tvPanelSub);
 
         tvConnBadge = new TextView(this);
-        setConnBadge(com.pp.gossiphub.Guard.d(new byte[]{-12,-97,-85,71,13,108,79}, 167), 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
+        setConnBadge(com.pp.gossiphub.Guard.d(new byte[]{37,-52,-6,-112,-36,63,30}, 118), 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
 
-        View btnRefresh = vectorHeaderBtn(VectorIcons.ICON_REFRESH, 0xFFF1F5F9, 0xFFCBD5E1, 0xFF2563EB, v -> sendCmd(com.pp.gossiphub.Guard.d(new byte[]{7,49,-48,-30,-127,-87}, 70)));
+        View btnRefresh = vectorHeaderBtn(VectorIcons.ICON_REFRESH, 0xFFF1F5F9, 0xFFCBD5E1, 0xFF2563EB, v -> sendCmd(com.pp.gossiphub.Guard.d(new byte[]{106,30,61,-55,-28,-114}, 43)));
         View btnHeaderMin = vectorHeaderBtn(VectorIcons.ICON_MINIMIZE, 0xFFEEF2FF, 0xFFC7D2FE, 0xFF4F46E5, v -> minimizeWithStealthCheck());
 
         header.addView(dualLogo);
@@ -776,7 +776,7 @@ public final class OverlayService extends Service {
 
         // Status Card
         tvStatus = new TextView(this);
-        tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{22,27,-3,-36,-76,-109,123,71,35,11,-85,-34,-90,-56}, 85) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{102,73,-88}, 72));
+        tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{100,41,11,-22,-58,-95,-107,105,113,89,125,8,-12,-102}, 39) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{53,20,119}, 27));
         tvStatus.setTextColor(0xFF334155);
         tvStatus.setTextSize(9.5f);
         tvStatus.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
@@ -799,7 +799,7 @@ public final class OverlayService extends Service {
         ddTrigger.setOnClickListener(v -> toggleResourceDropdown());
 
         tvDropdownCurrent = new TextView(this);
-        tvDropdownCurrent.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFFEA580C, 13, com.pp.gossiphub.Guard.d(new byte[]{32,-22,-58,-80,-122,121}, 101)));
+        tvDropdownCurrent.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFFEA580C, 13, com.pp.gossiphub.Guard.d(new byte[]{-5,-77,-103,105,93,32}, 190)));
         tvDropdownCurrent.setTextColor(0xFF0F172A);
         tvDropdownCurrent.setTextSize(10.5f);
         tvDropdownCurrent.setSingleLine(true);
@@ -816,7 +816,7 @@ public final class OverlayService extends Service {
         ddTrigger.addView(tvDropdownArrow);
 
         btnAutoSync = new Button(this);
-        btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{56,-13,-57,-85,-57,71,73,40}, 107)));
+        btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{4,15,-5,-41,-13,-77,125,92}, 87)));
         btnAutoSync.setTextColor(Color.WHITE);
         btnAutoSync.setTextSize(10.5f);
         btnAutoSync.setSingleLine(true);
@@ -860,7 +860,7 @@ public final class OverlayService extends Service {
         valRow.setBackground(bg(0xFFFFFFFF, 8, 0xFFCBD5E1, 1));
 
         lblTarget = new TextView(this);
-        lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{91,115,25,41,-35,-32}, 30));
+        lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{108,6,34,-44,-30,-99}, 41));
         lblTarget.setTextColor(0xFF64748B);
         lblTarget.setTextSize(9.5f);
         lblTarget.setTypeface(Typeface.DEFAULT_BOLD);
@@ -882,7 +882,7 @@ public final class OverlayService extends Service {
         // Presets
         LinearLayout presetRow = new LinearLayout(this);
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
-        String[] presets = { com.pp.gossiphub.Guard.d(new byte[]{-67,-101,-6}, 140), com.pp.gossiphub.Guard.d(new byte[]{46,10,105}, 27), com.pp.gossiphub.Guard.d(new byte[]{116,85,-78}, 77), com.pp.gossiphub.Guard.d(new byte[]{-104,-4,-40,55}, 170), com.pp.gossiphub.Guard.d(new byte[]{73,-85,-118,-23}, 124), com.pp.gossiphub.Guard.d(new byte[]{-125,-31,-64,63,30}, 178) };
+        String[] presets = { com.pp.gossiphub.Guard.d(new byte[]{6,102,69}, 55), com.pp.gossiphub.Guard.d(new byte[]{22,114,81}, 35), com.pp.gossiphub.Guard.d(new byte[]{23,116,85}, 46), com.pp.gossiphub.Guard.d(new byte[]{-7,-33,57,24}, 203), com.pp.gossiphub.Guard.d(new byte[]{-7,-37,58,25}, 204), com.pp.gossiphub.Guard.d(new byte[]{-107,-13,-46,49,16}, 164) };
         for (int idx = 0; idx < presets.length; idx++) {
             final String pVal = presets[idx];
             if (idx > 0) presetRow.addView(spaceW(3));
@@ -920,7 +920,7 @@ public final class OverlayService extends Service {
 
         // Vertical Function Buttons: Apply -> Lock -> AI Auto Play -> Speed
         btnApply = new Button(this);
-        btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-1,-83,-116,119,67,121,61,-7,-45,-89,-109,106}, 190)));
+        btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{82,66,33,28,-10,-114,-120,-126,110,88,46,17}, 19)));
         btnApply.setTextColor(Color.WHITE);
         btnApply.setTextSize(11f);
         btnApply.setAllCaps(false);
@@ -934,48 +934,48 @@ public final class OverlayService extends Service {
         btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 8));
         btnApply.setElevation(dp(2));
         btnApply.setOnClickListener(v -> {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-14,-104,-86,94,118}, 190).equals(activeKind)) {
+            if (com.pp.gossiphub.Guard.d(new byte[]{-113,-89,87,101,115}, 195).equals(activeKind)) {
                 long lvReq = 0L;
                 try { lvReq = Long.parseLong(inputDigits.trim()); } catch (Throwable ignored) {}
                 int maxCap = getGameMaxLevel();
                 if (lvReq < 1L) {
-                    tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFD97706, 12, com.pp.gossiphub.Guard.d(new byte[]{-119,-127,117,71,45,64,18,-21,-50,-88,-37,120,92,120,22,-30,-107,-72,-106,115,66,36,79,-65,-116}, 197)));
-                    showCustomPillToast(com.pp.gossiphub.Guard.d(new byte[]{87,95,36,10,-4,-115,-83,-53,124,72,36,14,-30,-123,-120,-122,116,68,44,127,86,-84,-100,-10,-38}, 18) + maxCap + ")");
+                    tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFD97706, 12, com.pp.gossiphub.Guard.d(new byte[]{39,-17,-33,-83,-117,38,72,49,16,-10,-127,-94,-70,-34,124,72,123,22,-4,-39,-92,-126,53,5,114}, 107)));
+                    showCustomPillToast(com.pp.gossiphub.Guard.d(new byte[]{100,46,43,27,-17,-100,-70,-38,111,89,59,31,-15,-108,-97,-105,103,85,35,78,-91,-99,-21,-57,41}, 33) + maxCap + ")");
                     return;
                 }
                 if (lvReq > (long) maxCap) {
-                    tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 12, com.pp.gossiphub.Guard.d(new byte[]{113,58,2,-71,-12,-95,-40,53}, 60) + maxCap + com.pp.gossiphub.Guard.d(new byte[]{55,95,59,84}, 23) + activeGameTitle + "!"));
-                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{32,-3,-124}, 108) + lvReq + com.pp.gossiphub.Guard.d(new byte[]{-89,-62,-86,-127,112,76,102,20,95,-5,-59,-75,-120,110,25,-70,-9,52,-107,-122,-110,124,86,53,85,-82,-31,-70,-59,42,24,104,74,-90}, 135) + maxCap);
+                    tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 12, com.pp.gossiphub.Guard.d(new byte[]{91,84,44,83,-34,-57,-2,-49}, 22) + maxCap + com.pp.gossiphub.Guard.d(new byte[]{-109,-69,-97,48}, 179) + activeGameTitle + "!"));
+                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{104,53,76}, 36) + lvReq + com.pp.gossiphub.Guard.d(new byte[]{-11,-112,124,87,34,30,-88,-38,-19,-119,115,67,58,28,-89,68,69,70,35,112,32,14,24,-5,-121,-4,-73,108,23,120,70,-74,-104,-12}, 213) + maxCap);
                     tvInfo.setVisibility(View.VISIBLE);
-                    showCustomPillToast(activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{69,-21,-51,-82,-104,32,120,81,56,15,-69,-49,-87,-40,99,89,117,56,-27,-100}, 101) + maxCap + "!");
+                    showCustomPillToast(activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{93,-13,-43,-74,-128,56,80,57,16,-25,-109,-89,-127,48,91,33,77,-64,-35,-28}, 125) + maxCap + "!");
                     return;
                 }
-                String cmd = com.pp.gossiphub.Guard.d(new byte[]{72,127,13,39,-37,-13,-125,-79,95,78}, 27) + lvReq;
+                String cmd = com.pp.gossiphub.Guard.d(new byte[]{-32,-105,-91,79,99,11,59,-55,-25,-74}, 179) + lvReq;
                 if (!hasSync) triggerAutoSync(cmd);
                 else sendCmd(cmd);
                 return;
             }
-            if (com.pp.gossiphub.Guard.d(new byte[]{113,4,50,41,-37}, 34).equals(activeKind)) {
+            if (com.pp.gossiphub.Guard.d(new byte[]{41,-36,-22,-127,-77}, 122).equals(activeKind)) {
                 long sv = 0L;
                 try { sv = Long.parseLong(inputDigits.trim()); } catch (Throwable ignored) {}
                 if (sv < 1L || sv > 9999999L) {
-                    tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFD97706, 12, com.pp.gossiphub.Guard.d(new byte[]{-123,-79,-118,120,78,123,75,-71,-107,-9,-49,44,13,106,75,-88,-119}, 192)));
-                    showCustomPillToast(com.pp.gossiphub.Guard.d(new byte[]{-127,-115,118,68,50,127,45,-8,-50,-83,-97,57,123,56,31,-5,-108,-91,-109,125,69,42,78,-91,-99,-21,-57,41,17,126,95,-68,-99,-6,-37,40}, 196));
+                    tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFD97706, 12, com.pp.gossiphub.Guard.d(new byte[]{123,51,8,-2,-56,-7,-55,55,27,117,77,-86,-117,-24,-55,54,23}, 62)));
+                    showCustomPillToast(com.pp.gossiphub.Guard.d(new byte[]{114,56,1,-15,-63,-14,-94,117,93,56,8,-84,-24,-91,-128,102,7,48,4,-24,-42,-89,-63,40,46,30,112,92,-94,-125,-32,-63,46,15,108,93}, 55));
                     return;
                 }
-                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{118,60,29,-30,-60,-90,-128,106,12,24,15,-5,-34,-94,-58,35,4,1,13,-32,-46,-37,-2,-66,115,82,52,10,-74,-103,-8}, 52));
-                sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-25,-106,-96,71,117,16,44,-62,-29,-104,-66,117}, 180) + sv);
+                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{53,-7,-38,-89,-121,123,95,55,79,-35,-56,-66,-99,111,9,110,71,-60,-54,-91,-111,102,1,3,48,23,-13,-49,-11,-44,55}, 119));
+                sendCmd(com.pp.gossiphub.Guard.d(new byte[]{77,120,14,45,-33,-26,-102,-72,89,102,0,15}, 30) + sv);
                 return;
             }
-            if (isGossipMode() && (com.pp.gossiphub.Guard.d(new byte[]{11,46,-57}, 76).equals(activeKind) || com.pp.gossiphub.Guard.d(new byte[]{-127,-83,71,115,7,6}, 196).equals(activeKind))) {
+            if (isGossipMode() && (com.pp.gossiphub.Guard.d(new byte[]{-19,-116,-91}, 170).equals(activeKind) || com.pp.gossiphub.Guard.d(new byte[]{82,120,16,38,-44,-21}, 23).equals(activeKind))) {
                 long qv = 0L;
                 try { qv = Long.parseLong(inputDigits.trim()); } catch (Throwable ignored) {}
-                if ((com.pp.gossiphub.Guard.d(new byte[]{98,1,46}, 37).equals(activeKind) && qv > 1000) || (com.pp.gossiphub.Guard.d(new byte[]{93,121,19,39,-45,-22}, 24).equals(activeKind) && qv > 800)) {
-                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-49,-49,-94,-116,35,84,32,12,10,-5,-99,-12}, 135) + qv + com.pp.gossiphub.Guard.d(new byte[]{93,-77,-45,-95,-128,99,71,40,8,-85,72,73,74,39,114,44,20,-71,-126,-3,-35,-33,42,13,108,91,-13,-54,-8,-124,119,83,49,0,-26,-111,-79,-127,122,68,97,9,-21,-57}, 116));
+                if ((com.pp.gossiphub.Guard.d(new byte[]{3,38,-49}, 68).equals(activeKind) && qv > 1000) || (com.pp.gossiphub.Guard.d(new byte[]{-49,-25,-115,-75,65,124}, 138).equals(activeKind) && qv > 800)) {
+                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-19,-83,-124,106,1,54,62,18,-24,-39,-5,-46}, 165) + qv + com.pp.gossiphub.Guard.d(new byte[]{-116,-28,-126,114,81,44,54,27,-7,-100,57,122,-69,24,3,31,-27,-114,-13,-50,44,16,123,94,-67,-116,-94,-103,41,91,38,0,-32,-41,-73,-62,96,78,75,55,80,-2,-38,-76}, 165));
                     tvInfo.setVisibility(View.VISIBLE);
                 }
             }
-            String cmd = com.pp.gossiphub.Guard.d(new byte[]{-127,-76,68,83}, 210) + inputDigits + com.pp.gossiphub.Guard.d(new byte[]{-20,-98,-78}, 144) + activeKind;
+            String cmd = com.pp.gossiphub.Guard.d(new byte[]{-40,-17,-99,-108}, 139) + inputDigits + com.pp.gossiphub.Guard.d(new byte[]{-25,-117,-91}, 155) + activeKind;
             if (!hasSync) triggerAutoSync(cmd);
             else sendCmd(cmd);
         });
@@ -983,26 +983,26 @@ public final class OverlayService extends Service {
         mainScrollBody.addView(spaceH(5));
 
         btnLock = actionBtn("", 0xFFF1F5F9, 0xFF334155, 0xFFCBD5E1, v -> {
-            if (com.pp.gossiphub.Guard.d(new byte[]{87,127,15,61,-37}, 27).equals(activeKind)) {
-                String cmd = com.pp.gossiphub.Guard.d(new byte[]{107,7,40,-43,-15,-101,-94,78,109,60}, 41) + energyDigits + "|" + goldDigits + "|" + gemDigits;
+            if (com.pp.gossiphub.Guard.d(new byte[]{97,9,61,-49,-27}, 45).equals(activeKind)) {
+                String cmd = com.pp.gossiphub.Guard.d(new byte[]{-106,-68,93,98,4,48,-49,-31,-128,-105}, 212) + energyDigits + "|" + goldDigits + "|" + gemDigits;
                 if (!hasSync) triggerAutoSync(cmd);
                 else sendCmd(cmd);
                 return;
             }
-            if (com.pp.gossiphub.Guard.d(new byte[]{-23,-100,-86,65,115}, 186).equals(activeKind)) {
+            if (com.pp.gossiphub.Guard.d(new byte[]{64,119,3,38,-54}, 19).equals(activeKind)) {
                 if (serveLocked) {
-                    sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-33,-22,-110,-77,79,113,47}, 153) + inputDigits + com.pp.gossiphub.Guard.d(new byte[]{-85,-58,105,103,22,32,-57,-11}, 215));
+                    sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-109,-90,86,119,11,53,-13}, 213) + inputDigits + com.pp.gossiphub.Guard.d(new byte[]{-22,-123,-88,-96,87,99,6,42}, 150));
                 } else {
                     long sv = 10000L;
                     try { sv = Math.max(1L, Math.min(9999999L, Long.parseLong(inputDigits.trim()))); } catch (Throwable ignored) {}
-                    sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-22,-103,-81,76,114,2,26}, 172) + sv + com.pp.gossiphub.Guard.d(new byte[]{6,-88,-60,-124,-77,71,98,22}, 122));
+                    sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-127,-76,64,97,25,39,-3}, 199) + sv + com.pp.gossiphub.Guard.d(new byte[]{92,14,34,46,-39,-23,-116,-68}, 32));
                 }
                 return;
             }
             if (isActiveLocked()) {
-                sendCmd(com.pp.gossiphub.Guard.d(new byte[]{11,62,-50,-17,-109,-83,123}, 77) + inputDigits + com.pp.gossiphub.Guard.d(new byte[]{61,80,3}, 65) + activeKind);
+                sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-15,-124,-80,81,105,23,13}, 183) + inputDigits + com.pp.gossiphub.Guard.d(new byte[]{-42,-7,-108}, 170) + activeKind);
             } else {
-                String cmd = com.pp.gossiphub.Guard.d(new byte[]{43,-34,-18,-113,-77,77,91}, 109) + inputDigits + com.pp.gossiphub.Guard.d(new byte[]{-81,-61,109}, 211) + activeKind;
+                String cmd = com.pp.gossiphub.Guard.d(new byte[]{50,-63,-9,-108,-86,74,82}, 116) + inputDigits + com.pp.gossiphub.Guard.d(new byte[]{10,-92,-56}, 118) + activeKind;
                 if (!hasSync) triggerAutoSync(cmd);
                 else sendCmd(cmd);
             }
@@ -1017,7 +1017,7 @@ public final class OverlayService extends Service {
         mainScrollBody.addView(spaceH(5));
 
         btnSpeed = actionBtn("", 0xFFF0FDF4, 0xFF047857, 0xFFBBF7D0, v -> cycleAutoSpeed());
-        btnSpeed.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SPEED, 0xFF047857, 13, com.pp.gossiphub.Guard.d(new byte[]{42,-24,-46,-77,-111,46,19,20,16,-29,-37}, 121)));
+        btnSpeed.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SPEED, 0xFF047857, 13, com.pp.gossiphub.Guard.d(new byte[]{-18,-84,-98,127,93,98,87,-48,-44,-89,-121}, 189)));
         btnSpeed.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(32)));
         mainScrollBody.addView(btnSpeed);
 
@@ -1095,7 +1095,7 @@ public final class OverlayService extends Service {
         infoTopBar.setPadding(dp(2), dp(2), dp(2), dp(6));
 
         tvInfoGuideTitle = new TextView(this);
-        tvInfoGuideTitle.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_INFO, 0xFF4F46E5, 13, com.pp.gossiphub.Guard.d(new byte[]{23,21,-18,-38,-72,-98,110,89,105,47,-14,-49,-95,-127}, 81)));
+        tvInfoGuideTitle.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_INFO, 0xFF4F46E5, 13, com.pp.gossiphub.Guard.d(new byte[]{-58,-6,-33,-87,-119,105,95,42,88,-48,-61,-68,-112,118}, 128)));
         tvInfoGuideTitle.setTextColor(0xFF0F172A);
         tvInfoGuideTitle.setTextSize(11.5f);
         tvInfoGuideTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1116,7 +1116,7 @@ public final class OverlayService extends Service {
         infoGuideWrap.addView(infoSv);
 
         Button btnInfoBackBottom = new Button(this);
-        btnInfoBackBottom.setText(com.pp.gossiphub.Guard.d(new byte[]{111,42,91,-54,75,73,36,13}, 141));
+        btnInfoBackBottom.setText(com.pp.gossiphub.Guard.d(new byte[]{-113,10,59,-22,-85,105,68,45}, 109));
         btnInfoBackBottom.setTextColor(Color.WHITE);
         btnInfoBackBottom.setTextSize(11f);
         btnInfoBackBottom.setAllCaps(false);
@@ -1150,20 +1150,20 @@ public final class OverlayService extends Service {
         attachDragTouch(blk, null);
 
         tvBlockTitle = new TextView(this);
-        tvBlockTitle.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 14, com.pp.gossiphub.Guard.d(new byte[]{-50,-51,-82,-119,120,89,105,56,-26,-45,-74,-127,103}, 143)));
+        tvBlockTitle.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 14, com.pp.gossiphub.Guard.d(new byte[]{30,29,-2,-39,-88,-119,57,104,54,3,-26,-47,-73}, 95)));
         tvBlockTitle.setTextColor(0xFFDC2626);
         tvBlockTitle.setTextSize(13f);
         tvBlockTitle.setTypeface(Typeface.DEFAULT_BOLD);
 
         tvBlockMsg = new TextView(this);
-        tvBlockMsg.setText(com.pp.gossiphub.Guard.d(new byte[]{-120,-106,96,74,99,50,-47,-128,-13,-106,-83,60,90,42,9,-72,-61,-71,-43,119,92,60,5,-7,-63,-69,-120,34}, 199));
+        tvBlockMsg.setText(com.pp.gossiphub.Guard.d(new byte[]{-4,-94,-108,126,15,30,61,-84,-25,-126,-71,40,70,54,21,-92,-41,-83,-63,99,112,80,41,21,-11,-49,-68,-42}, 179));
         tvBlockMsg.setTextColor(0xFF475569);
         tvBlockMsg.setTextSize(11f);
         tvBlockMsg.setPadding(0, dp(6), 0, dp(10));
 
         LinearLayout blkBtns = new LinearLayout(this);
         blkBtns.setOrientation(LinearLayout.HORIZONTAL);
-        Button btnOpenApp = actionBtn(com.pp.gossiphub.Guard.d(new byte[]{-123,-103,109,73,102,53,-44,-125,-114,-87,80}, 202), Color.WHITE, Color.WHITE, 0, v -> {
+        Button btnOpenApp = actionBtn(com.pp.gossiphub.Guard.d(new byte[]{112,46,24,-14,-101,-118,-87,56,123,30,37}, 63), Color.WHITE, Color.WHITE, 0, v -> {
             try {
                 Intent mi = new Intent(OverlayService.this, MainActivity.class);
                 mi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -1174,7 +1174,7 @@ public final class OverlayService extends Service {
         btnOpenApp.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 6));
         btnOpenApp.setLayoutParams(new LinearLayout.LayoutParams(0, dp(32), 1f));
 
-        Button btnCloseBlk = actionBtn(com.pp.gossiphub.Guard.d(new byte[]{-59,-55,-85,-112,103}, 134), 0xFFDC2626, 0xFFDC2626, 0xFFFECACA, v -> stopSelf());
+        Button btnCloseBlk = actionBtn(com.pp.gossiphub.Guard.d(new byte[]{-64,-50,-82,-109,-102}, 131), 0xFFDC2626, 0xFFDC2626, 0xFFFECACA, v -> stopSelf());
         btnCloseBlk.setBackground(bg(0xFFFEF2F2, 6, 0xFFFECACA, 1));
         LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(0, dp(32), 0.7f);
         cbLp.setMarginStart(dp(6));
@@ -1198,10 +1198,10 @@ public final class OverlayService extends Service {
         if (isAutoPlaying) {
             isAutoPlaying = false;
             updateAutoPlayBtn();
-            sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-44,-14,-118,-76,92,99,20,52,48,-54,-4,-116}, 135));
-            String stoppedTxt = isRocketHit() ? com.pp.gossiphub.Guard.d(new byte[]{96,53,43,17,-80,-6,-78,-120,124,24,36,2,-6,-60,-93,-105,117}, 33)
-                    : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{-19,-66,-98,102,5,3,20,-20,-46,-90,-62,114,84,80,46,13,-7,-33}, 172)
-                    : ((isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) ? com.pp.gossiphub.Guard.d(new byte[]{13,30,-2,-58,-27,-77,103,85,100,16,-10,-50,-80,-81,-101,121}, 76) : com.pp.gossiphub.Guard.d(new byte[]{-36,-11,-5,-69,108,76,56,86,-59,-40,-78,-117,49,67,59,1,-3,-36,-82,-114}, 157)));
+            sendCmd(com.pp.gossiphub.Guard.d(new byte[]{124,26,34,-36,-12,-117,-68,92,104,18,36,-44}, 47));
+            String stoppedTxt = isRocketHit() ? com.pp.gossiphub.Guard.d(new byte[]{94,75,41,19,-74,-4,-80,-118,114,22,38,0,-4,-62,-95,-107,107}, 31)
+                    : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{-116,-103,127,69,100,44,-11,-49,-77,-127,35,81,53,15,15,-18,-40,-72}, 205)
+                    : ((isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) ? com.pp.gossiphub.Guard.d(new byte[]{61,-18,-50,-74,-43,67,87,37,84,-32,-58,-66,-128,127,75,41}, 124) : com.pp.gossiphub.Guard.d(new byte[]{15,36,-84,-22,-65,-99,103,7,22,9,-27,-38,-30,-110,116,112,78,45,25,-1}, 78)));
             showCustomPillToast(stoppedTxt);
             return;
         }
@@ -1214,9 +1214,9 @@ public final class OverlayService extends Service {
                 sendAutoTapCoords();
             }
         }, 120);
-        String startedTxt = isRocketHit() ? com.pp.gossiphub.Guard.d(new byte[]{12,25,-1,-59,-28,-82,110,84,32,68,-52,-20,-31,2,127,-68,29,8,26,-22,-103,-70,-126,116,87,56,22,-78,-59,-65,-49,125,89,35,27}, 77)
-                : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{-51,-34,-66,-122,37,99,52,12,-14,-58,-30,-82,78,63,-36,-35,-34,-69,-18,-72,-120,55,84,32,22,-15,-34,-76,-48,123,65,109,31,-1,-59,-71}, 140)
-                : ((isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) ? com.pp.gossiphub.Guard.d(new byte[]{-19,-66,-98,102,5,19,7,-11,-124,-116,-84,33,-62,-65,-4,93,-56,-38,-86,-39,122,66,52,23,-8,-42,-14,-123,127,15,61,25,-29,-37}, 172) : com.pp.gossiphub.Guard.d(new byte[]{119,28,84,-36,-4,-15,18,-113,-116,109,56,-22,-38,-23,-118,114,68,39,8,-26,-126,-75,-113,-33,109,73,51,11}, 54)));
+        String startedTxt = isRocketHit() ? com.pp.gossiphub.Guard.d(new byte[]{126,43,9,-13,-106,-100,-112,106,82,118,58,-38,-109,48,113,-78,15,26,12,-4,-117,-88,-100,106,69,42,0,-92,-41,-83,-63,115,107,81,45}, 63)
+                : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{95,72,40,20,-73,-3,-86,-98,96,80,116,60,-36,-111,50,111,-84,13,24,10,-6,-119,-86,-110,100,71,40,6,-94,-43,-81,-1,-115,105,83,43}, 30)
+                : ((isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) ? com.pp.gossiphub.Guard.d(new byte[]{38,-13,-47,-85,-50,86,64,48,127,49,-45,-100,57,122,-69,24,3,23,-27,-108,-79,-121,115,82,35,11,-83,-40,-92,-54,122,92,40,22}, 103) : com.pp.gossiphub.Guard.d(new byte[]{-44,-3,-13,-67,95,16,-83,-18,47,-116,-97,-117,121,8,37,19,-25,-58,-81,-121,33,84,80,126,14,-24,-44,-86}, 149)));
         showCustomPillToast(startedTxt);
     }
 
@@ -1225,23 +1225,23 @@ public final class OverlayService extends Service {
         int ms = currentTapMs();
         String sLbl;
         if (speedPresetIdx == 0) {
-            sLbl = com.pp.gossiphub.Guard.d(new byte[]{-62,-64,-86,-117,105,22,107,57,-24,-50,-94}, 145);
+            sLbl = com.pp.gossiphub.Guard.d(new byte[]{66,64,42,11,-23,-106,-21,-71,104,78,34}, 17);
             btnSpeed.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SPEED, 0xFFB45309, 13, sLbl));
             btnSpeed.setTextColor(0xFFB45309);
             btnSpeed.setBackground(bg(0xFFFFFBEB, 8, 0xFFFDE68A, 1));
         } else if (speedPresetIdx == 2) {
-            sLbl = com.pp.gossiphub.Guard.d(new byte[]{96,34,20,-11,-53,-12,-51,88,94,56,11,-25}, 51);
+            sLbl = com.pp.gossiphub.Guard.d(new byte[]{25,25,-19,-62,-94,-33,36,119,55,19,-30,-16}, 74);
             btnSpeed.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SPEED, 0xFFBE123C, 13, sLbl));
             btnSpeed.setTextColor(0xFFBE123C);
             btnSpeed.setBackground(bg(0xFFFFF1F2, 8, 0xFFFECDD3, 1));
         } else {
-            sLbl = com.pp.gossiphub.Guard.d(new byte[]{71,67,55,20,-12,-107,-18,-85,109,88,62}, 20);
+            sLbl = com.pp.gossiphub.Guard.d(new byte[]{40,-22,-36,-67,-109,44,21,18,18,-31,-59}, 123);
             btnSpeed.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SPEED, 0xFF047857, 13, sLbl));
             btnSpeed.setTextColor(0xFF047857);
             btnSpeed.setBackground(bg(0xFFF0FDF4, 8, 0xFFBBF7D0, 1));
         }
-        sendCmd(com.pp.gossiphub.Guard.d(new byte[]{69,112,0,44,-63,-31,-107,-86,74,81}, 22) + ms);
-        showCustomPillToast(sLbl + com.pp.gossiphub.Guard.d(new byte[]{95,-74}, 127) + ms + com.pp.gossiphub.Guard.d(new byte[]{-36,-93,-58}, 177));
+        sendCmd(com.pp.gossiphub.Guard.d(new byte[]{14,57,-49,-27,-118,-88,82,115,17,8}, 93) + ms);
+        showCustomPillToast(sLbl + com.pp.gossiphub.Guard.d(new byte[]{116,91}, 84) + ms + com.pp.gossiphub.Guard.d(new byte[]{115,78,117}, 30));
     }
 
     private void sendAutoTapCoords() {
@@ -1252,17 +1252,17 @@ public final class OverlayService extends Service {
         double gy0 = (dm.heightPixels - gh) * 0.5;
         int cx = (int) Math.round(gx0 + gw * 0.50);
         int cy = (int) Math.round(gy0 + gh * 0.52);
-        sendCmd(com.pp.gossiphub.Guard.d(new byte[]{25,34,-62,-6,-128,-78,66,77}, 88) + cx + "|" + cy + "|" + dm.widthPixels + "|" + dm.heightPixels + "|" + currentTapMs());
+        sendCmd(com.pp.gossiphub.Guard.d(new byte[]{111,24,56,-60,-2,-120,-72,123}, 46) + cx + "|" + cy + "|" + dm.widthPixels + "|" + dm.heightPixels + "|" + currentTapMs());
     }
 
     private void updateAutoPlayBtn() {
         if (isRocketHit()) {
             if (isAutoPlaying) {
-                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-34,-53,-87,-109,54,124,48,10,-14,-106,-102,-70}, 159)));
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-56,-35,-77,-119,40,98,42,16,-28,-128,-16,-112}, 137)));
                 btnAutoPlay.setTextColor(Color.WHITE);
                 btnAutoPlay.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{-125,-108,116,112,19,27,21,-23,-33}, 194)));
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{-6,-81,-115,119,26,16,28,-26,-42}, 187)));
                 btnAutoPlay.setTextColor(0xFF334155);
                 btnAutoPlay.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
             }
@@ -1270,11 +1270,11 @@ public final class OverlayService extends Service {
         }
         if (isCcMode()) {
             if (isAutoPlaying) {
-                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_CAR, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-62,-41,-75,-113,-46,90,79,53,13,-1,-103,-105,-71}, 131)));
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_CAR, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{62,-21,-55,-77,-42,94,75,49,1,-13,-107,-101,-67}, 127)));
                 btnAutoPlay.setTextColor(Color.WHITE);
                 btnAutoPlay.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_CAR, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{100,49,23,-19,-116,-124,-83,-105,107,89}, 37)));
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_CAR, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{92,73,47,21,-76,-4,-91,-97,99,81}, 29)));
                 btnAutoPlay.setTextColor(0xFF334155);
                 btnAutoPlay.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
             }
@@ -1282,22 +1282,22 @@ public final class OverlayService extends Service {
         }
         if (isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) {
             if (isAutoPlaying) {
-                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{56,-19,-61,-71,-40,64,82,34,81,-33,-31}, 121)));
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-106,-125,97,91,126,38,-16,-64,-17,-95,67}, 215)));
                 btnAutoPlay.setTextColor(Color.WHITE);
                 btnAutoPlay.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{53,-26,-58,-66,-35,91,79,61}, 116)));
+                btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{-128,-107,-117,113,16,8,26,-22}, 193)));
                 btnAutoPlay.setTextColor(0xFF334155);
                 btnAutoPlay.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
             }
             return;
         }
         if (isAutoPlaying) {
-            btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_AI_PLAY, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-10,-97,-43,91,125}, 183)));
+            btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_AI_PLAY, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{51,-40,-112,-128,-96}, 114)));
             btnAutoPlay.setTextColor(Color.WHITE);
             btnAutoPlay.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
         } else {
-            btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_AI_PLAY, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{127,20,92,-38,-49,-83,-105,55,102,57,21,-22}, 62)));
+            btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_AI_PLAY, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{32,-55,-65,-1,-88,-120,116,26,9,20,-10,-49}, 97)));
             btnAutoPlay.setTextColor(0xFF334155);
             btnAutoPlay.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
         }
@@ -1305,21 +1305,21 @@ public final class OverlayService extends Service {
 
     private void sendPopupBounds() {
         if (panelView == null || panelView.getVisibility() != View.VISIBLE || panelView.getWidth() <= 0) {
-            sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-97,-95,93,121,27,22,-71,-44,-9,-102,53,88,115}, 207));
+            sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-126,-66,64,122,30,17,-68,-41,-6,-107,56,91,118}, 210));
             return;
         }
         int[] loc = new int[2];
         panelView.getLocationOnScreen(loc);
-        sendCmd(com.pp.gossiphub.Guard.d(new byte[]{126,2,60,-34,-6,-75}, 46) + loc[0] + "|" + loc[1] + "|" + (loc[0] + panelView.getWidth()) + "|" + (loc[1] + panelView.getHeight()));
+        sendCmd(com.pp.gossiphub.Guard.d(new byte[]{2,62,-64,-6,-98,-111}, 82) + loc[0] + "|" + loc[1] + "|" + (loc[0] + panelView.getWidth()) + "|" + (loc[1] + panelView.getHeight()));
     }
 
     private void triggerAutoSync(String thenCmd) {
         pendingAfterSync = thenCmd;
         if (isSyncing) return;
         isSyncing = true;
-        tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{11,14,-8,-42,-67,-99,117,17,60,6,-8,-56,-20,-116,107,68,45,71,-30,-60,-80,-126,44,15,110}, 88));
+        tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{45,-28,-46,-72,-109,119,95,119,26,-4,-62,-74,-46,118,81,34,11,-83,-56,-86,-98,104,6,105,72}, 126));
         tvInfo.setVisibility(View.GONE);
-        sendCmd(com.pp.gossiphub.Guard.d(new byte[]{104,29,51,-55,-6,-126,-86,76,101}, 41));
+        sendCmd(com.pp.gossiphub.Guard.d(new byte[]{-11,-122,-90,94,111,9,39,-61,-24}, 180));
     }
 
     private void setConnBadge(String txt, int textColor, int fill, int stroke) {
@@ -1367,16 +1367,16 @@ public final class OverlayService extends Service {
             return;
         }
         String gid = activeGameId == null ? "" : activeGameId.toLowerCase();
-        if (com.pp.gossiphub.Guard.d(new byte[]{87,32,29,-2,-59,-69,-126,104,90,37,9,-9}, 48).equals(gid)) iv.setImageResource(R.drawable.ic_g_gh);
-        else if (com.pp.gossiphub.Guard.d(new byte[]{106,88,53,30,-15,-57,-70,-104,100}, 24).equals(gid)) iv.setImageResource(R.drawable.ic_g_rh);
-        else if (com.pp.gossiphub.Guard.d(new byte[]{-57,-85,-125,110,83,92,44,8,-11,-56,-65,-117}, 164).equals(gid)) iv.setImageResource(R.drawable.ic_g_cc);
-        else if (com.pp.gossiphub.Guard.d(new byte[]{36,20,-4,-44,-73,-115,108,73,81,59,15}, 71).equals(gid)) iv.setImageResource(R.drawable.ic_g_cmt);
-        else if (com.pp.gossiphub.Guard.d(new byte[]{-88,-98,120,95,53,30}, 216).equals(gid) || isPinJamMode()) iv.setImageResource(R.drawable.ic_g_pin);
-        else if (com.pp.gossiphub.Guard.d(new byte[]{-14,-57,-75,-108,125,95,52,0,-7,-61}, 150).equals(gid) || isDragonDownMode()) iv.setImageResource(R.drawable.ic_g_dd);
-        else if (com.pp.gossiphub.Guard.d(new byte[]{-79,-124,114,70,42,14,-20,-5}, 198).equals(gid) || isWaveholdMode()) iv.setImageResource(R.drawable.ic_g_wh);
-        else if (com.pp.gossiphub.Guard.d(new byte[]{119,65,51,11,-23,-50,-89,-128}, 20).equals(gid) || isCrazyAimMode()) iv.setImageResource(R.drawable.ic_g_ca);
-        else if (com.pp.gossiphub.Guard.d(new byte[]{-67,-119,101,77,60,1,-23,-64,-73,-117,112,86}, 205).equals(gid) || isPenguinFrostMode()) iv.setImageResource(R.drawable.ic_g_pf);
-        else if (com.pp.gossiphub.Guard.d(new byte[]{55,23,-12,-64,-68,-117,108,72,34,28,-20,-38}, 83).equals(gid) || isDeepSeaDiverMode()) iv.setImageResource(R.drawable.ic_g_ds);
+        if (com.pp.gossiphub.Guard.d(new byte[]{-12,-35,-94,-125,102,94,37,13,-7,-56,-90,-102}, 147).equals(gid)) iv.setImageResource(R.drawable.ic_g_gh);
+        else if (com.pp.gossiphub.Guard.d(new byte[]{84,42,7,-24,-57,-75,-120,-106,106}, 38).equals(gid)) iv.setImageResource(R.drawable.ic_g_rh);
+        else if (com.pp.gossiphub.Guard.d(new byte[]{-20,-58,-84,-125,120,73,59,29,-18,-43,-96,-106}, 143).equals(gid)) iv.setImageResource(R.drawable.ic_g_cc);
+        else if (com.pp.gossiphub.Guard.d(new byte[]{-87,-101,113,87,50,10,-23,-54,-84,-124,114}, 202).equals(gid)) iv.setImageResource(R.drawable.ic_g_cmt);
+        else if (com.pp.gossiphub.Guard.d(new byte[]{-37,-93,-121,98,70,43}, 171).equals(gid) || isPinJamMode()) iv.setImageResource(R.drawable.ic_g_pin);
+        else if (com.pp.gossiphub.Guard.d(new byte[]{-4,-59,-73,-110,123,93,54,30,-25,-63}, 152).equals(gid) || isDragonDownMode()) iv.setImageResource(R.drawable.ic_g_dd);
+        else if (com.pp.gossiphub.Guard.d(new byte[]{-43,-96,-106,-102,118,82,48,31}, 162).equals(gid) || isWaveholdMode()) iv.setImageResource(R.drawable.ic_g_wh);
+        else if (com.pp.gossiphub.Guard.d(new byte[]{127,73,59,3,-31,-42,-65,-104}, 28).equals(gid) || isCrazyAimMode()) iv.setImageResource(R.drawable.ic_g_ca);
+        else if (com.pp.gossiphub.Guard.d(new byte[]{87,35,11,-29,-42,-85,-113,102,109,81,46,8}, 39).equals(gid) || isPenguinFrostMode()) iv.setImageResource(R.drawable.ic_g_pf);
+        else if (com.pp.gossiphub.Guard.d(new byte[]{-47,-79,-106,98,66,53,14,-22,-60,-70,-114,120}, 181).equals(gid) || isDeepSeaDiverMode()) iv.setImageResource(R.drawable.ic_g_ds);
         else iv.setImageResource(R.drawable.app_icon);
     }
 
@@ -1393,89 +1393,89 @@ public final class OverlayService extends Service {
         if (ddMenuCard != null) ddMenuCard.setVisibility(View.GONE);
         if (tvDropdownArrow != null) tvDropdownArrow.setText("▼");
         if (isRocketHit()) {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-125,-31}, 178);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-93,-127,-32,-33,62}, 146);
-            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{33,14}, 24);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-88,-116}, 154);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SHIELD, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{79,66,52,26,-72,-10,-70,-103}, 28)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{62,-41,-5,-110}, 121));
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-68,-100}, 141);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-122,-26,-59,36,3}, 183);
+            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{38,7}, 31);
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{23,113}, 37);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_SHIELD, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{73,64,54,20,-74,-12,-72,-97}, 26)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{29,54,-44,-13}, 90));
         } else if (isCcMode()) {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{107,72,-87}, 82);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{116,80,79,-82,-115}, 65);
-            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{77,-86,-117}, 116);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{79,-87}, 125);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{2,9,-31,-51,-19,-83,103,70}, 81)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{98,11,47,-58}, 37));
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{117,82,-77}, 76);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-68,-104,-9,-42,53}, 137);
+            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{38,7,100}, 31);
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{2,122}, 48);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{58,-15,-55,-91,-59,69,79,46}, 105)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{-41,-32,-126,-87}, 144));
         } else if (isCmtMode()) {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-75,-110,-13}, 140);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-94,-126,-31,-64,63,30}, 147);
-            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{36,0,127,94}, 17);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-29,-59}, 209);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{21,28,-22,-64,-30,-96,108,115}, 70)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{16,57,-39,-16}, 87));
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-10,-41,52}, 207);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-121,-27,-60,35,2,97}, 182);
+            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{34,6,101,68}, 23);
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-68,-104}, 142);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{3,22,-32,-50,-20,-86,102,69}, 80)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{42,-61,-25,-114}, 109));
         } else if (isPinJamMode()) {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-118,-21}, 179);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{78,-86,-119,-24,-57}, 123);
-            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{36,0,100}, 22);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{66,-70}, 112);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-101,-98,104,70,100,34,-18,-51}, 200)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{-56,-31,-127,-88}, 143));
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-117,-24}, 178);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{68,-96,-97,-2,-35}, 113);
+            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{110,78,-86}, 92);
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-26,-58}, 212);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-28,-81,-101,119,19,19,29,-4}, 183)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{-60,-19,-115,-92}, 131));
         } else if (isDragonDownMode()) {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{5,98}, 60);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-121,-31,-64,63,30}, 178);
-            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{65,-65,-98,-3}, 112);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-16,-44}, 194);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{1,8,-2,-52,-18,-84,96,71}, 82)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{-48,-7,-103,-80}, 151));
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{31,124}, 38);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-126,-26,-59,36,3}, 183);
+            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{-93,-127,-32,-33}, 146);
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-31,-57}, 211);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{31,18,-28,-54,-24,-90,106,73}, 76)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{115,28,62,-43}, 52));
         } else if (isWaveholdMode()) {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{18,115}, 43);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{113,83,-78,-111,-16}, 68);
-            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{-78,-110,-15,-48}, 131);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{21,115}, 39);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-123,-116,122,80,114,48,-4,-61}, 214)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{-6,-109,-73,94}, 189));
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-115,-22}, 180);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{25,123,90,-71,-104}, 44);
+            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{15,109,76,-85}, 62);
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{76,-88}, 126);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{73,64,54,20,-74,-12,-72,-97}, 26)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{121,18,48,-33}, 62));
         } else if (isCrazyAimMode()) {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{44,13}, 21);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{103,65,-96,-97,-2}, 82);
-            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{-91,-125,-30,-63}, 148);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-119,-17}, 187);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{59,-2,-56,-90,-60,66,78,45}, 104)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{-57,-48,-14,-103}, 128));
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{84,-75}, 109);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{65,-93,-126,-31,-64}, 116);
+            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{77,-85,-118,-23}, 124);
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{22,118}, 36);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-98,-107,101,73,105,41,-21,-54}, 205)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{3,44,-50,-27}, 68));
         } else if (isPenguinFrostMode() || isDeepSeaDiverMode()) {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-98,-1}, 167);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-81,-119,-24,-57,38}, 154);
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-66,-97}, 135);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-111,-13,-46,49,16}, 164);
             gemDigits = com.pp.gossiphub.Guard.d(new byte[]{0,96,95,-66}, 49);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{7,97}, 53);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-99,-108,98,72,106,40,-28,-53}, 206)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{16,57,-39,-16}, 87));
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-13,-43}, 193);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-117,-114,120,86,116,50,-2,-35}, 216)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{-34,-9,-101,-78}, 153));
         } else if (isGossipMode()) {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{-99,-3,-36}, 174);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-124,-32,-33,62,29}, 177);
-            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{-13,-42,53}, 199);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-81,-119}, 157);
-            serveDigits = com.pp.gossiphub.Guard.d(new byte[]{-100,-4,-37,58,25}, 173);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-58,-51,-67,-111,49,113,35,2}, 149)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{-32,-118,-90,80,102,25}, 165));
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{22,116,83}, 37);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{78,-86,-119,-24,-57}, 123);
+            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{84,79,-82}, 96);
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-89,-127}, 149);
+            serveDigits = com.pp.gossiphub.Guard.d(new byte[]{116,84,-77,-110,-15}, 69);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{11,14,-8,-42,-12,-78,126,93}, 88)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{124,22,50,-60,-14,-115}, 57));
         } else {
-            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{29,119,86}, 40);
-            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{123,89,-72,-105,-10,-43}, 74);
-            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{21,15,110,77}, 32);
-            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{-113,-23}, 189);
-            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{75,78,56,22,-76,-14,-66,-99}, 24)));
-            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{95,120,26,49}, 24));
+            energyDigits = com.pp.gossiphub.Guard.d(new byte[]{26,126,93}, 47);
+            goldDigits = com.pp.gossiphub.Guard.d(new byte[]{-90,-122,-27,-60,35,2}, 151);
+            gemDigits = com.pp.gossiphub.Guard.d(new byte[]{105,75,-86,-119}, 92);
+            levelDigits = com.pp.gossiphub.Guard.d(new byte[]{20,112}, 38);
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-31,-88,-98,108,14,12,0,-25}, 178)));
+            selectResourceTab(com.pp.gossiphub.Guard.d(new byte[]{49,-38,-8,-105}, 118));
         }
         updateAutoPlayBtn();
-        if (tvStatus != null) tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{24,21,-9,-42,-78,-107,97,93,61,21,-79,-60,-96,-50}, 91) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{-96,-125,-30}, 142));
+        if (tvStatus != null) tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-113,-124,100,71,45,4,-14,-52,-86,-124,34,85,47,127}, 204) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{92,-65,-98}, 114));
     }
 
     private void refreshPresetsForTab() {
         String[] presets;
-        if (com.pp.gossiphub.Guard.d(new byte[]{17,57,-51,-1,-107}, 93).equals(activeKind)) {
+        if (com.pp.gossiphub.Guard.d(new byte[]{-33,-9,-121,-75,67}, 147).equals(activeKind)) {
             int maxCap = getGameMaxLevel();
             if (maxCap <= 100) {
-                presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-74,-106}, 135), com.pp.gossiphub.Guard.d(new byte[]{-99,-5}, 175), com.pp.gossiphub.Guard.d(new byte[]{-96,-124}, 149), com.pp.gossiphub.Guard.d(new byte[]{-93,-122}, 148), com.pp.gossiphub.Guard.d(new byte[]{-6,-46}, 195), String.valueOf(maxCap) };
+                presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-8,-40}, 201), com.pp.gossiphub.Guard.d(new byte[]{10,98}, 56), com.pp.gossiphub.Guard.d(new byte[]{115,85}, 70), com.pp.gossiphub.Guard.d(new byte[]{-3,-36}, 202), com.pp.gossiphub.Guard.d(new byte[]{109,67}, 84), String.valueOf(maxCap) };
             } else if (maxCap <= 150) {
-                presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{104,77}, 89), com.pp.gossiphub.Guard.d(new byte[]{81,-76}, 98), com.pp.gossiphub.Guard.d(new byte[]{37,7}, 19), com.pp.gossiphub.Guard.d(new byte[]{-72,-104,-9}, 137), com.pp.gossiphub.Guard.d(new byte[]{91,-69,-99}, 106), String.valueOf(maxCap) };
+                presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-124,-31}, 181), com.pp.gossiphub.Guard.d(new byte[]{71,-90}, 116), com.pp.gossiphub.Guard.d(new byte[]{-91,-121}, 147), com.pp.gossiphub.Guard.d(new byte[]{-103,-9,-42}, 168), com.pp.gossiphub.Guard.d(new byte[]{119,87,-79}, 70), String.valueOf(maxCap) };
             } else {
                 int s1 = Math.max(10, Math.round(maxCap * 0.1f / 5f) * 5);
                 int s2 = Math.max(25, Math.round(maxCap * 0.25f / 5f) * 5);
@@ -1488,37 +1488,37 @@ public final class OverlayService extends Service {
                 };
             }
         } else if (isRocketHit()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-64,-23,-119,-96}, 135).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{71,-91,-124,-29}, 118), com.pp.gossiphub.Guard.d(new byte[]{-28,-64,63,30}, 209), com.pp.gossiphub.Guard.d(new byte[]{28,120,92,-69,-102}, 46), com.pp.gossiphub.Guard.d(new byte[]{20,116,83,-78,-111,-16}, 37), com.pp.gossiphub.Guard.d(new byte[]{33,3,98,65,-96,-97}, 20), com.pp.gossiphub.Guard.d(new byte[]{103,69,-92,-125,-30,-63,32}, 86) };
-            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{37,3}, 20), com.pp.gossiphub.Guard.d(new byte[]{35,5}, 17), com.pp.gossiphub.Guard.d(new byte[]{26,126}, 47), com.pp.gossiphub.Guard.d(new byte[]{68,-91}, 125), com.pp.gossiphub.Guard.d(new byte[]{-9,-47,51}, 197), com.pp.gossiphub.Guard.d(new byte[]{-83,-118,-21}, 148) };
+            if (com.pp.gossiphub.Guard.d(new byte[]{92,117,21,60}, 27).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-25,-59,36,3}, 214), com.pp.gossiphub.Guard.d(new byte[]{-100,-8,-41,54}, 169), com.pp.gossiphub.Guard.d(new byte[]{83,-75,-81,-114,-19}, 97), com.pp.gossiphub.Guard.d(new byte[]{2,98,65,-96,-97,-2}, 51), com.pp.gossiphub.Guard.d(new byte[]{-92,-128,-1,-34,61,28}, 145), com.pp.gossiphub.Guard.d(new byte[]{-81,-115,-20,-53,42,9,104}, 158) };
+            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{68,-92}, 117), com.pp.gossiphub.Guard.d(new byte[]{-114,-18}, 188), com.pp.gossiphub.Guard.d(new byte[]{-92,-128}, 145), com.pp.gossiphub.Guard.d(new byte[]{113,94}, 72), com.pp.gossiphub.Guard.d(new byte[]{-114,-18,-54}, 188), com.pp.gossiphub.Guard.d(new byte[]{110,79,-84}, 87) };
         } else if (isCcMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{4,45,-51,-28}, 67).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-10,-42,53,20}, 199), com.pp.gossiphub.Guard.d(new byte[]{11,109,76,-85}, 62), com.pp.gossiphub.Guard.d(new byte[]{-13,-43,-49,46,13}, 193), com.pp.gossiphub.Guard.d(new byte[]{-31,-33,62,29,124,91}, 208), com.pp.gossiphub.Guard.d(new byte[]{-106,-14,-47,48,47,14}, 163), com.pp.gossiphub.Guard.d(new byte[]{-91,-126,-29,-64,33,14}, 156) };
-            else if (com.pp.gossiphub.Guard.d(new byte[]{-33,-9,-99,-91,81,108}, 154).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{9,103,70}, 56), com.pp.gossiphub.Guard.d(new byte[]{-122,-26,-62}, 180), com.pp.gossiphub.Guard.d(new byte[]{-81,-119,-24}, 154), com.pp.gossiphub.Guard.d(new byte[]{74,-85,-120}, 115), com.pp.gossiphub.Guard.d(new byte[]{-114,-22,-55,40}, 187), com.pp.gossiphub.Guard.d(new byte[]{106,75,-88,-119}, 83) };
-            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{107,73,-88}, 90), com.pp.gossiphub.Guard.d(new byte[]{-6,-34,61}, 207), com.pp.gossiphub.Guard.d(new byte[]{121,87,-74,-107}, 72), com.pp.gossiphub.Guard.d(new byte[]{31,121,88,-73}, 42), com.pp.gossiphub.Guard.d(new byte[]{-71,-97,-7,-40,55}, 139), com.pp.gossiphub.Guard.d(new byte[]{113,94,-65,-100,-3}, 72) };
+            if (com.pp.gossiphub.Guard.d(new byte[]{100,13,45,-60}, 35).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-29,-63,32,31}, 210), com.pp.gossiphub.Guard.d(new byte[]{93,-73,-106,-11}, 104), com.pp.gossiphub.Guard.d(new byte[]{127,89,-69,-102,-7}, 77), com.pp.gossiphub.Guard.d(new byte[]{98,66,-95,-128,-1,-34}, 83), com.pp.gossiphub.Guard.d(new byte[]{-87,-117,-22,-55,40,7}, 156), com.pp.gossiphub.Guard.d(new byte[]{-106,-9,-44,53,18,115}, 175) };
+            else if (com.pp.gossiphub.Guard.d(new byte[]{105,5,47,-37,-17,-98}, 44).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{41,7,102}, 24), com.pp.gossiphub.Guard.d(new byte[]{-82,-114,-22}, 156), com.pp.gossiphub.Guard.d(new byte[]{106,78,-83}, 95), com.pp.gossiphub.Guard.d(new byte[]{104,73,-74}, 81), com.pp.gossiphub.Guard.d(new byte[]{94,-70,-103,-8}, 107), com.pp.gossiphub.Guard.d(new byte[]{-98,-1,-36,61}, 167) };
+            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-108,-12,-45}, 165), com.pp.gossiphub.Guard.d(new byte[]{-14,-42,53}, 199), com.pp.gossiphub.Guard.d(new byte[]{17,15,110,77}, 32), com.pp.gossiphub.Guard.d(new byte[]{-106,-14,-47,48}, 163), com.pp.gossiphub.Guard.d(new byte[]{-108,-16,-44,51,18}, 166), com.pp.gossiphub.Guard.d(new byte[]{-94,-125,-32,-63,46}, 155) };
         } else if (isCmtMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{92,117,21,60}, 27).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{21,15,110,77}, 32), com.pp.gossiphub.Guard.d(new byte[]{-68,-104,-4,-37,58}, 142), com.pp.gossiphub.Guard.d(new byte[]{41,7,102,69,-92,-125}, 24), com.pp.gossiphub.Guard.d(new byte[]{81,-77,-110,-15,-48,-49}, 100), com.pp.gossiphub.Guard.d(new byte[]{68,-92,-125,-30,-63,32,31}, 117), com.pp.gossiphub.Guard.d(new byte[]{-75,-110,-13,-48,49,30,127}, 140) };
-            else if (com.pp.gossiphub.Guard.d(new byte[]{-20,-122,-94,84,98,29}, 169).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{92,-72}, 105), com.pp.gossiphub.Guard.d(new byte[]{-23,-57,38}, 216), com.pp.gossiphub.Guard.d(new byte[]{-79,-105,-15}, 131), com.pp.gossiphub.Guard.d(new byte[]{-98,-6,-39}, 171), com.pp.gossiphub.Guard.d(new byte[]{25,6,103}, 32), com.pp.gossiphub.Guard.d(new byte[]{-97,-4,-35,58}, 166) };
-            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-26,-58,37}, 215), com.pp.gossiphub.Guard.d(new byte[]{8,108,75}, 61), com.pp.gossiphub.Guard.d(new byte[]{91,-71,-104,-9}, 106), com.pp.gossiphub.Guard.d(new byte[]{-82,-118,-23,-56}, 155), com.pp.gossiphub.Guard.d(new byte[]{64,-92,-128,-1,-34}, 114), com.pp.gossiphub.Guard.d(new byte[]{84,-76,-109,-14,-47,48}, 101) };
+            if (com.pp.gossiphub.Guard.d(new byte[]{-110,-69,95,118}, 213).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-15,-45,50,17}, 196), com.pp.gossiphub.Guard.d(new byte[]{-113,-23,-53,42,9}, 189), com.pp.gossiphub.Guard.d(new byte[]{-83,-117,-22,-55,40,7}, 156), com.pp.gossiphub.Guard.d(new byte[]{104,76,-85,-118,-23,-56}, 93), com.pp.gossiphub.Guard.d(new byte[]{11,105,72,-89,-122,-27,-60}, 58), com.pp.gossiphub.Guard.d(new byte[]{-116,-19,-54,43,8,105,86}, 181) };
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-111,-67,87,99,23,54}, 212).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{44,8}, 25), com.pp.gossiphub.Guard.d(new byte[]{44,12,107}, 29), com.pp.gossiphub.Guard.d(new byte[]{-26,-58,34}, 212), com.pp.gossiphub.Guard.d(new byte[]{108,72,-89}, 89), com.pp.gossiphub.Guard.d(new byte[]{-90,-121,-28}, 159), com.pp.gossiphub.Guard.d(new byte[]{-115,-22,-53,40}, 180) };
+            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-29,-63,32}, 210), com.pp.gossiphub.Guard.d(new byte[]{34,6,101}, 23), com.pp.gossiphub.Guard.d(new byte[]{-8,-40,55,22}, 201), com.pp.gossiphub.Guard.d(new byte[]{76,-88,-121,-26}, 121), com.pp.gossiphub.Guard.d(new byte[]{4,96,68,-93,-126}, 54), com.pp.gossiphub.Guard.d(new byte[]{90,-70,-103,-8,-41,54}, 107) };
         } else if (isPinJamMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{123,20,54,-35}, 60).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-1,-35,60,27}, 206), com.pp.gossiphub.Guard.d(new byte[]{118,82,-79,-112}, 67), com.pp.gossiphub.Guard.d(new byte[]{26,114,86,-75,-108}, 40), com.pp.gossiphub.Guard.d(new byte[]{94,-66,-99,-4,-37,58}, 111), com.pp.gossiphub.Guard.d(new byte[]{-16,-44,51,18,113,80}, 197), com.pp.gossiphub.Guard.d(new byte[]{93,-70,-101,-8,-39,-58}, 100) };
-            else if (com.pp.gossiphub.Guard.d(new byte[]{-45,-5,-111,-95,85,104}, 150).equals(activeKind)) presets = new String[] { "5", com.pp.gossiphub.Guard.d(new byte[]{112,85}, 65), com.pp.gossiphub.Guard.d(new byte[]{78,-86}, 123), com.pp.gossiphub.Guard.d(new byte[]{-114,-17}, 183), com.pp.gossiphub.Guard.d(new byte[]{30,126,90}, 44), com.pp.gossiphub.Guard.d(new byte[]{-7,-26,-57}, 192) };
-            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{32,4}, 18), com.pp.gossiphub.Guard.d(new byte[]{-26,-58,37}, 215), com.pp.gossiphub.Guard.d(new byte[]{10,98,70}, 56), com.pp.gossiphub.Guard.d(new byte[]{-8,-36,59}, 205), com.pp.gossiphub.Guard.d(new byte[]{13,107,74,-87}, 60), com.pp.gossiphub.Guard.d(new byte[]{-31,-50,47,12}, 216) };
+            if (com.pp.gossiphub.Guard.d(new byte[]{-124,-83,77,100}, 195).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-94,-126,-31,-64}, 147), com.pp.gossiphub.Guard.d(new byte[]{-16,-44,51,18}, 197), com.pp.gossiphub.Guard.d(new byte[]{-92,-128,-28,-61,34}, 150), com.pp.gossiphub.Guard.d(new byte[]{108,76,-85,-118,-23,-56}, 93), com.pp.gossiphub.Guard.d(new byte[]{-83,-121,-26,-59,36,3}, 152), com.pp.gossiphub.Guard.d(new byte[]{-90,-121,-28,-59,34,3}, 159) };
+            else if (com.pp.gossiphub.Guard.d(new byte[]{44,-58,-30,-108,-94,93}, 105).equals(activeKind)) presets = new String[] { "5", com.pp.gossiphub.Guard.d(new byte[]{84,-79}, 101), com.pp.gossiphub.Guard.d(new byte[]{5,127}, 48), com.pp.gossiphub.Guard.d(new byte[]{125,90}, 68), com.pp.gossiphub.Guard.d(new byte[]{99,69,-65}, 81), com.pp.gossiphub.Guard.d(new byte[]{-1,-36,61}, 198) };
+            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{89,-65}, 107), com.pp.gossiphub.Guard.d(new byte[]{-72,-104,-9}, 137), com.pp.gossiphub.Guard.d(new byte[]{-69,-99,-9}, 137), com.pp.gossiphub.Guard.d(new byte[]{86,-78,-111}, 99), com.pp.gossiphub.Guard.d(new byte[]{115,81,-80,-81}, 66), com.pp.gossiphub.Guard.d(new byte[]{-125,-32,-63,46}, 186) };
         } else if (isDragonDownMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{4,45,-51,-28}, 67).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-112,-16,-17,-50}, 161), com.pp.gossiphub.Guard.d(new byte[]{119,81,-80,-81}, 66), com.pp.gossiphub.Guard.d(new byte[]{26,114,86,-75,-108}, 40), com.pp.gossiphub.Guard.d(new byte[]{-94,-126,-31,-64,63,30}, 147), com.pp.gossiphub.Guard.d(new byte[]{72,-84,-117,-22,-55,40}, 125), com.pp.gossiphub.Guard.d(new byte[]{-71,-90,-121,-28,-59,34}, 128) };
-            else if (com.pp.gossiphub.Guard.d(new byte[]{3,43,-63,-15,-123,-72}, 70).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-82,-114}, 159), com.pp.gossiphub.Guard.d(new byte[]{-97,-7}, 173), com.pp.gossiphub.Guard.d(new byte[]{111,73}, 90), com.pp.gossiphub.Guard.d(new byte[]{99,64}, 90), com.pp.gossiphub.Guard.d(new byte[]{71,-95,-125}, 117), com.pp.gossiphub.Guard.d(new byte[]{-79,-98,-1}, 136) };
-            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{46,14,109}, 31), com.pp.gossiphub.Guard.d(new byte[]{74,-82,-115}, 127), com.pp.gossiphub.Guard.d(new byte[]{-12,-44,51,18}, 197), com.pp.gossiphub.Guard.d(new byte[]{36,0,127,94}, 17), com.pp.gossiphub.Guard.d(new byte[]{-70,-110,-10,-43,52}, 136), com.pp.gossiphub.Guard.d(new byte[]{-96,-128,-1,-34,61,28}, 145) };
+            if (com.pp.gossiphub.Guard.d(new byte[]{-32,-119,-87,64}, 167).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-100,-4,-37,58}, 173), com.pp.gossiphub.Guard.d(new byte[]{108,72,-89,-122}, 89), com.pp.gossiphub.Guard.d(new byte[]{-110,-118,-18,-51,44}, 160), com.pp.gossiphub.Guard.d(new byte[]{-95,-97,-2,-35,60,27}, 144), com.pp.gossiphub.Guard.d(new byte[]{-10,-46,49,16,15,110}, 195), com.pp.gossiphub.Guard.d(new byte[]{3,96,65,-82,-113,-20}, 58) };
+            else if (com.pp.gossiphub.Guard.d(new byte[]{15,39,-51,-11,-127,-68}, 74).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{124,92}, 77), com.pp.gossiphub.Guard.d(new byte[]{42,2}, 24), com.pp.gossiphub.Guard.d(new byte[]{-67,-105}, 136), com.pp.gossiphub.Guard.d(new byte[]{-83,-118}, 148), com.pp.gossiphub.Guard.d(new byte[]{-124,-32,-60}, 182), com.pp.gossiphub.Guard.d(new byte[]{121,102,71}, 64) };
+            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-110,-14,-47}, 163), com.pp.gossiphub.Guard.d(new byte[]{65,-93,-126}, 116), com.pp.gossiphub.Guard.d(new byte[]{83,-79,-112,-113}, 98), com.pp.gossiphub.Guard.d(new byte[]{-9,-47,48,47}, 194), com.pp.gossiphub.Guard.d(new byte[]{89,-65,-103,-8,-41}, 107), com.pp.gossiphub.Guard.d(new byte[]{-125,-31,-64,63,30,125}, 178) };
         } else if (isWaveholdMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{117,30,60,-53}, 50).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{30,126,93,-68}, 47), com.pp.gossiphub.Guard.d(new byte[]{113,83,-78,-111}, 68), com.pp.gossiphub.Guard.d(new byte[]{120,92,-72,-105,-10}, 74), com.pp.gossiphub.Guard.d(new byte[]{2,98,65,-96,-97,-2}, 51), com.pp.gossiphub.Guard.d(new byte[]{-97,-7,-40,55,22,117}, 170), com.pp.gossiphub.Guard.d(new byte[]{21,114,83,-80,-111,-2}, 44) };
-            else if (com.pp.gossiphub.Guard.d(new byte[]{81,125,23,35,-41,-10}, 20).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{102,70}, 87), com.pp.gossiphub.Guard.d(new byte[]{-1,-39}, 205), com.pp.gossiphub.Guard.d(new byte[]{-95,-125}, 148), com.pp.gossiphub.Guard.d(new byte[]{94,-65}, 103), com.pp.gossiphub.Guard.d(new byte[]{-28,-64,36}, 214), com.pp.gossiphub.Guard.d(new byte[]{117,82,-77}, 76) };
-            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{82,-78,-111}, 99), com.pp.gossiphub.Guard.d(new byte[]{-90,-126,-31}, 147), com.pp.gossiphub.Guard.d(new byte[]{123,89,-72,-105}, 74), com.pp.gossiphub.Guard.d(new byte[]{-81,-119,-24,-57}, 154), com.pp.gossiphub.Guard.d(new byte[]{-116,-24,-52,43,10}, 190), com.pp.gossiphub.Guard.d(new byte[]{-76,-108,-13,-46,49,16}, 133) };
+            if (com.pp.gossiphub.Guard.d(new byte[]{-18,-121,-85,66}, 169).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{3,97,64,-65}, 50), com.pp.gossiphub.Guard.d(new byte[]{106,78,-83,-116}, 95), com.pp.gossiphub.Guard.d(new byte[]{112,84,-80,-81,-114}, 66), com.pp.gossiphub.Guard.d(new byte[]{-118,-22,-55,40,7,102}, 187), com.pp.gossiphub.Guard.d(new byte[]{33,3,98,65,-96,-97}, 20), com.pp.gossiphub.Guard.d(new byte[]{-109,-16,-47,62,31,124}, 170) };
+            else if (com.pp.gossiphub.Guard.d(new byte[]{108,6,34,-44,-30,-99}, 41).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{13,107}, 60), com.pp.gossiphub.Guard.d(new byte[]{-119,-17}, 187), com.pp.gossiphub.Guard.d(new byte[]{-122,-30}, 179), com.pp.gossiphub.Guard.d(new byte[]{47,12}, 22), com.pp.gossiphub.Guard.d(new byte[]{1,103,65}, 51), com.pp.gossiphub.Guard.d(new byte[]{122,91,-72}, 67) };
+            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-127,-1,-34}, 176), com.pp.gossiphub.Guard.d(new byte[]{-29,-59,36}, 214), com.pp.gossiphub.Guard.d(new byte[]{97,95,-66,-99}, 80), com.pp.gossiphub.Guard.d(new byte[]{119,81,-80,-81}, 66), com.pp.gossiphub.Guard.d(new byte[]{71,-95,-125,-30,-63}, 117), com.pp.gossiphub.Guard.d(new byte[]{-89,-123,-28,-61,34,1}, 150) };
         } else if (isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-22,-125,-89,78}, 173).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{19,113,80,79}, 34), com.pp.gossiphub.Guard.d(new byte[]{-110,-10,-43,52}, 167), com.pp.gossiphub.Guard.d(new byte[]{78,-82,-118,-23,-56}, 124), com.pp.gossiphub.Guard.d(new byte[]{92,-68,-101,-6,-39,56}, 109), com.pp.gossiphub.Guard.d(new byte[]{87,-79,-112,-113,-18,-51}, 98), com.pp.gossiphub.Guard.d(new byte[]{75,-88,-119,-10,-41,52}, 114) };
-            else if (com.pp.gossiphub.Guard.d(new byte[]{-24,-126,-82,88,110,17}, 173).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-31,-33}, 208), com.pp.gossiphub.Guard.d(new byte[]{24,124}, 42), com.pp.gossiphub.Guard.d(new byte[]{19,117}, 38), com.pp.gossiphub.Guard.d(new byte[]{92,-67}, 101), com.pp.gossiphub.Guard.d(new byte[]{2,122,94}, 48), com.pp.gossiphub.Guard.d(new byte[]{71,-92,-123}, 126) };
-            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-80,-112,-113}, 129), com.pp.gossiphub.Guard.d(new byte[]{74,-82,-115}, 127), com.pp.gossiphub.Guard.d(new byte[]{41,7,102,69}, 24), com.pp.gossiphub.Guard.d(new byte[]{8,108,75,-86}, 61), com.pp.gossiphub.Guard.d(new byte[]{99,69,-65,-98,-3}, 81), com.pp.gossiphub.Guard.d(new byte[]{-123,-29,-62,33,0,127}, 180) };
+            if (com.pp.gossiphub.Guard.d(new byte[]{-47,-6,-104,-73}, 150).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{93,-69,-102,-7}, 108), com.pp.gossiphub.Guard.d(new byte[]{-6,-34,61,28}, 207), com.pp.gossiphub.Guard.d(new byte[]{24,124,88,-73,-106}, 42), com.pp.gossiphub.Guard.d(new byte[]{44,12,107,74,-87,-120}, 29), com.pp.gossiphub.Guard.d(new byte[]{-126,-26,-59,36,3,98}, 183), com.pp.gossiphub.Guard.d(new byte[]{20,117,82,-77,-112,-15}, 45) };
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-49,-25,-115,-75,65,124}, 138).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{3,97}, 50), com.pp.gossiphub.Guard.d(new byte[]{36,0}, 22), com.pp.gossiphub.Guard.d(new byte[]{76,-88}, 121), com.pp.gossiphub.Guard.d(new byte[]{84,-75}, 109), com.pp.gossiphub.Guard.d(new byte[]{79,-87,-117}, 125), com.pp.gossiphub.Guard.d(new byte[]{74,-85,-120}, 115) };
+            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{64,-96,-97}, 113), com.pp.gossiphub.Guard.d(new byte[]{-117,-19,-52}, 190), com.pp.gossiphub.Guard.d(new byte[]{8,104,71,-90}, 57), com.pp.gossiphub.Guard.d(new byte[]{17,115,82,-79}, 36), com.pp.gossiphub.Guard.d(new byte[]{-9,-47,51,18,113}, 197), com.pp.gossiphub.Guard.d(new byte[]{-7,-41,54,21,116,83}, 200) };
         } else {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-37,-30,-108,-77,65}, 136).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{126,90,-71}, 75), com.pp.gossiphub.Guard.d(new byte[]{10,106,73,-88}, 59), com.pp.gossiphub.Guard.d(new byte[]{68,-96,-97,-2}, 113), com.pp.gossiphub.Guard.d(new byte[]{42,10,105,72,-89}, 27), com.pp.gossiphub.Guard.d(new byte[]{-76,-112,-113,-18,-51}, 129), com.pp.gossiphub.Guard.d(new byte[]{93,-69,-102,-7,-40,55}, 108) };
-            else if (com.pp.gossiphub.Guard.d(new byte[]{44,-59,-27,-116}, 107).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{43,9,104,71}, 26), com.pp.gossiphub.Guard.d(new byte[]{-106,-14,-47,48}, 163), com.pp.gossiphub.Guard.d(new byte[]{-13,-43,-49,46,13}, 193), com.pp.gossiphub.Guard.d(new byte[]{-88,-120,-25,-58,37,4}, 153), com.pp.gossiphub.Guard.d(new byte[]{36,0,127,94,-67,-100}, 17), com.pp.gossiphub.Guard.d(new byte[]{19,113,80,79,-82,-115,-20}, 34) };
-            else if (com.pp.gossiphub.Guard.d(new byte[]{5,36,-51}, 66).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-73,-110,-15}, 131), com.pp.gossiphub.Guard.d(new byte[]{22,118,85,-76}, 39), com.pp.gossiphub.Guard.d(new byte[]{-103,-9,-42,53,20}, 168), com.pp.gossiphub.Guard.d(new byte[]{-111,-113,-18,-51,44,11}, 160), com.pp.gossiphub.Guard.d(new byte[]{-5,-35,60,27,122,89}, 206), com.pp.gossiphub.Guard.d(new byte[]{108,76,-85,-118,-23,-56,39}, 93) };
-            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-2,-34,61}, 207), com.pp.gossiphub.Guard.d(new byte[]{-90,-124,-29}, 149), com.pp.gossiphub.Guard.d(new byte[]{108,72,-89}, 89), com.pp.gossiphub.Guard.d(new byte[]{-72,-103,-122}, 129), com.pp.gossiphub.Guard.d(new byte[]{85,79,-82,-115}, 96), com.pp.gossiphub.Guard.d(new byte[]{82,-78,-111,-16,-17}, 99) };
+            if (com.pp.gossiphub.Guard.d(new byte[]{-43,-32,-106,-75,71}, 134).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{111,73,-88}, 90), com.pp.gossiphub.Guard.d(new byte[]{-73,-107,-12,-45}, 134), com.pp.gossiphub.Guard.d(new byte[]{-118,-18,-51,44}, 191), com.pp.gossiphub.Guard.d(new byte[]{-93,-127,-32,-33,62}, 146), com.pp.gossiphub.Guard.d(new byte[]{8,108,75,-86,-119}, 61), com.pp.gossiphub.Guard.d(new byte[]{44,12,107,74,-87,-120}, 29) };
+            else if (com.pp.gossiphub.Guard.d(new byte[]{21,62,-36,-21}, 82).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{-25,-59,36,3}, 214), com.pp.gossiphub.Guard.d(new byte[]{-13,-43,52,19}, 198), com.pp.gossiphub.Guard.d(new byte[]{-8,-36,56,23,118}, 202), com.pp.gossiphub.Guard.d(new byte[]{64,-96,-97,-2,-35,60}, 113), com.pp.gossiphub.Guard.d(new byte[]{71,-95,-128,-1,-34,61}, 114), com.pp.gossiphub.Guard.d(new byte[]{110,78,-83,-116,-21,-54,41}, 95) };
+            else if (com.pp.gossiphub.Guard.d(new byte[]{38,-59,-46}, 97).equals(activeKind)) presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{76,-89,-122}, 120), com.pp.gossiphub.Guard.d(new byte[]{-99,-5,-38,57}, 172), com.pp.gossiphub.Guard.d(new byte[]{27,121,88,-73,-106}, 42), com.pp.gossiphub.Guard.d(new byte[]{-120,-24,-57,38,5,100}, 185), com.pp.gossiphub.Guard.d(new byte[]{9,107,74,-87,-120,-25}, 60), com.pp.gossiphub.Guard.d(new byte[]{-74,-106,-11,-44,51,18,113}, 135) };
+            else presets = new String[] { com.pp.gossiphub.Guard.d(new byte[]{75,-87,-120}, 122), com.pp.gossiphub.Guard.d(new byte[]{125,93,-68}, 78), com.pp.gossiphub.Guard.d(new byte[]{97,67,-94}, 84), com.pp.gossiphub.Guard.d(new byte[]{85,-78,-109}, 108), com.pp.gossiphub.Guard.d(new byte[]{93,-73,-106,-11}, 104), com.pp.gossiphub.Guard.d(new byte[]{-121,-27,-60,35,2}, 182) };
         }
         for (int i = 0; i < presetBtns.length && i < presets.length; i++) {
             if (presetBtns[i] != null) presetBtns[i].setText(presets[i]);
@@ -1526,164 +1526,164 @@ public final class OverlayService extends Service {
     }
 
     private void selectResourceTab(String kind) {
-        if (com.pp.gossiphub.Guard.d(new byte[]{115,28,62,-43}, 52).equals(activeKind)) goldDigits = inputDigits;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{-23,-120,-95}, 174).equals(activeKind)) gemDigits = inputDigits;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{103,15,63,-51,-21}, 43).equals(activeKind)) levelDigits = inputDigits;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{4,51,-57,-30,-106}, 87).equals(activeKind)) serveDigits = inputDigits;
+        if (com.pp.gossiphub.Guard.d(new byte[]{-26,-113,-109,-70}, 161).equals(activeKind)) goldDigits = inputDigits;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{-47,-16,-103}, 150).equals(activeKind)) gemDigits = inputDigits;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{54,-36,-18,-110,-70}, 122).equals(activeKind)) levelDigits = inputDigits;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{55,-58,-16,-105,-91}, 100).equals(activeKind)) serveDigits = inputDigits;
         else energyDigits = inputDigits;
 
         activeKind = kind;
-        if (com.pp.gossiphub.Guard.d(new byte[]{95,120,26,49}, 24).equals(kind)) inputDigits = goldDigits;
+        if (com.pp.gossiphub.Guard.d(new byte[]{0,41,-55,-32}, 71).equals(kind)) inputDigits = goldDigits;
         else if (com.pp.gossiphub.Guard.d(new byte[]{117,20,61}, 50).equals(kind)) inputDigits = gemDigits;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{58,-48,-30,-106,-66}, 118).equals(kind)) inputDigits = levelDigits;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{76,123,15,42,-34}, 31).equals(kind)) inputDigits = serveDigits;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{106,0,50,-58,-18}, 38).equals(kind)) inputDigits = levelDigits;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{72,127,11,46,-46}, 27).equals(kind)) inputDigits = serveDigits;
         else inputDigits = energyDigits;
         freshTabInput = true;
 
         tvValue.setText(inputDigits);
-        if (com.pp.gossiphub.Guard.d(new byte[]{-17,-121,-73,69,83}, 163).equals(kind)) {
+        if (com.pp.gossiphub.Guard.d(new byte[]{-27,-115,-79,67,105}, 169).equals(kind)) {
             int maxCap = getGameMaxLevel();
-            lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-49,-25,-105,-91,-77,62,21,17,58,-62,-103}, 131) + maxCap + ")");
-            btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{57,-27,-58,-90,-117,108,6,9,18,-83}, 108)));
+            lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{45,-59,-55,-5,-111,-36,51,119,24,32,-73}, 97) + maxCap + ")");
+            btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-128,-102,127,93,50,27,-81,-30,-69,-62}, 213)));
             btnApply.setBackground(gradBg(0xFF0EA5E9, 0xFF2563EB, 8));
         } else if (isRocketHit()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-120,-95,65,104}, 207).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-53,-24,-113,-85,87}, 136));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-20,-68,-101,102,80,104,36,-23,-52,-86,-112}, 173)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{30,55,-37,-14}, 89).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-18,-125,-94,68,122}, 173));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-111,-97,126,65,53,75,-55,-58,-95,-119,117}, 208)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{63,-61,-24,-127,-84,92,116,102,74,-92,-30,-113,-84,79}, 109));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-32,-80,-81,-110,100,28,9,21,-6,-45,-78,-126,102}, 161)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{73,117,26,51,-46,-30,-122,-44,60,18,16,61,-62,-31}, 27));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-110,-126,97,92,54,78,-33,-61,-88,-127,108,92,52}, 211)));
                 btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 8));
             }
         } else if (isCcMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{6,47,51,-38}, 65).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{0,45,-56,-18,-20,-2,-46,60,120,27,42,-48}, 67));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{11,25,-8,-53,-65,-59,71,76,43,15,-13}, 74)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{21,62,-36,-21}, 82).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{122,23,62,-40,-26,-12,-36,50,114,17,60,-58}, 57));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{102,54,21,-24,-38,-30,-94,111,118,80,46}, 39)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{26,48,-40,-18,-100,-93}, 95).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{102,106,27,49,-68,-9,-97,-81,93,123}, 32));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_FUEL, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{32,-16,-17,-46,-92,-36,93,79,60,20}, 97)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{43,-61,-23,-103,-83,80}, 110).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-24,-104,-87,71,10,5,45,-47,-29,-119}, 174));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_FUEL, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{42,-6,-39,-92,-98,38,99,49,6,-18}, 107)));
                 btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-55,-27,-122,-69,83,6,106,68,-48,-31,-114,-78,-70}, 139));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{21,3,-30,-35,-87,-49,76,66,35,24,-2}, 84)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-42,-4,-99,-94,68,15,97,77,-33,-24,-123,-69,77}, 148));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-25,-75,-108,111,91,97,34,16,-15,-50,-88}, 166)));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else if (isCmtMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{84,125,29,52}, 19).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-16,-107,-75,95,107,120,52,-39,-4,-102,-96}, 189));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{96,48,47,18,-28,-100,-104,-107,112,86,36}, 33)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{95,120,26,49}, 24).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{92,121,1,43,-33,-116,-120,-91,64,102,20}, 17));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-21,-71,-104,107,95,101,39,-20,-53,-81,-109}, 170)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{20,62,-54,-4,-118,-75}, 81).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-106,-86,83,102,16,65,-45,-54,-20,-102,-71}, 198));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{109,59,26,-27,-47,-25,-75,112,86,36,7}, 44)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{-52,-26,-126,-76,66,125}, 137).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-29,-99,-90,85,125,110,62,-39,-7,-115,-84}, 179));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{113,63,30,-31,-43,-21,-71,124,90,32,3}, 48)));
                 btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-20,-100,-76,92,127,5,73,-49,-30,-117,-74}, 175));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{111,61,28,-25,-45,-23,-81,98,75,54}, 46)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{36,-44,-4,-108,-73,77,1,7,26,51,-50}, 103));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-45,-63,-96,-125,119,13,11,14,-25,-38}, 146)));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else if (isPinJamMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-109,-68,94,117}, 212).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-38,-9,-98,-72,70}, 153));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{19,1,-32,-61,-73,-51,79,68,35,7,-5}, 82)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{-17,-120,-86,65}, 168).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-58,-21,-118,-84,82}, 133));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{126,46,13,-16,-62,-6,-70,119,94,56,6}, 63)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{24,50,-34,-24,-98,-95}, 93).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{113,9,17,45,-67,-109,-5,-74,80,110,18,37}, 33));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{11,25,-8,-53,-65,-59,72,74,52,4,-13}, 74)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{104,2,46,-40,-18,-111}, 45).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{60,-62,-28,-102,-56,40,6,9,45,-43,-25,-110}, 108));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{94,78,45,16,-30,-102,-107,-111,97,83,38}, 31)));
                 btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-61,-17,-16,-115,-87,89,105,9}, 129));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-30,-78,-111,108,102,30,31,19,-12,-55,-83,-99,101,69}, 163)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{27,55,-40,-27,-127,-79,65,97}, 89));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-122,-106,117,72,58,66,-61,-49,-48,-83,-119,121,73,41}, 199)));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else if (isDragonDownMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-9,-128,-94,73}, 176).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{60,-47,-12,-110,-88}, 127));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{5,19,-14,-51,-71,-1,-67,114,85,53,9}, 68)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{-19,-122,-92,67}, 170).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{19,32,-57,-29,-97}, 80));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{44,-4,-37,-90,-112,40,100,41,12,-22,-48}, 109)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{-112,-70,86,96,22,41}, 213).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{76,106,28,49,-46,-12,-104}, 31));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-47,-33,-66,-127,117,11,25,29,-23,-54,-81,-117,101}, 144)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{-29,-117,-95,81,101,24}, 166).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{97,5,49,-62,-25,-125,-83}, 50));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-59,-45,-78,-115,121,63,109,41,29,-10,-45,-73,-103}, 132)));
                 btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-37,-2,-105,-86}, 156));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{88,72,39,26,-20,-108,-108,-105,124,67}, 25)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-61,-26,-113,-78}, 132));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{62,-18,-51,-80,-126,58,126,61,26,-27}, 127)));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else if (isWaveholdMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{0,41,-55,-32}, 71).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{3,44,-50,-27,-32,-16,-34,94,115,18,52,-54}, 68));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{115,33,0,-29,-41,-19,-81,100,67,39,27}, 50)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{-31,-118,-88,71}, 166).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{112,25,57,-48,-109,-3,-47,83,96,7,35,-33}, 55));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-63,-17,-50,-79,-123,59,121,54,17,-7,-59}, 128)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{21,33,-53,-1,-117,-78}, 80).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{18,56,-48,-26,-108,-85}, 87));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{3,17,-16,-13,-57,-3,-71,117,95,43,31,-18}, 66)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{-56,-30,-114,-72,78,113}, 141).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{6,44,-60,-14,-8,-121}, 67));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{53,-29,-62,-67,-119,47,107,35,9,-7,-51,-80}, 116)));
                 btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{47,-62,-21,-106}, 104));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-21,-71,-104,107,95,101,35,-26,-49,-78}, 170)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{27,62,-41,-22}, 92));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-20,-68,-101,102,80,104,32,-29,-56,-73}, 173)));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else if (isCrazyAimMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{88,113,17,56}, 31).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{21,58,-35,-3,-127}, 86));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{109,59,26,-27,-47,-25,-91,106,77,45,17}, 44)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{7,16,50,-39}, 64).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{95,116,19,55,-53}, 28));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{32,-16,-17,-46,-92,-36,88,85,48,22,-28}, 97)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{-40,-14,-98,-88,94,97}, 157).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-51,-26,-121,-90,40,8,102,32,-54,-26,-112,-90,89}, 140));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-12,-92,-125,126,72,112,46,-29,-64,-93}, 181)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{24,50,-34,-24,-98,-95}, 93).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-30,-113,-84,79,63,17,125,57,-43,-1,-117,-65,78}, 163));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-116,-100,123,70,48,72,-58,-53,-88,-117}, 205)));
                 btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{96,3,40,-41}, 39));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{113,63,30,-31,-43,-21,-83,108,69,52}, 48)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-29,-122,-81,82}, 164));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{34,-14,-47,-84,-90,-34,90,89,54,9}, 99)));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else if (isPenguinFrostMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{16,57,-39,-16}, 87).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-26,-117,-86,76,114}, 165));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-40,-56,-89,-102,108,20,16,29,-8,-34,-68}, 153)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{-109,-68,94,117}, 212).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-61,-48,-9,-109,-81}, 128));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{30,14,-19,-48,-94,-38,90,87,62,24,-26}, 95)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{11,35,-55,-7,-115,-80}, 78).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{26,48,-40,-18,-100,-93,57,23,119,52,-38,-5,-128,-90}, 95));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-41,-59,-92,-97,107,17,21,1,-21,-33,-85,-110}, 150)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{54,-36,-12,-126,-88,87}, 115).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-41,-1,-107,-67,73,116,108,68,-86,-21,-121,-88,85,113}, 146));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-8,-88,-121,122,76,116,54,-4,-44,-94,-120,119}, 185)));
                 btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-127,-96,73,112}, 198));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{113,63,30,-31,-43,-21,-83,108,69,52}, 48)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{38,-59,-46,-19}, 97));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{39,-11,-44,-81,-101,33,103,90,51,14}, 102)));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else if (isDeepSeaDiverMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{27,52,-42,-3}, 92).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{51,-64,-25,-125,-65}, 112));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-113,-99,124,71,51,73,-53,-56,-81,-117,119}, 206)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{10,35,-57,-18}, 77).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{88,117,16,54,-60}, 27));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{44,-4,-37,-90,-112,40,100,41,12,-22,-48}, 109)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{28,54,-46,-28,-110,-83}, 89).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{12,58,-40,-25,-6,-112,-35,51,27,31,55,-35,-27,-111,-84}, 67));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{123,41,8,-5,-49,-11,-69,107,75,54,21,-31}, 58)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{105,5,47,-37,-17,-98}, 44).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{1,53,-43,-20,-113,-89,40,8,102,32,-54,-26,-112,-90,89}, 78));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{39,-11,-44,-81,-101,33,111,71,39,26,-7,-43}, 102)));
                 btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{100,7,44,-45}, 35));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-41,-59,-92,-97,107,17,23,10,-29,-34}, 150)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{62,-35,-6,-123}, 121));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-43,-61,-94,-99,105,15,9,8,-31,-40}, 148)));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
         } else {
-            if (com.pp.gossiphub.Guard.d(new byte[]{109,6,36,-61}, 42).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{10,39,-50,-24,-106}, 73));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{84,68,35,30,-24,-112,-116,-127,100,66,56}, 21)));
+            if (com.pp.gossiphub.Guard.d(new byte[]{-115,-90,68,99}, 202).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{15,36,-61,-25,-101}, 76));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-4,-84,-117,118,64,120,52,-7,-36,-70,-128}, 189)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{127,14,56,-33,-19}, 44).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{108,27,47,-54,-2,-6,-33,56,117,25,52,-58,-9,-14,-78,95,102,0,77,-50,-28,-123,-70,92}, 63));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GIFT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{105,55,22,-23,-35,-29,-79,100,82,73,59}, 40)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{45,-40,-18,-115,-65}, 126).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{0,55,-61,-26,-118,-50,43,12,9,37,-56,-6,-125,-58,70,107,10,44,-95,-30,-16,-111,-82,72}, 83));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GIFT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{1,47,14,-15,-59,-5,-87,124,74,33,19}, 64)));
                 btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{-42,-11,-126}, 145).equals(kind)) {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-5,-98,-73,74,24,127,37,-44,-14,-106,-46,45,13,123,94,-67,-123}, 188));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{94,78,45,16,-30,-102,-98,-99,122,69}, 31)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{84,119,28}, 19).equals(kind)) {
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-54,-23,-122,-71,41,0,20,39,-61,-31,-29,-34,60,20,15,110,84}, 141));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-60,-44,-77,-114,120,0,120,59,16,-17}, 133)));
                 btnApply.setBackground(gradBg(0xFFEC4899, 0xFFE11D48, 8));
             } else {
-                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-63,-19,-121,-77,71,70,30,117,47,-38,-4,-100,-40,43,11,102,68,-93,-101}, 132));
-                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{97,79,46,17,-27,-101,-97,-105,125,69,49,12}, 32)));
+                lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-55,-27,-113,-69,79,126,102,77,-41,-30,-124,-92,32,35,3,110,76,-85,-109}, 140));
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{105,55,22,-23,-35,-29,-89,111,69,77,57,4}, 40)));
                 btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFEA580C, 8));
             }
         }
@@ -1710,55 +1710,55 @@ public final class OverlayService extends Service {
         String label;
         int color = 0xFF0F172A;
         int icon = VectorIcons.ICON_BOLT;
-        if (com.pp.gossiphub.Guard.d(new byte[]{-102,-80,66,118,30}, 214).equals(kind)) {
-            label = isWaveholdMode() ? com.pp.gossiphub.Guard.d(new byte[]{-127,-108,98,86}, 214) : ((isRocketHit() || isPinJamMode() || isDragonDownMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) ? com.pp.gossiphub.Guard.d(new byte[]{24,30,-24,-49,-94}, 75) : com.pp.gossiphub.Guard.d(new byte[]{107,35,19,-31,-49}, 39));
+        if (com.pp.gossiphub.Guard.d(new byte[]{-5,-109,-93,81,127}, 183).equals(kind)) {
+            label = isWaveholdMode() ? com.pp.gossiphub.Guard.d(new byte[]{-5,-86,-100,108}, 172) : ((isRocketHit() || isPinJamMode() || isDragonDownMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) ? com.pp.gossiphub.Guard.d(new byte[]{109,41,29,-4,-33}, 62) : com.pp.gossiphub.Guard.d(new byte[]{3,11,-5,-55,-89}, 79));
             color = 0xFF0284C7;
             icon = VectorIcons.ICON_LEVEL;
         } else if (isRocketHit()) {
-            label = com.pp.gossiphub.Guard.d(new byte[]{31,56,-38,-15}, 88).equals(kind) ? com.pp.gossiphub.Guard.d(new byte[]{114,63,6,-32,-34}, 49) : com.pp.gossiphub.Guard.d(new byte[]{-61,-33,-84,-123,104,88,56}, 145);
-            color = com.pp.gossiphub.Guard.d(new byte[]{-11,-98,-68,75}, 178).equals(kind) ? 0xFFD97706 : 0xFFE11D48;
-            icon = com.pp.gossiphub.Guard.d(new byte[]{-12,-99,-67,84}, 179).equals(kind) ? VectorIcons.ICON_COIN : VectorIcons.ICON_ROCKET;
+            label = com.pp.gossiphub.Guard.d(new byte[]{-18,-121,-85,66}, 169).equals(kind) ? com.pp.gossiphub.Guard.d(new byte[]{11,8,-17,-53,-73}, 72) : com.pp.gossiphub.Guard.d(new byte[]{25,5,-22,-61,-94,-110,118}, 75);
+            color = com.pp.gossiphub.Guard.d(new byte[]{42,-61,-25,-114}, 109).equals(kind) ? 0xFFD97706 : 0xFFE11D48;
+            icon = com.pp.gossiphub.Guard.d(new byte[]{3,44,-50,-27}, 68).equals(kind) ? VectorIcons.ICON_COIN : VectorIcons.ICON_ROCKET;
         } else if (isCcMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-26,-113,-109,-70}, 161).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-122,-117,106,76,50}, 197); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{-31,-115,-89,83,103,102}, 164).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-20,-68,-115,107}, 170); color = 0xFF059669; icon = VectorIcons.ICON_FUEL; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{46,-28,-59,-70,-100}, 108); color = 0xFF4F46E5; icon = VectorIcons.ICON_ROCKET; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{44,-59,-27,-116}, 107).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{97,46,9,17,-19}, 34); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-116,-90,66,116,2,61}, 201).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{101,55,4,-20}, 35); color = 0xFF059669; icon = VectorIcons.ICON_FUEL; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{-51,-63,-94,-97,127}, 143); color = 0xFF4F46E5; icon = VectorIcons.ICON_ROCKET; }
         } else if (isCmtMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{28,53,-43,-4}, 91).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{98,47,54,16,-18}, 33); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{15,39,-51,-11,-127,-68}, 74).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-107,-112,118,68,39}, 198); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{11,14,-25,-38}, 76); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{80,121,25,48}, 23).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-47,-34,-71,-127,125}, 146); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-28,-114,-102,-84,90,101}, 161).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{44,-21,-49,-69,-98}, 127); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{-54,-55,-90,-103}, 141); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isPinJamMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-11,-98,-68,75}, 178).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{18,31,-26,-64,-66}, 81); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{40,-62,-18,-104,-82,81}, 109).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-59,-35,-67,-127,49,31,111,34,-28,-38,-82,-103}, 149); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{-63,-51,-82,-109,-117,123,79,47}, 131); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{-57,-48,-14,-103}, 128).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-45,-64,-89,-125,127}, 144); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-55,-27,-113,-69,79,126}, 140).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{103,63,27,-25,-109,-3,-47,92,70,56,8,-1}, 55); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{103,43,12,-15,-43,-91,-83,-115}, 37); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isDragonDownMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-3,-106,-76,83}, 186).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{60,-15,-44,-78,-120}, 127); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{31,55,-35,-27,-111,-84}, 90).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{51,11,-1,-48,-75,-107,123}, 96); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{48,-13,-40,-89}, 119); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{-5,-108,-74,93}, 188).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-128,-115,104,78,76}, 195); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{51,-37,-15,-127,-75,72}, 118).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-106,-112,98,79,40,14,30}, 197); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{41,-24,-63,-72}, 110); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isWaveholdMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{118,31,35,-54}, 49).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-123,-118,109,77,49}, 198); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{95,119,29,37,-47,-20}, 26).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-19,-87,-125,119,67,58}, 168); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{113,48,25,-32}, 54); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{56,-47,-15,-104}, 127).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{97,46,9,17,-19}, 34); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{60,-42,-14,-124,-78,77}, 121).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{60,-10,-46,-92,-110,109}, 121); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{-126,-127,110,81}, 197); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isCrazyAimMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{7,16,50,-39}, 64).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{116,57,28,-6,-64}, 55); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{8,34,-50,-8,-114,-79}, 77).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{11,4,-27,-56,-26,-54,36,102,44,4,-14,-8,-57}, 74); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{93,92,53,4}, 26); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{-11,-98,-68,75}, 178).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-23,-90,-127,105,85}, 170); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-14,-104,-80,70,116,11}, 183).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{11,4,-27,-56,-26,-54,36,102,44,4,-14,-8,-57}, 74); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{-97,-110,123,70}, 216); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isPenguinFrostMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{22,63,-61,-22}, 81).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-43,-38,-67,-99,97}, 150); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{106,0,40,-34,-20,-109}, 47).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{102,44,4,-14,-8,-57,-3,-45,59,120,54,23,-28,-62}, 35); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{-29,-90,-113,114}, 164); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{124,21,53,-36}, 59).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-108,-103,124,90,32}, 215); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-52,-26,-126,-76,66,125}, 137).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-51,-55,-93,-105,99,90,98,78,-96,-35,-47,-78,-113,111}, 136); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{-115,-116,101,84}, 202); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isDeepSeaDiverMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{-45,-4,-98,-75}, 148).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{96,45,8,-18,-20}, 35); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{-34,-12,-100,-86,80,111}, 155).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{92,74,40,23,-22,-64,-19,-61,43,111,39,13,-11,-63,-68}, 19); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{42,-23,-58,-71}, 109); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{9,34,-64,-17}, 78).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{13,2,-27,-59,-71}, 78); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{32,-54,-26,-112,-90,89}, 101).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-118,-100,122,69,36,14,95,-79,-99,-103,-107,127,75,63,14}, 197); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{-19,-84,-123,116}, 170); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isGossipMode()) {
-            if (com.pp.gossiphub.Guard.d(new byte[]{36,-51,-19,-124}, 99).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-123,-118,109,77,49}, 198); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{48,-57,-13,-106,-102}, 99).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{41,-4,-54,-95,-109,53,119,60,27,-1}, 122); color = 0xFF059669; icon = VectorIcons.ICON_GIFT; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{94,125,26}, 25).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{100,39,12,-13}, 35); color = 0xFFE11D48; icon = VectorIcons.ICON_GEM; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{50,-8,-48,-90,-108,107}, 119); color = 0xFFEA580C; icon = VectorIcons.ICON_BOLT; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{-113,-88,74,97}, 200).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{122,55,30,-8,-58}, 57); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{121,12,58,-47,-29}, 42).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{123,34,20,-13,-63,-29,-95,110,73,81}, 40); color = 0xFF059669; icon = VectorIcons.ICON_GIFT; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{110,13,42}, 41).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{39,26,-13,-50}, 96); color = 0xFFE11D48; icon = VectorIcons.ICON_GEM; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{28,22,-14,-60,-78,-115}, 89); color = 0xFFEA580C; icon = VectorIcons.ICON_BOLT; }
         } else {
-            if (com.pp.gossiphub.Guard.d(new byte[]{30,55,-37,-14}, 89).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{30,19,-14,-44,-86}, 93); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
-            else if (com.pp.gossiphub.Guard.d(new byte[]{10,41,-58}, 77).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-56,-53,-96,-97}, 143); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
-            else { label = com.pp.gossiphub.Guard.d(new byte[]{106,32,8,-2,-52,-77}, 47); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            if (com.pp.gossiphub.Guard.d(new byte[]{43,-60,-26,-115}, 108).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{27,24,-1,-37,-89}, 88); color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if (com.pp.gossiphub.Guard.d(new byte[]{107,14,39}, 44).equals(kind)) { label = com.pp.gossiphub.Guard.d(new byte[]{-27,-92,-115,-116}, 162); color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+            else { label = com.pp.gossiphub.Guard.d(new byte[]{-30,-88,-128,118,68,59}, 167); color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
         }
         if (tvDropdownCurrent != null) {
             tvDropdownCurrent.setText(VectorIcons.spanLabel(this, icon, color, 13, label));
@@ -1772,60 +1772,60 @@ public final class OverlayService extends Service {
         final java.util.List<String[]> items = new java.util.ArrayList<>();
         final java.util.List<int[]> icons = new java.util.ArrayList<>();
         if (isRocketHit()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-8,-111,-79,88}, 191), com.pp.gossiphub.Guard.d(new byte[]{127,52,19,-9,-53}, 60) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{110,13,42}, 41), com.pp.gossiphub.Guard.d(new byte[]{38,-4,-47,-70,-107,123,93}, 116) }); icons.add(new int[] { VectorIcons.ICON_ROCKET, 0xFFE11D48 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{106,0,50,-58,-18}, 38), com.pp.gossiphub.Guard.d(new byte[]{-57,-57,-77,-106,117}, 148) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{12,37,-59,-20}, 75), com.pp.gossiphub.Guard.d(new byte[]{96,45,8,-18,-20}, 35) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{16,51,-40}, 87), com.pp.gossiphub.Guard.d(new byte[]{-124,-102,119,88,55,5,-29}, 214) }); icons.add(new int[] { VectorIcons.ICON_ROCKET, 0xFFE11D48 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{62,-44,-26,-118,-94}, 114), com.pp.gossiphub.Guard.d(new byte[]{-8,-66,-120,111,66}, 171) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isCcMode()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-6,-109,-73,94}, 189), com.pp.gossiphub.Guard.d(new byte[]{52,-7,-36,-70,-128}, 119) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{43,-61,-23,-103,-83,80}, 110), com.pp.gossiphub.Guard.d(new byte[]{-28,-76,-123,-109}, 162) }); icons.add(new int[] { VectorIcons.ICON_FUEL, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{29,60,-43}, 90), com.pp.gossiphub.Guard.d(new byte[]{98,80,49,14,-24}, 32) }); icons.add(new int[] { VectorIcons.ICON_ROCKET, 0xFF4F46E5 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{0,46,-36,-20,-124}, 76), com.pp.gossiphub.Guard.d(new byte[]{38,-20,-34,-94,-118}, 106) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-58,-17,-13,-102}, 129), com.pp.gossiphub.Guard.d(new byte[]{-55,-58,-95,-119,117}, 138) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-119,-91,79,123,15,62}, 204), com.pp.gossiphub.Guard.d(new byte[]{-39,-53,-72,-112}, 159) }); icons.add(new int[] { VectorIcons.ICON_FUEL, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{117,20,61}, 50), com.pp.gossiphub.Guard.d(new byte[]{62,-12,-43,-86,-116}, 124) }); icons.add(new int[] { VectorIcons.ICON_ROCKET, 0xFF4F46E5 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{120,22,36,-44,-4}, 52), com.pp.gossiphub.Guard.d(new byte[]{-35,-43,-71,-117,97}, 145) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isCmtMode()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-18,-121,-85,66}, 169), com.pp.gossiphub.Guard.d(new byte[]{44,-31,-60,-94,-104}, 111) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{108,6,34,-44,-30,-99}, 41), com.pp.gossiphub.Guard.d(new byte[]{63,-2,-40,-82,-115}, 108) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-109,-74,95}, 212), com.pp.gossiphub.Guard.d(new byte[]{90,89,54,9}, 29) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{32,-50,-4,-116,-92}, 108), com.pp.gossiphub.Guard.d(new byte[]{101,45,17,-29,-55}, 41) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-113,-88,74,97}, 200), com.pp.gossiphub.Guard.d(new byte[]{93,82,53,21,-23}, 30) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-49,-25,-115,-75,65,124}, 138), com.pp.gossiphub.Guard.d(new byte[]{75,66,36,18,-15}, 24) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{98,1,46}, 37), com.pp.gossiphub.Guard.d(new byte[]{46,-19,-54,-75}, 105) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{42,-64,-14,-122,-82}, 102), com.pp.gossiphub.Guard.d(new byte[]{-52,-6,-56,-72,-112}, 128) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isPinJamMode()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-54,-29,-121,-82}, 141), com.pp.gossiphub.Guard.d(new byte[]{-29,-48,-73,-109,111}, 160) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{126,20,60,-54,-16,-113}, 59), com.pp.gossiphub.Guard.d(new byte[]{34,-8,-34,-68,-50,34,12,7,3,-1,-51,-76}, 114) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-5,-98,-73}, 188), com.pp.gossiphub.Guard.d(new byte[]{-13,-65,-128,125,89,41,25,-7}, 177) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{50,-40,-22,-98,-74}, 126), com.pp.gossiphub.Guard.d(new byte[]{43,-29,-41,-78,-111}, 120) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{53,-34,-4,-117}, 114), com.pp.gossiphub.Guard.d(new byte[]{-7,-74,-111,121,69}, 186) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{97,13,39,-45,-25,-26}, 36), com.pp.gossiphub.Guard.d(new byte[]{112,86,48,14,-68,-108,-6,-75,113,65,51,6}, 32) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{92,127,20}, 27), com.pp.gossiphub.Guard.d(new byte[]{102,44,13,-14,-44,-38,-84,-114}, 36) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-51,-27,-23,-101,-79}, 129), com.pp.gossiphub.Guard.d(new byte[]{107,35,23,-14,-47}, 56) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isDragonDownMode()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{109,6,36,-61}, 42), com.pp.gossiphub.Guard.d(new byte[]{24,21,-16,-42,-92}, 91) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-52,-26,-126,-76,66,125}, 137), com.pp.gossiphub.Guard.d(new byte[]{101,33,21,-2,-37,-65,-111}, 54) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-48,-13,-104}, 151), com.pp.gossiphub.Guard.d(new byte[]{-8,-69,-112,111}, 191) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{44,58,-56,-8,-112}, 96), com.pp.gossiphub.Guard.d(new byte[]{74,76,54,17,-16}, 25) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{113,26,56,-41}, 54), com.pp.gossiphub.Guard.d(new byte[]{52,-7,-36,-70,-128}, 119) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{84,126,10,60,-54,-11}, 17), com.pp.gossiphub.Guard.d(new byte[]{-59,-63,-75,-98,123,95,49}, 150) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-125,-90,79}, 196), com.pp.gossiphub.Guard.d(new byte[]{-119,-120,97,88}, 206) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{105,1,53,-57,-19}, 37), com.pp.gossiphub.Guard.d(new byte[]{12,10,-4,-37,-66}, 95) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isWaveholdMode()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{115,28,62,-43}, 52), com.pp.gossiphub.Guard.d(new byte[]{-109,-128,103,67,63}, 208) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{37,49,-37,-17,-101,-94}, 96), com.pp.gossiphub.Guard.d(new byte[]{92,86,50,4,-14,-51}, 25) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{44,-49,-28}, 107), com.pp.gossiphub.Guard.d(new byte[]{55,-22,-61,-66}, 112) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{108,122,8,56,-48}, 32), com.pp.gossiphub.Guard.d(new byte[]{-42,-63,-55,-69}, 129) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{125,22,52,-45}, 58), com.pp.gossiphub.Guard.d(new byte[]{-109,-128,103,67,63}, 208) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{13,41,-61,-9,-125,-70}, 72), com.pp.gossiphub.Guard.d(new byte[]{-48,-38,-74,-128,118,73}, 149) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-25,-6,-109}, 160), com.pp.gossiphub.Guard.d(new byte[]{-29,-90,-113,114}, 164) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-55,-31,-107,-89,77}, 133), com.pp.gossiphub.Guard.d(new byte[]{-43,-64,-74,-70}, 130) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isCrazyAimMode()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{126,23,59,-46}, 57), com.pp.gossiphub.Guard.d(new byte[]{54,-5,-38,-68,-126}, 117) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{53,-63,-21,-97,-85,82}, 112), com.pp.gossiphub.Guard.d(new byte[]{31,16,-15,-44,-6,-42,56,114,56,16,-26,-44,-85}, 94) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{89,120,17}, 30), com.pp.gossiphub.Guard.d(new byte[]{94,93,58,5}, 25) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{122,16,34,-42,-2}, 54), com.pp.gossiphub.Guard.d(new byte[]{36,-30,-44,-77,-106}, 119) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{96,9,41,-64}, 39), com.pp.gossiphub.Guard.d(new byte[]{-47,-34,-71,-127,125}, 146) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{7,47,-59,-51,-7,-124}, 66), com.pp.gossiphub.Guard.d(new byte[]{-52,-63,-90,-123,41,7,103,35,-21,-63,-79,-123,120}, 141) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-108,-73,92}, 211), com.pp.gossiphub.Guard.d(new byte[]{-53,-50,-89,-102}, 140) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-9,-97,-81,93,123}, 187), com.pp.gossiphub.Guard.d(new byte[]{-20,-86,-100,123,94}, 191) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isPenguinFrostMode()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{86,127,3,42}, 17), com.pp.gossiphub.Guard.d(new byte[]{11,8,-17,-53,-73}, 72) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{8,34,-50,-8,-114,-79}, 77), com.pp.gossiphub.Guard.d(new byte[]{-105,-97,117,93,41,20,-84,-124,-22,-85,103,72,53,17}, 210) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-111,-80,89}, 214), com.pp.gossiphub.Guard.d(new byte[]{29,28,-11,-60}, 90) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-18,-124,-74,-70,82}, 162), com.pp.gossiphub.Guard.d(new byte[]{-6,-68,-122,97,64}, 169) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{44,-59,-27,-116}, 107), com.pp.gossiphub.Guard.d(new byte[]{-26,-85,-118,108,82}, 165) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{27,51,-39,-23,-99,-96}, 94), com.pp.gossiphub.Guard.d(new byte[]{-52,-58,-94,-108,98,93,99,77,-95,-30,-48,-79,-114,104}, 137) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-24,-117,-96}, 175), com.pp.gossiphub.Guard.d(new byte[]{-114,-115,106,85}, 201) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-13,-101,-85,89,119}, 191), com.pp.gossiphub.Guard.d(new byte[]{54,-16,-62,-91,-124}, 101) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isDeepSeaDiverMode()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-4,-107,-75,92}, 187), com.pp.gossiphub.Guard.d(new byte[]{89,86,49,25,-27}, 26) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{8,34,-50,-8,-114,-79}, 77), com.pp.gossiphub.Guard.d(new byte[]{58,-20,-54,-75,-108,126,15,97,77,-55,-59,-81,-101,111,94}, 117) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-124,-89,76}, 195), com.pp.gossiphub.Guard.d(new byte[]{120,59,16,-17}, 63) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{57,-47,-27,-105,-67}, 117), com.pp.gossiphub.Guard.d(new byte[]{40,-18,-40,-65,-110}, 123) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{93,118,20,51}, 26), com.pp.gossiphub.Guard.d(new byte[]{89,86,49,25,-27}, 26) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{123,19,57,-55,-3,-128}, 62), com.pp.gossiphub.Guard.d(new byte[]{121,45,13,-12,-41,-65,-48,32,14,8,2,-18,-40,-82,-111}, 54) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{119,10,35}, 48), com.pp.gossiphub.Guard.d(new byte[]{-122,-123,-110,109}, 193) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-117,-93,83,97,15}, 199), com.pp.gossiphub.Guard.d(new byte[]{-27,-95,-107,116,87}, 182) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isGossipMode()) {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{49,-35,-9,-125,-73,86}, 116), com.pp.gossiphub.Guard.d(new byte[]{33,-19,-57,-77,-121,-122}, 100) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFFEA580C });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-28,-115,-83,68}, 163), com.pp.gossiphub.Guard.d(new byte[]{9,6,-31,-55,-75}, 74) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-121,-74,64,103,21}, 212), com.pp.gossiphub.Guard.d(new byte[]{-97,-114,120,95,45,71,-59,-54,-83,-115}, 204) }); icons.add(new int[] { VectorIcons.ICON_GIFT, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{93,124,21}, 26), com.pp.gossiphub.Guard.d(new byte[]{-127,-128,105,80}, 198) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFFE11D48 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{118,28,46,-46,-6}, 58), com.pp.gossiphub.Guard.d(new byte[]{-33,-41,-89,-107,99}, 147) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{12,38,-62,-12,-126,-67}, 73), com.pp.gossiphub.Guard.d(new byte[]{14,4,-20,-38,-96,-97}, 75) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFFEA580C });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-25,-16,-110,-71}, 160), com.pp.gossiphub.Guard.d(new byte[]{0,13,-24,-50,-52}, 67) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-33,-18,-104,-65,77}, 140), com.pp.gossiphub.Guard.d(new byte[]{110,57,9,-20,-36,-8,-76,121,92,58}, 61) }); icons.add(new int[] { VectorIcons.ICON_GIFT, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-24,-117,-96}, 175), com.pp.gossiphub.Guard.d(new byte[]{57,-8,-47,-88}, 126) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFFE11D48 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{83,123,11,57,-41}, 31), com.pp.gossiphub.Guard.d(new byte[]{101,45,17,-29,-55}, 41) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else {
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{10,35,-57,-18}, 77), com.pp.gossiphub.Guard.d(new byte[]{-3,-78,-107,117,73}, 190) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{24,50,-34,-24,-98,-95}, 93), com.pp.gossiphub.Guard.d(new byte[]{116,62,10,-4,-54,-75}, 49) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-18,-115,-86}, 169), com.pp.gossiphub.Guard.d(new byte[]{126,61,26,-27}, 57) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
-            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-99,-75,89,107,1}, 209), com.pp.gossiphub.Guard.d(new byte[]{81,89,45,31,-11}, 29) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{126,23,59,-46}, 57), com.pp.gossiphub.Guard.d(new byte[]{16,29,-8,-34,-68}, 83) }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{93,121,19,39,-45,-22}, 24), com.pp.gossiphub.Guard.d(new byte[]{114,56,16,-26,-44,-85}, 55) }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-34,-3,-102}, 153), com.pp.gossiphub.Guard.d(new byte[]{-26,-91,-78,-115}, 161) }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { com.pp.gossiphub.Guard.d(new byte[]{-21,-125,-77,65,111}, 167), com.pp.gossiphub.Guard.d(new byte[]{121,49,5,-9,-35}, 53) }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         }
         for (int i = 0; i < items.size(); i++) {
             final String k = items.get(i)[0];
@@ -1855,7 +1855,7 @@ public final class OverlayService extends Service {
 
             if (sel) {
                 TextView tvSel = new TextView(this);
-                tvSel.setText(com.pp.gossiphub.Guard.d(new byte[]{49,-28,-52,-38,-67,-119,121,95}, 98));
+                tvSel.setText(com.pp.gossiphub.Guard.d(new byte[]{-8,-81,-123,109,68,50,0,-32}, 171));
                 tvSel.setTextColor(0xFF4F46E5);
                 tvSel.setTextSize(9f);
                 tvSel.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1969,8 +1969,8 @@ public final class OverlayService extends Service {
     }
 
     private void minimizeWithStealthCheck() {
-        android.content.SharedPreferences sp = getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-61,-94,-82,124,71,62,50,-32,-62,-87}, 179), MODE_PRIVATE);
-        boolean stealth = sp.getBoolean(com.pp.gossiphub.Guard.d(new byte[]{82,52,58,31,-15,-56,-77,-91,113,81,51,19,-54,-42,-90,-112,115,92,42}, 33), false);
+        android.content.SharedPreferences sp = getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{11,-22,-26,-76,-97,102,106,56,26,-15}, 123), MODE_PRIVATE);
+        boolean stealth = sp.getBoolean(com.pp.gossiphub.Guard.d(new byte[]{-68,-102,104,77,39,30,-31,-9,-81,-113,97,65,28,0,-12,-62,-35,-78,-104}, 207), false);
         stealthTapCount = 0;
         if (stealth) {
             bubbleHidden = true;
@@ -1978,7 +1978,7 @@ public final class OverlayService extends Service {
             if (bubbleView != null) bubbleView.setAlpha(0.32f);
             ui.removeCallbacks(fadeHiddenHintTask);
             ui.postDelayed(fadeHiddenHintTask, 1500L);
-            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_EYE, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{118,52,24,-1,-33,-73,-39,55,-42,-13,-5,115,20,86,-48,-17,-120,-1,-116,44,33,41,78,-112,-58,-30,-17,99,4,113,-64,31,-72,-95,-68,-35,36,89,127,104,-10,-109,-61,-109,52,15,48,72,-111,13,-84,-52,32,-124,40,64,-83,5,-92,-59,46,65,102,97,30,-69,-116,123,-102,63,39,55,81,-104,-44,-11,-35,113,22,113,14,-85,-122,107,-118,47,61,39,64,-75,-60,-27,-48,97,7,56,-2,29,-70,-112,-70,-33,39,87,112,69,-12,-108,-43,81,112,9,72,13,-86,-109,-86,-49,36,71,97,98}, 62)));
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_EYE, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{-57,-57,-87,-120,110,68,104,72,103,0,74,4,-91,-91,97,-128,-39,44,93,123,112,-6,-97,-49,-105,49,62,52,85,-94,17,-80,-55,18,77,106,85,-22,-114,-41,-121,32,50,36,69,-68,-63,-25,-64,94,125,27,113,-41,-7,-97,-4,86,117,18,127,18,-73,-114,-81,-56,61,-116,43,76,-106,-56,-32,-21,101,2,108,2,-89,-98,-33,-8,-41,-68,91,124,108,-8,-111,-26,-107,50,1,50,86,-105,15,-82,-53,39,75,108,86,-24,-127,-10,-123,35,36,-30,1,-90,-103,-34,-5,-60,123,28,117,24,-80,-79}, 143)));
         } else {
             bubbleHidden = false;
             if (bubbleView != null) bubbleView.setAlpha(1.0f);
@@ -1988,20 +1988,20 @@ public final class OverlayService extends Service {
 
     private String resolvePromoHandle() {
         try {
-            android.content.SharedPreferences sp = getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-92,-125,77,93,56,31,-47,-63,-91,-120}, 212), MODE_PRIVATE);
-            String tg = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-94,-122,108,73,81,1,9,-7,-41,-65,-98,106,86,59}, 195), "").trim();
-            if (!tg.isEmpty() && !tg.toLowerCase().contains(com.pp.gossiphub.Guard.d(new byte[]{92,50,8}, 62))) {
-                if (tg.startsWith(com.pp.gossiphub.Guard.d(new byte[]{48,3,-30,-59,-89,-55,61,30,36,65,-29,-56,-29}, 88))) tg = "@" + tg.substring(com.pp.gossiphub.Guard.d(new byte[]{54,9,-24,-53,-87,-61,55,24,34,91,-7,-42,-3}, 94).length());
+            android.content.SharedPreferences sp = getSharedPreferences(com.pp.gossiphub.Guard.d(new byte[]{-19,-52,-124,-106,113,72,8,26,-4,-41}, 157), MODE_PRIVATE);
+            String tg = sp.getString(com.pp.gossiphub.Guard.d(new byte[]{-10,-46,-72,-99,125,109,37,21,-29,-53,-86,-98,106,71}, 151), "").trim();
+            if (!tg.isEmpty() && !tg.toLowerCase().contains(com.pp.gossiphub.Guard.d(new byte[]{-77,-97,123}, 209))) {
+                if (tg.startsWith(com.pp.gossiphub.Guard.d(new byte[]{11,-10,-43,-80,-84,-60,50,19,47,84,-12,-35,-8}, 99))) tg = "@" + tg.substring(com.pp.gossiphub.Guard.d(new byte[]{2,-3,-36,-73,-107,63,11,108,22,-81,-51,-38,-15}, 106).length());
                 else if (!tg.startsWith("@") && !tg.contains("/")) tg = "@" + tg;
                 if (tg.startsWith("@") && tg.length() > 2) return tg;
             }
         } catch (Throwable ignored) {}
-        return com.pp.gossiphub.Guard.d(new byte[]{-13,-112,-99,113,76,37,0,-29,-59,-81,-112,61,19}, 179);
+        return com.pp.gossiphub.Guard.d(new byte[]{-34,-1,-80,-102,121,82,53,24,-8,-48,-83,-58,38}, 158);
     }
 
     private void openPromoHandle() {
         String h = resolvePromoHandle().replace("@", "").trim();
-        String url = com.pp.gossiphub.Guard.d(new byte[]{-51,-80,-105,114,82,122,112,81,-23,-110,-74,-97,54}, 165) + h;
+        String url = com.pp.gossiphub.Guard.d(new byte[]{-24,-21,-54,-83,-113,33,21,118,12,-71,-37,-80,-37}, 128) + h;
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -2026,13 +2026,13 @@ public final class OverlayService extends Service {
         bubbleRing.animate().cancel();
         bImgView.animate().cancel();
 
-        ObjectAnimator j1 = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{31,-29,-33,-85,-99,97,72,40}, 109), 0f, -15f, 15f, -11f, 11f, -6f, 0f);
+        ObjectAnimator j1 = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{57,5,-3,-55,-77,-113,106,74}, 75), 0f, -15f, 15f, -11f, 11f, -6f, 0f);
         j1.setDuration(260L);
-        ObjectAnimator flipHalf = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{-11,-55,-79,-123,119,75,46,14,38}, 135), 0f, 90f);
+        ObjectAnimator flipHalf = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{-61,-65,-101,111,89,37,4,-28,-16}, 177), 0f, 90f);
         flipHalf.setDuration(170L);
-        ObjectAnimator sx1 = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{-40,-87,-120,100,66,30}, 171), 1f, 1.18f, 0.86f);
+        ObjectAnimator sx1 = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{107,84,55,25,-15,-21}, 24), 1f, 1.18f, 0.86f);
         sx1.setDuration(220L);
-        ObjectAnimator sy1 = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{-50,-65,-102,118,92,1}, 189), 1f, 0.86f, 1.16f);
+        ObjectAnimator sy1 = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{39,16,-13,-35,-75,-74}, 84), 1f, 0.86f, 1.16f);
         sy1.setDuration(220L);
 
         AnimatorSet phase1 = new AnimatorSet();
@@ -2050,11 +2050,11 @@ public final class OverlayService extends Service {
                     bubbleRing.setBackground(bg(0xFFFFFFFF, 14, 0xFF4F46E5, 2));
                 }
                 bubbleRing.setRotationY(270f);
-                ObjectAnimator flipEnd = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{2,-32,-38,-84,-104,98,69,39,49}, 112), 270f, 360f);
+                ObjectAnimator flipEnd = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{-63,-67,-123,113,91,39,2,-30,-14}, 179), 270f, 360f);
                 flipEnd.setDuration(210L);
-                ObjectAnimator popX = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{80,33,0,-20,-6,-26}, 35), 0.84f, 1.14f, 1.0f);
+                ObjectAnimator popX = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{-47,-94,-127,-109,123,101}, 162), 0.84f, 1.14f, 1.0f);
                 popX.setDuration(240L);
-                ObjectAnimator popY = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{13,-2,-35,-73,-97,64}, 126), 0.84f, 1.14f, 1.0f);
+                ObjectAnimator popY = ObjectAnimator.ofFloat(bubbleRing, com.pp.gossiphub.Guard.d(new byte[]{106,91,54,26,-16,-19}, 25), 0.84f, 1.14f, 1.0f);
                 popY.setDuration(240L);
                 AnimatorSet phase2 = new AnimatorSet();
                 phase2.playTogether(flipEnd, popX, popY);
@@ -2079,87 +2079,87 @@ public final class OverlayService extends Service {
     private void populateInfoGuideCards() {
         if (infoGuideList == null) return;
         infoGuideList.removeAllViews();
-        if (tvInfoGuideTitle != null) tvInfoGuideTitle.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_INFO, 0xFF4F46E5, 13, activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{118,50,-31,-38,-74,-108}, 86)));
+        if (tvInfoGuideTitle != null) tvInfoGuideTitle.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_INFO, 0xFF4F46E5, 13, activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{-98,-102,-119,114,94,60}, 190)));
         if (tvPromoUser != null) tvPromoUser.setText(resolvePromoHandle());
 
-        addGuideRow(VectorIcons.ICON_BOLT, 0xFF4F46E5, com.pp.gossiphub.Guard.d(new byte[]{77,68,50,24,-70,-8,-76,-101}, 30),
-                com.pp.gossiphub.Guard.d(new byte[]{27,24,-8,-37,-79,-112,102,66,112,27,-31,-115}, 88) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{-105,-70,-100,98,86,114,35,-47,-30,-18,-53,44,76,43,4,-19,-121,-75,-124,114,70,49,65,-31,-22,-54,-78,-111,122,78,48,27,-10,-38,-71,-115,51,-48,-47,-28,-81,-44,-88,-98,100,10,36,9,-23,-45,-92,-120,35,81,34,1,17,-66,-45,-71,-98,126,92,60,89}, 183));
+        addGuideRow(VectorIcons.ICON_BOLT, 0xFF4F46E5, com.pp.gossiphub.Guard.d(new byte[]{-21,-82,-104,118,20,18,30,-3}, 184),
+                com.pp.gossiphub.Guard.d(new byte[]{-22,-89,-119,104,64,39,23,-15,-127,-76,-80,-34}, 169) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{57,84,62,0,-16,-108,-127,-77,92,16,105,78,-22,-51,-90,-113,41,91,38,16,-32,-41,-29,-125,116,84,80,51,28,-24,-46,-71,-104,116,91,47,85,118,51,70,-47,106,74,60,2,-84,-58,-85,-121,125,70,42,69,-9,-64,-93,-113,32,113,91,56,24,-2,-34,-9}, 25));
 
         if (isRocketHit()) {
-            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{-18,-93,-126,100,90,104,65,-90,-9,-85,-128,105,68,52,44}, 173),
-                    com.pp.gossiphub.Guard.d(new byte[]{23,15,-26,-49,-29,-95,110,73,81,45,93,-13,-55,-6,-85,119,84,61,16,-32,-64,-14,-105,98,64,35,77,-8,-61,-81,-55,108,85,41,21,-32,-52,-75,-113,44,63,91,51,8,-2,-56,-7,-103,121,79,117,2,-14,-34,-92,-107,47,79,35,8,-85,-34,-88,-104,39,103,53,20,-17,-37,-31,-113,-115,62,113,51,24,-15,-103,-114,-106,122,64,49,93}, 71));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{18,20,30,-7,-40,-4,-71,99,73,57,4,-27,-107,-4,-66,115,73,112,35,-8,-125,-20,-39,63,25,97}, 65),
-                    com.pp.gossiphub.Guard.d(new byte[]{-5,-94,-118,96,71,55,66,-46,-44,-34,-71,-104,60,93,40,22,-11,-105,-94,-99,113,19,54,3,-1,-33,-86,-126,123,69,102,73,-19,-55,-78,-128,118,3,54,0,-14,-8,-37,-87,-36,104,78,56,31,-14,-106,-3,-59,62,0,100,64,-90,-114,-84,-126,111,10,61,9,-9,-122,-112,-118,111,77,34,11,95,-46,-53,-14}, 168));
-            addGuideRow(VectorIcons.ICON_ROCKET, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{-14,-89,-123,127,2,8,4,-2,-50,-22,-49,40,116,54,0,-31,-57}, 179),
-                    com.pp.gossiphub.Guard.d(new byte[]{-98,-120,120,7,7,16,-16,-52,-17,-89,105,109,91,125,8,-12,-102,-86,-116,118,68,33,84,-31,-45,-95,-103,107,14,44,25,-1,-59,-23,-114,110,84,32,74,-93,-10,-96,-112,-33,77,77,57,30,-2,-103,-84,-104,54,70,35,26,-26,-46,-72,-49,93,76,42,14,-86,-127,-1,-43,54,72,55,74,-94,-114,-32,-103,-97,110,72,123,82,-83,-118,-25,-101,102,29,115,93,-79,-28,-70,-100,111,67,107,66,-72,-112,-9,-117,118,13,109}, 202));
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{4,9,-20,-54,-80,-62,39,0,109,49,30,-9,-34,-82,-118}, 71),
+                    com.pp.gossiphub.Guard.d(new byte[]{-3,-91,-120,97,9,11,8,-17,-53,-73,-61,109,83,96,13,17,-2,-41,-66,-114,106,24,49,4,-6,-39,-13,-122,121,85,111,10,-1,-61,-69,-114,102,95,41,74,-91,-63,-83,-106,100,82,31,63,19,-27,-101,-84,-104,116,66,51,85,-11,-35,-74,-47,100,78,62,77,-51,-37,-70,-123,113,7,41,23,-92,-17,-83,-126,107,63,104,60,16,-18,-33,-9}, 173));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{65,69,49,8,-21,-115,-114,-110,122,72,59,20,-90,-115,-119,-126,122,1,12,41,80,-67,-114,-18,-54,48}, 18),
+                    com.pp.gossiphub.Guard.d(new byte[]{110,57,23,-1,-38,-84,-41,69,65,53,20,-9,-111,-74,-99,97,64,108,31,-30,-52,-24,-125,116,74,52,7,-19,-42,-82,-13,-34,120,82,47,31,-21,-104,-93,-105,103,83,54,6,-79,-61,-69,-113,106,73,107,66,-72,-123,-11,-45,53,13,99,3,-17,-60,-97,-86,-100,108,27,15,23,-12,-40,-75,-98,52,127,36,95}, 61));
+            addGuideRow(VectorIcons.ICON_ROCKET, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{-33,-56,-88,-108,55,127,49,5,-13,-107,-14,-45,65,65,53,10,-22}, 158),
+                    com.pp.gossiphub.Guard.d(new byte[]{6,16,-32,-113,-113,-104,120,68,103,47,-31,-43,-93,-59,112,76,98,18,-12,-2,-52,-87,-36,105,91,41,17,-13,-106,-76,-127,103,93,113,22,-26,-36,-88,-62,43,126,40,24,-89,-11,-75,-127,102,70,97,20,16,-66,-50,-85,-110,110,90,48,87,-59,-44,-78,-106,50,25,103,93,-66,-64,-65,-62,42,6,104,33,-25,-42,-80,-61,42,21,114,111,19,-18,-107,-5,-43,57,108,34,4,-9,-37,-13,-38,32,8,127,3,-2,-123,-27}, 82));
         } else if (isCcMode()) {
-            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{101,42,13,-19,-47,-19,-64,-71,107,88,48,91,-68,-103,-102,-104,121,70,32}, 38),
-                    com.pp.gossiphub.Guard.d(new byte[]{-117,-113,105,74,55,6,-94,-30,-81,-74,-112,110,16,123,60,-20,-35,-69,-42,122,70,115,48,-2,-33,-68,-102,45,74,57,5,-28,-120,-77,-114,96,4,39,16,-18,-48,-37,-79,-118,114,27,59,23,-4,-105,-94,-108,100,19,19,1,-32,-61,-73,-51,99,89,106,37,-25,-60,-83,-59,82,66,46,20,-27,-65,-40,-78,-114,59,83,55,30,-2,-40,-68,-128,118,18,57,31,-29,-54,-29}, 200));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{87,95,47,29,-5,-106,-105,-115,99,83,34,3,-81,-122,-128,-115,115,10,5,30,-87,-122,-12,-44,51,11}, 27),
-                    com.pp.gossiphub.Guard.d(new byte[]{-106,-127,111,71,34,20,95,-46,-40,-86,-98,118,21,120,18,-8,-63,-79,-127,50,69,49,29,-23,-56,-72,-53,102,76,62,2,-22,-123,-20,-46,47,16,112,111,87,-67,-35,-75,-98,57,76,54,6,-75,-31,-67,-98,126,83,36,78,-63,-38,-27,-54,64,70,49,7,-23,-51,-89,-62,109,69,73,59,17,-17,-101,-72,-100,97,88,56,17,-76,-126,-30,-63,48,78,60,8,-84,-55,-90,-122,107,76,35,1,-86}, 197));
-            addGuideRow(VectorIcons.ICON_CAR, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{54,-29,-63,-69,-34,86,67,57,25,-21,-115,-22,-53,72,70,39,20,-14,-123,-123,-113,110}, 119),
-                    com.pp.gossiphub.Guard.d(new byte[]{52,-13,-6,-98,-97,-109,116,73,45,88,-42,-38,-71,-44,124,92,113,60,-22,-40,-88,-128,43,71,38,12,-30,-122,-79,-117,35,80,36,6,22,-14,-47,-4,-102,118,85,120,4,-30,-44,-96,-128,50,80,36,79,-31,-61,-81,-114,38,9,39,21,-90,-47,-85,-124,101,77,37,127,63,-24,-56,-76,-41,93,74,62,0,-16,-108,-8,-46,66,64,42,11,-23,-126}, 97));
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{25,22,-15,-39,-91,-39,52,117,39,20,-4,-113,-24,-51,78,68,37,26,-4}, 90),
+                    com.pp.gossiphub.Guard.d(new byte[]{-110,-104,96,65,62,9,-85,-23,-90,-127,105,85,105,68,-59,-41,-92,-116,-33,113,79,124,57,-11,-42,-85,-125,54,83,38,28,-1,-111,-92,-121,107,13,40,25,-27,-39,-84,-120,113,75,100,2,-20,-59,-32,-85,-97,109,28,26,10,-23,-44,-82,-42,122,70,115,62,-2,-45,-92,-50,91,77,39,31,-20,-120,-95,-119,119,4,42,12,-25,-55,-47,-73,-119,121,27,50,22,-12,-45,-8}, 209));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{115,59,11,-7,-41,-6,-69,97,71,55,6,-25,-109,-6,-68,113,87,110,33,-6,-123,-22,-40,56,23,111}, 63),
+                    com.pp.gossiphub.Guard.d(new byte[]{-123,-112,120,86,49,5,-80,-29,-85,-101,105,71,102,73,-19,-55,-78,-128,118,3,54,0,-14,-8,-37,-87,-36,119,95,47,29,-5,-106,-3,-59,62,3,97,64,-90,-114,-84,-126,111,10,61,9,-9,-122,-112,-118,111,77,34,11,95,-46,-53,-14,-37,83,87,46,22,-6,-36,-80,-45,126,84,38,10,-30,-34,-20,-119,111,80,39,9,-30,-123,-11,-45,50,1,33,45,27,-67,-34,-73,-107,122,83,50,18,-69}, 214));
+            addGuideRow(VectorIcons.ICON_CAR, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{8,29,-13,-55,-24,-96,113,75,55,5,95,-72,-99,-98,-108,117,74,44,87,-41,-39,-72}, 73),
+                    com.pp.gossiphub.Guard.d(new byte[]{-111,-112,103,1,2,48,17,-18,-56,-5,-69,117,84,119,25,-5,-108,-97,-105,103,85,35,78,-32,-61,-81,-113,41,92,40,70,-9,-63,-91,-117,109,76,31,63,17,-16,-101,-87,-115,121,67,37,85,-11,-57,-14,-98,126,76,43,65,-84,-60,-72,-55,124,72,33,2,-24,-58,-30,-96,117,107,81,112,56,-23,-45,-81,-99,55,29,117,39,-29,-41,-76,-108,33}, 196));
         } else if (isCmtMode()) {
-            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{-57,-52,-85,-113,115,51,30,14,9,-23,-35,-68,-40,49,22,18,17,-2,-63}, 132),
-                    com.pp.gossiphub.Guard.d(new byte[]{-122,-100,119,88,114,23,-30,-64,-93,-51,120,67,47,73,-20,-43,-87,-107,96,76,53,15,-84,-65,-37,-77,-120,126,72,121,25,-7,-49,-11,-107,126,93,36,30,-5,-114,-94,-98,43,90,59,13,-12,-61,-79,-56,35,67,47,4,95,-22,-36,-84,-37,91,73,40,27,-17,-107,-69,-127,50,125,63,12,-27,-115,-102,-118,102,92,45,73}, 214));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{-35,-43,-71,-117,97,12,9,19,-7,-55,-76,-107,37,12,14,3,-7,-128,-13,-88,-45,60,9,106,73,-79}, 145),
-                    com.pp.gossiphub.Guard.d(new byte[]{-20,-69,-111,121,88,46,89,-44,-46,-96,-112,120,31,114,20,-2,-37,-85,-97,44,71,47,31,-19,-53,-26,-51,53,14,112,81,-80,-74,-98,-68,-110,127,26,45,25,-25,-106,-128,-102,127,93,50,27,-81,-30,-69,-62,43,127,39,27,-14,-42,-75,-117,113,86,36,4,95,-10,-44,-69,-109,58,85,61,1,-13,-39,-89,-45,115,67,53,79,-20,-63,-93,-120,97,76,44,71,-11,-60,-94,-122,110,88,110}, 191));
-            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{-51,-34,-66,-122,37,115,39,21,-92,-123,-30,-78,112,122,91,57}, 140),
-                    com.pp.gossiphub.Guard.d(new byte[]{7,19,-31,-112,-114,-101,121,67,102,62,-24,-40,-25,-110,106,4,34,23,-11,-49,-46,-65,-119,121,27,46,24,-24,-60,-10,-108,122,87,114,2,-25,-58,-70,-114,100,11,25,8,-18,-62,-26,-54,36,101,35,18,-12,-65,-111,-3,-88,110,72,59,23,-73,-59,-91,-111,118,86,113,17,-31,-41,-71,-123,102,79,103}, 83));
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{31,20,-13,-41,-85,-37,54,102,33,1,-11,-44,-16,-55,46,106,41,6,-7}, 92),
+                    com.pp.gossiphub.Guard.d(new byte[]{-50,-44,-65,-112,58,95,42,24,-5,-107,-96,-101,119,17,52,29,-31,-35,-88,-124,125,71,100,71,-29,-53,-80,-122,112,1,33,49,7,-67,-35,-74,-107,108,86,35,86,-6,-58,-13,-126,99,85,60,11,-7,-128,-21,-117,103,76,103,18,-28,-44,-29,-93,113,80,83,39,93,-13,-55,-6,-75,119,84,61,85,-62,-46,-66,-124,117,1}, 158));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{26,16,-30,-42,-66,-47,82,86,62,12,-1,-40,-22,-63,69,70,62,69,-56,-43,-20,-63,50,47,14,116}, 86),
+                    com.pp.gossiphub.Guard.d(new byte[]{-99,-120,96,78,41,29,-88,-21,-93,-109,97,79,110,65,-27,-15,-54,-72,-114,59,86,60,14,-14,-38,-11,-36,34,31,99,64,-65,-121,-19,-115,101,78,105,28,-26,-42,-27,-79,109,78,46,3,20,-66,-15,-86,-43,58,108,54,4,-29,-59,-92,-100,96,69,53,11,-82,-59,-91,-116,98,9,36,2,-16,-64,-88,-112,34,64,50,58,94,-1,-48,-76,-103,114,93,51,86,-26,-43,-75,-105,125,73,97}, 206));
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{126,43,9,-13,-106,-114,-104,104,23,112,85,-57,-61,-73,-108,116}, 63),
+                    com.pp.gossiphub.Guard.d(new byte[]{4,14,-2,-115,-115,-98,126,70,101,51,-25,-43,-28,-105,109,1,33,42,10,-14,-47,-70,-114,124,24,35,23,-27,-57,-13,-109,127,84,111,29,-6,-59,-65,-119,97,8,20,7,-29,-63,-29,-51,33,102,94,45,9,-68,-108,-6,-83,109,69,52,26,-76,-64,-94,-108,117,75,110,12,-30,-46,-66,-128,101,66,104}, 80));
         } else if (isPinJamMode()) {
-            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{87,92,59,31,-29,-125,-18,-67,101,69,57,73,-82,-121,-124,-118,107,80,54,4,-14,-20}, 20),
-                    com.pp.gossiphub.Guard.d(new byte[]{-127,-103,108,69,109,47,-28,-61,-89,-101,43,6,21,13,-19,-47,-31,-49,-33,82,84,42,30,-23,-103,-73,-123,54,119,59,28,-31,-59,-75,-99,125,13,42,25,-27,-60,-24,-125,116,74,52,7,-19,-42,-82,-1,-40,61,72,58,10,-71,-7,-89,-122,121,77,115,29,-29,-112,-125,-127,110,71,107,60,-24,-60,-78,-125,43}, 209));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{-52,-54,-68,-101,126,26,27,1,-25,-41,-90,-121,51,26,28,17,-9,-114,-127,-102,37,10,123,93,-73,-113}, 159),
-                    com.pp.gossiphub.Guard.d(new byte[]{17,4,-20,-6,-35,-87,-36,72,78,56,31,-14,-102,-11,-111,125,70,52,2,-81,-38,-84,-98,108,79,61,72,-12,-46,-92,-125,102,2,105,81,82,-84,-120,-20,-46,58,88,54,19,-74,-63,-75,-125,50,100,62,3,-31,-50,-89,-53,70,95,102}, 66));
-            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{-125,-108,116,112,19,9,29,-21,-102,-1,-40,68,70,48,17,-9}, 194),
-                    com.pp.gossiphub.Guard.d(new byte[]{-50,-40,-88,-41,87,64,32,28,-65,-27,-79,-97,46,89,35,75,-21,-36,-68,-120,107,68,48,6,-94,-43,-95,-81,-115,61,93,53,30,-71,-53,-96,-97,97,87,59,82,-62,-47,-87,-117,45,3,107,44,-24,-37,-77,-58,42,4,23,23,-13,-62,-48,-2,-114,108,94,63,29,-72,-42,-72,-116,96,90,63,20,-66}, 154));
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{-38,-41,-66,-104,102,24,115,34,-8,-34,-68,-50,43,12,9,5,-26,-37,-77,-125,119,87}, 153),
+                    com.pp.gossiphub.Guard.d(new byte[]{42,-16,-37,-68,-42,86,91,58,28,-30,-100,-17,-66,100,66,56,74,-90,-120,-117,-113,115,65,48,66,-18,-46,-97,-100,-110,115,72,46,28,-22,-60,-10,-109,102,92,63,81,-12,-35,-95,-99,104,68,61,7,-88,-127,-26,-111,101,83,98,32,-16,-17,-46,-92,-36,116,72,121,52,-8,-43,-66,-44,69,83,61,5,-22,-128}, 122));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{-34,-40,-86,-115,108,8,5,31,-11,-59,-80,-111,33,8,114,63,5,-68,-9,-84,-41,56,5,99,69,-67}, 141),
+                    com.pp.gossiphub.Guard.d(new byte[]{-44,-61,-87,-127,96,86,97,51,11,-1,-38,-71,-41,58,92,54,3,-13,-57,-12,-121,115,67,55,10,-6,-115,-65,-97,107,78,45,71,-82,-108,-23,-47,55,17,105,127,31,-13,-40,-5,-114,120,72,119,35,-5,-40,-68,-111,122,16,3,24,-93}, 135));
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{100,49,23,-19,-116,-108,-66,-114,61,26,123,41,-23,-35,-78,-110}, 37),
+                    com.pp.gossiphub.Guard.d(new byte[]{111,59,9,-72,-10,-93,-127,123,30,6,16,-32,-113,-70,-126,44,74,63,29,-25,-54,-89,-111,97,3,54,0,-16,-20,-98,-68,-110,127,26,42,15,-2,-62,-74,-100,51,97,48,22,-22,-114,-30,-52,77,75,58,28,-89,-119,-27,-80,118,80,35,15,95,-19,-51,-71,-98,126,25,57,25,-17,-63,-67,-98,119,31}, 59));
         } else if (isDragonDownMode()) {
-            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{111,36,3,-25,-37,-21,-58,86,80,34,15,-24,-50,-34,-2,-37,60,124,63,20,-21}, 44),
-                    com.pp.gossiphub.Guard.d(new byte[]{-4,-94,-119,98,8,4,9,-20,-54,-80,-50,33,115,75,63,16,-11,-43,-69,-39,119,69,118,50,-15,-34,-95,-47,118,93,33,0,-84,-49,-72,-122,120,67,41,18,-22,-125,-28,-63,116,126,78,125,61,-21,-54,-75,-127,55,89,39,84,-33,-35,-78,-101,47,120,44,0,-2,-49,-25}, 172));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{72,78,56,31,-14,-106,-105,-115,99,83,34,3,-81,-122,-128,-115,115,10,5,30,-87,-122,-9,-47,51,11}, 27),
-                    com.pp.gossiphub.Guard.d(new byte[]{-51,-40,-80,-98,121,77,120,36,-30,-44,-77,-106,62,17,53,1,-6,-56,-66,-53,126,72,58,0,-29,-47,-28,-112,118,64,39,58,94,-75,-115,-10,-56,44,8,126,86,-12,-38,-73,-46,101,81,63,78,-40,-62,-89,-123,106,67,103,42,-13,-118}, 158));
-            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{101,54,22,-18,-115,-21,-65,-115,60,29,122,42,-24,-46,-77,-111}, 36),
-                    com.pp.gossiphub.Guard.d(new byte[]{53,-31,-17,-98,-100,-119,111,85,116,44,-10,-58,-11,-128,124,18,48,5,-5,-63,-96,-115,127,79,105,28,-26,-42,-74,-60,98,76,37,64,12,-23,-44,-88,-104,114,25,11,22,-16,-48,-12,-36,50,119,49,28,-6,-115,-29,-53,94,92,58,5,-23,-123,-73,-109,103,68,36,127,31,-13,-59,-81,-109,116,93,121}, 97));
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{98,47,54,16,-18,-112,-5,-87,109,89,58,31,-5,-43,-13,-44,49,119,42,3,-2}, 33),
+                    com.pp.gossiphub.Guard.d(new byte[]{32,-26,-51,-90,-52,72,69,32,6,-12,-118,-27,-73,119,67,44,9,17,-1,-99,-77,-119,58,126,61,26,-27,-107,-78,-127,125,92,112,11,-4,-62,-68,-113,101,94,38,71,-96,-123,-80,-126,114,1,1,47,14,-15,-59,-5,-107,107,24,27,25,-10,-33,-13,-92,112,92,58,11,-93}, 112));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{70,64,50,21,-12,-112,-115,-105,125,77,56,25,-87,-128,-118,-121,125,4,15,20,-81,-128,-115,-21,-51,53}, 21),
+                    com.pp.gossiphub.Guard.d(new byte[]{51,26,-14,-40,-65,-113,58,106,44,22,-15,-48,-8,-45,119,95,36,10,-4,-115,-72,-118,120,78,45,19,-90,-42,-80,-126,101,68,96,119,79,-80,-114,-18,-54,48,24,54,24,-15,-108,-89,-109,97,16,26,0,-31,-61,-88,-127,41,100,49,72}, 96));
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{-58,-45,-79,-117,46,118,32,16,95,-72,-99,-113,-117,127,92,60}, 135),
+                    com.pp.gossiphub.Guard.d(new byte[]{117,33,47,94,-36,-55,-81,-107,52,108,54,6,-75,-64,-68,-46,112,69,59,1,-32,-51,-65,-113,41,92,38,22,-10,-124,-94,-116,101,0,76,41,20,-24,-40,-78,-39,75,86,48,16,-76,-100,-14,-73,113,92,58,77,-93,-117,-98,-100,122,69,41,69,-9,-45,-89,-124,100,63,95,51,5,-17,-45,-76,-99,57}, 33));
         } else if (isWaveholdMode()) {
-            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{-114,-125,98,68,58,68,-89,-29,-85,-127,113,69,56,64,89,-66,-6,-71,-106,105}, 205),
-                    com.pp.gossiphub.Guard.d(new byte[]{-8,-82,-123,110,4,0,13,-24,-50,-52,-14,-35,89,85,63,11,-1,-50,-10,-102,102,19,21,20,-3,-36,-18,-117,126,68,39,73,-20,-43,-87,-107,96,76,53,15,-96,-71,-98,-87,-99,107,26,24,8,-25,-38,-84,-44,124,64,113,60,-32,-51,-90,-52,93,75,37,29,-30,-120}, 168));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{46,-7,-63,-77,-43,86,74,34,16,-29,-36,-18,-59,65,74,50,73,-60,-47,-24,-59,54,22,114,72}, 121),
-                    com.pp.gossiphub.Guard.d(new byte[]{126,41,7,-17,-54,-68,-57,81,68,50,6,-82,-127,-91,-79,-118,120,78,123,14,-8,-54,-80,-109,97,20,36,19,-25,-43,-17,-58,60,1,121,95,-71,-127,-25,-121,107,64,99,22,-32,-48,-97,-117,-109,112,84,57,18,-72,-5,-96,-37}, 45));
-            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{103,48,16,-20,-113,-107,-127,-113,62,27,124,40,-22,-36,-67,-109}, 38),
-                    com.pp.gossiphub.Guard.d(new byte[]{-7,-83,-101,42,104,61,19,-23,-120,-112,-126,114,1,52,48,94,-4,-55,-81,-107,116,89,35,19,-75,-64,-78,-126,98,16,46,0,-23,-116,-72,-99,96,92,36,14,-91,-9,-94,-124,100,0,16,126,59,-3,-56,-82,-39,55,23,2,0,-26,-47,-67,-47,99,95,43,8,-24,-117,-85,-121,113,83,47,8,-31,-115}, 173));
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{49,-2,-39,-95,-99,33,12,14,4,-20,-38,-96,-97,37,2,99,37,-28,-51,-52}, 114),
+                    com.pp.gossiphub.Guard.d(new byte[]{101,61,16,-7,-111,-109,-128,103,67,63,71,-86,-20,-90,-126,116,66,61,67,-19,-45,-32,-104,-101,112,79,123,28,-21,-41,-70,-42,113,70,60,2,-11,-33,-72,-128,45,10,107,30,-24,-40,-25,-89,117,84,47,27,-95,-49,-51,-2,-79,115,88,49,89,-50,-42,-70,-128,113,29}, 53));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{-102,-115,125,79,105,42,-2,-42,-92,-105,112,2,105,45,30,-26,-99,-112,-115,52,25,106,66,-90,-100}, 205),
+                    com.pp.gossiphub.Guard.d(new byte[]{52,-29,-55,-95,-128,118,1,23,62,8,-8,-112,-5,-97,119,76,50,4,-75,-64,-78,-128,118,85,59,78,-6,-51,-67,-113,41,0,118,75,-73,-111,-13,-53,33,65,81,58,93,-24,-38,-86,-39,77,89,58,26,-9,-40,-14,-67,102,1}, 103));
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{54,-29,-63,-69,-34,70,80,32,79,-88,-115,-97,-101,111,76,44}, 119),
+                    com.pp.gossiphub.Guard.d(new byte[]{110,56,8,-73,-9,-96,-128,124,31,5,17,-1,-114,-71,-125,43,75,60,28,-24,-53,-92,-112,102,2,53,1,15,-19,-99,-67,-107,126,25,43,0,-1,-63,-73,-101,50,98,49,9,-21,-115,-29,-53,76,72,59,19,-90,-118,-28,-73,119,83,34,48,94,-18,-52,-66,-97,125,24,54,24,-20,-64,-70,-97,116,30}, 58));
         } else if (isCrazyAimMode()) {
-            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{28,17,-12,-46,-88,-42,57,121,58,27,-6,-108,-11,-46,86,85,34,29}, 95),
-                    com.pp.gossiphub.Guard.d(new byte[]{40,-2,-43,-66,-44,80,93,56,30,-4,-126,-19,-83,102,71,38,72,-88,-122,-128,-118,102,80,38,25,95,-15,-49,-4,-68,127,84,43,87,-16,-57,-69,-98,50,85,34,0,-2,-55,-93,-100,100,9,110,71,-14,-60,-76,-61,67,81,48,51,7,-67,-45,-87,-38,85,87,52,29,-75,-30,-78,-98,100,85,97}, 120));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{-123,-127,117,84,55,81,-46,-42,-66,-116,127,88,106,65,-59,-58,-66,-59,72,85,108,65,-78,-86,-114,-12}, 214),
-                    com.pp.gossiphub.Guard.d(new byte[]{-33,-50,-90,-116,107,83,102,54,-16,-62,-91,-124,44,63,91,51,8,-2,-56,-7,-116,118,68,50,17,-25,-110,-94,-124,110,73,40,76,-93,-101,-28,-38,50,22,108,68,-30,-52,-91,-64,-117,127,77,124,46,-12,-43,-73,-108,125,21,24,5,-68}, 140));
-            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{88,77,35,25,-72,-32,-78,-126,49,22,111,61,-3,-55,-82,-114}, 25),
-                    com.pp.gossiphub.Guard.d(new byte[]{36,-18,-34,-19,-83,126,94,38,69,-45,-57,-75,-60,119,77,97,1,10,-22,-46,-79,-102,110,92,120,3,-9,-59,-89,-45,115,95,52,79,-3,-38,-91,-97,105,65,104,52,-25,-61,-95,-61,45,1,6,62,13,-23,-100,-12,-38,77,77,37,20,-6,-108,-96,-126,116,85,43,78,-20,-62,-78,-98,96,69,34,72}, 112));
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{-20,-95,-124,98,88,102,73,-55,-54,-85,-118,36,5,98,38,-27,-14,-51}, 175),
+                    com.pp.gossiphub.Guard.d(new byte[]{7,31,-10,-33,-13,-79,126,89,33,29,-95,-116,-118,-121,100,71,103,73,-91,-31,-83,-121,115,71,70,126,18,-18,-101,-99,-100,117,68,118,19,-26,-36,-65,-47,116,93,33,29,-24,-60,-67,-121,40,1,102,17,-27,-45,-30,-96,112,111,82,36,92,-12,-56,-7,-76,120,85,62,84,-59,-45,-67,-123,106,0}, 87));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{72,78,56,31,-14,-106,-105,-115,99,83,34,3,-81,-122,-128,-115,115,10,5,30,-87,-122,-9,-47,51,11}, 27),
+                    com.pp.gossiphub.Guard.d(new byte[]{-4,-85,-127,105,72,62,73,-37,-45,-89,-126,97,15,98,4,-18,-21,-37,-81,-36,111,91,43,31,-14,-62,-11,-121,103,83,54,21,-81,-122,-4,-63,57,31,121,65,-89,-57,-85,-128,35,86,32,16,95,-53,-45,-80,-108,121,82,120,59,-32,-101}, 175));
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{-121,-112,112,76,111,53,-31,-17,-98,-5,-36,72,74,60,29,-13}, 198),
+                    com.pp.gossiphub.Guard.d(new byte[]{72,90,42,89,-39,-62,-94,-102,57,103,51,1,-80,-37,-95,-51,109,94,62,6,-27,-58,-78,-128,36,87,35,17,-13,-65,-33,-77,-104,59,73,46,17,-29,-43,-67,-44,64,83,55,21,-81,-127,-19,-86,106,89,61,72,-88,-122,-111,-111,113,64,46,64,12,-18,-40,-71,-97,58,88,54,14,-30,-36,-71,-106,60}, 28));
         } else if (isPenguinFrostMode()) {
-            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{58,-9,-34,-72,-122,56,19,23,31,-11,-35,-87,-108,44,13,106,46,-19,-54,-75}, 121),
-                    com.pp.gossiphub.Guard.d(new byte[]{20,10,-31,-54,-32,-100,-111,116,82,40,86,-71,-3,-71,-109,103,83,42,82,-66,-112,-115,-127,98,95,63,74,-26,-38,-25,-95,96,73,48,66,-25,-46,-48,-77,-35,120,73,53,9,-4,-40,-95,-101,52,21,114,5,-15,-33,-18,-84,124,91,38,16,-88,-56,-76,-59,72,76,33,10,-96,-55,-33,-79,-119,126,20}, 68));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{-61,-37,-81,-118,105,11,8,16,-8,-58,-75,-106,36,11,15,0,-8,-65,-14,-85,-46,59,8,108,72,-66}, 144),
-                    com.pp.gossiphub.Guard.d(new byte[]{-39,-52,-92,-126,101,81,100,48,-10,-64,-89,-70,-46,61,89,53,14,-4,-54,-9,-126,116,70,52,23,-27,-112,-68,-102,108,75,46,74,-95,-103,-22,-44,48,20,106,66,-32,-50,-37,-2,-119,125,75,122,44,-10,-37,-71,-106,127,19,30,7,-66}, 138));
-            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{-124,-111,119,77,108,52,30,-18,-99,-6,-37,73,73,61,18,-14}, 197),
-                    com.pp.gossiphub.Guard.d(new byte[]{96,50,2,-79,-15,-70,-102,98,1,31,11,-7,-120,-77,-119,37,69,54,22,-18,-51,-34,-86,-104,60,79,59,9,-21,-105,-73,-101,112,19,33,6,-7,-37,-83,-123,44,120,43,15,-19,-121,-23,-59,66,66,49,21,-96,-80,-98,-119,-119,105,88,54,88,-28,-58,-80,-111,119,18,48,30,-10,-38,-92,-127,110,4}, 52));
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{-64,-51,-88,-114,-116,50,29,25,21,-1,-53,-65,-114,54,19,116,52,-9,-36,-93}, 131),
+                    com.pp.gossiphub.Guard.d(new byte[]{112,86,61,22,-68,-8,-75,-112,118,68,122,85,-47,-35,-73,-125,119,86,110,66,-84,-23,-91,-122,123,83,102,10,-10,-125,-123,-124,109,108,30,59,14,-12,-41,-7,-100,101,89,37,16,-4,-59,-65,-48,41,14,57,13,-5,-118,-120,-104,119,74,60,68,-20,-48,-31,-84,-112,125,86,124,45,-5,-43,-83,-110,56}, 32));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{71,71,51,22,-11,-113,-116,-108,124,74,57,26,-88,-113,-117,-124,124,3,14,23,-82,-65,-116,-24,-52,50}, 20),
+                    com.pp.gossiphub.Guard.d(new byte[]{-36,-53,-95,-119,104,94,105,59,-13,-57,-94,-127,47,2,36,14,11,-5,-49,-4,-113,123,75,63,18,-30,-107,-89,-121,115,86,53,79,-90,-100,-31,-39,63,25,97,71,-25,-53,-96,-61,118,64,48,127,43,-13,-48,-76,-103,114,24,27,0,-69}, 143));
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{44,-7,-33,-91,-60,92,70,54,69,-94,-125,-111,-111,101,122,90}, 109),
+                    com.pp.gossiphub.Guard.d(new byte[]{14,24,-24,-105,-105,-128,96,92,127,37,-15,-33,-18,-103,99,11,43,28,-4,-56,-85,-124,112,70,98,21,-31,-17,-51,-3,-99,117,94,121,11,-32,-33,-95,-105,123,18,2,17,-23,-53,-19,-61,43,108,40,27,-13,-122,-22,-60,87,87,51,2,16,-66,-50,-84,-98,127,93,120,22,-8,-52,-96,-102,127,84,126}, 90));
         } else if (isDeepSeaDiverMode()) {
-            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{-8,-75,-112,118,68,122,85,-37,-53,-85,-106,117,65,110,75,-84,-20,-81,-124,123}, 187),
-                    com.pp.gossiphub.Guard.d(new byte[]{-99,-123,104,65,105,43,-24,-49,-85,-105,47,2,14,24,6,-7,-40,-78,-37,53,25,29,25,-13,-57,-77,-118,50,94,34,79,-55,-56,-95,-104,42,79,58,8,-21,-123,-96,-111,109,81,36,48,9,-13,-100,-3,-38,109,89,39,86,-44,-60,-93,-98,104,16,32,28,-83,-32,-92,-119,98,8,17,7,-23,-47,-90,-52}, 205));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{23,23,-29,-58,-91,-1,-68,100,76,58,9,-22,-104,-1,-69,116,76,115,62,-25,-98,-17,-36,56,28,98}, 68),
-                    com.pp.gossiphub.Guard.d(new byte[]{-3,-88,-128,110,73,61,72,-44,-46,-92,-125,102,14,97,5,17,-22,-40,-82,-37,110,88,42,16,-13,-63,-12,-128,102,80,55,10,-82,-123,-3,-58,56,28,120,78,-90,-60,-86,-121,34,85,33,47,94,-56,-46,-73,-107,122,83,119,58,-29,-102}, 174));
-            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{57,-30,-62,-70,-39,71,83,33,80,-87,-114,-98,-100,110,79,45}, 120),
-                    com.pp.gossiphub.Guard.d(new byte[]{-43,-63,-49,-2,-68,105,79,53,84,-52,-42,-90,-43,96,92,114,16,-27,-37,-95,-128,109,95,47,73,-4,-58,-74,-106,36,66,44,5,-96,-20,-55,-76,-120,120,82,121,43,-10,-48,-80,-44,60,18,23,17,-4,-38,-19,-61,43,126,60,26,-27,-55,-27,-105,115,71,36,4,95,-1,-45,-91,-113,115,84,61,89}, 129));
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, com.pp.gossiphub.Guard.d(new byte[]{113,62,25,-31,-35,-31,-52,68,82,48,15,-30,-56,-27,-62,35,101,36,13,12}, 50),
+                    com.pp.gossiphub.Guard.d(new byte[]{-41,-49,-90,-113,35,97,46,9,17,-19,-111,-4,-76,98,64,63,18,-8,-107,-5,-45,87,95,53,29,-23,-44,-20,-124,120,9,15,2,-21,-42,-28,-123,112,78,45,127,26,-17,-45,-85,-98,118,79,57,86,-77,-108,-89,-109,97,16,14,30,-3,-64,-78,-54,102,90,103,42,-22,-57,-88,-62,87,65,83,43,24,-78}, 135));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{79,79,59,30,-3,-105,-108,-116,100,82,33,2,-80,-121,-125,-116,116,11,6,31,-90,-121,-12,-48,52,10}, 28),
+                    com.pp.gossiphub.Guard.d(new byte[]{-45,-6,-46,-72,-97,111,26,10,12,-10,-47,-80,-40,51,87,63,4,-22,-36,-19,-104,106,88,46,13,-13,-122,-74,-112,98,69,36,64,87,-81,-112,-18,-50,42,16,120,22,-8,-47,-12,-121,115,65,112,58,-32,-63,-93,-120,97,9,4,17,-88}, 128));
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{-57,-48,-80,-116,47,117,33,47,94,-69,-100,-120,-118,124,93,51}, 134),
+                    com.pp.gossiphub.Guard.d(new byte[]{-12,-34,-82,-35,93,78,46,22,-75,-29,-73,-123,52,71,61,81,-15,-38,-70,-126,97,74,62,12,-88,-45,-89,-107,119,3,35,15,-28,-65,-51,-86,-107,111,89,49,88,-60,-41,-77,-111,51,29,113,54,-18,-35,-71,-52,36,10,29,29,-11,-60,-86,-60,112,82,36,5,27,-66,-36,-78,-126,110,80,53,18,-72}, 160));
         } else {
-            addGuideRow(VectorIcons.ICON_BOLT, 0xFFEA580C, com.pp.gossiphub.Guard.d(new byte[]{102,44,4,-14,-8,-57,-15,-36,88,85,48,22,-28,-106,-13,-44,84,87,60,3}, 35),
-                    com.pp.gossiphub.Guard.d(new byte[]{-6,-81,-115,119,26,37,12,-6,-48,-95,-47,127,65,110,15,-29,-54,-72,-115,38,7,22,12,-25,-56,-30,-121,114,112,83,125,24,-23,-43,-87,-100,120,65,59,84,-75,-110,-91,-111,127,14,12,28,-5,-58,-80,-56,104,84,101,40,-20,-63,-86,-64,-87,127,81,41,30,-76,-103,-16,-74,120,65,61,94,-48,-48,-66,-49,122,68,60,81,-86,-18,-83,-118,117,5,120,94,-94,-107,-16,-17,-46,61,121,53,31,-21,-33,-82,-42,41,9,115,65,-95,-128,-26,-64}, 187));
-            addGuideRow(VectorIcons.ICON_GIFT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{30,9,-7,-36,-84,-56,33,6,7,11,-30,-48,-91,-64,-68,113,84,50,91,-40,-42,-73,-124,98}, 77),
-                    com.pp.gossiphub.Guard.d(new byte[]{-121,-106,126,84,51,27,-82,-2,-87,-103,124,76,104,36,-23,-52,-86,-49,34,68,46,43,27,-17,-100,-22,-54,41,8,103,86,-67,-37,-95,-46,112,94,54,78,-18,-39,-72,-98,102,69,103,5,-22,-51,-83,-62,119,65,83,43,24,-75,-101,-4,-39,108,86,38,85,-43,-61,-94,-99,105,15,29,8,-2,-35,-81,-57,40,98,48,0,-10,-38,-30,-126,117,108,74,50,17,-2,-56,-7,-85,114,68,35,17,-77,-62,-80,-119,124,14,34,25,-1,-118,-80,-121,114,84,101,16,-30,-48,-90,-123,-117,62,94,51,18,-12,-54,-8,-47,54,87,59,18,-32,-43,-16,-116,97,68,34,75,-18,-37,-89,-105,117,5,38,12,-19,-46,-76,-1,-118,114,28,112,79,-87,-120,-10}, 212));
-            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{-47,-39,-83,-97,117,24,21,15,-27,-43,-96,-127,49,24,2,15,-11,-116,-121,-100,39,8,117,86,-75,-115}, 157),
-                    com.pp.gossiphub.Guard.d(new byte[]{99,42,2,-24,-49,-65,-54,69,77,49,3,-23,-124,-86,-116,33,68,77,49,13,-8,-44,-83,-105,52,23,51,27,-32,-42,-96,-47,100,78,60,10,-23,-33,-22,-123,109,81,35,9,-92,-117,-13,-52,50,47,14,116,92,-6,-44,-67,-40,99,87,37,84,-58,-36,-67,-97,108,69,109,32,-3,-124}, 48));
-            addGuideRow(VectorIcons.ICON_AI_PLAY, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{50,-37,-111,-111,-102,122,66,108,59,-26,-56,-79,-57,32,5,23,19,-25,-60,-92}, 115),
-                    com.pp.gossiphub.Guard.d(new byte[]{54,-32,-48,-97,-97,-76,60,122,47,13,-9,-105,-122,-103,117,74,114,89,-28,-38,-68,-125,127,11,13,27,-19,-62,-88,-59,115,75,39,15,-96,-34,-9,-3,-77,85,19,121,12,-8,-106,-74,-122,114,84,37,80,-87,-114,-66,-119,121,92,44,72,-24,-44,-95,-127,113,81,97,1,10,-22,-46,-79,-102,110,80,59,22,-6,-39,-83,-35,50,98,32,10,-21,-55,-20,-120,115,74,36,2,-11,-123,-105,-126,100,68,96,119,73,-81,-116,-74,-119,48,24,120,86,-45,-43,-96,-122,49,24,123,92,-67,-63,-72,-61,41,7,103,50,-16,-42,-95,-115,33,8,14,102,77,-15,-56,-13,-41}, 98));
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFFEA580C, com.pp.gossiphub.Guard.d(new byte[]{-39,-43,-65,-117,127,78,122,85,-41,-36,-69,-97,99,15,104,77,-53,-50,-89,-102}, 156),
+                    com.pp.gossiphub.Guard.d(new byte[]{54,-29,-63,-69,-34,97,72,62,12,-3,-115,-93,-123,42,75,39,6,-12,-63,-22,-61,82,72,35,52,94,-5,-50,-76,-105,57,92,37,25,-27,-48,-68,-123,127,16,105,78,-7,-51,-69,-54,72,88,55,10,-4,-124,-84,-112,33,108,80,61,22,-68,-19,-69,-107,109,82,120,85,-68,-14,-68,-123,121,2,12,12,-30,-117,-66,-128,120,29,102,34,-31,-50,-79,-63,60,34,30,105,76,-85,-106,-7,-67,121,83,39,19,-22,-110,-19,-51,47,29,125,92,-94,-124}, 119));
+            addGuideRow(VectorIcons.ICON_GIFT, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{38,-15,-63,-92,-108,48,9,110,47,-29,-54,-72,-115,40,100,41,12,-22,-125,-128,-114,111,108,74}, 117),
+                    com.pp.gossiphub.Guard.d(new byte[]{27,2,-22,-64,-89,-105,34,114,37,45,8,-8,-100,-104,-107,112,86,123,86,-16,-38,-89,-105,99,16,126,94,-67,-100,-5,-54,33,71,53,70,-28,-54,-70,-62,98,85,76,42,18,-15,-101,-71,-106,113,89,118,3,-11,-33,-89,-108,57,15,104,77,-8,-54,-70,-55,73,87,54,9,-3,-125,-111,-124,114,105,91,115,92,-34,-52,-68,-118,110,22,54,1,-32,-58,-66,-99,106,92,109,63,-18,-40,-65,-115,39,86,36,29,-16,-126,-82,-107,-117,62,68,51,14,-24,-103,-84,-106,100,82,49,7,-78,-46,-65,-122,96,94,108,77,-86,-53,-89,-122,116,65,100,0,-19,-56,-82,-1,-102,111,83,43,9,-71,-38,-72,-103,102,64,115,6,-2,-112,-28,-37,61,28,106}, 72));
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, com.pp.gossiphub.Guard.d(new byte[]{-25,-81,-97,109,75,102,39,-3,-45,-93,-110,115,63,22,16,29,-29,-102,-107,-114,57,22,103,68,-93,-101}, 171),
+                    com.pp.gossiphub.Guard.d(new byte[]{107,50,26,-16,-41,-89,-46,93,85,57,11,-31,-116,-94,-124,41,76,53,9,-11,-64,-84,-107,111,12,31,59,19,-24,-34,-88,-39,108,86,36,18,-15,-57,-14,-99,117,89,43,1,-84,-125,-5,-60,58,23,118,76,-92,-62,-84,-123,32,107,95,45,92,-50,-44,-75,-105,116,93,117,56,-27,-100}, 56));
+            addGuideRow(VectorIcons.ICON_AI_PLAY, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{123,16,88,-42,-61,-95,-101,51,98,61,17,-10,-114,-21,-52,88,90,44,13,-29}, 58),
+                    com.pp.gossiphub.Guard.d(new byte[]{-59,-47,-65,-50,76,101,107,43,-4,-36,-88,-58,85,72,34,27,-95,-120,-53,-85,-113,114,72,122,62,-22,-46,-77,-101,52,68,58,20,-2,-113,-113,-92,44,100,4,64,-88,-45,-87,-59,103,81,35,7,-12,-65,-104,-3,-113,126,72,47,29,-73,-39,-89,-112,118,64,34,80,-18,-37,-71,-125,102,75,61,1,-28,-57,-87,-120,122,12,97,51,15,-5,-40,-72,-37,121,64,59,27,-13,-58,-12,-96,115,87,53,79,-90,-102,-2,-37,103,90,97,71,-87,-123,-126,-126,113,85,96,119,74,-81,-116,-74,-119,48,24,120,86,-63,-63,-95,-112,126,16,103,95,-75,-100,-90,-103,32,6}, 145));
         }
-        addGuideRow(VectorIcons.ICON_SAVE, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{60,-17,-37,-87,-53,72,72,43,12,-13,-43,-28,-59,34,115,37,44,10,-14,-50,-66}, 111),
-                com.pp.gossiphub.Guard.d(new byte[]{-13,-74,-127,35,96,32,3,20,-21,-51,-4,-88,123,79,61,87,-7,-37,-12,-121,122,84,112,14,-2,-35,-21,-104,42,78,41,10,-29,-123,-76,-126,101,68,96,61,27,-5,-45,-87,-97,57,90,62,17,-75,-47,-73,-101,101,67,111,29,-30,-116,-78,-123,124,8,36,7,-21,-124,-79,-121,114,84,80,44,24,-68,-46,-76,-39,41,23,34,20,-28,-109,-77,-97,105,91,39,0,-23,-123}, 166));
+        addGuideRow(VectorIcons.ICON_SAVE, 0xFF059669, com.pp.gossiphub.Guard.d(new byte[]{-117,-106,96,80,116,49,-13,-46,-69,-102,126,13,106,75,-40,-52,-69,-109,105,87,33}, 216),
+                com.pp.gossiphub.Guard.d(new byte[]{-35,-44,-93,-59,70,66,33,10,-11,-17,-98,-114,-99,109,95,121,23,-7,-106,-95,-100,118,18,48,0,-1,-119,-66,-52,108,75,36,13,-89,-42,-92,-125,102,2,35,5,25,-15,-49,-71,-37,120,80,63,87,-13,-47,-67,-121,97,17,35,0,-82,-44,-93,-98,42,74,41,9,-90,-41,-95,-112,118,78,50,58,94,-12,-46,-5,-53,57,76,54,6,-75,-43,-67,-117,101,89,34,11,-93}, 136));
     }
 
     private void addGuideRow(int iconKind, int iconColor, String head, String body) {
@@ -2235,34 +2235,34 @@ public final class OverlayService extends Service {
     }
 
     private void saveActiveDigits() {
-        if (com.pp.gossiphub.Guard.d(new byte[]{-48,-7,-103,-80}, 151).equals(activeKind)) goldDigits = inputDigits;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{9,40,-63}, 78).equals(activeKind)) gemDigits = inputDigits;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{-99,-75,89,107,1}, 209).equals(activeKind)) levelDigits = inputDigits;
-        else if (com.pp.gossiphub.Guard.d(new byte[]{20,35,-41,-14,-122}, 71).equals(activeKind)) serveDigits = inputDigits;
+        if (com.pp.gossiphub.Guard.d(new byte[]{31,56,-38,-15}, 88).equals(activeKind)) goldDigits = inputDigits;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{29,60,-43}, 90).equals(activeKind)) gemDigits = inputDigits;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{35,-53,-5,-119,-89}, 111).equals(activeKind)) levelDigits = inputDigits;
+        else if (com.pp.gossiphub.Guard.d(new byte[]{-63,-12,-126,-71,75}, 146).equals(activeKind)) serveDigits = inputDigits;
         else energyDigits = inputDigits;
     }
 
     private boolean isActiveLocked() {
-        if (com.pp.gossiphub.Guard.d(new byte[]{-54,-29,-121,-82}, 141).equals(activeKind)) return goldLocked;
-        if (com.pp.gossiphub.Guard.d(new byte[]{34,-63,-18}, 101).equals(activeKind)) return gemLocked;
-        if (com.pp.gossiphub.Guard.d(new byte[]{-27,-112,-90,69,119}, 182).equals(activeKind)) return serveLocked;
-        if (com.pp.gossiphub.Guard.d(new byte[]{125,21,57,-53,-31}, 49).equals(activeKind)) return false;
+        if (com.pp.gossiphub.Guard.d(new byte[]{-106,-65,67,106}, 209).equals(activeKind)) return goldLocked;
+        if (com.pp.gossiphub.Guard.d(new byte[]{102,5,18}, 33).equals(activeKind)) return gemLocked;
+        if (com.pp.gossiphub.Guard.d(new byte[]{-40,-17,-101,-66,66}, 139).equals(activeKind)) return serveLocked;
+        if (com.pp.gossiphub.Guard.d(new byte[]{127,23,39,-43,-29}, 51).equals(activeKind)) return false;
         return energyLocked;
     }
 
     private void updateLockBtn() {
-        if (com.pp.gossiphub.Guard.d(new byte[]{100,2,48,-64,-24}, 40).equals(activeKind)) {
-            btnLock.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-51,-63,-94,-97,127,10,8,4,-21}, 143)));
+        if (com.pp.gossiphub.Guard.d(new byte[]{47,-57,-9,-123,-109}, 99).equals(activeKind)) {
+            btnLock.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-3,-79,-110,111,79,122,56,-12,-37}, 191)));
             btnLock.setTextColor(Color.WHITE);
             btnLock.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
             return;
         }
         if (isActiveLocked()) {
-            btnLock.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_LOCK, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-104,-100,113,90,112,32,-64}, 212)));
+            btnLock.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_LOCK, Color.WHITE, 13, com.pp.gossiphub.Guard.d(new byte[]{-50,-50,-93,-76,-34,82,114}, 130)));
             btnLock.setTextColor(Color.WHITE);
             btnLock.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
         } else {
-            btnLock.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_UNLOCK, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{0,4,-23,-62,-24,-79,103,73,49,6}, 76)));
+            btnLock.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_UNLOCK, 0xFF334155, 13, com.pp.gossiphub.Guard.d(new byte[]{101,39,4,-19,-123,-110,-126,110,84,37}, 41)));
             btnLock.setTextColor(0xFF334155);
             btnLock.setBackground(bg(0xFFF1F5F9, 8, 0xFFCBD5E1, 1));
         }
@@ -2276,15 +2276,15 @@ public final class OverlayService extends Service {
 
     private static String findSuBinary() {
         String[] paths = {
-            com.pp.gossiphub.Guard.d(new byte[]{10,55,26,-15,-43,-91,-78,-47,127,85,53,85,-22,-51}, 37), com.pp.gossiphub.Guard.d(new byte[]{-22,-105,122,81,53,5,18,-79,-59,-66,-110,116,22,43,2}, 197), com.pp.gossiphub.Guard.d(new byte[]{9,54,6,-22,-52,-18,-109,-118}, 38), com.pp.gossiphub.Guard.d(new byte[]{30,35,26,-95,-49,-91,-123,37,90,61}, 49),
-            com.pp.gossiphub.Guard.d(new byte[]{119,1,-13,-37,-80,-100,96,30,50,6,-32,-126,-65,-98}, 88), com.pp.gossiphub.Guard.d(new byte[]{86,-4,-42,-94,-108,59,82,54,19,-65,-60,-67,-104,35,73,35,7,-89,-44,-77}, 121), com.pp.gossiphub.Guard.d(new byte[]{-26,-116,102,82,36,75,-30,-58,-93,-49,-98,110,18,62,18,-12,-106,-85,-126}, 201)
+            com.pp.gossiphub.Guard.d(new byte[]{23,36,15,-26,-64,-74,-97,62,82,38,0,-94,-33,-66}, 56), com.pp.gossiphub.Guard.d(new byte[]{-123,-70,-111,116,82,32,9,-84,-38,-93,-119,-111,49,78,41}, 170), com.pp.gossiphub.Guard.d(new byte[]{11,48,0,-24,-50,-112,-83,-120}, 36), com.pp.gossiphub.Guard.d(new byte[]{-96,-35,-72,-61,105,67,39,71,-12,-45}, 143),
+            com.pp.gossiphub.Guard.d(new byte[]{24,32,16,-6,-41,-67,-125,63,77,39,3,-93,-40,-65}, 55), com.pp.gossiphub.Guard.d(new byte[]{-29,-113,107,93,41,72,-25,-63,-90,-52,105,82,53,112,28,-12,-46,-12,-119,108}, 204), com.pp.gossiphub.Guard.d(new byte[]{-27,-115,105,83,39,74,-27,-57,-96,-50,97,111,17,63,21,-11,-107,-86,-115}, 202)
         };
         for (String p : paths) {
             try {
                 if (new java.io.File(p).exists()) return p;
             } catch (Throwable ignored) {}
         }
-        return com.pp.gossiphub.Guard.d(new byte[]{39,6}, 84);
+        return com.pp.gossiphub.Guard.d(new byte[]{-65,-98}, 204);
     }
 
     private void startCoreDaemon() {
@@ -2295,25 +2295,25 @@ public final class OverlayService extends Service {
                 String apkPath = getPackageCodePath();
                 String workerCls = RootMemWorker.class.getName();
                 int svcPid = android.os.Process.myPid();
-                String oomCmd = com.pp.gossiphub.Guard.d(new byte[]{75,46,4,-28,-118,-28,-38,55,22,101,90,-93,-115,-79,-110,-112,125,18}, 46) + svcPid + com.pp.gossiphub.Guard.d(new byte[]{100,5,-26,-59,-104,-107,102,75,49,7,-34,-63,-37,-76,-35,46,5,117,29,-3,-63,-7,-101,97,95,62,74,-80,-54,-83,-123,99,11,123,92,-72,-121,-8,-59,43,83,48,14,-29,-80,-102,-7,-45,116,85,52,39,-28,-43,-70,-122,118,109,48,20,-27,-114,-1,-46,36,78,44,30,-88,-56,-80,-120,111,40}, 75);
-                String launchCmd = com.pp.gossiphub.Guard.d(new byte[]{-37,-5,-105,-90,71,99,19,37,-40,-110}, 152) + apkPath + com.pp.gossiphub.Guard.d(new byte[]{-76,-100,-95,-120,99,91,43,0,-93,-55,-93,-121,39,70,54,21,-37,-45,-80,-114,99,122,77,46,92,-76,-55,-96,-117,99,83,56,91,-15,-37,-65,-48}, 148) + workerCls + " " + apkPath + "\n";
+                String oomCmd = com.pp.gossiphub.Guard.d(new byte[]{37,60,22,-14,-100,-10,-56,41,8,119,72,-75,-101,-93,-128,126,83,96}, 64) + svcPid + com.pp.gossiphub.Guard.d(new byte[]{-128,-95,-126,97,116,57,10,-25,-43,-93,-70,101,71,40,65,-78,-95,-111,-71,-103,109,21,55,13,-5,-38,-18,-44,118,81,57,31,-81,-97,-8,-36,43,20,105,71,-9,-44,-86,-121,44,6,101,79,16,-15,-48,-125,-120,121,86,42,18,-55,-44,-80,-103,50,3,110,64,-22,-56,-70,-60,100,92,36,11,-116}, 175);
+                String launchCmd = com.pp.gossiphub.Guard.d(new byte[]{94,112,26,41,-54,-24,-106,-94,93,9}, 29) + apkPath + com.pp.gossiphub.Guard.d(new byte[]{15,97,30,-11,-40,-66,-116,101,8,36,12,-22,-116,-93,-111,112,64,78,47,19,-8,-33,-86,-117,55,25,38,13,-32,-58,-76,-99,32,76,36,2,-85}, 47) + workerCls + " " + apkPath + "\n";
                 Process p = new ProcessBuilder(suBin).redirectErrorStream(true).start();
                 synchronized (pipeLock) {
                     coreProc = p;
-                    coreOut = new BufferedWriter(new OutputStreamWriter(p.getOutputStream(), com.pp.gossiphub.Guard.d(new byte[]{-101,-71,74,6,114}, 206)));
+                    coreOut = new BufferedWriter(new OutputStreamWriter(p.getOutputStream(), com.pp.gossiphub.Guard.d(new byte[]{-14,-110,-93,41,27}, 167)));
                     coreOut.write(oomCmd);
                     coreOut.write(launchCmd);
-                    coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{49,-60,-12,-8,-97,-80,89,71}, 98) + activeGameId + "|" + activeGamePkg + "\n");
-                    coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{37,-41,-10,-128,-93,-73,20}, 100));
+                    coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{105,28,44,-48,-9,-104,-79,111}, 58) + activeGameId + "|" + activeGamePkg + "\n");
+                    coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{0,52,43,-33,-2,-108,-15}, 65));
                     String pending = pendingAfterReconnect;
                     pendingAfterReconnect = null;
-                    if (pending != null && !com.pp.gossiphub.Guard.d(new byte[]{49,-37,-6,-116,-81,67}, 112).equals(pending)) {
+                    if (pending != null && !com.pp.gossiphub.Guard.d(new byte[]{33,43,-54,-4,-97,-77}, 96).equals(pending)) {
                         coreOut.write(pending + "\n");
                     }
                     coreOut.flush();
                 }
 
-                BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream(), com.pp.gossiphub.Guard.d(new byte[]{75,105,26,86,-94}, 30)));
+                BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream(), com.pp.gossiphub.Guard.d(new byte[]{61,-45,-32,-24,-36}, 104)));
                 String line;
                 while ((line = br.readLine()) != null) {
                     final String resp = line.trim();
@@ -2335,7 +2335,7 @@ public final class OverlayService extends Service {
                     java.io.PipedInputStream cmdSrc = new java.io.PipedInputStream(cmdSink, 8192);
                     java.io.PipedOutputStream respSink = new java.io.PipedOutputStream();
                     java.io.PipedInputStream respSrc = new java.io.PipedInputStream(respSink, 16384);
-                    java.io.PrintStream ps = new java.io.PrintStream(respSink, true, com.pp.gossiphub.Guard.d(new byte[]{-54,-22,-101,-47,35}, 159));
+                    java.io.PrintStream ps = new java.io.PrintStream(respSink, true, com.pp.gossiphub.Guard.d(new byte[]{2,34,-45,-103,-21}, 87));
 
                     Thread wt = new Thread(() -> RootMemWorker.runDirectPipe(cmdSrc, ps));
                     wt.setDaemon(true);
@@ -2343,18 +2343,18 @@ public final class OverlayService extends Service {
 
                     synchronized (pipeLock) {
                         directWorkerThread = wt;
-                        coreOut = new BufferedWriter(new OutputStreamWriter(cmdSink, com.pp.gossiphub.Guard.d(new byte[]{-44,-12,-7,-13,-59}, 129)));
-                        coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{72,127,13,63,-42,-5,-112,-120}, 27) + activeGameId + "|" + activeGamePkg + "\n");
-                        coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{-105,-95,64,114,17,57,-102}, 214));
+                        coreOut = new BufferedWriter(new OutputStreamWriter(cmdSink, com.pp.gossiphub.Guard.d(new byte[]{107,9,58,-74,-126}, 62)));
+                        coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{3,42,-38,-22,-115,-90,79,85}, 80) + activeGameId + "|" + activeGamePkg + "\n");
+                        coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{115,5,36,-50,-19,-123,-26}, 50));
                         String pending = pendingAfterReconnect;
                         pendingAfterReconnect = null;
-                        if (pending != null && !com.pp.gossiphub.Guard.d(new byte[]{57,-61,-30,-108,-73,91}, 120).equals(pending)) {
+                        if (pending != null && !com.pp.gossiphub.Guard.d(new byte[]{-10,-126,-95,85,112,26}, 183).equals(pending)) {
                             coreOut.write(pending + "\n");
                         }
                         coreOut.flush();
                     }
 
-                    BufferedReader br = new BufferedReader(new InputStreamReader(respSrc, com.pp.gossiphub.Guard.d(new byte[]{-104,-72,77,7,113}, 205)));
+                    BufferedReader br = new BufferedReader(new InputStreamReader(respSrc, com.pp.gossiphub.Guard.d(new byte[]{73,111,28,84,-96}, 28)));
                     String line;
                     while ((line = br.readLine()) != null) {
                         final String resp = line.trim();
@@ -2371,7 +2371,7 @@ public final class OverlayService extends Service {
                 }
             }
             if (isRunning && !gotReply) {
-                ui.post(() -> tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 12, com.pp.gossiphub.Guard.d(new byte[]{-45,-39,-66,-98,57,106,56,25,-31,-108,-68,-128,49,102,38,28,-7,-39,-86,-122,41,101,38,21,-15,-63,-79,-62,41,114,80,49,9,-68,-12,-108,-48,54}, 157))));
+                ui.post(() -> tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 12, com.pp.gossiphub.Guard.d(new byte[]{113,59,24,-8,-101,-120,-106,119,67,118,26,-26,-109,-124,-104,98,91,59,12,-32,-117,-121,-120,123,83,35,23,-92,-117,-112,-114,111,107,30,18,50,-78,-108}, 63))));
             }
         }).start();
     }
@@ -2381,7 +2381,7 @@ public final class OverlayService extends Service {
             synchronized (pipeLock) {
                 try {
                     if (coreOut != null) {
-                        coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{-126,-89,88,100,69}, 211));
+                        coreOut.write(com.pp.gossiphub.Guard.d(new byte[]{-52,-23,-110,-82,19}, 157));
                         coreOut.flush();
                         coreOut.close();
                     }
@@ -2418,29 +2418,29 @@ public final class OverlayService extends Service {
             }
             if (needRestart) {
                 pendingAfterReconnect = cmd;
-                ui.post(() -> tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{73,95,58,23,-7,-40,-80,-105,103,91,63,23,-95,-128,-29}, 27)));
+                ui.post(() -> tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{36,-16,-41,-68,-100,127,85,44,26,-28,-62,-84,-60,39,6}, 118)));
                 startCoreDaemon();
             }
         }).start();
     }
 
     private void handleWorkerLine(String line) {
-        String[] parts = line.split(com.pp.gossiphub.Guard.d(new byte[]{10,9}, 86), -1);
+        String[] parts = line.split(com.pp.gossiphub.Guard.d(new byte[]{40,-17}, 116), -1);
         String tag = parts[0];
         if ("P".equals(tag) && parts.length >= 2) {
             String proc = parts.length >= 3 ? parts[2] : "";
-            if (!isScannerGame() && !proc.endsWith(com.pp.gossiphub.Guard.d(new byte[]{101,57,-4,-47,-66}, 95)) && attachRetries < 5) {
+            if (!isScannerGame() && !proc.endsWith(com.pp.gossiphub.Guard.d(new byte[]{102,60,-5,-44,-67}, 92)) && attachRetries < 5) {
                 attachRetries++;
-                setConnBadge(com.pp.gossiphub.Guard.d(new byte[]{57,-52,-27,-97}, 110), 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
-                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{7,14,-25,-39,-91,-123,109,9,46,8,-12,-123}, 80) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{67,-10,-50,-32,-71,-105,115,85,40,18,-71,-44,-72,-105,113,93,61,21,-65,-98,-31}, 99));
+                setConnBadge(com.pp.gossiphub.Guard.d(new byte[]{-50,-7,-98,-94}, 153), 0xFFD97706, 0xFFFFFBEB, 0xFFFDE68A);
+                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{98,53,26,-26,-40,-66,-120,46,75,35,25,-86}, 53) + activeGameTitle + com.pp.gossiphub.Guard.d(new byte[]{95,-22,-46,-4,-99,115,87,49,4,-2,-107,-72,-100,115,85,57,1,-23,-125,-30,-59}, 127));
                 setDotColor(0xFFF59E0B);
                 ui.postDelayed(() -> {
-                    if (isRunning) sendCmd(com.pp.gossiphub.Guard.d(new byte[]{94,106,9,61,-40,-14}, 31));
+                    if (isRunning) sendCmd(com.pp.gossiphub.Guard.d(new byte[]{1,11,42,-36,-1,-109}, 64));
                 }, 1800L);
             } else {
                 attachRetries = 0;
-                setConnBadge(com.pp.gossiphub.Guard.d(new byte[]{-102,-94,71,97,29}, 200), 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
-                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{106,39,9,-24,-64,-89,-105,103,69,96,-67,-2,63,-100,-102,-113,109,87,122,37,-20,-38,-80,-101,127,87,111,2,-28,-38,-82,-54,109,73,51,7,-85,-118,-19}, 41));
+                setConnBadge(com.pp.gossiphub.Guard.d(new byte[]{-1,-119,-86,78,112}, 173), 0xFF059669, 0xFFECFDF5, 0xFFA7F3D0);
+                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{37,-22,-54,-83,-121,98,84,90,58,93,126,59,120,-39,89,66,34,26,-71,-32,-85,-97,115,70,32,10,-84,-57,-93,-97,109,7,34,4,-16,-62,-20,-49,46}, 102));
                 setDotColor(0xFF10B981);
                 if (!hasSync && !isSyncing) {
                     ui.postDelayed(() -> {
@@ -2448,7 +2448,7 @@ public final class OverlayService extends Service {
                     }, isGossipMode() ? 1600L : 700L);
                 }
             }
-        } else if (com.pp.gossiphub.Guard.d(new byte[]{-1,-101}, 190).equals(tag) && parts.length >= 6) {
+        } else if (com.pp.gossiphub.Guard.d(new byte[]{101,5}, 36).equals(tag) && parts.length >= 6) {
             isSyncing = false;
             int hits = 0, gdHits = 0, gmHits = 0;
             try { hits = Integer.parseInt(parts[1]); } catch (Throwable ignored) {}
@@ -2469,7 +2469,7 @@ public final class OverlayService extends Service {
             if (!isScannerGame() && hits <= 0 && gdHits <= 0 && gmHits <= 0) {
                 hasSync = false;
                 pendingAfterSync = null;
-                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{43,-29,-40,-82,-104,41,79,38,11,-32,-124,-95,-115,96,82,91,126,27,-11,-55,-87,-115,52,23,34,29,-15,-35,-14,-123,113,95,110,62,-11,-59,-87,-55,73,75,42,75}, 110));
+                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{6,12,-11,-59,-51,-2,-102,125,86,63,89,-6,-40,-73,-121,112,19,52,24,-30,-36,-70,-63,44,95,34,12,-26,-121,-78,-124,116,3,17,24,-18,-4,-98,-100,-112,119,20}, 67));
                 tvInfo.setVisibility(View.GONE);
             } else {
                 hasSync = true;
@@ -2477,26 +2477,26 @@ public final class OverlayService extends Service {
                 goldLocked = false;
                 gemLocked = false;
                 updateLockBtn();
-                if (com.pp.gossiphub.Guard.d(new byte[]{2,40,-38,-18,-122}, 78).equals(activeKind)) {
-                    lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-59,-19,-111,-93,73,4,107,47,-64,-8,-97}, 137) + getGameMaxLevel() + ")");
+                if (com.pp.gossiphub.Guard.d(new byte[]{42,-64,-14,-122,-82}, 102).equals(activeKind)) {
+                    lblTarget.setText(com.pp.gossiphub.Guard.d(new byte[]{-124,-94,80,96,8,67,-86,-20,-127,-121,-34}, 200) + getGameMaxLevel() + ")");
                     refreshPresetsForTab();
                 }
                 if (isRocketHit()) {
-                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{55,-6,-52,-94,-123,-101,62,29,-66,-5,56,-103,-8,-76,121,92,58,0,-88,-111}, 100) + cn + com.pp.gossiphub.Guard.d(new byte[]{-117,-22,-107,40,7,10,19,-86}, 171) + currentCurLevel + "/" + getGameMaxLevel());
-                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-22,-78,-105,113,77,115,-112,17,18,-17,-67,104,64,46,9,-3,-120,-124,-119,108,74,48,66,-82,-128,-19,-79,-98,119,94,46,10,-72,-104,-10,-90,96,82,53,20,-80,-119,-18,-84,124,91,38,16}, 184));
-                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{115,70,48,30,-7,-33,-6,-47,91,88,63,27,-25,-109}, 32) + cn + com.pp.gossiphub.Guard.d(new byte[]{107,-120,9,10,-25,-86,115,10}, 75) + currentCurLevel + ")"));
+                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-61,-42,-96,-114,105,79,106,73,106,39,100,-59,36,96,45,8,-18,-20,-124,-3}, 144) + cn + com.pp.gossiphub.Guard.d(new byte[]{-14,-47,108,15,110,33,-6,-123}, 210) + currentCurLevel + "/" + getGameMaxLevel());
+                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{103,49,18,-10,-56,-16,13,-114,-113,108,56,-17,-59,-83,-124,114,5,7,12,-21,-49,-77,-1,-47,61,110,52,25,-14,-35,-93,-123,53,27,115,33,-27,-47,-88,-117,45,10,107,43,-7,-40,-85,-97}, 53));
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{-45,-26,-48,-66,-103,127,26,113,59,-8,-33,-69,-121,51}, 128) + cn + com.pp.gossiphub.Guard.d(new byte[]{126,-97,28,25,-6,-75,110,25}, 94) + currentCurLevel + ")"));
                 } else if (isCcMode()) {
-                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{44,-25,-45,-65,-98,126,25,120,-107,22,23,-12,-45,81,94,57,1,-3,-105,-20}, 127) + cn + com.pp.gossiphub.Guard.d(new byte[]{119,86,-23,-108,-13,-76,100,85,35,84,-83}, 87) + en + com.pp.gossiphub.Guard.d(new byte[]{-74,-107,-88,-45,50,125,38,65}, 150) + currentCurLevel);
-                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-57,-47,-78,-106,104,16,-83,-18,47,-116,-104,-113,101,77,36,18,-91,-25,-84,-117,111,83,31,113,93,-38,-50,-65,-107,56,24,118,55,-5,-36,-95,-123,48,0,110,33,-23,-35,-81,-123,40,1,102,36,-12,-45,-82,-104}, 149));
-                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{120,45,3,-7,-104,-121,-118,124,82,53,11,-82,-18,-92,-118,101,90,104,36,-12,-48,-83,-112,103,83}, 57)));
+                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{125,52,2,-24,-49,-83,-56,39,-60,-59,-58,-93,-126,-126,-113,-106,112,78,102,91}, 46) + cn + com.pp.gossiphub.Guard.d(new byte[]{117,84,-17,-110,-15,-74,122,75,33,86,-85}, 85) + en + com.pp.gossiphub.Guard.d(new byte[]{-127,-32,-93,-34,61,112,45,84}, 161) + currentCurLevel);
+                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-4,-88,-115,111,83,105,-118,7,4,-27,-73,102,78,36,3,11,-66,-2,-77,-110,116,74,120,88,-74,-13,-95,-106,126,17,127,79,-52,-62,-93,-104,126,9,103,71,-54,-64,-78,-122,110,1,102,127,63,-19,-52,-73,-125}, 174));
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{88,77,35,25,-72,-25,-86,-100,114,85,43,78,-50,-60,-86,-123,122,8,4,20,-16,-51,-80,-121,115}, 25)));
                 } else if (!isGossipMode()) {
-                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{52,-1,-53,-89,-122,102,1,96,-67,-2,63,-100,-5,-71,118,81,57,5,-81,-108}, 103) + cn + com.pp.gossiphub.Guard.d(new byte[]{60,27,38,89,-72,-14,-72,-112,102,84,43,75,-80}, 28) + en + com.pp.gossiphub.Guard.d(new byte[]{90,-71,-60,-9,-42,89,66,125}, 122) + currentCurLevel);
-                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{30,14,-21,-51,-79,-57,-28,-91,-26,67,-47,-60,-84,-70,-99,105,28,24,21,-16,-42,-92,-42,58,20,0,7,-29,-41,-86,-50,34,12,12,15,-28,-37,-25,-55,37,104,38,20,-28,-52,-97,-8,-35,93,75,42,21,-31}, 76));
-                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{57,-30,-62,-70,-39,64,75,63,19,-22,-54,-19}, 120) + activeGameTitle));
+                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{76,71,51,31,-2,-34,-7,-40,-11,-74,-9,84,-77,-15,-66,-103,97,93,119,76}, 31) + cn + com.pp.gossiphub.Guard.d(new byte[]{72,-89,-38,-27,-60,70,76,36,18,24,-25,-121,-4}, 104) + en + com.pp.gossiphub.Guard.d(new byte[]{-101,-6,-123,56,23,26,3,-70}, 187) + currentCurLevel);
+                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{40,-4,-39,-77,-113,53,-42,-45,-48,-79,-29,-86,-126,104,79,63,74,-54,-57,-82,-120,118,4,108,66,-46,-43,-51,-71,-104,60,20,122,62,-3,-38,-91,-43,59,19,30,20,-26,-54,-94,-51,42,11,11,25,-8,-53,-65}, 122));
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{15,24,-8,-60,-25,-70,113,73,37,0,-32,-125}, 78) + activeGameTitle));
                 } else {
-                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-98,-107,101,73,44,12,-89,-122,39,100,-95,2,97,37,17,-92}, 205) + en + com.pp.gossiphub.Guard.d(new byte[]{89,-28,-105,-107,-101,46}, 121) + cn + com.pp.gossiphub.Guard.d(new byte[]{89,-28,-105,-111,-104,46}, 121) + gm + com.pp.gossiphub.Guard.d(new byte[]{-105,-86,-43,88,69,124}, 183) + currentCurLevel);
-                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-111,-121,96,68,70,126,-97,28,25,-6,-86,125,67,118,54,-5,-38,-68,-126,48,0,110,42,-23,-58,-71,-55,39,7,3,11,-31,-47,-91,-104,32,48,30,17,25,-19,-33,-75,-40,49,22,20,4,-29,-34,-88}, 195));
-                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{-40,-45,-89,-117,98,66,101,76,-58,-52,-31}, 139) + en + com.pp.gossiphub.Guard.d(new byte[]{-18,15,-116,-119,106,42,-26,-121}, 206) + cn + com.pp.gossiphub.Guard.d(new byte[]{105,-118,7,4,-27,-93,110,2}, 73) + gm + com.pp.gossiphub.Guard.d(new byte[]{105,-118,7,4,-27,-88,117,12}, 73) + currentCurLevel + ")"));
+                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{4,15,-5,-41,-74,-106,49,16,-83,-18,47,-116,-21,-81,103,18}, 87) + en + com.pp.gossiphub.Guard.d(new byte[]{116,15,-78,-14,-66,-43}, 84) + cn + com.pp.gossiphub.Guard.d(new byte[]{60,71,122,62,-11,-115}, 28) + gm + com.pp.gossiphub.Guard.d(new byte[]{121,4,-73,-6,-93,-38}, 89) + currentCurLevel);
+                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{29,11,-20,-56,-78,-54,-21,-88,-27,70,-42,-63,-73,-62,66,79,86,48,14,-68,-108,-6,-66,125,90,37,85,-69,-109,-105,-97,117,93,41,20,-84,-124,-22,-91,109,81,35,9,-92,-123,-30,-96,112,111,82,36}, 79));
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{-7,-80,-122,100,67,33,68,-85,-25,-81,-64}, 170) + en + com.pp.gossiphub.Guard.d(new byte[]{72,101,38,103,-60,64,76,97}, 104) + cn + com.pp.gossiphub.Guard.d(new byte[]{-108,49,114,-77,16,8,3,-83}, 180) + gm + com.pp.gossiphub.Guard.d(new byte[]{-84,73,74,75,40,107,48,75}, 140) + currentCurLevel + ")"));
                 }
                 tvInfo.setVisibility(View.VISIBLE);
                 if (pendingAfterSync != null) {
@@ -2505,94 +2505,94 @@ public final class OverlayService extends Service {
                     sendCmd(next);
                 }
             }
-        } else if (com.pp.gossiphub.Guard.d(new byte[]{-60,-15}, 136).equals(tag) && parts.length >= 4) {
-            tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{125,53,25,-21,-63,-20,-119,115,89,41,20,-11,-64,-96,-61,118,78,96,19,8,-77}, 49) + parts[2] + com.pp.gossiphub.Guard.d(new byte[]{-86,-122,-24}, 138) + parts[3]);
-            tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-37,-61,-96,-124,105,66,45,3,-90,71,68,65,34,98,47,50,14,-15,-39,-81,-97,57,9,119,23,-10,-64,-70,-99,127,16,32,28,-83,-34,-82,-123,121,77,41,70,-30,-59,-82,-121,33,84,80,126,15,-7,-35,-88,-100,107,95}, 142));
+        } else if (com.pp.gossiphub.Guard.d(new byte[]{34,-37}, 110).equals(tag) && parts.length >= 4) {
+            tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{46,-28,-42,-38,-78,-35,126,66,42,24,-21,-60,-77,-111,52,71,61,81,-36,-39,-32}, 98) + parts[2] + com.pp.gossiphub.Guard.d(new byte[]{15,97,77}, 47) + parts[3]);
+            tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-115,-103,122,90,55,24,-9,-43,-16,13,-114,-113,108,40,-27,-60,-72,-117,99,81,33,67,-77,-127,-95,-68,-118,116,83,53,90,-10,-54,-9,-124,112,91,35,23,-1,-112,-88,-113,96,73,107,30,-26,-120,-75,-125,99,86,38,17,-23}, 216));
             tvInfo.setVisibility(View.VISIBLE);
-            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{-1,-73,-121,117,67,110,24,-30,-57,-91,-118,99,66,34,69,-87,-99,-30,-83,118,49}, 179) + parts[2]));
-        } else if (com.pp.gossiphub.Guard.d(new byte[]{-123,-83,81,99,9,59,-64,-29,-111}, 201).equals(tag) && parts.length >= 3) {
-            tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 12, com.pp.gossiphub.Guard.d(new byte[]{-117,-124,124,3,14,23,-82,-65}, 198) + parts[2] + com.pp.gossiphub.Guard.d(new byte[]{120,30,-8,-107}, 88) + activeGameTitle));
-            tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{40,-11,-116}, 100) + parts[1] + com.pp.gossiphub.Guard.d(new byte[]{14,41,3,-18,-39,-89,-49,115,6,32,28,-22,-47,-75,-64,-106,112,29,40,19,-13,-54,-8,-112,119,88,49,83,-70,-4,-79,-105,52,13,0,29,-92}, 46) + parts[2] + ")");
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{-4,-86,-104,104,64,107,31,-25,-60,-88,-123,110,65,39,66,-84,-98,-97,-110,-117,50}, 176) + parts[2]));
+        } else if (com.pp.gossiphub.Guard.d(new byte[]{3,43,-37,-23,-121,-75,74,105,23}, 79).equals(tag) && parts.length >= 3) {
+            tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFDC2626, 12, com.pp.gossiphub.Guard.d(new byte[]{-102,-105,109,20,31,4,-65,-112}, 215) + parts[2] + com.pp.gossiphub.Guard.d(new byte[]{-30,-120,110,63}, 194) + activeGameTitle));
+            tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{10,19,-86}, 70) + parts[1] + com.pp.gossiphub.Guard.d(new byte[]{-12,-105,125,84,35,1,-87,-39,-20,-114,114,64,59,19,-90,-52,-86,-61,118,73,41,44,94,-6,-35,-74,-97,57,16,26,23,-19,-114,-13,-66,103,30}, 212) + parts[2] + ")");
             tvInfo.setVisibility(View.VISIBLE);
-            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFF59E0B, 14, com.pp.gossiphub.Guard.d(new byte[]{-39,-46,-86,-47,124,74,56,8,-32,-117,-93,-102,40,107,48,75}, 148) + parts[2] + com.pp.gossiphub.Guard.d(new byte[]{122,90,-43,-50,-7}, 91) + parts[1] + com.pp.gossiphub.Guard.d(new byte[]{-110,-72,-98,121,79,33,5,-17,-124}, 178)));
-        } else if (com.pp.gossiphub.Guard.d(new byte[]{-42,-31,-111,-76,68,127,112,21}, 133).equals(tag) && parts.length >= 5) {
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFF59E0B, 14, com.pp.gossiphub.Guard.d(new byte[]{-37,-44,-84,-45,126,84,38,10,-30,-115,-91,-104,42,101,62,73}, 150) + parts[2] + com.pp.gossiphub.Guard.d(new byte[]{-106,-10,-71,98,29}, 183) + parts[1] + com.pp.gossiphub.Guard.d(new byte[]{64,22,-16,-53,-67,-105,115,93,118}, 96)));
+        } else if (com.pp.gossiphub.Guard.d(new byte[]{10,61,-59,-32,-112,-85,92,121}, 89).equals(tag) && parts.length >= 5) {
             int pCnt = 0, sCnt = 0, cCnt = 0;
             try { pCnt = Integer.parseInt(parts[1]); } catch (Throwable ignored) {}
             try { sCnt = Integer.parseInt(parts[2]); } catch (Throwable ignored) {}
             try { cCnt = Integer.parseInt(parts[3]); } catch (Throwable ignored) {}
             String targetVal = parts[4];
-            tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{16,7,-13,-42,-38,-2,-66,115,82,52,10,-72,-100}, 67) + targetVal + com.pp.gossiphub.Guard.d(new byte[]{106,40,-21,-45,-81,-109,97}, 74));
-            StringBuilder sb = new StringBuilder(com.pp.gossiphub.Guard.d(new byte[]{47,13,-6,-40,-82,-120,58,17}, 96)).append(pCnt).append(com.pp.gossiphub.Guard.d(new byte[]{-128,-24,-54,56,5,111}, 169)).append(targetVal);
-            if (cCnt > 0) sb.append(com.pp.gossiphub.Guard.d(new byte[]{-81,76,77,78,43,104,38,9,-11,-62,-27,-89,108,75,47,19,95,-74}, 143)).append(cCnt).append(com.pp.gossiphub.Guard.d(new byte[]{77,-93,-113,-1,-64,-44,43,13,108}, 100));
-            if (sCnt > 0) sb.append(com.pp.gossiphub.Guard.d(new byte[]{-128,93,94,95,60,104,63,21,-12,-105,-5,-53,52,24}, 160)).append(targetVal);
+            tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{71,86,32,7,-11,-113,-115,-126,101,69,57,73,-93}, 20) + targetVal + com.pp.gossiphub.Guard.d(new byte[]{102,36,-25,-41,-85,-105,101}, 70));
+            StringBuilder sb = new StringBuilder(com.pp.gossiphub.Guard.d(new byte[]{-11,-85,-100,114,68,38,84,-69}, 186)).append(pCnt).append(com.pp.gossiphub.Guard.d(new byte[]{-68,-108,-2,-52,49,27}, 149)).append(targetVal);
+            if (cCnt > 0) sb.append(com.pp.gossiphub.Guard.d(new byte[]{-108,49,114,-77,16,13,1,-20,-34,-81,-54,74,71,46,8,-10,-124,-21}, 180)).append(cCnt).append(com.pp.gossiphub.Guard.d(new byte[]{-15,-41,59,11,116,88,-89,-127,-32}, 216));
+            if (sCnt > 0) sb.append(com.pp.gossiphub.Guard.d(new byte[]{23,-76,-11,54,-109,-127,-108,124,67,110,64,-78,-117,-31}, 55)).append(targetVal);
             tvInfo.setText(sb.toString());
             tvInfo.setVisibility(View.VISIBLE);
             showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_GIFT, 0xFF10B981, 14,
-                    com.pp.gossiphub.Guard.d(new byte[]{-99,-120,126,93,47,73,-53,-56,-81,-117,119,3,105}, 206) + targetVal + (cCnt > 0 ? com.pp.gossiphub.Guard.d(new byte[]{116,85,-78,-13,-65,-114,124,73,108,64,-65,-103,-8,-58}, 84) : com.pp.gossiphub.Guard.d(new byte[]{67,-61,-47,-80,-77,-105,120,88,122}, 99))));
-        } else if (com.pp.gossiphub.Guard.d(new byte[]{105,11}, 43).equals(tag) && parts.length >= 5) {
-            tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-22,-66,-122,101,8,5,9,-22,-41,-73,-62,64,80,79,50,20,-7,-33,-6,-47,91,88,63,27,-25,-109}, 172) + parts[3] + com.pp.gossiphub.Guard.d(new byte[]{-118,-75,-56,64,67,40,23,-93}, 170) + parts[4] + ")");
-            tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-31,-45,-78,-35,125,77,59,16,-12,-42,-76,-103,113,19,32,20,-29,-64,-69,-97,111,78,57,73,-3,-41,-94,-124,112,70,38,65,-31,-22,-54,-78,-111,122,78,48,27,-10,-38,-71,-115}, 160));
+                    com.pp.gossiphub.Guard.d(new byte[]{63,-18,-40,-65,-115,39,101,42,13,-19,-47,-31,-53}, 108) + targetVal + (cCnt > 0 ? com.pp.gossiphub.Guard.d(new byte[]{-18,-53,44,105,37,8,-6,-61,-26,-50,49,19,114,64}, 206) : com.pp.gossiphub.Guard.d(new byte[]{89,-39,-57,-90,-103,125,86,54,80}, 121))));
+        } else if (com.pp.gossiphub.Guard.d(new byte[]{51,-47}, 113).equals(tag) && parts.length >= 5) {
+            tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-11,-89,-99,124,15,12,2,-29,-40,-66,-55,73,87,54,9,-19,-58,-90,-63,40,92,81,52,18,-24,-102}, 179) + parts[3] + com.pp.gossiphub.Guard.d(new byte[]{-70,-59,-8,-80,115,88,39,83}, 154) + parts[4] + ")");
+            tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-127,-77,-110,61,93,45,27,-16,-44,-74,-108,121,81,115,0,-12,-61,-96,-101,127,79,46,25,-87,-35,-73,-126,100,80,38,6,-95,-63,-54,-86,-110,113,90,46,16,-5,-42,-70,-103,109}, 192));
             tvInfo.setVisibility(View.VISIBLE);
-            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{63,-19,-37,-70,-43,86,92,61,2,-28,-113,-113,-99,124,71,35,12,-20,-122}, 121)));
+            showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFF10B981, 14, com.pp.gossiphub.Guard.d(new byte[]{58,-18,-42,-75,-40,85,89,58,7,-25,-110,-112,-128,127,66,36,9,-17,-117}, 124)));
         } else if ("W".equals(tag) && parts.length >= 3) {
-            String wk = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{-5,-109,-71,73,125,0}, 190);
+            String wk = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{53,-63,-21,-97,-85,82}, 112);
             if (isRocketHit()) {
-                if (com.pp.gossiphub.Guard.d(new byte[]{57,-40,-15}, 126).equals(wk)) {
-                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-51,-47,-66,-105,126,78,42,88,-28,-45,-95,-44,103,93,113}, 159) + parts[2]);
-                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-120,-104,119,74,44,1,-25,-126,35,96,93,62,113,51,24,-15,-103,-114,-106,122,64,49,83,-7,-44,-75,-97,125,13,30,4,-23,-62,-83,-109,117,5,34,22,-18,-51}, 201));
-                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{101,57,22,-1,-42,-90,-126,48,77,33,2,-1,-33,-81,-115,40,83,41,69}, 55) + parts[2]));
-                } else if (com.pp.gossiphub.Guard.d(new byte[]{34,-53,-17,-122}, 101).equals(wk)) {
-                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-116,-127,100,66,56,74,-6,-51,-77,-58,113,75,99}, 207) + parts[2]);
-                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{121,39,6,-7,-35,-74,-106,49,-46,-49,-52,-83,-17,-92,-122,101,77,36,18,-91,-107,-29,-127,110,73,81,126,82,-68,-55,-65,-106,104,82,56,85,-32,-36,-14,-125,117,73,60,8,-1,-61}, 56));
-                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, 0xFFFBBF24, 14, com.pp.gossiphub.Guard.d(new byte[]{95,84,51,23,-21,-105,-5,-53,52}, 28) + parts[2]));
+                if (com.pp.gossiphub.Guard.d(new byte[]{-15,-112,-71}, 182).equals(wk)) {
+                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{97,61,18,-5,-54,-70,-98,44,88,47,29,-88,-45,-87,-59}, 51) + parts[2]);
+                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{63,-19,-52,-73,-109,124,92,119,-108,21,22,-13,-66,126,83,36,78,-37,-51,-89,-97,108,8,44,3,-32,-44,-80,-62,83,79,92,53,24,-24,-56,-6,-97,109,91,58}, 126));
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_ROCKET, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{-41,-53,-96,-119,100,84,76,126,31,-13,-44,-87,-115,125,83,118,1,-5,-109}, 133) + parts[2]));
+                } else if (com.pp.gossiphub.Guard.d(new byte[]{-34,-9,-101,-78}, 153).equals(wk)) {
+                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-45,-64,-89,-125,127,11,57,12,-4,-121,-78,-118,36}, 144) + parts[2]);
+                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-117,-103,120,75,47,0,-32,-125,32,97,-94,63,125,50,16,-9,-33,-70,-116,55,7,117,23,-4,-37,-65,-48,32,14,63,9,-28,-38,-84,-122,39,82,42,68,-15,-57,-89,-110,-102,109,85}, 202));
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, 0xFFFBBF24, 14, com.pp.gossiphub.Guard.d(new byte[]{-107,-102,125,93,33,81,-67,-111,-18}, 214) + parts[2]));
                 } else {
-                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-48,-42,-96,-121,-102,62,78,57,15,-70,-51,-73,-41,90,67,122}, 131) + parts[2]);
-                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{55,-3,-49,-94,-43,103,71,51,22,-11,-113,-95,-97,44,89,47,26,-4,-58,-76,-111,36,86,50,5,-31,-21,-37,-82,-36,111,85,121,52,-31,-104}, 121) + parts[2]);
-                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{76,74,60,27,-2,-102,-86,-99,99,22,120,74,-77,-2,-89,-34}, 31) + parts[2]));
+                    tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-2,-72,-118,109,76,104,20,-29,-47,-28,-105,109,1,12,41,80}, 173) + parts[2]);
+                    tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{27,17,-21,-58,-15,-125,123,79,42,9,-85,-59,-69,-56,117,67,54,16,-30,-48,-75,-64,-118,110,89,61,15,-1,-54,-8,-125,121,21,24,5,-68}, 85) + parts[2]);
+                    showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LEVEL, 0xFF38BDF8, 14, com.pp.gossiphub.Guard.d(new byte[]{-9,-73,-125,102,69,31,45,24,-24,-101,-9,-57,56,123,32,91}, 164) + parts[2]));
                 }
             } else if (!isGossipMode()) {
-                String lbl = com.pp.gossiphub.Guard.d(new byte[]{19,54,-33}, 84).equals(wk) ? (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{-56,-58,-89,-108,114}, 138) : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{90,88,57,6,-32,-42,-96,-126}, 24) : com.pp.gossiphub.Guard.d(new byte[]{101,36,13,12}, 34)))
-                        : (com.pp.gossiphub.Guard.d(new byte[]{-25,-16,-110,-71}, 160).equals(wk) ? com.pp.gossiphub.Guard.d(new byte[]{-1,-76,-109,119,75}, 188) : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{-98,-126,115,89}, 216) : (isCmtMode() ? com.pp.gossiphub.Guard.d(new byte[]{-104,-97,123,79,34}, 203) : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{51,-9,-53,-71,-120}, 127) : (isDragonDownMode() ? com.pp.gossiphub.Guard.d(new byte[]{-111,-107,97,114,87,51,29}, 194) : com.pp.gossiphub.Guard.d(new byte[]{-45,-37,-79,-127,117,72}, 150))))));
-                tvStatus.setText(lbl + com.pp.gossiphub.Guard.d(new byte[]{117,7,-10,-58,-15,-124,96,14}, 85) + parts[2]);
-                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-64,-48,-49,-78,-108,121,95,122,-101,24,21,-10,-89,113,92,34,20,-2,-113,-31,-51,104,68,106,88,-88,-54,-87,-109,97,3,54,14,-96,-19,-37,-69,-114,126,73,49,88,-33,-29,-111}, 129));
-                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, lbl + com.pp.gossiphub.Guard.d(new byte[]{6,104,90,-93}, 38) + parts[2]));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{4,39,-52}, 67).equals(wk)) {
-                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{117,52,29,-4,-114,-66,-119,127,10,61,7,-89}, 50) + parts[2]);
-                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-59,-45,-78,-115,105,122,90,125,-98,27,24,-7,-85,103,83,59,16,-77,-125,-15,-73,106,67,109,3,-7,-118,-69,-115,104,86,32,10,-93,-15,-87,-113,-113,62,73,51,91,-23,-64,-74,-108,54,125,1,55}, 132));
-                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, 0xFFF472B6, 14, com.pp.gossiphub.Guard.d(new byte[]{-127,-128,105,80,98,76,-66,-65}, 198) + parts[2] + com.pp.gossiphub.Guard.d(new byte[]{84,-69,-31,-95,-107,97,74,109,93,-85,-34,-90,-56,116,95,43,7,-86}, 116)));
-            } else if (com.pp.gossiphub.Guard.d(new byte[]{-58,-17,-13,-102}, 129).equals(wk)) {
-                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-43,-38,-67,-99,97,17,35,10,-6,-115,-72,-124,42}, 150) + parts[2]);
-                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{52,-28,-61,-66,-104,117,75,110,-113,12,9,-22,-86,103,75,42,0,-25,-41,-30,-114,114,63,77,45,25,-11,-34,-7,-55,55,117,58,29,-3,-110,-91,-97,47,93,52,2,-24,-118,-127,-67,67}, 117));
-                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, 0xFFFBBF24, 14, com.pp.gossiphub.Guard.d(new byte[]{50,-1,-58,-96,-98,44,73,37,6,-5,-45,-93,-127,36,87,45,65}, 113) + parts[2]));
+                String lbl = com.pp.gossiphub.Guard.d(new byte[]{-126,-95,78}, 197).equals(wk) ? (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{11,7,-24,-43,-79}, 73) : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{53,-7,-38,-89,-121,119,67,35}, 119) : com.pp.gossiphub.Guard.d(new byte[]{-7,-72,-111,104}, 190)))
+                        : (com.pp.gossiphub.Guard.d(new byte[]{18,59,-33,-10}, 85).equals(wk) ? com.pp.gossiphub.Guard.d(new byte[]{-62,-49,-42,-80,-114}, 129) : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{54,-6,-53,-95}, 112) : (isCmtMode() ? com.pp.gossiphub.Guard.d(new byte[]{-20,-85,-113,123,94}, 191) : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{60,-26,-40,-88,-97}, 112) : (isDragonDownMode() ? com.pp.gossiphub.Guard.d(new byte[]{30,24,-22,-57,-96,-122,102}, 77) : com.pp.gossiphub.Guard.d(new byte[]{44,-26,-62,-76,-126,125}, 105))))));
+                tvStatus.setText(lbl + com.pp.gossiphub.Guard.d(new byte[]{30,46,25,-17,-102,-83,-105,55}, 62) + parts[2]);
+                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{92,76,43,22,-16,-35,-77,-42,-9,-76,-15,82,-61,-43,-96,-98,104,66,107,69,-87,-52,-88,-58,52,4,46,13,-9,-59,-97,-86,-110,60,73,63,31,-22,-46,-91,-99,52,123,7,53}, 29));
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_CHECK, 0xFF10B981, 14, lbl + com.pp.gossiphub.Guard.d(new byte[]{28,118,68,-71}, 60) + parts[2]));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{-6,-103,-74}, 189).equals(wk)) {
+                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{45,-20,-59,-76,-58,118,65,55,66,-11,-49,-97}, 106) + parts[2]);
+                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{33,15,-18,-47,-75,-98,126,25,-70,-9,52,-107,-121,-125,119,95,52,79,-65,-115,-117,-114,103,9,39,21,-90,-41,-95,-116,114,68,46,127,45,-11,-45,-85,-38,109,87,119,5,-20,-38,-80,-46,89,101,11}, 96));
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, 0xFFF472B6, 14, com.pp.gossiphub.Guard.d(new byte[]{-39,-40,-79,-120,58,20,102,87}, 158) + parts[2] + com.pp.gossiphub.Guard.d(new byte[]{13,100,56,-6,-52,-90,-125,38,20,100,23,-19,-127,-77,-90,-112,126,21}, 45)));
+            } else if (com.pp.gossiphub.Guard.d(new byte[]{46,-57,-21,-126}, 105).equals(wk)) {
+                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-45,-64,-89,-125,127,11,57,12,-4,-121,-78,-118,36}, 144) + parts[2]);
+                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{120,40,7,-6,-36,-79,-105,50,-45,-48,-51,-82,-18,-93,-121,102,76,43,19,-90,-54,-74,-61,113,81,37,49,26,-67,-115,-5,-71,118,81,57,86,-31,-37,-13,-127,104,94,44,78,-59,-7,-113}, 57));
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, 0xFFFBBF24, 14, com.pp.gossiphub.Guard.d(new byte[]{-17,-92,-125,103,91,103,4,-22,-53,-80,-106,100,68,31,42,18,-68}, 172) + parts[2]));
             } else {
-                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{-15,-67,-105,99,87,54,78,-2,-55,-65,-54,125,71,103}, 180) + parts[2]);
-                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-113,-99,124,71,35,12,-20,-121,36,101,-90,3,17,17,-27,-15,-38,-3,-51,59,95,55,29,-27,-47,-84,-44,122,92,113,23,-18,-61,-88,-52,127,69,105,26,-30,-64,-73,-127,112,74}, 206));
-                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFFFBBF24, 14, com.pp.gossiphub.Guard.d(new byte[]{-117,-125,105,89,45,16,-88,-59,-87,-118,119,87,39,5,-96,-21,-47,-3}, 206) + parts[2]));
+                tvStatus.setText(com.pp.gossiphub.Guard.d(new byte[]{8,2,-18,-40,-82,-111,39,85,32,16,-93,-42,-82,-64}, 77) + parts[2]);
+                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{-32,-80,-81,-110,116,89,63,90,123,56,117,-42,70,68,54,28,-11,-112,-2,-50,104,66,46,24,-18,-47,-25,-113,107,4,36,3,-20,-59,-97,-86,-110,60,73,63,31,-22,-46,-91,-99}, 161));
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, 0xFFFBBF24, 14, com.pp.gossiphub.Guard.d(new byte[]{6,12,-28,-46,-40,-89,-35,126,84,53,10,-20,-46,-78,-43,96,92,114}, 67) + parts[2]));
             }
             tvInfo.setVisibility(View.VISIBLE);
         } else if ("F".equals(tag) && parts.length >= 3) {
             boolean lockedNow = "1".equals(parts[1]);
-            String fk = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{6,44,-60,-14,-8,-121}, 67);
-            if (com.pp.gossiphub.Guard.d(new byte[]{-62,-21,-113,-90}, 133).equals(fk)) goldLocked = lockedNow;
-            else if (com.pp.gossiphub.Guard.d(new byte[]{17,48,-39}, 86).equals(fk)) gemLocked = lockedNow;
-            else if (com.pp.gossiphub.Guard.d(new byte[]{-32,-105,-93,70,106}, 179).equals(fk)) serveLocked = lockedNow;
+            String fk = parts.length >= 4 ? parts[3] : com.pp.gossiphub.Guard.d(new byte[]{24,50,-34,-24,-98,-95}, 93);
+            if (com.pp.gossiphub.Guard.d(new byte[]{-40,-15,-111,-72}, 159).equals(fk)) goldLocked = lockedNow;
+            else if (com.pp.gossiphub.Guard.d(new byte[]{63,-46,-5}, 120).equals(fk)) gemLocked = lockedNow;
+            else if (com.pp.gossiphub.Guard.d(new byte[]{-101,-94,84,115,1}, 200).equals(fk)) serveLocked = lockedNow;
             else energyLocked = lockedNow;
             updateLockBtn();
             String fName = isRocketHit()
-                    ? (com.pp.gossiphub.Guard.d(new byte[]{16,51,-40}, 87).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{62,-28,-55,-94,-115,115,85}, 108) : (com.pp.gossiphub.Guard.d(new byte[]{-58,-17,-13,-102}, 129).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{-33,-44,-77,-105,107}, 156) : com.pp.gossiphub.Guard.d(new byte[]{-15,-75,-127,-104,123}, 162)))
+                    ? (com.pp.gossiphub.Guard.d(new byte[]{15,34,-53}, 72).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{1,29,-14,-37,-86,-102,126}, 83) : (com.pp.gossiphub.Guard.d(new byte[]{-4,-107,-75,92}, 187).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{21,26,-3,-35,-95}, 86) : com.pp.gossiphub.Guard.d(new byte[]{43,-29,-41,-78,-111}, 120)))
                     : (!isGossipMode()
-                        ? (com.pp.gossiphub.Guard.d(new byte[]{46,-51,-22}, 105).equals(fk) ? (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{-102,-104,121,70,32}, 216) : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{-32,-82,-113,-116,106,88,46,8}, 162) : com.pp.gossiphub.Guard.d(new byte[]{-45,-42,-65,-126}, 148))) : (com.pp.gossiphub.Guard.d(new byte[]{-40,-15,-111,-72}, 159).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{50,-1,-58,-96,-98}, 113) : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{54,-6,-53,-95}, 112) : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{-1,-69,-121,117,92}, 179) : (isDragonDownMode() ? com.pp.gossiphub.Guard.d(new byte[]{68,66,52,25,-6,-36,-80}, 23) : com.pp.gossiphub.Guard.d(new byte[]{-110,-107,-115,121,88}, 193))))))
-                        : (com.pp.gossiphub.Guard.d(new byte[]{30,41,-39,-4,-116}, 77).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{20,3,-9,-46,-90,-62,66,79,86,48}, 71) : (com.pp.gossiphub.Guard.d(new byte[]{60,-33,-12}, 123).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{-48,-45,-72,-121}, 151) : (com.pp.gossiphub.Guard.d(new byte[]{-25,-16,-110,-71}, 160).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{98,47,54,16,-18}, 33) : com.pp.gossiphub.Guard.d(new byte[]{94,84,60,10,-16,-49}, 27)))));
+                        ? (com.pp.gossiphub.Guard.d(new byte[]{-122,-91,-78}, 193).equals(fk) ? (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{119,59,28,-31,-59}, 53) : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{124,50,19,-24,-50,-68,-118,100}, 62) : com.pp.gossiphub.Guard.d(new byte[]{27,30,-9,-54}, 92))) : (com.pp.gossiphub.Guard.d(new byte[]{63,-40,-6,-111}, 120).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{5,10,-19,-51,-79}, 70) : (isCcMode() ? com.pp.gossiphub.Guard.d(new byte[]{55,-27,-54,-94}, 113) : (isPinJamMode() ? com.pp.gossiphub.Guard.d(new byte[]{-17,-85,-105,101,108}, 163) : (isDragonDownMode() ? com.pp.gossiphub.Guard.d(new byte[]{2,4,-18,-61,-92,-126,106}, 81) : com.pp.gossiphub.Guard.d(new byte[]{-106,-111,113,69,36}, 197))))))
+                        : (com.pp.gossiphub.Guard.d(new byte[]{-117,-78,68,99,17}, 216).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{8,31,-21,-50,-78,-42,86,91,58,28}, 91) : (com.pp.gossiphub.Guard.d(new byte[]{-128,-93,72}, 199).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{-60,-57,-84,-109}, 131) : (com.pp.gossiphub.Guard.d(new byte[]{90,115,23,62}, 29).equals(fk) ? com.pp.gossiphub.Guard.d(new byte[]{32,-19,-56,-82,-84}, 99) : com.pp.gossiphub.Guard.d(new byte[]{-128,-118,102,80,38,25}, 197)))));
             if (lockedNow) {
-                tvStatus.setText(fName + com.pp.gossiphub.Guard.d(new byte[]{78,-63,-61,-88,-127,108,76,103,38,-91}, 110) + parts[2]);
-                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{56,-5,-61,-65,-125,113,19,-80,-15,50,-113}, 121) + fName + com.pp.gossiphub.Guard.d(new byte[]{-10,-122,96,82,43,2,-80,-55,-69,-127,96,11,61,1,-31,-53,-93,-59,116,79,35,24,-23,-15,-39}, 214));
+                tvStatus.setText(fName + com.pp.gossiphub.Guard.d(new byte[]{-74,-7,-69,-112,121,84,52,79,-50,-115}, 150) + parts[2]);
+                tvInfo.setText(com.pp.gossiphub.Guard.d(new byte[]{122,57,13,-15,-63,-77,-43,-10,-77,-16,81}, 59) + fName + com.pp.gossiphub.Guard.d(new byte[]{61,79,47,27,-32,-53,-9,-112,96,88,63,82,-26,-40,-90,-126,104,12,59,6,-24,-47,-82,-120,98}, 29));
                 tvInfo.setVisibility(View.VISIBLE);
-                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LOCK, 0xFF10B981, 14, fName + com.pp.gossiphub.Guard.d(new byte[]{0,115,49,30,-9,-34,-66,-39,88,23}, 32) + parts[2]));
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_LOCK, 0xFF10B981, 14, fName + com.pp.gossiphub.Guard.d(new byte[]{3,14,14,-29,-12,-37,-71,-36,91,26}, 35) + parts[2]));
             } else {
-                tvStatus.setText(fName + com.pp.gossiphub.Guard.d(new byte[]{-119,-124,-120,101,78,100,17,-25,-51,-91,-66,-115,120,88}, 169));
-                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_UNLOCK, 0xFFCBD5E1, 14, fName + com.pp.gossiphub.Guard.d(new byte[]{50,125,63,12,-27,-115,-125,-83,76}, 18)));
+                tvStatus.setText(fName + com.pp.gossiphub.Guard.d(new byte[]{-21,-90,102,75,44,70,-9,-63,-81,-121,96,83,90,58}, 203));
+                showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_UNLOCK, 0xFFCBD5E1, 14, fName + com.pp.gossiphub.Guard.d(new byte[]{97,44,16,-3,-42,-4,-76,92,127}, 65)));
             }
-        } else if (com.pp.gossiphub.Guard.d(new byte[]{58,-50}, 123).equals(tag) && parts.length >= 2) {
+        } else if (com.pp.gossiphub.Guard.d(new byte[]{126,10}, 63).equals(tag) && parts.length >= 2) {
             isAutoPlaying = "1".equals(parts[1]);
             updateAutoPlayBtn();
         } else if ("E".equals(tag) && parts.length >= 2) {
@@ -2600,9 +2600,9 @@ public final class OverlayService extends Service {
             pendingAfterSync = null;
             tvStatus.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFD97706, 12, parts[1]));
             showCustomPillToast(VectorIcons.spanLabel(this, VectorIcons.ICON_WARN, 0xFFF59E0B, 14, parts[1]));
-            if (parts[1].contains(com.pp.gossiphub.Guard.d(new byte[]{125,93,37,80,-3,-37,-93,-126,98,68,46}, 19))) {
+            if (parts[1].contains(com.pp.gossiphub.Guard.d(new byte[]{51,19,-17,-102,-85,-115,121,88,60,26,-12}, 93))) {
                 hasSync = false;
-                setConnBadge(com.pp.gossiphub.Guard.d(new byte[]{80,120,27,48,-46,-12,-100}, 31), 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
+                setConnBadge(com.pp.gossiphub.Guard.d(new byte[]{-128,-88,75,96,2,36,-52}, 207), 0xFFDC2626, 0xFFFEF2F2, 0xFFFECACA);
                 setDotColor(0xFFEF4444);
             }
         }
@@ -2617,7 +2617,7 @@ public final class OverlayService extends Service {
                 if (!v.isEmpty()) return "V" + v;
             }
         } catch (Throwable ignored) {}
-        return com.pp.gossiphub.Guard.d(new byte[]{23,81}, 65);
+        return com.pp.gossiphub.Guard.d(new byte[]{79,9}, 25);
     }
 
     private static final class TelegramLogoDrawable extends Drawable {
