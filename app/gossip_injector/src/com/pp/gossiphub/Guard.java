@@ -467,8 +467,182 @@ public final class Guard {
         return cfg.optString("build_id", "");
     }
 
+    private static volatile String sCachedDeviceId = null;
+
+    private static String normalizeHwVal(String v) {
+        if (v == null) return "";
+        String t = v.trim();
+        if (t.isEmpty()) return "";
+        String tl = t.toLowerCase(Locale.US);
+        if ("unknown".equals(tl) || "null".equals(tl) || "none".equals(tl)
+                || "0".equals(tl) || "0000000000000000".equals(tl)
+                || "0123456789abcdef".equals(tl) || "0000000000".equals(tl)
+                || "emulated".equals(tl) || "localhost".equals(tl)) {
+            return "";
+        }
+        return t;
+    }
+
+    private static String getSysProp(String key) {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            java.lang.reflect.Method m = sp.getMethod("get", String.class, String.class);
+            Object r = m.invoke(null, key, "");
+            return r == null ? "" : normalizeHwVal(String.valueOf(r));
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static String readFirstLineSafe(String path) {
+        BufferedReader br = null;
+        try {
+            br = new BufferedReader(new FileReader(path));
+            String line = br.readLine();
+            return line == null ? "" : normalizeHwVal(line);
+        } catch (Throwable ignored) {
+            return "";
+        } finally {
+            if (br != null) {
+                try { br.close(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private static String readCpuSerialSafe() {
+        BufferedReader br = null;
+        try {
+            br = new BufferedReader(new FileReader("/proc/cpuinfo"));
+            String line;
+            while ((line = br.readLine()) != null) {
+                String low = line.toLowerCase(Locale.US);
+                if (low.startsWith("serial")) {
+                    int idx = line.indexOf(':');
+                    if (idx >= 0) {
+                        String val = normalizeHwVal(line.substring(idx + 1));
+                        if (!val.isEmpty()) return val;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (br != null) {
+                try { br.close(); } catch (Throwable ignored) {}
+            }
+        }
+        return "";
+    }
+
+    private static String getWidevineIdHex() {
+        android.media.MediaDrm drm = null;
+        try {
+            java.util.UUID wvUuid = new java.util.UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L);
+            drm = new android.media.MediaDrm(wvUuid);
+            byte[] raw = drm.getPropertyByteArray(android.media.MediaDrm.PROPERTY_DEVICE_UNIQUE_ID);
+            if (raw != null && raw.length >= 4) {
+                StringBuilder sb = new StringBuilder(raw.length * 2);
+                boolean anyNonZero = false;
+                for (byte b : raw) {
+                    if (b != 0) anyNonZero = true;
+                    sb.append(String.format(Locale.US, "%02x", b & 0xff));
+                }
+                if (anyNonZero) return sb.toString();
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (drm != null) {
+                try {
+                    if (Build.VERSION.SDK_INT >= 28) drm.close();
+                    else drm.release();
+                } catch (Throwable ignored) {}
+            }
+        }
+        return "";
+    }
+
+    private static String collectRootHwSignals() {
+        Process p = null;
+        try {
+            String cmd = "getprop ro.boot.serialno; echo '---'; "
+                    + "getprop ro.serialno; echo '---'; "
+                    + "cat /sys/devices/soc0/serial_number 2>/dev/null; echo '---'; "
+                    + "cat /sys/block/mmcblk0/device/cid 2>/dev/null; echo '---'; "
+                    + "grep -o 'name=\"userkey\" value=\"[^\"]*\"' /data/system/users/0/settings_ssaid.xml 2>/dev/null | head -n 1; echo '---'; "
+                    + "cat /data/local/tmp/.pp_lhp_hw_anchor 2>/dev/null";
+            p = Runtime.getRuntime().exec(new String[] { "su", "-c", cmd });
+            final Process proc = p;
+            final StringBuilder sb = new StringBuilder();
+            Thread t = new Thread(() -> {
+                BufferedReader br = null;
+                try {
+                    br = new BufferedReader(new java.io.InputStreamReader(proc.getInputStream()));
+                    String ln;
+                    while ((ln = br.readLine()) != null) {
+                        sb.append(ln).append('\n');
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    if (br != null) { try { br.close(); } catch (Throwable ignored) {} }
+                }
+            });
+            t.start();
+            t.join(1500L);
+            if (t.isAlive()) {
+                try { proc.destroy(); } catch (Throwable ignored) {}
+                return "";
+            }
+            String out = sb.toString();
+            String[] parts = out.split("---", -1);
+            String s0 = parts.length > 0 ? normalizeHwVal(parts[0]) : "";
+            String s1 = parts.length > 1 ? normalizeHwVal(parts[1]) : "";
+            String soc = parts.length > 2 ? normalizeHwVal(parts[2]) : "";
+            String cid = parts.length > 3 ? normalizeHwVal(parts[3]) : "";
+            String ukeyRaw = parts.length > 4 ? parts[4].trim() : "";
+            String ukey = "";
+            if (ukeyRaw.contains("value=\"")) {
+                int a = ukeyRaw.indexOf("value=\"") + 7;
+                int b = ukeyRaw.indexOf('"', a);
+                if (b > a) ukey = normalizeHwVal(ukeyRaw.substring(a, b));
+            }
+            String anchor = parts.length > 5 ? normalizeHwVal(parts[5]) : "";
+            String combined = s0 + "|" + s1 + "|" + soc + "|" + cid + "|" + ukey;
+            if (!s0.isEmpty() || !s1.isEmpty() || !soc.isEmpty() || !cid.isEmpty() || !ukey.isEmpty()) {
+                return combined;
+            }
+            if (!anchor.isEmpty()) {
+                return "ANC:" + anchor;
+            }
+            String newAnchor = java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.US);
+            try {
+                Process pW = Runtime.getRuntime().exec(new String[] {
+                        "su", "-c", "printf '%s' '" + newAnchor + "' > /data/local/tmp/.pp_lhp_hw_anchor && chmod 644 /data/local/tmp/.pp_lhp_hw_anchor"
+                });
+                pW.waitFor();
+            } catch (Throwable ignored) {}
+            return "ANC:" + newAnchor;
+        } catch (Throwable ignored) {
+            return "";
+        } finally {
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    public static boolean needsAsyncDeviceResolve(Context ctx) {
+        if (sCachedDeviceId != null) return false;
+        String wv = getWidevineIdHex();
+        String sBoot = getSysProp("ro.boot.serialno");
+        String sNo = getSysProp("ro.serialno");
+        String soc = readFirstLineSafe("/sys/devices/soc0/serial_number");
+        String cid = readFirstLineSafe("/sys/block/mmcblk0/device/cid");
+        String cpuS = readCpuSerialSafe();
+        String anc = readFirstLineSafe("/data/local/tmp/.pp_lhp_hw_anchor");
+        return wv.isEmpty() && sBoot.isEmpty() && sNo.isEmpty() && soc.isEmpty() && cid.isEmpty() && cpuS.isEmpty() && anc.isEmpty();
+    }
+
     @SuppressLint("HardwareIds")
-    public static String getDeviceId(Context ctx) {
+    public static String getLegacyDeviceId(Context ctx) {
         try {
             String aid = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.ANDROID_ID);
             if (aid == null) aid = "unknown";
@@ -485,6 +659,55 @@ public final class Guard {
             return sb.toString();
         } catch (Throwable t) {
             return "LHP-0000000000000000";
+        }
+    }
+
+    public static String getDeviceId(Context ctx) {
+        if (sCachedDeviceId != null) return sCachedDeviceId;
+        try {
+            String wv = getWidevineIdHex();
+            String sBoot = getSysProp("ro.boot.serialno");
+            String sNo = getSysProp("ro.serialno");
+            String vb = getSysProp("ro.boot.vbmeta.digest");
+            String soc = readFirstLineSafe("/sys/devices/soc0/serial_number");
+            String cid = readFirstLineSafe("/sys/block/mmcblk0/device/cid");
+            String ufs = readFirstLineSafe("/sys/block/sda/device/unit_serial_number");
+            String cpuS = readCpuSerialSafe();
+            String anc = readFirstLineSafe("/data/local/tmp/.pp_lhp_hw_anchor");
+
+            boolean hasPermUnpriv = !wv.isEmpty() || !sBoot.isEmpty() || !sNo.isEmpty()
+                    || !soc.isEmpty() || !cid.isEmpty() || !ufs.isEmpty() || !cpuS.isEmpty() || !anc.isEmpty();
+
+            String rootHw = "";
+            if (!hasPermUnpriv && android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+                rootHw = collectRootHwSignals();
+            }
+
+            boolean hasPermAny = hasPermUnpriv || !rootHw.isEmpty();
+            if (!hasPermAny) {
+                String fallback = getLegacyDeviceId(ctx);
+                if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+                    sCachedDeviceId = fallback;
+                }
+                return fallback;
+            }
+
+            String abi0 = (Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0) ? Build.SUPPORTED_ABIS[0] : "";
+            String raw = "PPLHP3|" + wv + "|" + sBoot + "|" + sNo + "|" + vb + "|"
+                    + soc + "|" + cid + "|" + ufs + "|" + cpuS + "|" + anc + "|" + rootHw + "|"
+                    + Build.BOOTLOADER + "|" + Build.MANUFACTURER + "|" + Build.MODEL + "|"
+                    + Build.BOARD + "|" + Build.HARDWARE + "|" + Build.BRAND + "|"
+                    + Build.DEVICE + "|" + Build.PRODUCT + "|" + Runtime.getRuntime().availableProcessors() + "|" + abi0;
+            byte[] dig = sha256(raw.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder("LHP-");
+            for (int i = 0; i < 8; i++) {
+                sb.append(String.format(Locale.US, "%02X", dig[i] & 0xff));
+            }
+            String outId = sb.toString();
+            sCachedDeviceId = outId;
+            return outId;
+        } catch (Throwable t) {
+            return getLegacyDeviceId(ctx);
         }
     }
 
@@ -1003,6 +1226,7 @@ public final class Guard {
             cleanName = cleanEmail.substring(0, cleanEmail.indexOf('@'));
         }
         String devId = getDeviceId(ctx);
+        String legacyDevId = getLegacyDeviceId(ctx);
         String devModel = (Build.MANUFACTURER + " " + Build.MODEL).trim();
         String appVer = getAppVerSafe(ctx);
         long nowSec = System.currentTimeMillis() / 1000L;
@@ -1035,6 +1259,9 @@ public final class Guard {
             out.serverTime = nowSec;
 
             String devBanErr = checkDeviceBanReason(fbDb, devId, idTok);
+            if (devBanErr == null && !legacyDevId.isEmpty() && !legacyDevId.equals(devId)) {
+                devBanErr = checkDeviceBanReason(fbDb, legacyDevId, idTok);
+            }
             if (devBanErr != null) {
                 out.code = "DEVICE_BANNED";
                 out.error = devBanErr;
@@ -1080,15 +1307,20 @@ public final class Guard {
                     return out;
                 }
                 String boundId = uObj.optString("bound_device_id", "").trim();
-                if (!boundId.isEmpty() && !boundId.equals(devId)) {
+                boolean matchesPerm = !boundId.isEmpty() && boundId.equals(devId);
+                boolean matchesLegacy = !boundId.isEmpty() && !legacyDevId.isEmpty() && boundId.equals(legacyDevId);
+                if (!boundId.isEmpty() && !matchesPerm && !matchesLegacy) {
                     String prevModel = uObj.optString("device_model", boundId);
                     out.code = "ACCOUNT_DEVICE_LOCKED";
                     out.boundDeviceId = boundId;
                     out.error = "Account locked to another device (" + prevModel + "). Multi-device login is not allowed. Contact admin to unbind.";
                     return out;
                 }
-                if (boundId.isEmpty()) {
+                if (boundId.isEmpty() || matchesLegacy) {
                     httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/bound_device_id.json", idTok), "PUT", "\"" + devId + "\"");
+                    if (matchesLegacy && !legacyDevId.equals(devId)) {
+                        httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/legacy_device_id.json", idTok), "PUT", JSONObject.quote(legacyDevId));
+                    }
                 }
                 httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/device_model.json", idTok), "PUT", JSONObject.quote(devModel));
                 httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/app_version.json", idTok), "PUT", JSONObject.quote(appVer));
@@ -1141,6 +1373,7 @@ public final class Guard {
             return out;
         }
         String devId = getDeviceId(ctx);
+        String legacyDevId = getLegacyDeviceId(ctx);
         long nowSec = System.currentTimeMillis() / 1000L;
         try {
             String raw = httpRequestDirect(appendAuth(fbDb + "/users/" + uid + ".json", tok), "GET", null);
@@ -1165,6 +1398,9 @@ public final class Guard {
                 return out;
             }
             String devBanErr = checkDeviceBanReason(fbDb, devId, tok);
+            if (devBanErr == null && !legacyDevId.isEmpty() && !legacyDevId.equals(devId)) {
+                devBanErr = checkDeviceBanReason(fbDb, legacyDevId, tok);
+            }
             if (devBanErr != null) {
                 out.code = "DEVICE_BANNED";
                 out.error = devBanErr;
@@ -1178,6 +1414,12 @@ public final class Guard {
                 return out;
             }
             String bound = uObj.optString("bound_device_id", "").trim();
+            boolean matchesLegacy = !bound.isEmpty() && !legacyDevId.isEmpty() && bound.equals(legacyDevId);
+            if (matchesLegacy && !legacyDevId.equals(devId)) {
+                httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/bound_device_id.json", tok), "PUT", "\"" + devId + "\"");
+                httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/legacy_device_id.json", tok), "PUT", JSONObject.quote(legacyDevId));
+                bound = devId;
+            }
             if (bound.isEmpty() || !bound.equals(devId)) {
                 out.code = "ACCOUNT_DEVICE_LOCKED";
                 out.error = bound.isEmpty() ? "Device unbound. Please sign in again." : "Account is bound to another device. Contact Admin to unbind.";
@@ -1229,6 +1471,7 @@ public final class Guard {
             return out;
         }
         String devId = getDeviceId(ctx);
+        String legacyDevId = getLegacyDeviceId(ctx);
         long nowSec = System.currentTimeMillis() / 1000L;
 
         try {
@@ -1239,6 +1482,9 @@ public final class Guard {
                 return out;
             }
             String devBanErr = checkDeviceBanReason(fbDb, devId, tok);
+            if (devBanErr == null && !legacyDevId.isEmpty() && !legacyDevId.equals(devId)) {
+                devBanErr = checkDeviceBanReason(fbDb, legacyDevId, tok);
+            }
             if (devBanErr != null) {
                 out.code = "DEVICE_BANNED";
                 out.error = devBanErr;
@@ -1252,6 +1498,11 @@ public final class Guard {
                 return out;
             }
             String bound = uObj.optString("bound_device_id", "").trim();
+            boolean matchesLegacy = !bound.isEmpty() && !legacyDevId.isEmpty() && bound.equals(legacyDevId);
+            if (matchesLegacy && !legacyDevId.equals(devId)) {
+                httpRequestDirect(appendAuth(fbDb + "/users/" + uid + "/bound_device_id.json", tok), "PUT", "\"" + devId + "\"");
+                bound = devId;
+            }
             if (bound.isEmpty() || !bound.equals(devId)) {
                 out.code = "ACCOUNT_DEVICE_LOCKED";
                 out.error = "Account is locked to another device.";
@@ -1287,7 +1538,7 @@ public final class Guard {
                 leg.put("redeemed_at", lic.optLong("redeemed_at", 0L));
                 usedMap.put(legacyDev, leg);
             }
-            if (usedMap.has(devId)) {
+            if (usedMap.has(devId) || (!legacyDevId.isEmpty() && usedMap.has(legacyDevId))) {
                 out.code = "KEY_ALREADY_USED_DEVICE";
                 out.error = "This license key is already activated on this device.";
                 return out;

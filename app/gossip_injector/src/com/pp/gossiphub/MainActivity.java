@@ -806,6 +806,12 @@ public final class MainActivity extends Activity {
         tvDevPill.setTextSize(11f);
         tvDevPill.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         tvDevPill.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        if (Guard.needsAsyncDeviceResolve(this)) {
+            new Thread(() -> {
+                final String permId = Guard.getDeviceId(this);
+                runOnUiThread(() -> tvDevPill.setText(iconTxt(VectorIcons.ICON_PHONE, 0xFF3730A3, permId)));
+            }).start();
+        }
 
         TextView tvDevLock = new TextView(this);
         tvDevLock.setText(tr("১ ডিভাইস", "1 DEVICE"));
