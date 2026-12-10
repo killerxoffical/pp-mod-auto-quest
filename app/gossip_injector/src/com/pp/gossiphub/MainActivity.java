@@ -2257,6 +2257,10 @@ public final class MainActivity extends Activity {
                     "Coins • Gems • Energy • Wave Bypass • Auto-Tap", "ROOT", 19, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
             catalogGames.add(new GameEntry("crazyaim", "Crazy Aim", "com.game.crazy.aim",
                     "Coins • Ammo Boost • Gems • Stage Bypass • Auto-Tap", "ROOT", 22, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
+            catalogGames.add(new GameEntry("penguinfrost", "Penguin Frost Fall", "com.penguin.frost.fall.dg",
+                    "Coins • Energy Boost • Gems • Stage Bypass • Auto-Tap", "ROOT", 26, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
+            catalogGames.add(new GameEntry("deepseadiver", "Deep Sea Diver", "com.deep.sea.diver.dg",
+                    "Coins • Oxygen Boost • Gems • Stage Bypass • Auto-Tap", "ROOT", 26, true, 3, 350, 8, 950, 20, 2400, "09 Dec 2026"));
         }
     }
 
@@ -2270,6 +2274,8 @@ public final class MainActivity extends Activity {
         if ("dragondown".equals(k)) return "com.game.dragondown";
         if ("wavehold".equals(k)) return "com.and.aym.wls";
         if ("crazyaim".equals(k)) return "com.game.crazy.aim";
+        if ("penguinfrost".equals(k)) return "com.penguin.frost.fall.dg";
+        if ("deepseadiver".equals(k)) return "com.deep.sea.diver.dg";
         if ("gossipharbor".equals(k)) return "com.mergegames.gossipharbor";
         return "";
     }
@@ -2285,7 +2291,9 @@ public final class MainActivity extends Activity {
         if ("dragondown".equals(k)) return 5;
         if ("wavehold".equals(k)) return 6;
         if ("crazyaim".equals(k)) return 7;
-        return 10;
+        if ("penguinfrost".equals(k)) return 8;
+        if ("deepseadiver".equals(k)) return 9;
+        return 12;
     }
 
     private void parseCatalogGamesJson(String rawInput) {
@@ -2621,6 +2629,10 @@ public final class MainActivity extends Activity {
             iv.setImageResource(R.drawable.ic_g_wh);
         } else if ("crazyaim".equals(id)) {
             iv.setImageResource(R.drawable.ic_g_ca);
+        } else if ("penguinfrost".equals(id)) {
+            iv.setImageResource(R.drawable.ic_g_pf);
+        } else if ("deepseadiver".equals(id)) {
+            iv.setImageResource(R.drawable.ic_g_ds);
         } else {
             iv.setImageResource(R.drawable.app_icon);
         }
@@ -3210,6 +3222,17 @@ public final class MainActivity extends Activity {
                     nr ? 0xFFA7F3D0 : 0xFFFDE68A);
         }
         refreshMenuToggleTiles();
+        populateDetailFeatures(g);
+        populateDetailGuide(g);
+        if (ivDetIcon != null) {
+            applyGameLogo(ivDetIcon, g);
+        }
+        refreshDetailAccessState(g);
+        refreshChecks();
+        showGamePanel(true);
+    }
+
+    private void populateDetailFeatures(GameEntry g) {
         boolean isRh = "rockethit".equalsIgnoreCase(g.id) || "com.rocket.hit".equals(g.pkg);
         boolean isCc = "chaoscruiser".equalsIgnoreCase(g.id) || "com.RayGaming.ChaosCruiser".equals(g.pkg);
         boolean isCmt = "cryptominer".equalsIgnoreCase(g.id) || "com.mysterytag.cryptominer".equals(g.pkg);
@@ -3217,6 +3240,8 @@ public final class MainActivity extends Activity {
         boolean isDd = "dragondown".equalsIgnoreCase(g.id) || "com.game.dragondown".equals(g.pkg);
         boolean isWh = "wavehold".equalsIgnoreCase(g.id) || "com.and.aym.wls".equals(g.pkg);
         boolean isCa = "crazyaim".equalsIgnoreCase(g.id) || "com.game.crazy.aim".equals(g.pkg);
+        boolean isPf = "penguinfrost".equalsIgnoreCase(g.id) || "com.penguin.frost.fall.dg".equals(g.pkg);
+        boolean isDs = "deepseadiver".equalsIgnoreCase(g.id) || "com.deep.sea.diver.dg".equals(g.pkg);
         if (detailFeaturesList != null) {
             detailFeaturesList.removeAllViews();
             CharSequence[] lines;
@@ -3262,6 +3287,18 @@ public final class MainActivity extends Activity {
                     iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("অ্যামো / এনার্জি বুস্ট ও ভ্যালু লক", "Ammo / Energy Boost & Lock Value")),
                     iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট স্টেজ বাইপাস (Lv. ১-২৫০) + অটো-ট্যাপ", "Smart Stage Bypass (Lv. 1–250) + Auto-Tap"))
                 };
+            } else if (isPf) {
+                lines = new CharSequence[] {
+                    iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো কয়েনস ও জেমস ইনজেক্টর", "Auto Coins & Gems Injector")),
+                    iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("এনার্জি বুস্ট ও ভ্যালু লক", "Energy Boost & Lock Value")),
+                    iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট স্টেজ বাইপাস (Lv. ১-২৫০) + অটো-ট্যাপ", "Smart Stage Bypass (Lv. 1–250) + Auto-Tap"))
+                };
+            } else if (isDs) {
+                lines = new CharSequence[] {
+                    iconTxt(VectorIcons.ICON_COIN, 0xFFD97706, tr("অটো কয়েনস ও জেমস ইনজেক্টর", "Auto Coins & Gems Injector")),
+                    iconTxt(VectorIcons.ICON_BOLT, 0xFF059669, tr("অক্সিজেন / এনার্জি বুস্ট ও ভ্যালু লক", "Oxygen / Energy Boost & Lock Value")),
+                    iconTxt(VectorIcons.ICON_LEVEL, 0xFF0284C7, tr("স্মার্ট স্টেজ বাইপাস (Lv. ১-২৫০) + অটো-ট্যাপ", "Smart Stage Bypass (Lv. 1–250) + Auto-Tap"))
+                };
             } else {
                 lines = new CharSequence[] {
                     iconTxt(VectorIcons.ICON_BOLT, 0xFFEA580C, tr("এনার্জি, কয়েনস ও কাস্টম জেমস অটো ইনজেক্ট", "Auto Energy, Coins & Custom Gems Injector")),
@@ -3279,6 +3316,18 @@ public final class MainActivity extends Activity {
                 detailFeaturesList.addView(tvF);
             }
         }
+    }
+
+    private void populateDetailGuide(GameEntry g) {
+        boolean isRh = "rockethit".equalsIgnoreCase(g.id) || "com.rocket.hit".equals(g.pkg);
+        boolean isCc = "chaoscruiser".equalsIgnoreCase(g.id) || "com.RayGaming.ChaosCruiser".equals(g.pkg);
+        boolean isCmt = "cryptominer".equalsIgnoreCase(g.id) || "com.mysterytag.cryptominer".equals(g.pkg);
+        boolean isPj = "pinjam".equalsIgnoreCase(g.id) || "com.pin.jam".equals(g.pkg);
+        boolean isDd = "dragondown".equalsIgnoreCase(g.id) || "com.game.dragondown".equals(g.pkg);
+        boolean isWh = "wavehold".equalsIgnoreCase(g.id) || "com.and.aym.wls".equals(g.pkg);
+        boolean isCa = "crazyaim".equalsIgnoreCase(g.id) || "com.game.crazy.aim".equals(g.pkg);
+        boolean isPf = "penguinfrost".equalsIgnoreCase(g.id) || "com.penguin.frost.fall.dg".equals(g.pkg);
+        boolean isDs = "deepseadiver".equalsIgnoreCase(g.id) || "com.deep.sea.diver.dg".equals(g.pkg);
         if (tvGuideHdr != null) {
             tvGuideHdr.setText(iconTxt(VectorIcons.ICON_INFO, 0xFF4F46E5, tr("ব্যবহারের নিয়ম", "How to Use")));
         }
@@ -3346,6 +3395,24 @@ public final class MainActivity extends Activity {
                         "2. Pick Coins / Ammo / Gems in dropdown and tap Apply or Lock Value.\n" +
                         "3. Use 'Stage' for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
                 ));
+            } else if (isPf) {
+                tvGuideBody.setText(tr(
+                        "১. 'Launch Penguin Frost Fall + Open Panel' চাপলে গেমের ওপর বাবল আসবে ও অটো-সিঙ্ক হবে।\n" +
+                        "২. Coins / Energy / Gems বেছে ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock Value দিন।\n" +
+                        "৩. 'Stage' দিয়ে স্টেজ আনলক (ম্যাক্স ২৫০) ও 'Auto-Tap' স্পিড কন্ট্রোল করুন!",
+                        "1. Tap 'Launch Penguin Frost Fall + Open Panel' to auto-connect.\n" +
+                        "2. Pick Coins / Energy / Gems in dropdown and tap Apply or Lock Value.\n" +
+                        "3. Use 'Stage' for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
+                ));
+            } else if (isDs) {
+                tvGuideBody.setText(tr(
+                        "১. 'Launch Deep Sea Diver + Open Panel' চাপলে গেমের ওপর বাবল আসবে ও অটো-সিঙ্ক হবে।\n" +
+                        "২. Coins / Oxygen / Gems বেছে ইচ্ছামতো সংখ্যা দিয়ে Apply বা Lock Value দিন।\n" +
+                        "৩. 'Stage' দিয়ে স্টেজ আনলক (ম্যাক্স ২৫০) ও 'Auto-Tap' স্পিড কন্ট্রোল করুন!",
+                        "1. Tap 'Launch Deep Sea Diver + Open Panel' to auto-connect.\n" +
+                        "2. Pick Coins / Oxygen / Gems in dropdown and tap Apply or Lock Value.\n" +
+                        "3. Use 'Stage' for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
+                ));
             } else {
                 tvGuideBody.setText(tr(
                         "১. 'Launch Gossip Harbor + Open Panel' চাপলে গেমের ওপর PP লোগো চলে আসবে ও অটো-সিঙ্ক হবে।\n" +
@@ -3357,12 +3424,6 @@ public final class MainActivity extends Activity {
                 ));
             }
         }
-        if (ivDetIcon != null) {
-            applyGameLogo(ivDetIcon, g);
-        }
-        refreshDetailAccessState(g);
-        refreshChecks();
-        showGamePanel(true);
     }
 
     private void refreshDetailAccessState(GameEntry g) {

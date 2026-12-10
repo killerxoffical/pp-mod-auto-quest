@@ -176,6 +176,14 @@ public final class OverlayService extends Service {
         return "crazyaim".equalsIgnoreCase(activeGameId) || "com.game.crazy.aim".equals(activeGamePkg);
     }
 
+    private boolean isPenguinFrostMode() {
+        return "penguinfrost".equalsIgnoreCase(activeGameId) || "com.penguin.frost.fall.dg".equals(activeGamePkg);
+    }
+
+    private boolean isDeepSeaDiverMode() {
+        return "deepseadiver".equalsIgnoreCase(activeGameId) || "com.deep.sea.diver.dg".equals(activeGamePkg);
+    }
+
     private boolean isGossipMode() {
         return "gossipharbor".equalsIgnoreCase(activeGameId);
     }
@@ -193,6 +201,8 @@ public final class OverlayService extends Service {
         if (isDragonDownMode()) return 250;
         if (isWaveholdMode()) return 250;
         if (isCrazyAimMode()) return 250;
+        if (isPenguinFrostMode()) return 250;
+        if (isDeepSeaDiverMode()) return 250;
         if (isGossipMode()) return 200;
         return 150;
     }
@@ -224,7 +234,9 @@ public final class OverlayService extends Service {
                     : (isDragonDownMode() ? "Dragon Down"
                     : (isWaveholdMode() ? "Wavehold:Last Stand"
                     : (isCrazyAimMode() ? "Crazy Aim"
-                    : (isGossipMode() ? "Gossip Harbor" : activeGameId)))))));
+                    : (isPenguinFrostMode() ? "Penguin Frost Fall"
+                    : (isDeepSeaDiverMode() ? "Deep Sea Diver"
+                    : (isGossipMode() ? "Gossip Harbor" : activeGameId)))))))));
         }
 
         String gp = (intent != null && intent.hasExtra("game_pkg"))
@@ -240,7 +252,9 @@ public final class OverlayService extends Service {
                     : (isDragonDownMode() ? "com.game.dragondown"
                     : (isWaveholdMode() ? "com.and.aym.wls"
                     : (isCrazyAimMode() ? "com.game.crazy.aim"
-                    : (isGossipMode() ? "com.mergegames.gossipharbor" : "")))))));
+                    : (isPenguinFrostMode() ? "com.penguin.frost.fall.dg"
+                    : (isDeepSeaDiverMode() ? "com.deep.sea.diver.dg"
+                    : (isGossipMode() ? "com.mergegames.gossipharbor" : "")))))))));
         }
     }
 
@@ -1187,7 +1201,7 @@ public final class OverlayService extends Service {
             sendCmd("STOP_AUTOTAP");
             String stoppedTxt = isRocketHit() ? "Auto-Fire stopped"
                     : (isCcMode() ? "Auto-Drive stopped"
-                    : ((isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode()) ? "Auto-Tap stopped" : "AI Auto Play stopped"));
+                    : ((isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) ? "Auto-Tap stopped" : "AI Auto Play stopped"));
             showCustomPillToast(stoppedTxt);
             return;
         }
@@ -1202,7 +1216,7 @@ public final class OverlayService extends Service {
         }, 120);
         String startedTxt = isRocketHit() ? "Auto-Fire ON • Tap bubble to stop"
                 : (isCcMode() ? "Auto-Drive ON • Tap bubble to stop"
-                : ((isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode()) ? "Auto-Tap ON • Tap bubble to stop" : "AI ON • Tap bubble to stop"));
+                : ((isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) ? "Auto-Tap ON • Tap bubble to stop" : "AI ON • Tap bubble to stop"));
         showCustomPillToast(startedTxt);
     }
 
@@ -1266,7 +1280,7 @@ public final class OverlayService extends Service {
             }
             return;
         }
-        if (isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode()) {
+        if (isCmtMode() || isPinJamMode() || isDragonDownMode() || isWaveholdMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) {
             if (isAutoPlaying) {
                 btnAutoPlay.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Auto-Tap ON"));
                 btnAutoPlay.setTextColor(Color.WHITE);
@@ -1361,6 +1375,8 @@ public final class OverlayService extends Service {
         else if ("dragondown".equals(gid) || isDragonDownMode()) iv.setImageResource(R.drawable.ic_g_dd);
         else if ("wavehold".equals(gid) || isWaveholdMode()) iv.setImageResource(R.drawable.ic_g_wh);
         else if ("crazyaim".equals(gid) || isCrazyAimMode()) iv.setImageResource(R.drawable.ic_g_ca);
+        else if ("penguinfrost".equals(gid) || isPenguinFrostMode()) iv.setImageResource(R.drawable.ic_g_pf);
+        else if ("deepseadiver".equals(gid) || isDeepSeaDiverMode()) iv.setImageResource(R.drawable.ic_g_ds);
         else iv.setImageResource(R.drawable.app_icon);
     }
 
@@ -1419,6 +1435,13 @@ public final class OverlayService extends Service {
             btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
             selectResourceTab("GOLD");
         } else if (isCrazyAimMode()) {
+            energyDigits = "99";
+            goldDigits = "50000";
+            gemDigits = "1000";
+            levelDigits = "25";
+            btnAutoSync.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Sync All"));
+            selectResourceTab("GOLD");
+        } else if (isPenguinFrostMode() || isDeepSeaDiverMode()) {
             energyDigits = "99";
             goldDigits = "50000";
             gemDigits = "1000";
@@ -1487,7 +1510,7 @@ public final class OverlayService extends Service {
             if ("GOLD".equals(activeKind)) presets = new String[] { "1000", "5000", "25000", "100000", "500000", "999999" };
             else if ("ENERGY".equals(activeKind)) presets = new String[] { "10", "25", "50", "99", "250", "999" };
             else presets = new String[] { "100", "500", "1000", "5000", "25000", "100000" };
-        } else if (isCrazyAimMode()) {
+        } else if (isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) {
             if ("GOLD".equals(activeKind)) presets = new String[] { "1000", "5000", "25000", "100000", "500000", "999999" };
             else if ("ENERGY".equals(activeKind)) presets = new String[] { "10", "25", "50", "99", "250", "999" };
             else presets = new String[] { "100", "500", "1000", "5000", "25000", "100000" };
@@ -1617,6 +1640,34 @@ public final class OverlayService extends Service {
                 btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, "Apply Gems"));
                 btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
             }
+        } else if (isPenguinFrostMode()) {
+            if ("GOLD".equals(kind)) {
+                lblTarget.setText("COINS");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, "Apply Coins"));
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
+            } else if ("ENERGY".equals(kind)) {
+                lblTarget.setText("ENERGY / BOOST");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Apply Energy"));
+                btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
+            } else {
+                lblTarget.setText("GEMS");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, "Apply Gems"));
+                btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
+            }
+        } else if (isDeepSeaDiverMode()) {
+            if ("GOLD".equals(kind)) {
+                lblTarget.setText("COINS");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_COIN, Color.WHITE, 13, "Apply Coins"));
+                btnApply.setBackground(gradBg(0xFFF59E0B, 0xFFD97706, 8));
+            } else if ("ENERGY".equals(kind)) {
+                lblTarget.setText("OXYGEN / ENERGY");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_BOLT, Color.WHITE, 13, "Apply Oxygen"));
+                btnApply.setBackground(gradBg(0xFF059669, 0xFF10B981, 8));
+            } else {
+                lblTarget.setText("GEMS");
+                btnApply.setText(VectorIcons.spanLabel(this, VectorIcons.ICON_GEM, Color.WHITE, 13, "Apply Gems"));
+                btnApply.setBackground(gradBg(0xFF4F46E5, 0xFF7C3AED, 8));
+            }
         } else {
             if ("GOLD".equals(kind)) {
                 lblTarget.setText("COINS");
@@ -1660,7 +1711,7 @@ public final class OverlayService extends Service {
         int color = 0xFF0F172A;
         int icon = VectorIcons.ICON_BOLT;
         if ("LEVEL".equals(kind)) {
-            label = isWaveholdMode() ? "Wave" : ((isRocketHit() || isPinJamMode() || isDragonDownMode() || isCrazyAimMode()) ? "Stage" : "Level");
+            label = isWaveholdMode() ? "Wave" : ((isRocketHit() || isPinJamMode() || isDragonDownMode() || isCrazyAimMode() || isPenguinFrostMode() || isDeepSeaDiverMode()) ? "Stage" : "Level");
             color = 0xFF0284C7;
             icon = VectorIcons.ICON_LEVEL;
         } else if (isRocketHit()) {
@@ -1686,6 +1737,18 @@ public final class OverlayService extends Service {
         } else if (isWaveholdMode()) {
             if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
             else if ("ENERGY".equals(kind)) { label = "Energy"; color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = "Gems"; color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+        } else if (isCrazyAimMode()) {
+            if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if ("ENERGY".equals(kind)) { label = "Ammo / Energy"; color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = "Gems"; color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+        } else if (isPenguinFrostMode()) {
+            if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if ("ENERGY".equals(kind)) { label = "Energy / Boost"; color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
+            else { label = "Gems"; color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
+        } else if (isDeepSeaDiverMode()) {
+            if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
+            else if ("ENERGY".equals(kind)) { label = "Oxygen / Energy"; color = 0xFF059669; icon = VectorIcons.ICON_BOLT; }
             else { label = "Gems"; color = 0xFF4F46E5; icon = VectorIcons.ICON_GEM; }
         } else if (isGossipMode()) {
             if ("GOLD".equals(kind)) { label = "Coins"; color = 0xFFD97706; icon = VectorIcons.ICON_COIN; }
@@ -1740,6 +1803,16 @@ public final class OverlayService extends Service {
         } else if (isCrazyAimMode()) {
             items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
             items.add(new String[] { "ENERGY", "Ammo / Energy" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { "GEM", "Gems" }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { "LEVEL", "Stage" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+        } else if (isPenguinFrostMode()) {
+            items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { "ENERGY", "Energy / Boost" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
+            items.add(new String[] { "GEM", "Gems" }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
+            items.add(new String[] { "LEVEL", "Stage" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
+        } else if (isDeepSeaDiverMode()) {
+            items.add(new String[] { "GOLD", "Coins" }); icons.add(new int[] { VectorIcons.ICON_COIN, 0xFFD97706 });
+            items.add(new String[] { "ENERGY", "Oxygen / Energy" }); icons.add(new int[] { VectorIcons.ICON_BOLT, 0xFF059669 });
             items.add(new String[] { "GEM", "Gems" }); icons.add(new int[] { VectorIcons.ICON_GEM, 0xFF4F46E5 });
             items.add(new String[] { "LEVEL", "Stage" }); icons.add(new int[] { VectorIcons.ICON_LEVEL, 0xFF0284C7 });
         } else if (isGossipMode()) {
@@ -2057,6 +2130,20 @@ public final class OverlayService extends Service {
         } else if (isCrazyAimMode()) {
             addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, "Coins, Ammo & Gems",
                     "Pick Coins, Ammo / Energy or Gems from dropdown & tap Apply or Lock Value.");
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Stage Bypass (Max Lv. 250)",
+                    "Select Stage, enter target stage (1-250) and tap Unlock Lv.");
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, "Auto-Tap & Speed",
+                    "Tap Auto-Tap to automate taps and switch Safe / Fast / Turbo speed anytime.");
+        } else if (isPenguinFrostMode()) {
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, "Coins, Energy & Gems",
+                    "Pick Coins, Energy / Boost or Gems from dropdown & tap Apply or Lock Value.");
+            addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Stage Bypass (Max Lv. 250)",
+                    "Select Stage, enter target stage (1-250) and tap Unlock Lv.");
+            addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, "Auto-Tap & Speed",
+                    "Tap Auto-Tap to automate taps and switch Safe / Fast / Turbo speed anytime.");
+        } else if (isDeepSeaDiverMode()) {
+            addGuideRow(VectorIcons.ICON_COIN, 0xFFD97706, "Coins, Oxygen & Gems",
+                    "Pick Coins, Oxygen / Energy or Gems from dropdown & tap Apply or Lock Value.");
             addGuideRow(VectorIcons.ICON_LEVEL, 0xFF0284C7, "Stage Bypass (Max Lv. 250)",
                     "Select Stage, enter target stage (1-250) and tap Unlock Lv.");
             addGuideRow(VectorIcons.ICON_BOLT, 0xFF059669, "Auto-Tap & Speed",

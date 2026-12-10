@@ -266,6 +266,14 @@ public final class RootMemWorker {
         return "crazyaim".equals(activeGameId) || "com.game.crazy.aim".equals(activeGamePkg);
     }
 
+    private static boolean isPenguinFrostMode() {
+        return "penguinfrost".equals(activeGameId) || "com.penguin.frost.fall.dg".equals(activeGamePkg);
+    }
+
+    private static boolean isDeepSeaDiverMode() {
+        return "deepseadiver".equals(activeGameId) || "com.deep.sea.diver.dg".equals(activeGamePkg);
+    }
+
     private static boolean isGossipMode() {
         return "gossipharbor".equals(activeGameId) || "com.mergegames.gossipharbor".equals(activeGamePkg);
     }
@@ -285,6 +293,8 @@ public final class RootMemWorker {
         if (isDragonDownMode()) return 250;
         if (isWaveholdMode()) return 250;
         if (isCrazyAimMode()) return 250;
+        if (isPenguinFrostMode()) return 250;
+        if (isDeepSeaDiverMode()) return 250;
         if (isGossipMode()) return 200;
         return 150;
     }
@@ -297,6 +307,8 @@ public final class RootMemWorker {
         if (isDragonDownMode()) return "Dragon Down";
         if (isWaveholdMode()) return "Wavehold:Last Stand";
         if (isCrazyAimMode()) return "Crazy Aim";
+        if (isPenguinFrostMode()) return "Penguin Frost Fall";
+        if (isDeepSeaDiverMode()) return "Deep Sea Diver";
         if (isGossipMode()) return "Gossip Harbor";
         return activeGameId.isEmpty() ? "Game" : activeGameId;
     }
@@ -324,7 +336,9 @@ public final class RootMemWorker {
                         || (isPinJamMode() && "com.pin.jam".equals(cmd))
                         || (isDragonDownMode() && "com.game.dragondown".equals(cmd))
                         || (isWaveholdMode() && "com.and.aym.wls".equals(cmd))
-                        || (isCrazyAimMode() && "com.game.crazy.aim".equals(cmd))) {
+                        || (isCrazyAimMode() && "com.game.crazy.aim".equals(cmd))
+                        || (isPenguinFrostMode() && "com.penguin.frost.fall.dg".equals(cmd))
+                        || (isDeepSeaDiverMode() && "com.deep.sea.diver.dg".equals(cmd))) {
                     try {
                         gamePid = Integer.parseInt(name);
                         gameName = cmd;
@@ -1268,6 +1282,8 @@ public final class RootMemWorker {
         else if (isDragonDownMode()) pkgDir = "com.game.dragondown";
         else if (isWaveholdMode()) pkgDir = "com.and.aym.wls";
         else if (isCrazyAimMode()) pkgDir = "com.game.crazy.aim";
+        else if (isPenguinFrostMode()) pkgDir = "com.penguin.frost.fall.dg";
+        else if (isDeepSeaDiverMode()) pkgDir = "com.deep.sea.diver.dg";
 
         File baseData = new File("/data/data/" + pkgDir);
         if (!baseData.exists()) baseData = new File("/data/user/0/" + pkgDir);
