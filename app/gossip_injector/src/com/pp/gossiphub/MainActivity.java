@@ -3578,10 +3578,10 @@ public final class MainActivity extends Activity {
         ts.setText(tr(
                 "Root দিয়ে অটোমেটিকভাবে সবকিছু রিসেট হচ্ছে:\n" +
                 "• গেম ডেটা, SSAID (Android ID), Ad ID, AppSetId ও Play Games ক্যাশ।\n" +
-                "• নতুন অ্যাকাউন্টে Gems <= 400 ও Energy <= 300 রাখুন (পুরোনো ব্যানড সেভ রিস্টোর করবেন না)।",
+                "• Android 8+ ফোনে রিসেটের পর 'Reboot Phone Now' দিয়ে একবার রিস্টার্ট করুন এবং নতুন অ্যাকাউন্টে Gems <= 400 ও Energy <= 300 রাখুন।",
                 "Everything resets automatically via Root:\n" +
-                "• Game traces, SSAID (Android ID), Ad ID, AppSetId & Play Games auto-login.\n" +
-                "• Keep Gems <= 400 & Energy <= 300 in new account (do not restore old flagged save)."));
+                "• Game traces, SSAID (Android ID), Ad ID, AppSetId & Play Games cache.\n" +
+                "• On Android 8+, tap 'Reboot Phone Now' after reset to activate the new Android ID, and keep Gems <= 400 & Energy <= 300."));
         ts.setTextColor(0xFF334155);
         ts.setTextSize(11.5f);
         ts.setLineSpacing(dp(2), 1.0f);
@@ -3598,9 +3598,23 @@ public final class MainActivity extends Activity {
         box.addView(tvLog);
         box.addView(space(10));
 
+        final Button btnRebootNow = makeGradBtn(iconTxt(VectorIcons.ICON_RESTORE, Color.WHITE,
+                tr("Reboot Phone Now (নতুন ID চালু করতে রিস্টার্ট করুন)", "Reboot Phone Now (Apply New Android ID)")),
+                0xFF059669, 0xFF047857, v -> {
+            showToastPill(tr("ফোন রিস্টার্ট হচ্ছে...", "Rebooting device to apply new Android ID..."));
+            new Thread(() -> {
+                String suBin = findSuBinaryPath();
+                if (suBin == null) suBin = "su";
+                try {
+                    Runtime.getRuntime().exec(new String[] { suBin, "-c", "svc power reboot || reboot" });
+                } catch (Throwable ignored) {}
+            }).start();
+        });
+        btnRebootNow.setVisibility(View.GONE);
+
         final Button btnRunReset = makeGradBtn(iconTxt(VectorIcons.ICON_BOLT, Color.WHITE, tr("আবার রিসেট করুন (Root)", "Re-Run Auto Ban Fix (Root)")),
                 0xFFDC2626, 0xFFB91C1C, null);
-        btnRunReset.setOnClickListener(v -> runIdentityResetTool(tvLog, btnRunReset));
+        btnRunReset.setOnClickListener(v -> runIdentityResetTool(tvLog, btnRunReset, btnRebootNow));
 
         Button btnClose = new Button(this);
         btnClose.setText(tr("বন্ধ করুন", "Close"));
@@ -3610,6 +3624,8 @@ public final class MainActivity extends Activity {
         btnClose.setBackground(cardBg(0xFFF1F5F9, 10, 0xFFE2E8F0, 1));
         btnClose.setPadding(dp(12), dp(9), dp(12), dp(9));
 
+        box.addView(btnRebootNow);
+        box.addView(space(7));
         box.addView(btnRunReset);
         box.addView(space(7));
         box.addView(btnClose);
@@ -3622,16 +3638,17 @@ public final class MainActivity extends Activity {
         dlg.show();
 
         // Automatically execute full root ban reset immediately on open
-        runIdentityResetTool(tvLog, btnRunReset);
+        runIdentityResetTool(tvLog, btnRunReset, btnRebootNow);
     }
 
-    private void runIdentityResetTool(final TextView tvLog, final Button btnRun) {
+    private void runIdentityResetTool(final TextView tvLog, final Button btnRun, final Button btnReboot) {
         if (identityResetRunning) {
             showToastPill(tr("রিসেট ইতিমধ্যে চলছে, একটু অপেক্ষা করুন...", "Reset already in progress, please wait..."));
             return;
         }
         identityResetRunning = true;
         btnRun.setEnabled(false);
+        if (btnReboot != null) btnReboot.setVisibility(View.GONE);
         btnRun.setText(tr("অটো রিসেট হচ্ছে (৫-১০ সেকেন্ড)...", "Auto Resetting All IDs (5-10s)..."));
         tvLog.setText("Running safe root cleanup (no app uninstall)...");
         tvLog.setTextColor(0xFF0F172A);
@@ -3639,7 +3656,6 @@ public final class MainActivity extends Activity {
             String suBin = findSuBinaryPath();
             if (suBin == null) suBin = "su";
             String targetPkg = "com.mergegames.gossipharbor";
-            String newUuid = java.util.UUID.randomUUID().toString();
             java.security.SecureRandom sr = new java.security.SecureRandom();
             StringBuilder hexSb = new StringBuilder();
             for (int i = 0; i < 8; i++) hexSb.append(String.format("%02x", sr.nextInt(256)));
@@ -3647,28 +3663,26 @@ public final class MainActivity extends Activity {
 
             String sh =
                 "PKG='" + targetPkg + "'\n" +
-                "NEW_AD='" + newUuid + "'\n" +
                 "NEW_HEX='" + newHex16 + "'\n" +
                 "UID_OUT=$(id 2>/dev/null)\n" +
                 "case \"$UID_OUT\" in *\"uid=0\"*) ;; *) echo 'NO_ROOT_UID0'; exit 1;; esac\n" +
                 "am force-stop \"$PKG\" >/dev/null 2>&1\n" +
                 "pm clear \"$PKG\" >/dev/null 2>&1\n" +
-                "for DDIR in \"/data/data/$PKG\" \"/data/user/0/$PKG\" \"/data/user_de/0/$PKG\"; do\n" +
-                "  [ -d \"$DDIR\" ] || continue\n" +
-                "  rm -rf \"$DDIR/shared_prefs\" \"$DDIR/files\" \"$DDIR/databases\" \"$DDIR/cache\" \"$DDIR/code_cache\" \"$DDIR/no_backup\" \"$DDIR\"/app_* 2>/dev/null || true\n" +
-                "done\n" +
+                "rm -rf \"/data/user_de/0/$PKG\"/* 2>/dev/null || true\n" +
                 "rm -rf \"/sdcard/Android/data/$PKG\" \"/storage/emulated/0/Android/data/$PKG\" \"/sdcard/Android/media/$PKG\" \"/storage/emulated/0/Android/media/$PKG\" 2>/dev/null || true\n" +
                 "rm -rf /sdcard/.microfun* /sdcard/.mergegames* /sdcard/.gossip* /sdcard/Android/data/.microfun* /sdcard/Documents/.microfun* 2>/dev/null || true\n" +
-                "echo '[OK] Wiped game data, user_de & external traces (APK & OBB kept safe)'\n" +
+                "echo '[OK] Cleared game data & external traces (APK & OBB safe)'\n" +
                 "SDK=$(getprop ro.build.version.sdk 2>/dev/null)\n" +
                 "SSAID='/data/system/users/0/settings_ssaid.xml'\n" +
                 "SSAID_DONE=0\n" +
+                "ABX2X=$(command -v abx2xml 2>/dev/null || echo '/system/bin/abx2xml')\n" +
+                "X2ABX=$(command -v xml2abx 2>/dev/null || echo '/system/bin/xml2abx')\n" +
                 "if [ -f \"$SSAID\" ]; then\n" +
-                "  if head -c 4 \"$SSAID\" 2>/dev/null | grep -q 'ABX' && command -v abx2xml >/dev/null 2>&1; then\n" +
-                "    abx2xml \"$SSAID\" /data/local/tmp/_ssaid.xml 2>/dev/null\n" +
+                "  if head -c 4 \"$SSAID\" 2>/dev/null | grep -aq 'ABX' && [ -x \"$ABX2X\" ] && [ -x \"$X2ABX\" ]; then\n" +
+                "    \"$ABX2X\" \"$SSAID\" /data/local/tmp/_ssaid.xml 2>/dev/null\n" +
                 "    if grep -q \"$PKG\" /data/local/tmp/_ssaid.xml 2>/dev/null; then\n" +
                 "      sed -i \"/$PKG/s/value=\\\"[^\\\"]*\\\"/value=\\\"$NEW_HEX\\\"/g; /$PKG/s/defaultValue=\\\"[^\\\"]*\\\"/defaultValue=\\\"$NEW_HEX\\\"/g\" /data/local/tmp/_ssaid.xml 2>/dev/null || true\n" +
-                "      xml2abx /data/local/tmp/_ssaid.xml \"$SSAID\" 2>/dev/null && SSAID_DONE=1\n" +
+                "      \"$X2ABX\" /data/local/tmp/_ssaid.xml \"$SSAID\" 2>/dev/null && SSAID_DONE=1\n" +
                 "    fi\n" +
                 "    rm -f /data/local/tmp/_ssaid.xml\n" +
                 "  elif grep -q \"$PKG\" \"$SSAID\" 2>/dev/null; then\n" +
@@ -3676,8 +3690,14 @@ public final class MainActivity extends Activity {
                 "  fi\n" +
                 "  chown 1000:1000 \"$SSAID\" 2>/dev/null; chmod 600 \"$SSAID\" 2>/dev/null; restorecon \"$SSAID\" >/dev/null 2>&1 || true\n" +
                 "fi\n" +
-                "if [ \"$SSAID_DONE\" = '1' ]; then\n" +
-                "  echo \"[OK] Rotated Android 8+ SSAID -> $NEW_HEX (reboot once if ban stays)\"\n" +
+                "NEED_REBOOT=0\n" +
+                "if [ -n \"$SDK\" ] && [ \"$SDK\" -ge 26 ] 2>/dev/null; then\n" +
+                "  NEED_REBOOT=1\n" +
+                "  if [ \"$SSAID_DONE\" = '1' ]; then\n" +
+                "    echo \"[OK] Rotated Android 8+ SSAID -> $NEW_HEX\"\n" +
+                "  else\n" +
+                "    echo '[INFO] Android 8+ SSAID ready (Reboot required to apply)'\n" +
+                "  fi\n" +
                 "elif [ -n \"$SDK\" ] && [ \"$SDK\" -le 25 ] 2>/dev/null; then\n" +
                 "  settings put secure android_id \"$NEW_HEX\" 2>/dev/null\n" +
                 "  echo \"[OK] Updated android_id -> $NEW_HEX\"\n" +
@@ -3689,15 +3709,13 @@ public final class MainActivity extends Activity {
                 "am force-stop com.android.adservices.api >/dev/null 2>&1\n" +
                 "for GMS_DIR in /data/data/com.google.android.gms /data/user/0/com.google.android.gms; do\n" +
                 "  [ -d \"$GMS_DIR\" ] || continue\n" +
-                "  AD_XML=\"$GMS_DIR/shared_prefs/adid_settings.xml\"\n" +
-                "  if [ -f \"$AD_XML\" ]; then\n" +
-                "    sed -i \"s/\\(name=\\\"adid_key\\\"[^>]*>\\)[^<]*/\\1$NEW_AD/\" \"$AD_XML\" 2>/dev/null || rm -f \"$AD_XML\"\n" +
-                "  fi\n" +
-                "  rm -f \"$GMS_DIR\"/shared_prefs/*app_set*.xml \"$GMS_DIR\"/shared_prefs/com.google.android.gms.appid.xml \"$GMS_DIR\"/shared_prefs/games*.xml \"$GMS_DIR\"/databases/games_*.db* \"$GMS_DIR\"/databases/*appset* 2>/dev/null || true\n" +
+                "  rm -f \"$GMS_DIR\"/shared_prefs/adid_settings.xml \"$GMS_DIR\"/shared_prefs/*adid* \"$GMS_DIR\"/files/datastore/*adid* 2>/dev/null || true\n" +
+                "  rm -f \"$GMS_DIR\"/shared_prefs/*app_set* \"$GMS_DIR\"/shared_prefs/com.google.android.gms.appid.xml \"$GMS_DIR\"/shared_prefs/games*.xml \"$GMS_DIR\"/databases/games_*.db* \"$GMS_DIR\"/databases/*appset* 2>/dev/null || true\n" +
                 "done\n" +
-                "rm -rf /data/user_de/0/com.google.android.adservices.api/shared_prefs/* /data/user_de/0/com.android.adservices.api/shared_prefs/* 2>/dev/null || true\n" +
-                "echo \"[OK] Auto-rotated Ad ID -> $NEW_AD\"\n" +
-                "echo '[OK] Cleared AppSetId & Play Games auto-login cleanly'\n" +
+                "pm clear com.google.android.adservices.api >/dev/null 2>&1 || true\n" +
+                "pm clear com.android.adservices.api >/dev/null 2>&1 || true\n" +
+                "echo '[OK] Cleared Ad ID, AppSetId & Play Games auto-login (fresh on next launch)'\n" +
+                "if [ \"$NEED_REBOOT\" = '1' ]; then echo '[ACTION] Tap Reboot Phone Now before opening Gossip Harbor!'; fi\n" +
                 "echo 'DONE_RESET'\n";
 
             StringBuilder out = new StringBuilder();
@@ -3715,6 +3733,7 @@ public final class MainActivity extends Activity {
             }
             final String logTxt = out.toString().trim();
             final boolean ok = rc == 0 && logTxt.contains("DONE_RESET");
+            final boolean needReboot = logTxt.contains("Tap Reboot Phone Now");
             ui.post(() -> {
                 identityResetRunning = false;
                 btnRun.setEnabled(true);
@@ -3722,8 +3741,10 @@ public final class MainActivity extends Activity {
                 tvLog.setText(logTxt.isEmpty() ? "Root access failed (grant SU permission in Magisk / KernelSU / APatch)" : logTxt);
                 tvLog.setTextColor(ok ? 0xFF047857 : 0xFFDC2626);
                 if (ok) {
-                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, tr("সব রিসেট সম্পন্ন! তারপরও ব্যান দেখালে ফোন একবার রিস্টার্ট করে গেম খুলুন",
-                            "Reset Done! If ban persists on Android 8+, reboot once & launch game")));
+                    if (btnReboot != null && needReboot) btnReboot.setVisibility(View.VISIBLE);
+                    showToastPill(iconTxt(VectorIcons.ICON_CHECK, 0xFF10B981, needReboot
+                            ? tr("রিসেট সম্পন্ন! নিচে 'Reboot Phone Now' টিপে রিস্টার্ট দিন", "Reset Done! Tap 'Reboot Phone Now' below")
+                            : tr("রিসেট সম্পন্ন! এখন Gossip Harbor চালু করুন", "Reset Done! Launch Gossip Harbor now")));
                 } else {
                     showToastPill(iconTxt(VectorIcons.ICON_WARN, 0xFFF59E0B, tr("রুট পারমিশন দিন বা লগ দেখুন", "Grant Root permission & check log")));
                 }
