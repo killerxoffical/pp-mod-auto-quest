@@ -3039,10 +3039,11 @@
     "no_data": false,
     "is_official": true,
     "total_quests_count": 49,
-    "selected_quests_count": 2,
+    "selected_quests_count": 3,
     "selected_quest_ids": [
       "CgkI0_fOz_QKEAIQGA",
-      "CgkI0_fOz_QKEAIQGQ"
+      "CgkI0_fOz_QKEAIQGQ",
+      "CgkI0_fOz_QKEAIQIQ"
     ],
     "selected_quests": [
       {
@@ -3062,6 +3063,15 @@
         "achievementType": "STANDARD",
         "totalSteps": null,
         "unlockedIconUrl": "https://lh3.googleusercontent.com/R2gTNEW7jJy003mvAy2Fv10wITXoMFRTvH3xii2JVI7vButUo9C3KnOLbakYqLIjMQg"
+      },
+      {
+        "id": "CgkI0_fOz_QKEAIQIQ",
+        "name": "Bird Collector",
+        "description": "Get 3 birds",
+        "experiencePoints": 500,
+        "achievementType": "STANDARD",
+        "totalSteps": null,
+        "unlockedIconUrl": "https://lh3.googleusercontent.com/3h5dsC85hkgqP1Qimq4fmRbWpnlTfhS91BPE6BZclL73-auCvAkAgm1UCNpA7x6t_g"
       }
     ],
     "all_quests": [
