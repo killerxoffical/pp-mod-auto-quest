@@ -8343,7 +8343,8 @@ def auto_claim_game_quest_box():
         if not quests_list:
             return None
         pkg_low = app_package.lower()
-        title_words = [w for w in re.split(r'[^a-z0-9]+', game_title.lower()) if len(w) >= 3 and w not in ("all", "quest", "game", "mod")]
+        raw_gt = game_title.lower().strip()
+        title_words = [w for w in re.split(r'[^a-z0-9]+', raw_gt) if len(w) >= 3 and w not in ("all", "quest", "game", "mod", "the", "and", "with")]
         if pkg_low:
             for q in quests_list:
                 if str(q.get("package") or "").strip().lower() == pkg_low:
@@ -8351,14 +8352,11 @@ def auto_claim_game_quest_box():
         if title_words:
             for q in quests_list:
                 qt = str(q.get("title") or "").lower()
-                if any(w in qt for w in title_words):
+                steps_txt = " ".join((str(s.get("title") or "") + " " + str(s.get("subtitle") or "")).lower() for s in (q.get("steps") or []))
+                blob = qt + " " + steps_txt
+                hits = sum(1 for w in title_words if w in blob)
+                if hits >= min(2, len(title_words)) or (len(title_words) == 1 and hits == 1):
                     return q
-        for q in quests_list:
-            tot = int(q.get("total_steps") or 0)
-            done = int(q.get("completed_steps") or 0)
-            st = str(q.get("status") or "").lower()
-            if st in ("claimable", "completed") or (tot > 0 and done >= tot):
-                return q
         return None
 
     target_quest = None
