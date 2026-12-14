@@ -7884,6 +7884,15 @@ def unlock_portal_service_quests():
     if not client_sig and app_package == PLAY_GAMES_PACKAGE:
         client_sig = "58e71785c961e7328ea9c76de647f8f6c4403b39"
 
+    # If promo_id was passed (or Play Store Quest wasn't started yet), activate quest automatically first
+    req_promo_id = str(data.get("promo_id") or "").strip()
+    if req_promo_id and email and master_token:
+        try:
+            from play_points_checker import perform_fdfe_quest_action
+            perform_fdfe_quest_action(email, master_token, req_promo_id, action="start", gsf_android_id=android_id)
+        except Exception as st_err:
+            print(f"[-] Start quest pre-step notice: {st_err}")
+
     # Authenticate with Google Play Games (Check pre-warmed token first for 0ms latency!)
     game_token = None
     warm_key = (email.lower(), app_package) if email else None
@@ -8579,28 +8588,77 @@ def get_portal_single_game_progress():
         return re.findall(r"\b(?:\d+|i{1,3}|i[vx]|v|v?i{1,3}|ix|x)\b", str(s or "").lower())
 
     pkg_low = str(app_package or "").strip().lower()
-    title_words = [w for w in re.split(r'[^a-z0-9]+', str(service.get("title") or "").lower()) if len(w) >= 3 and w not in ("all", "quest", "game", "mod")]
+    raw_game_title = str(service.get("title") or "").strip().lower()
+    title_words = [w for w in re.split(r'[^a-z0-9]+', raw_game_title) if len(w) >= 3 and w not in ("all", "quest", "game", "mod", "the", "and", "with")]
     matched_box = None
+    best_box_score = 0
+    all_q_names = {_clean_match_txt(qd.get("name", "")) for qd in all_game_quests if qd.get("name")}
+
     for fq in (fdfe_quests_res or []):
         fq_pkg = str(fq.get("package") or "").strip().lower()
         fq_title = str(fq.get("title") or "").lower()
+        steps_blob = " ".join(
+            (str(s.get("title") or "") + " " + str(s.get("subtitle") or "")).lower()
+            for s in (fq.get("steps") or [])
+        )
+        b_score = 0
         if pkg_low and fq_pkg == pkg_low:
+            b_score = 1000
+        elif raw_game_title and (raw_game_title in fq_title or raw_game_title in steps_blob):
+            b_score = 500
+        elif title_words:
+            in_title = sum(1 for w in title_words if w in fq_title)
+            in_steps = sum(1 for w in title_words if w in steps_blob)
+            hit_cnt = max(in_title, in_steps)
+            if hit_cnt >= min(2, len(title_words)) or (len(title_words) == 1 and hit_cnt == 1):
+                b_score = 200 + hit_cnt * 30
+        if b_score == 0 and fq.get("steps"):
+            for s in fq["steps"]:
+                st_c = _clean_match_txt(s.get("title", ""))
+                if st_c and len(st_c) >= 5 and st_c in all_q_names:
+                    b_score = max(b_score, 150)
+        if b_score > best_box_score:
+            best_box_score = b_score
             matched_box = fq
-            break
-        if title_words and any(w in fq_title for w in title_words):
-            matched_box = fq
-            break
 
+    play_store_steps = []
+    matched_promo_id = ""
     if matched_box and matched_box.get("steps"):
+        matched_promo_id = str(matched_box.get("promo_id") or "").strip()
         play_store_quest_title = str(matched_box.get("title") or "")
         play_store_reward_points = int(matched_box.get("reward_points") or 0)
         for st in matched_box["steps"]:
-            st_title = _clean_match_txt(st.get("title", ""))
-            st_sub = _clean_match_txt(st.get("subtitle", ""))
+            raw_st_title = str(st.get("title") or "").strip()
+            raw_st_sub = str(st.get("subtitle") or "").strip()
+            st_title = _clean_match_txt(raw_st_title)
+            st_sub = _clean_match_txt(raw_st_sub)
             if not st_title:
                 continue
-            if any(bp in st_title for bp in ("start this quest", "sign in to", "keep going", "install ", "play ")):
+            if "start this quest" in st_title:
+                play_store_steps.append({
+                    "kind": "start_quest",
+                    "id": matched_promo_id,
+                    "name": raw_st_title,
+                    "description": raw_st_sub or "Tap Complete to activate quest",
+                    "icon": service.get("icon", ""),
+                    "is_unlocked": bool(st.get("completed")),
+                    "status": "COMPLETED" if st.get("completed") else "PENDING"
+                })
                 continue
+            if st_title.startswith("sign in") or "play games profile" in st_title or "play games" in st_sub:
+                play_store_steps.append({
+                    "kind": "sign_in",
+                    "id": "sign_in_step",
+                    "name": raw_st_title,
+                    "description": raw_st_sub or "Signed in with Google Play Games",
+                    "icon": service.get("icon", ""),
+                    "is_unlocked": bool(st.get("completed") or game_token),
+                    "status": "COMPLETED" if (st.get("completed") or game_token) else "PENDING"
+                })
+                continue
+            if any(bp in st_title for bp in ("keep going", "install ", "play ")):
+                continue
+
             st_nums = _num_tokens(st_title)
             best_qid = None
             best_sc = 0
@@ -8634,6 +8692,18 @@ def get_portal_single_game_progress():
                 detected_ids.append(best_qid)
                 if st.get("completed"):
                     step_done_ids.add(best_qid)
+                q_info = quest_map.get(best_qid, {})
+                is_ach_done = bool(st.get("completed") or (best_qid in live_unlocked_ids))
+                play_store_steps.append({
+                    "kind": "achievement",
+                    "id": best_qid,
+                    "name": q_info.get("name") or raw_st_title,
+                    "description": q_info.get("description") or raw_st_sub,
+                    "icon": q_info.get("unlockedIconUrl") or q_info.get("icon") or service.get("icon", ""),
+                    "experiencePoints": q_info.get("experiencePoints", 500),
+                    "is_unlocked": is_ach_done,
+                    "status": "COMPLETED" if is_ach_done else "PENDING"
+                })
 
     if detected_ids:
         selected_quest_ids = detected_ids
@@ -8673,8 +8743,10 @@ def get_portal_single_game_progress():
             "icon": service.get("icon", ""),
             "package": app_package,
             "detected_from_play_store": detected_from_play_store,
+            "promo_id": matched_promo_id,
             "play_store_quest_title": play_store_quest_title,
             "play_store_reward_points": play_store_reward_points,
+            "play_store_steps": play_store_steps,
             "status": "COMPLETED" if all_done else "PARTIAL",
             "is_completed": all_done,
             "completed_count": completed_count,

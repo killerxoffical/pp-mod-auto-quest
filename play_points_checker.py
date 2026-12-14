@@ -525,8 +525,8 @@ def _query_fdfe_quests_with_headers(headers: dict, legacy_headers: dict = None) 
     if not quests:
         return []
 
-    with ThreadPoolExecutor(max_workers=min(5, len(quests))) as ex:
-        enriched = list(ex.map(lambda item: _enrich_quest_item(item, headers), quests[:5]))
+    with ThreadPoolExecutor(max_workers=min(8, len(quests))) as ex:
+        enriched = list(ex.map(lambda item: _enrich_quest_item(item, headers), quests[:12]))
 
     cleaned = []
     for q in enriched:
@@ -586,8 +586,8 @@ def check_fdfe_quest_boxes(email: str, master_token: str, gsf_android_id: str = 
                                     "_has_inline_tasks": False,
                                 })
                             if cands:
-                                with ThreadPoolExecutor(max_workers=min(5, len(cands))) as ex:
-                                    enr = list(ex.map(lambda it: _enrich_quest_item(it, headers), cands[:5]))
+                                with ThreadPoolExecutor(max_workers=min(8, len(cands))) as ex:
+                                    enr = list(ex.map(lambda it: _enrich_quest_item(it, headers), cands[:12]))
                                 quests = [q for q in enr if q.pop("_verified", False) or q.pop("_has_inline_tasks", False)]
                                 for q in quests:
                                     q.pop("_has_inline_tasks", None)
