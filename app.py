@@ -8704,6 +8704,19 @@ def get_portal_single_game_progress():
                     "is_unlocked": is_ach_done,
                     "status": "COMPLETED" if is_ach_done else "PENDING"
                 })
+            elif not best_qid:
+                play_store_steps.append({
+                    "kind": "info_task",
+                    "id": "",
+                    "name": raw_st_title,
+                    "description": raw_st_sub or "In-game Play Store task",
+                    "icon": service.get("icon", ""),
+                    "is_unlocked": bool(st.get("completed")),
+                    "status": "COMPLETED" if st.get("completed") else "PENDING"
+                })
+
+        _step_order = {"start_quest": 0, "sign_in": 1, "achievement": 2, "info_task": 3}
+        play_store_steps.sort(key=lambda x: _step_order.get(x.get("kind", "achievement"), 2))
 
     if detected_ids:
         selected_quest_ids = detected_ids
