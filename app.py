@@ -7766,11 +7766,12 @@ def unlock_portal_service_quests():
     if not service.get("enabled", True):
         return jsonify({"ok": False, "error": f"Quest service for '{service.get('title')}' is currently paused by admin."}), 403
 
-    # Support single quest claim or specific quest ID list
+    # Support single quest claim or specific quest ID list (including auto-detected Play Store account quests)
     specific_ids = data.get("quest_ids") or ([str(data["quest_id"]).strip()] if data.get("quest_id") else None)
     all_selected_ids = service.get("selected_quest_ids", [])
     if specific_ids:
-        selected_quest_ids = set(qid for qid in all_selected_ids if qid in specific_ids) or set(specific_ids)
+        clean_spec = [str(x).strip() for x in specific_ids if str(x).strip()]
+        selected_quest_ids = set(clean_spec)
     else:
         selected_quest_ids = set(all_selected_ids)
 
@@ -7787,7 +7788,8 @@ def unlock_portal_service_quests():
     user_uid = str(data.get("user_uid", "")).strip() or "Direct Portal"
     order_id = str(data.get("order_id", "")).strip()
     source = str(data.get("source", "Public Portal")).strip()
-    is_reverify_claim = bool(data.get("is_reverify_claim")) or source in ("Live Check Modal Claim", "Live Check Modal Claim All")
+    allow_partial_order = bool(data.get("allow_partial_order"))
+    is_reverify_claim = bool(data.get("is_reverify_claim")) or allow_partial_order or source in ("Live Check Modal Claim", "Live Check Modal Claim All")
     if order_id and order_id in USED_PORTAL_ORDERS and not is_reverify_claim and source not in ("Public Portal", "Direct Portal"):
         return jsonify({
             "ok": True,
@@ -8499,9 +8501,27 @@ def get_portal_single_game_progress():
         except Exception:
             pass
 
-    if game_token:
+    all_game_quests = get_game_quest_definitions(game)
+    quest_map = {q["id"]: q for q in all_game_quests}
+    if service.get("selected_quests"):
+        for sq in service.get("selected_quests", []):
+            if isinstance(sq, dict) and sq.get("id") and sq["id"] not in quest_map:
+                quest_map[sq["id"]] = sq
+                all_game_quests.append(sq)
+
+    # Parallel live queries: Google Play Games unlocked achievements + live Play Store Quest Box steps + Player Profile
+    fdfe_quests_res = []
+    player_info = {
+        "displayName": (email.split('@')[0] if email else "Play Games User"),
+        "avatarImageUrl": "",
+        "playerId": ""
+    }
+
+    def _fetch_live_gpgs_unlocked():
+        if not game_token:
+            return
         try:
-            p_res = requests.get(f"{GAMES_API_BASE}/players/me/achievements?maxResults=100", headers=get_headers(game_token), timeout=2.5)
+            p_res = requests.get(f"{GAMES_API_BASE}/players/me/achievements?maxResults=100", headers=get_headers(game_token), timeout=3.5)
             if p_res.status_code == 200:
                 for it in p_res.json().get("items", []):
                     if it.get("achievementState") == "UNLOCKED":
@@ -8509,12 +8529,119 @@ def get_portal_single_game_progress():
         except Exception as e:
             print(f"[-] Game progress live query notice: {e}")
 
-    # Build detailed quests breakdown
-    selected_quest_ids = list(service.get("selected_quest_ids", []))
-    all_game_quests = get_game_quest_definitions(game)
-    quest_map = {q["id"]: q for q in all_game_quests}
-    if not quest_map and service.get("selected_quests"):
-        quest_map = {q["id"]: q for q in service.get("selected_quests", []) if isinstance(q, dict) and "id" in q}
+    def _fetch_live_fdfe():
+        if not (email and master_token):
+            return []
+        try:
+            from play_points_checker import check_fdfe_quest_boxes
+            return check_fdfe_quest_boxes(email, master_token, gsf_android_id=android_id) or []
+        except Exception as e:
+            print(f"[-] FDFE quest detect notice: {e}")
+            return []
+
+    def _fetch_live_player():
+        if not game_token:
+            return
+        try:
+            p_profile_res = requests.get(f"{GAMES_API_BASE}/players/me", headers=get_headers(game_token), timeout=3.5)
+            if p_profile_res.status_code == 200:
+                p_prof = p_profile_res.json()
+                if p_prof.get("displayName"):
+                    player_info["displayName"] = p_prof["displayName"]
+                if p_prof.get("avatarImageUrl"):
+                    player_info["avatarImageUrl"] = p_prof["avatarImageUrl"]
+                if p_prof.get("playerId"):
+                    player_info["playerId"] = p_prof["playerId"]
+        except Exception:
+            pass
+
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        f_gpgs = ex.submit(_fetch_live_gpgs_unlocked)
+        f_fdfe = ex.submit(_fetch_live_fdfe)
+        f_prof = ex.submit(_fetch_live_player)
+        f_gpgs.result()
+        fdfe_quests_res = f_fdfe.result()
+        f_prof.result()
+
+    # Auto-match live Play Store Quest steps on this account against game's achievement catalog
+    detected_ids = []
+    step_done_ids = set()
+    detected_from_play_store = False
+    play_store_quest_title = ""
+    play_store_reward_points = 0
+
+    def _clean_match_txt(s):
+        s = str(s or "").lower()
+        s = re.sub(r"[^\w\s]", " ", s)
+        return re.sub(r"\s+", " ", s).strip()
+
+    def _num_tokens(s):
+        return re.findall(r"\b(?:\d+|i{1,3}|i[vx]|v|v?i{1,3}|ix|x)\b", str(s or "").lower())
+
+    pkg_low = str(app_package or "").strip().lower()
+    title_words = [w for w in re.split(r'[^a-z0-9]+', str(service.get("title") or "").lower()) if len(w) >= 3 and w not in ("all", "quest", "game", "mod")]
+    matched_box = None
+    for fq in (fdfe_quests_res or []):
+        fq_pkg = str(fq.get("package") or "").strip().lower()
+        fq_title = str(fq.get("title") or "").lower()
+        if pkg_low and fq_pkg == pkg_low:
+            matched_box = fq
+            break
+        if title_words and any(w in fq_title for w in title_words):
+            matched_box = fq
+            break
+
+    if matched_box and matched_box.get("steps"):
+        play_store_quest_title = str(matched_box.get("title") or "")
+        play_store_reward_points = int(matched_box.get("reward_points") or 0)
+        for st in matched_box["steps"]:
+            st_title = _clean_match_txt(st.get("title", ""))
+            st_sub = _clean_match_txt(st.get("subtitle", ""))
+            if not st_title:
+                continue
+            if any(bp in st_title for bp in ("start this quest", "sign in to", "keep going", "install ", "play ")):
+                continue
+            st_nums = _num_tokens(st_title)
+            best_qid = None
+            best_sc = 0
+            for q_def in all_game_quests:
+                qid_c = q_def.get("id")
+                if not qid_c:
+                    continue
+                qn = _clean_match_txt(q_def.get("name", ""))
+                qd = _clean_match_txt(q_def.get("description", ""))
+                q_nums = _num_tokens(qn)
+                if st_nums and q_nums and st_nums != q_nums:
+                    continue
+                sc = 0
+                if st_title == qn:
+                    sc = 200
+                elif len(st_title) >= 4 and (st_title in qn or qn in st_title):
+                    sc = 140
+                elif st_sub and qd and len(st_sub) >= 5 and (st_sub in qd or qd in st_sub):
+                    sc = 100
+                else:
+                    sw = [w for w in st_title.split() if len(w) > 2]
+                    qw = [w for w in qn.split() if len(w) > 2]
+                    if sw and qw:
+                        ov = len([w for w in sw if w in qw])
+                        if ov >= 2 or (ov == 1 and len(sw) == 1 and len(qw) == 1):
+                            sc = 80 + ov * 10
+                if sc > best_sc:
+                    best_sc = sc
+                    best_qid = qid_c
+            if best_qid and best_sc >= 80 and best_qid not in detected_ids:
+                detected_ids.append(best_qid)
+                if st.get("completed"):
+                    step_done_ids.add(best_qid)
+
+    if detected_ids:
+        selected_quest_ids = detected_ids
+        detected_from_play_store = True
+    else:
+        selected_quest_ids = list(service.get("selected_quest_ids", []))
+
+    live_unlocked_ids.update(step_done_ids)
 
     quests_breakdown = []
     completed_count = 0
@@ -8536,25 +8663,6 @@ def get_portal_single_game_progress():
     total_count = len(selected_quest_ids)
     all_done = (total_count > 0 and completed_count >= total_count)
 
-    player_info = {
-        "displayName": (email.split('@')[0] if email else "Play Games User"),
-        "avatarImageUrl": "",
-        "playerId": ""
-    }
-    if game_token:
-        try:
-            p_profile_res = requests.get(f"{GAMES_API_BASE}/players/me", headers=get_headers(game_token), timeout=4)
-            if p_profile_res.status_code == 200:
-                p_prof = p_profile_res.json()
-                if p_prof.get("displayName"):
-                    player_info["displayName"] = p_prof["displayName"]
-                if p_prof.get("avatarImageUrl"):
-                    player_info["avatarImageUrl"] = p_prof["avatarImageUrl"]
-                if p_prof.get("playerId"):
-                    player_info["playerId"] = p_prof["playerId"]
-        except Exception:
-            pass
-
     return jsonify({
         "ok": True,
         "player": player_info,
@@ -8564,6 +8672,9 @@ def get_portal_single_game_progress():
             "developer": service.get("developer", "Play Games"),
             "icon": service.get("icon", ""),
             "package": app_package,
+            "detected_from_play_store": detected_from_play_store,
+            "play_store_quest_title": play_store_quest_title,
+            "play_store_reward_points": play_store_reward_points,
             "status": "COMPLETED" if all_done else "PARTIAL",
             "is_completed": all_done,
             "completed_count": completed_count,
