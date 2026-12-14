@@ -223,7 +223,11 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             game_name = _format_pkg_title(pkg)
             q_title = f"{game_name} Quest Box"
 
-        if total_tasks > 0 and completed_count >= total_tasks:
+        is_claimed_state = (state == 3)
+        if is_claimed_state:
+            q_status = "Claimed"
+            prog_text = "Reward Claimed"
+        elif total_tasks > 0 and completed_count >= total_tasks:
             q_status = "Completed"
             prog_text = f"{completed_count}/{total_tasks} steps done"
         elif completed_count > 0 or state == 2:
@@ -243,6 +247,8 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             "total_steps": total_tasks,
             "completed_steps": completed_count,
             "status": q_status,
+            "claimed": is_claimed_state,
+            "raw_state": state,
             "deadline": deadline_str,
             "expires_at": exp_ts,
             "days_left": days_left,
@@ -265,6 +271,7 @@ def parse_quest_details_protobuf(proto_bytes: bytes) -> dict:
     details = {
         "headline": "",
         "reward_points": 0,
+        "reward_claimed": False,
         "steps": []
     }
     if not proto_bytes:
@@ -298,6 +305,9 @@ def parse_quest_details_protobuf(proto_bytes: bytes) -> dict:
                 hl = _get_inner_str(val, 2)
                 if hl and len(hl) >= 6:
                     details["headline"] = hl
+                    hl_low = hl.lower()
+                    if "you earned" in hl_low or "reward claimed" in hl_low or ("claimed" in hl_low and "claimable" not in hl_low):
+                        details["reward_claimed"] = True
                     if details["reward_points"] == 0:
                         m = re.search(r'(\d[\d,]*)\s+Play Points', hl, re.IGNORECASE)
                         if m:
@@ -426,7 +436,11 @@ def _enrich_quest_item(q: dict, headers: dict) -> dict:
                     q["total_steps"] = len(det["steps"])
                     done_cnt = sum(1 for st in det["steps"] if st.get("completed"))
                     q["completed_steps"] = done_cnt
-                    if done_cnt >= len(det["steps"]):
+                    if q.get("claimed") or det.get("reward_claimed"):
+                        q["claimed"] = True
+                        q["status"] = "Claimed"
+                        q["progress_text"] = "Reward Claimed"
+                    elif done_cnt >= len(det["steps"]):
                         q["status"] = "Completed"
                         q["progress_text"] = f"{done_cnt}/{len(det['steps'])} steps done"
                     elif done_cnt > 0:
@@ -434,6 +448,11 @@ def _enrich_quest_item(q: dict, headers: dict) -> dict:
                         q["progress_text"] = f"{done_cnt}/{len(det['steps'])} steps completed"
                     else:
                         q["progress_text"] = f"{len(det['steps'])} steps • Ready to start"
+                    q["_verified"] = True
+                elif det.get("reward_claimed"):
+                    q["claimed"] = True
+                    q["status"] = "Claimed"
+                    q["progress_text"] = "Reward Claimed"
                     q["_verified"] = True
                 if det.get("reward_points", 0) > 0:
                     q["_verified"] = True
@@ -652,6 +671,17 @@ def perform_fdfe_quest_action(email: str, master_token: str, promo_id: str, acti
                 continue
 
             raw = resp.content or b""
+            raw_low = raw.lower()
+            if act == "claim" and (b"already claimed" in raw_low or b"reward claimed" in raw_low or b"you earned" in raw_low):
+                updated_details = parse_quest_details_protobuf(raw)
+                return {
+                    "ok": True,
+                    "already_claimed": True,
+                    "action": act,
+                    "promo_id": str(promo_id).strip(),
+                    "message": "Quest reward already claimed!",
+                    "details": updated_details
+                }
             if b"Something went wrong" in raw or b"Try starting your quest again" in raw or b"Try claiming your reward again" in raw or b"DF-DFERH" in raw:
                 err_msg = "Quest could not be started yet." if act == "start" else "Reward not ready to claim yet (complete all steps first)."
                 return {"ok": False, "error": err_msg}

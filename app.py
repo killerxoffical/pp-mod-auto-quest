@@ -597,9 +597,9 @@ def smart_traffic_shield():
     elif p in ("/api/portal/connect", "/api/sync/claim"):
         rule = ("connect", 15, 120, 180)
     elif p in ("/api/portal/unlock", "/api/unlock", "/api/unlock/single", "/api/unlock/all", "/api/portal/level-up/execute"):
-        rule = ("unlock", 14, 120, 120)
-    elif p in ("/api/portal/game-progress", "/api/portal/auto_box_claim", "/api/portal/check-progress"):
-        rule = ("progress", 22, 120, 90)
+        rule = ("unlock", 36, 120, 90)
+    elif p in ("/api/portal/game-progress", "/api/portal/auto_box_claim", "/api/portal/check-progress", "/api/portal/box-status", "/api/portal/activate-step"):
+        rule = ("progress", 36, 120, 60)
 
     if rule:
         r_name, r_max, r_win, r_lock = rule
@@ -8290,6 +8290,89 @@ def unlock_portal_service_quests():
         "message": f"🎉 অভিনন্দন! আপনার '{service.get('title')}' গেমের কোয়েস্ট সফলভাবে আনলক হয়ে গেছে। আপনার অ্যাকাউন্টটি Google Play Store-এ গিয়ে চেক করুন এবং পয়েন্ট ক্লেইম করে নিন!"
     })
 
+def _portal_resolve_quest_box(email, master_token, aid_candidates, app_package="", game_title="", promo_id_hint=""):
+    """Finds a strictly matching Play Store Quest Box across candidate Android IDs and FDFE/Earn sources."""
+    from play_points_checker import (
+        check_fdfe_quest_boxes,
+        fetch_earn_quests_web,
+        _mint_fdfe_headers,
+        _enrich_quest_item,
+    )
+
+    pkg_low = str(app_package or "").strip().lower()
+    raw_gt = str(game_title or "").lower().strip()
+    title_words = [
+        w for w in re.split(r"[^a-z0-9]+", raw_gt)
+        if len(w) >= 3 and w not in ("all", "quest", "game", "mod", "the", "and", "with")
+    ]
+    pid_hint = str(promo_id_hint or "").strip()
+
+    def _find_matching_box(quests_list):
+        if not quests_list:
+            return None
+        if pid_hint:
+            for q in quests_list:
+                if str(q.get("promo_id") or q.get("campaign_id") or "").strip() == pid_hint:
+                    return q
+        if pkg_low:
+            for q in quests_list:
+                if str(q.get("package") or "").strip().lower() == pkg_low:
+                    return q
+        if title_words:
+            for q in quests_list:
+                qt = str(q.get("title") or "").lower()
+                steps_txt = " ".join(
+                    (str(s.get("title") or "") + " " + str(s.get("subtitle") or "")).lower()
+                    for s in (q.get("steps") or [])
+                )
+                blob = qt + " " + steps_txt
+                hits = sum(1 for w in title_words if w in blob)
+                if hits >= min(2, len(title_words)) or (len(title_words) == 1 and hits == 1):
+                    return q
+        return None
+
+    for aid in aid_candidates:
+        quests = check_fdfe_quest_boxes(email, master_token, gsf_android_id=aid)
+        found = _find_matching_box(quests)
+        if found:
+            return found, aid
+
+    # Supplemental check via /store/points/earn if FDFE userSettings/loyalty didn't surface it
+    for aid in aid_candidates[:2]:
+        try:
+            earn_q = fetch_earn_quests_web(email, master_token, android_id=aid)
+            found = _find_matching_box(earn_q)
+            if found:
+                return found, aid
+        except Exception:
+            pass
+
+    # Direct enrichment if promo_id_hint was discovered during game-progress
+    if pid_hint:
+        for aid in aid_candidates[:2]:
+            try:
+                qh, _ = _mint_fdfe_headers(email, master_token, aid, use_androidmarket=False)
+                if not qh:
+                    continue
+                cand = {
+                    "promo_id": pid_hint,
+                    "campaign_id": pid_hint if pid_hint.isdigit() else "",
+                    "package": app_package or "",
+                    "title": f"{game_title or 'Game'} Quest Box",
+                    "type": "Chest",
+                    "reward_points": 0,
+                    "total_steps": 0,
+                    "completed_steps": 0,
+                    "status": "Available",
+                }
+                enr = _enrich_quest_item(cand, qh)
+                if enr.pop("_verified", False) or enr.get("steps") or int(enr.get("reward_points") or 0) > 0 or enr.get("claimed"):
+                    return enr, aid
+            except Exception:
+                continue
+    return None, (aid_candidates[0] if aid_candidates else "")
+
+
 @app.route("/api/portal/auto_box_claim", methods=["POST"])
 def auto_claim_game_quest_box():
     """
@@ -8300,6 +8383,7 @@ def auto_claim_game_quest_box():
     game_id = str(data.get("game_id", "")).strip()
     app_package = str(data.get("package", "")).strip()
     game_title = str(data.get("game_title", "")).strip()
+    promo_id_hint = str(data.get("promo_id", "")).strip()
     sync_code = str(data.get("sync_code", "") or data.get("code", "") or data.get("qid", "")).strip().replace(" ", "").replace("-", "")
 
     if (not app_package or not game_title) and game_id:
@@ -8331,54 +8415,73 @@ def auto_claim_game_quest_box():
         return jsonify({
             "ok": True,
             "box_found": False,
+            "box_status": "not_found",
             "claimed": False,
             "reason": "no_master_token",
-            "message": "বক্স খুঁজতে ব্যর্থ হয়েছে। আপনি Play Store চেক করে ক্লেইম করে নিন।"
+            "message": "বক্স পাওয়া যায়নি। আপনি ম্যানুয়ালি Play Store থেকে ক্লেইম করে নিন।"
         })
 
-    aid = android_id or generate_android_id(email)
-    from play_points_checker import check_fdfe_quest_boxes, perform_fdfe_quest_action, fetch_play_points_info
+    aid_candidates = []
+    for cand_aid in (android_id, "46e14d2451d85c3f", generate_android_id(email)):
+        c_str = str(cand_aid or "").strip()
+        if c_str and c_str not in aid_candidates:
+            aid_candidates.append(c_str)
 
-    def _find_matching_box(quests_list):
-        if not quests_list:
-            return None
-        pkg_low = app_package.lower()
-        raw_gt = game_title.lower().strip()
-        title_words = [w for w in re.split(r'[^a-z0-9]+', raw_gt) if len(w) >= 3 and w not in ("all", "quest", "game", "mod", "the", "and", "with")]
-        if pkg_low:
-            for q in quests_list:
-                if str(q.get("package") or "").strip().lower() == pkg_low:
-                    return q
-        if title_words:
-            for q in quests_list:
-                qt = str(q.get("title") or "").lower()
-                steps_txt = " ".join((str(s.get("title") or "") + " " + str(s.get("subtitle") or "")).lower() for s in (q.get("steps") or []))
-                blob = qt + " " + steps_txt
-                hits = sum(1 for w in title_words if w in blob)
-                if hits >= min(2, len(title_words)) or (len(title_words) == 1 and hits == 1):
-                    return q
-        return None
+    from play_points_checker import perform_fdfe_quest_action, fetch_play_points_info
 
-    target_quest = None
-    for attempt in range(2):
-        quests = check_fdfe_quest_boxes(email, master_token, gsf_android_id=aid)
-        target_quest = _find_matching_box(quests)
-        if target_quest:
-            break
-        if attempt == 0:
-            time.sleep(2.0)
+    target_quest, matched_aid = _portal_resolve_quest_box(
+        email, master_token, aid_candidates,
+        app_package=app_package, game_title=game_title, promo_id_hint=promo_id_hint
+    )
+    if not target_quest:
+        time.sleep(1.5)
+        target_quest, matched_aid = _portal_resolve_quest_box(
+            email, master_token, aid_candidates,
+            app_package=app_package, game_title=game_title, promo_id_hint=promo_id_hint
+        )
 
     if not target_quest or not target_quest.get("promo_id"):
         return jsonify({
             "ok": True,
             "box_found": False,
+            "box_status": "not_found",
             "claimed": False,
-            "message": "বক্স খুঁজতে ব্যর্থ হয়েছে। আপনি Play Store চেক করে ক্লেইম করে নিন।"
+            "message": "বক্স পাওয়া যায়নি। আপনি ম্যানুয়ালি Play Store থেকে ক্লেইম করে নিন।"
         })
 
     promo_id = str(target_quest.get("promo_id")).strip()
     quest_title = str(target_quest.get("title") or f"{game_title or 'Game'} Quest Box").strip()
     reward_pts = int(target_quest.get("reward_points") or 0)
+    aid = matched_aid or aid_candidates[0]
+
+    # Check if box was ALREADY claimed on Play Store
+    is_already_claimed = bool(
+        target_quest.get("claimed")
+        or str(target_quest.get("status") or "").strip().lower() == "claimed"
+    )
+    if is_already_claimed:
+        total_pts = None
+        tier_name = ""
+        try:
+            info = fetch_play_points_info(email, master_token, android_id=aid)
+            if info and info.get("has_play_points"):
+                total_pts = int(info.get("points") or 0)
+                tier_name = str(info.get("tier") or "")
+        except Exception:
+            pass
+        return jsonify({
+            "ok": True,
+            "box_found": True,
+            "box_status": "claimed",
+            "claimed": True,
+            "already_claimed": True,
+            "promo_id": promo_id,
+            "quest_title": quest_title,
+            "points_earned": reward_pts,
+            "total_points": total_pts,
+            "tier": tier_name,
+            "message": "✓ বক্স আগেই ক্লেইম হয়ে গেছে!"
+        })
 
     done_steps = int(target_quest.get("completed_steps") or 0)
     q_status = str(target_quest.get("status") or "").lower()
@@ -8409,27 +8512,177 @@ def auto_claim_game_quest_box():
         except Exception:
             pass
 
+        already_cl = bool(claim_res.get("already_claimed"))
         return jsonify({
             "ok": True,
             "box_found": True,
+            "box_status": "claimed",
             "claimed": True,
+            "already_claimed": already_cl,
             "promo_id": promo_id,
             "quest_title": quest_title,
             "points_earned": reward_pts,
             "total_points": total_pts,
             "tier": tier_name,
-            "message": f"🎉 বক্স সফলভাবে ক্লেইম হয়েছে! +{reward_pts} Play Points পাওয়া গেছে।" if reward_pts > 0 else "🎉 বক্স সফলভাবে ক্লেইম হয়েছে!"
+            "message": "✓ বক্স আগেই ক্লেইম হয়ে গেছে!" if already_cl else (f"🎉 বক্স সফলভাবে ক্লেইম হয়েছে! +{reward_pts} Play Points পাওয়া গেছে।" if reward_pts > 0 else "🎉 বক্স সফলভাবে ক্লেইম হয়েছে!")
         })
 
     return jsonify({
         "ok": True,
         "box_found": True,
+        "box_status": "available",
         "claimed": False,
         "promo_id": promo_id,
         "quest_title": quest_title,
+        "points_earned": reward_pts,
         "error": claim_res.get("error") or "",
         "message": "বক্স পাওয়া গেছে কিন্তু অটো ক্লেইম করা যায়নি। আপনি Play Store চেক করে ক্লেইম করে নিন।"
     })
+
+
+@app.route("/api/portal/box-status", methods=["POST"])
+def check_portal_quest_box_status():
+    """Checks whether the selected game's Play Store Quest Box is available, already claimed, or not found."""
+    data = request.get_json(silent=True) or {}
+    game_id = str(data.get("game_id", "")).strip()
+    app_package = str(data.get("package", "")).strip()
+    game_title = str(data.get("game_title", "")).strip()
+    promo_id_hint = str(data.get("promo_id", "")).strip()
+
+    if (not app_package or not game_title) and game_id:
+        try:
+            services = load_portal_services()
+            _, srv = find_portal_service(services, game_id)
+            if srv:
+                if not app_package:
+                    app_package = str(srv.get("package", "") or "").strip()
+                if not game_title:
+                    game_title = str(srv.get("title", "") or "").strip()
+        except Exception:
+            pass
+
+    email = str(data.get("email", "")).strip()
+    master_token = str(data.get("master_token", "") or data.get("token", "")).strip()
+    android_id = str(data.get("android_id", "")).strip()
+
+    if not master_token or not email:
+        res_email, res_mt, _, res_aid = resolve_credentials_from_input(data)
+        if not email:
+            email = res_email or ""
+        if not master_token:
+            master_token = res_mt or ""
+        if not android_id:
+            android_id = res_aid or ""
+
+    if not master_token or not email:
+        return jsonify({
+            "ok": True,
+            "box_found": False,
+            "box_status": "not_found",
+            "message": "বক্স পাওয়া যায়নি। আপনি ম্যানুয়ালি Play Store থেকে ক্লেইম করে নিন।"
+        })
+
+    aid_candidates = []
+    for cand_aid in (android_id, "46e14d2451d85c3f", generate_android_id(email)):
+        c_str = str(cand_aid or "").strip()
+        if c_str and c_str not in aid_candidates:
+            aid_candidates.append(c_str)
+
+    target_quest, _ = _portal_resolve_quest_box(
+        email, master_token, aid_candidates,
+        app_package=app_package, game_title=game_title, promo_id_hint=promo_id_hint
+    )
+    if not target_quest:
+        return jsonify({
+            "ok": True,
+            "box_found": False,
+            "box_status": "not_found",
+            "promo_id": "",
+            "reward_points": 0,
+            "message": "বক্স পাওয়া যায়নি। আপনি ম্যানুয়ালি Play Store থেকে ক্লেইম করে নিন।"
+        })
+
+    is_claimed = bool(
+        target_quest.get("claimed")
+        or str(target_quest.get("status") or "").strip().lower() == "claimed"
+    )
+    return jsonify({
+        "ok": True,
+        "box_found": True,
+        "box_status": "claimed" if is_claimed else "available",
+        "promo_id": str(target_quest.get("promo_id") or "").strip(),
+        "quest_title": str(target_quest.get("title") or "").strip(),
+        "reward_points": int(target_quest.get("reward_points") or 0),
+        "message": "✓ বক্স ক্লেইম হয়ে গেছে!" if is_claimed else "রিওয়ার্ড বক্স ওপেন করার জন্য প্রস্তুত"
+    })
+
+
+@app.route("/api/portal/activate-step", methods=["POST"])
+def activate_portal_single_step():
+    """Executes real backend activation for standalone non-achievement steps (start_quest, sign_in) during 1-by-1 flow."""
+    data = request.get_json(silent=True) or {}
+    step_kind = str(data.get("kind", "")).strip().lower()
+    promo_id = str(data.get("promo_id", "")).strip()
+    game_id = str(data.get("game_id", "")).strip()
+    email = str(data.get("email", "")).strip()
+    master_token = str(data.get("master_token", "") or data.get("token", "")).strip()
+    android_id = str(data.get("android_id", "")).strip() or "46e14d2451d85c3f"
+
+    if not master_token or not email:
+        res_email, res_mt, _, res_aid = resolve_credentials_from_input(data)
+        if not email:
+            email = res_email or ""
+        if not master_token:
+            master_token = res_mt or ""
+        if not android_id and res_aid:
+            android_id = res_aid
+
+    if not master_token or not email:
+        return jsonify({"ok": False, "error": "সেশন পাওয়া যায়নি।"}), 401
+
+    if step_kind == "start_quest":
+        if promo_id:
+            try:
+                from play_points_checker import perform_fdfe_quest_action
+                for aid in (android_id, "46e14d2451d85c3f", generate_android_id(email)):
+                    if not aid:
+                        continue
+                    res = perform_fdfe_quest_action(email, master_token, promo_id, action="start", gsf_android_id=aid)
+                    if res.get("ok"):
+                        return jsonify({"ok": True, "kind": "start_quest", "promo_id": promo_id})
+            except Exception:
+                pass
+        return jsonify({"ok": True, "kind": "start_quest"})
+
+    if step_kind == "sign_in":
+        app_package = str(data.get("package", "")).strip()
+        client_sig = ""
+        if game_id:
+            try:
+                services = load_portal_services()
+                found_key, srv = find_portal_service(services, game_id)
+                merged = get_merged_games()
+                game = merged.get(found_key) or (srv or {})
+                if not app_package:
+                    app_package = game.get("package") or (srv.get("package") if srv else "") or ""
+                client_sig = game.get("client_sig") or (srv.get("client_sig") if srv else "") or ""
+            except Exception:
+                pass
+        try:
+            tok_res = get_games_oauth_token(
+                email=email,
+                master_token=master_token,
+                android_id=android_id,
+                app_package=app_package,
+                client_sig=client_sig
+            )
+            if tok_res.get("ok") and tok_res.get("access_token"):
+                requests.get(f"{GAMES_API_BASE}/players/me", headers=get_headers(tok_res["access_token"]), timeout=3.5)
+        except Exception:
+            pass
+        return jsonify({"ok": True, "kind": "sign_in"})
+
+    return jsonify({"ok": True, "kind": step_kind or "info_task"})
 
 @app.route("/api/portal/game-progress", methods=["POST"])
 def get_portal_single_game_progress():
@@ -8501,12 +8754,6 @@ def get_portal_single_game_progress():
         }), 401
 
     live_unlocked_ids = set()
-    if email:
-        try:
-            local_done = get_user_unlocked_quest_ids(email, game_id).union(get_user_unlocked_quest_ids(email, found_key))
-            live_unlocked_ids.update(local_done)
-        except Exception:
-            pass
 
     all_game_quests = get_game_quest_definitions(game)
     quest_map = {q["id"]: q for q in all_game_quests}
@@ -8540,8 +8787,11 @@ def get_portal_single_game_progress():
         if not (email and master_token):
             return []
         try:
-            from play_points_checker import check_fdfe_quest_boxes
-            return check_fdfe_quest_boxes(email, master_token, gsf_android_id=android_id) or []
+            from play_points_checker import check_fdfe_quest_boxes, fetch_earn_quests_web
+            res_q = check_fdfe_quest_boxes(email, master_token, gsf_android_id=android_id) or []
+            if not res_q:
+                res_q = fetch_earn_quests_web(email, master_token, android_id=android_id) or []
+            return res_q
         except Exception as e:
             print(f"[-] FDFE quest detect notice: {e}")
             return []
@@ -8648,10 +8898,10 @@ def get_portal_single_game_progress():
                     "kind": "sign_in",
                     "id": "sign_in_step",
                     "name": raw_st_title,
-                    "description": raw_st_sub or "Signed in with Google Play Games",
+                    "description": raw_st_sub or "Sign in with Google Play Games",
                     "icon": service.get("icon", ""),
-                    "is_unlocked": bool(st.get("completed") or game_token),
-                    "status": "COMPLETED" if (st.get("completed") or game_token) else "PENDING"
+                    "is_unlocked": bool(st.get("completed")),
+                    "status": "COMPLETED" if st.get("completed") else "PENDING"
                 })
                 continue
             if any(bp in st_title for bp in ("keep going", "install ", "play ")):
@@ -8744,6 +8994,14 @@ def get_portal_single_game_progress():
     total_count = len(selected_quest_ids)
     all_done = (total_count > 0 and completed_count >= total_count)
 
+    box_status = "not_found"
+    if matched_box:
+        is_box_claimed = bool(
+            matched_box.get("claimed")
+            or str(matched_box.get("status") or "").strip().lower() == "claimed"
+        )
+        box_status = "claimed" if is_box_claimed else "available"
+
     return jsonify({
         "ok": True,
         "player": player_info,
@@ -8755,6 +9013,7 @@ def get_portal_single_game_progress():
             "package": app_package,
             "detected_from_play_store": detected_from_play_store,
             "promo_id": matched_promo_id,
+            "box_status": box_status,
             "play_store_quest_title": play_store_quest_title,
             "play_store_reward_points": play_store_reward_points,
             "play_store_steps": play_store_steps,
