@@ -8454,42 +8454,18 @@ def auto_claim_game_quest_box():
     reward_pts = int(target_quest.get("reward_points") or 0)
     aid = matched_aid or aid_candidates[0]
 
-    # Check if box was ALREADY claimed on Play Store
-    is_already_claimed = bool(
-        target_quest.get("claimed")
-        or str(target_quest.get("status") or "").strip().lower() == "claimed"
-    )
-    if is_already_claimed:
-        total_pts = None
-        tier_name = ""
-        try:
-            info = fetch_play_points_info(email, master_token, android_id=aid)
-            if info and info.get("has_play_points"):
-                total_pts = int(info.get("points") or 0)
-                tier_name = str(info.get("tier") or "")
-        except Exception:
-            pass
-        return jsonify({
-            "ok": True,
-            "box_found": True,
-            "box_status": "claimed",
-            "claimed": True,
-            "already_claimed": True,
-            "promo_id": promo_id,
-            "quest_title": quest_title,
-            "points_earned": reward_pts,
-            "total_points": total_pts,
-            "tier": tier_name,
-            "message": "✓ বক্স আগেই ক্লেইম হয়ে গেছে!"
-        })
-
     done_steps = int(target_quest.get("completed_steps") or 0)
     q_status = str(target_quest.get("status") or "").lower()
     if q_status in ("available", "unstarted", "not_started") and done_steps == 0:
         perform_fdfe_quest_action(email, master_token, promo_id, action="start", gsf_android_id=aid)
         time.sleep(1.2)
 
-    claim_res = perform_fdfe_quest_action(email, master_token, promo_id, action="claim", gsf_android_id=aid)
+    claim_res = {"ok": False, "error": ""}
+    for try_aid in ([aid] + [a for a in aid_candidates if a != aid]):
+        claim_res = perform_fdfe_quest_action(email, master_token, promo_id, action="claim", gsf_android_id=try_aid)
+        if claim_res.get("ok"):
+            aid = try_aid
+            break
     if not claim_res.get("ok"):
         time.sleep(2.0)
         claim_res = perform_fdfe_quest_action(email, master_token, promo_id, action="claim", gsf_android_id=aid)

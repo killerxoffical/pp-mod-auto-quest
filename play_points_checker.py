@@ -223,11 +223,7 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             game_name = _format_pkg_title(pkg)
             q_title = f"{game_name} Quest Box"
 
-        is_claimed_state = (state == 3)
-        if is_claimed_state:
-            q_status = "Claimed"
-            prog_text = "Reward Claimed"
-        elif total_tasks > 0 and completed_count >= total_tasks:
+        if total_tasks > 0 and completed_count >= total_tasks:
             q_status = "Completed"
             prog_text = f"{completed_count}/{total_tasks} steps done"
         elif completed_count > 0 or state == 2:
@@ -247,7 +243,7 @@ def parse_campaigns_from_protobuf(proto_bytes: bytes) -> list:
             "total_steps": total_tasks,
             "completed_steps": completed_count,
             "status": q_status,
-            "claimed": is_claimed_state,
+            "claimed": False,
             "raw_state": state,
             "deadline": deadline_str,
             "expires_at": exp_ts,
@@ -306,7 +302,7 @@ def parse_quest_details_protobuf(proto_bytes: bytes) -> dict:
                 if hl and len(hl) >= 6:
                     details["headline"] = hl
                     hl_low = hl.lower()
-                    if "you earned" in hl_low or "reward claimed" in hl_low or ("claimed" in hl_low and "claimable" not in hl_low):
+                    if "you earned " in hl_low or "reward claimed" in hl_low:
                         details["reward_claimed"] = True
                     if details["reward_points"] == 0:
                         m = re.search(r'(\d[\d,]*)\s+Play Points', hl, re.IGNORECASE)
@@ -339,14 +335,23 @@ def parse_quest_details_protobuf(proto_bytes: bytes) -> dict:
                                 except Exception:
                                     pass
                         if title:
-                            st_low = status_txt.lower()
-                            is_done = ("completed" in st_low and "incomplete" not in st_low) or bool(completed_date)
+                            st_low = status_txt.lower().strip()
+                            if "incomplete" in st_low or "not started" in st_low or "locked" in st_low:
+                                is_done = False
+                            elif "completed" in st_low:
+                                is_done = True
+                            else:
+                                is_done = bool(
+                                    completed_date
+                                    and completed_date.isprintable()
+                                    and re.search(r'(?:completed|\b20\d{2}\b|\b\d{1,2}[/-]\d{1,2}\b)', completed_date, re.I)
+                                )
                             details["steps"].append({
                                 "task_id": task_id,
                                 "title": title,
                                 "subtitle": subtitle,
                                 "completed": is_done,
-                                "completed_date": completed_date
+                                "completed_date": completed_date if is_done else ""
                             })
             else:
                 _walk(val, depth + 1)
