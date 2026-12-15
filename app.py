@@ -4028,13 +4028,15 @@ def toggle_device_lock():
 VERSION_CONFIG_FILE = os.path.join(DATA_DIR, "app_version_config.json")
 QUEST_VERSION_CONFIG_FILE = os.path.join(DATA_DIR, "quest_app_config.json")
 
+R2_QUEST_APK_URL = "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_quest_apk/PP_Quest_v6.0.apk"
+
 def load_quest_version_config():
     default_cfg = {
-        "latest_version_code": 52,
-        "latest_version_name": "5.2",
-        "min_required_version_code": 52,
-        "download_url": "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk",
-        "release_notes": "PP QUEST v5.2 Official Release - Real-Time 1s FCM Notifications, Single-UID Targeting, Strict 1-Time Delivery, and Faster OTA Updates.",
+        "latest_version_code": 60,
+        "latest_version_name": "6.0",
+        "min_required_version_code": 60,
+        "download_url": R2_QUEST_APK_URL,
+        "release_notes": "PP QUEST v6.0 Official Release - Live Play Store Mission Detection, 1-by-1 Real Unlock, Direct R2 Fast Update, and Enhanced UI.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_title": "PP QUEST Maintenance",
@@ -4058,13 +4060,14 @@ def load_quest_version_config():
             default_cfg.update(cf_q)
     except Exception:
         pass
-    if int(default_cfg.get("latest_version_code", 0) or 0) < 52:
-        default_cfg["latest_version_code"] = 52
-        default_cfg["min_required_version_code"] = 52
-        default_cfg["latest_version_name"] = "5.2"
+    if int(default_cfg.get("latest_version_code", 0) or 0) < 60:
+        default_cfg["latest_version_code"] = 60
+        default_cfg["min_required_version_code"] = 60
+        default_cfg["latest_version_name"] = "6.0"
+        default_cfg["download_url"] = R2_QUEST_APK_URL
         default_cfg["is_force_update"] = True
-    if not default_cfg.get("download_url"):
-        default_cfg["download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk"
+    if not default_cfg.get("download_url") or "onrender.com/download/PP_Quest.apk" in str(default_cfg.get("download_url", "")):
+        default_cfg["download_url"] = R2_QUEST_APK_URL
     return default_cfg
 
 def save_quest_version_config(cfg):
@@ -4146,10 +4149,10 @@ def get_app_version():
         resp = jsonify({
             "ok": True,
             "app": "pp_quest",
-            "latest_version_code": qcfg.get("latest_version_code", 52),
-            "latest_version_name": qcfg.get("latest_version_name", "5.2"),
-            "min_required_version_code": qcfg.get("min_required_version_code", 52),
-            "download_url": qcfg.get("download_url") or "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk",
+            "latest_version_code": qcfg.get("latest_version_code", 60),
+            "latest_version_name": qcfg.get("latest_version_name", "6.0"),
+            "min_required_version_code": qcfg.get("min_required_version_code", 60),
+            "download_url": qcfg.get("download_url") or R2_QUEST_APK_URL,
             "release_notes": qcfg.get("release_notes", "PP QUEST Official Release"),
             "is_force_update": bool(qcfg.get("is_force_update", True)),
             "maintenance_mode": bool(qcfg.get("maintenance_mode", False)),
@@ -4170,7 +4173,7 @@ def get_app_version():
         "latest_version_name": cfg.get("latest_version_name", "1.1"),
         "min_required_version_code": cfg.get("min_required_version_code", 11),
         "download_url": dl_url,
-        "quest_download_url": load_quest_version_config().get("download_url") or "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk",
+        "quest_download_url": load_quest_version_config().get("download_url") or R2_QUEST_APK_URL,
         "release_notes": cfg.get("release_notes", "PP CLOUD v1.1 Update: Real-time FCM & in-app OTA updater."),
         "is_force_update": True,
         "maintenance_mode": bool(cfg.get("maintenance_mode", False)),
@@ -4188,10 +4191,10 @@ def get_quest_app_version():
     resp = jsonify({
         "ok": True,
         "app": "pp_quest",
-        "latest_version_code": qcfg.get("latest_version_code", 52),
-        "latest_version_name": qcfg.get("latest_version_name", "5.2"),
-        "min_required_version_code": qcfg.get("min_required_version_code", 52),
-        "download_url": qcfg.get("download_url") or "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk",
+        "latest_version_code": qcfg.get("latest_version_code", 60),
+        "latest_version_name": qcfg.get("latest_version_name", "6.0"),
+        "min_required_version_code": qcfg.get("min_required_version_code", 60),
+        "download_url": qcfg.get("download_url") or R2_QUEST_APK_URL,
         "release_notes": qcfg.get("release_notes", "PP QUEST Official Release"),
         "is_force_update": bool(qcfg.get("is_force_update", True)),
         "maintenance_mode": bool(qcfg.get("maintenance_mode", False)),
@@ -4222,7 +4225,7 @@ def update_quest_app_version():
     if "download_url" in data and str(data["download_url"]).strip():
         cfg["download_url"] = str(data["download_url"]).strip()
     elif not cfg.get("download_url"):
-        cfg["download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk"
+        cfg["download_url"] = R2_QUEST_APK_URL
 
     if "release_notes" in data and str(data["release_notes"]).strip():
         cfg["release_notes"] = str(data["release_notes"]).strip()
@@ -4289,7 +4292,7 @@ def update_app_version():
     if "quest_download_url" in data and str(data["quest_download_url"]).strip():
         cfg["quest_download_url"] = str(data["quest_download_url"]).strip()
     elif not cfg.get("quest_download_url"):
-        cfg["quest_download_url"] = "https://pp-mod-auto-quest.onrender.com/download/PP_Quest.apk"
+        cfg["quest_download_url"] = R2_QUEST_APK_URL
 
     if "release_notes" in data and str(data["release_notes"]).strip():
         cfg["release_notes"] = str(data["release_notes"]).strip()
@@ -4342,6 +4345,8 @@ def download_static_file(filename):
     """Serve APK files via zero-bandwidth GitHub raw CDN when available, with local fallback."""
     force_local = str(request.args.get("local", "")).strip() in ("1", "true", "yes")
     clean_name = os.path.basename(filename or "")
+    if not force_local and clean_name == "PP_Quest.apk" and "/" not in (filename or "").strip("/"):
+        return redirect(load_quest_version_config().get("download_url") or R2_QUEST_APK_URL, code=302)
     if not force_local and clean_name in GITHUB_STATIC_APK_SET and "/" not in (filename or "").strip("/"):
         return redirect(f"https://raw.githubusercontent.com/killerxoffical/pp-mod-auto-quest/main/static/{clean_name}", code=302)
     static_dir = os.path.join(DATA_DIR, "static")
