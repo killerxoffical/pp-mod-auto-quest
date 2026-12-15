@@ -8764,10 +8764,15 @@ def get_portal_single_game_progress():
             return []
         try:
             from play_points_checker import check_fdfe_quest_boxes, fetch_earn_quests_web
-            res_q = check_fdfe_quest_boxes(email, master_token, gsf_android_id=android_id) or []
-            if not res_q:
-                res_q = fetch_earn_quests_web(email, master_token, android_id=android_id) or []
-            return res_q
+            seen_ids = []
+            for try_aid in dict.fromkeys([a for a in (android_id, "46e14d2451d85c3f", generate_android_id(email)) if a]):
+                res_q = check_fdfe_quest_boxes(email, master_token, gsf_android_id=try_aid) or []
+                if res_q:
+                    seen_ids = res_q
+                    break
+            if not seen_ids:
+                seen_ids = fetch_earn_quests_web(email, master_token, android_id=android_id) or []
+            return seen_ids
         except Exception as e:
             print(f"[-] FDFE quest detect notice: {e}")
             return []
@@ -8851,6 +8856,75 @@ def get_portal_single_game_progress():
         matched_promo_id = str(matched_box.get("promo_id") or "").strip()
         play_store_quest_title = str(matched_box.get("title") or "")
         play_store_reward_points = int(matched_box.get("reward_points") or 0)
+        _live_catalog_fetched = False
+
+        def _ensure_live_achievement_catalog():
+            nonlocal _live_catalog_fetched
+            if _live_catalog_fetched or not game_token:
+                return
+            _live_catalog_fetched = True
+            try:
+                pt = None
+                fetched = []
+                while len(fetched) < 200:
+                    u = f"{GAMES_API_BASE}/achievements?maxResults=50" + (f"&pageToken={pt}" if pt else "")
+                    ar = requests.get(u, headers=get_headers(game_token), timeout=4)
+                    if ar.status_code != 200:
+                        break
+                    aj = ar.json()
+                    for it in aj.get("items", []):
+                        aid_it = it.get("id")
+                        if aid_it and aid_it not in quest_map:
+                            qobj = {
+                                "id": aid_it,
+                                "name": it.get("name", ""),
+                                "description": it.get("description", ""),
+                                "experiencePoints": int(it.get("experiencePoints") or 500),
+                                "achievementType": it.get("achievementType", "STANDARD"),
+                                "totalSteps": it.get("totalSteps") or 1,
+                                "unlockedIconUrl": it.get("unlockedIconUrl") or "",
+                            }
+                            quest_map[aid_it] = qobj
+                            all_game_quests.append(qobj)
+                        fetched.append(it)
+                    pt = aj.get("nextPageToken")
+                    if not pt:
+                        break
+            except Exception as ex_cat:
+                print(f"[-] Live achievement catalog fetch notice: {ex_cat}")
+
+        def _match_step_to_qid(st_t, st_s):
+            st_nums = _num_tokens(st_t)
+            b_qid = None
+            b_sc = 0
+            for q_def in all_game_quests:
+                qid_c = q_def.get("id")
+                if not qid_c:
+                    continue
+                qn = _clean_match_txt(q_def.get("name", ""))
+                qd = _clean_match_txt(q_def.get("description", ""))
+                q_nums = _num_tokens(qn)
+                if st_nums and q_nums and st_nums != q_nums:
+                    continue
+                sc = 0
+                if st_t == qn:
+                    sc = 200
+                elif len(st_t) >= 4 and (st_t in qn or qn in st_t):
+                    sc = 140
+                elif st_s and qd and len(st_s) >= 5 and (st_s in qd or qd in st_s):
+                    sc = 100
+                else:
+                    sw = [w for w in st_t.split() if len(w) > 2]
+                    qw = [w for w in qn.split() if len(w) > 2]
+                    if sw and qw:
+                        ov = len([w for w in sw if w in qw])
+                        if ov >= 2 or (ov == 1 and len(sw) == 1 and len(qw) == 1):
+                            sc = 80 + ov * 10
+                if sc > b_sc:
+                    b_sc = sc
+                    b_qid = qid_c
+            return b_qid, b_sc
+
         for st in matched_box["steps"]:
             raw_st_title = str(st.get("title") or "").strip()
             raw_st_sub = str(st.get("subtitle") or "").strip()
@@ -8880,40 +8954,17 @@ def get_portal_single_game_progress():
                     "status": "COMPLETED" if st.get("completed") else "PENDING"
                 })
                 continue
-            if any(bp in st_title for bp in ("keep going", "install ", "play ")):
+            if st_title.startswith("keep going") or st_title.startswith("install "):
                 continue
 
-            st_nums = _num_tokens(st_title)
-            best_qid = None
-            best_sc = 0
-            for q_def in all_game_quests:
-                qid_c = q_def.get("id")
-                if not qid_c:
-                    continue
-                qn = _clean_match_txt(q_def.get("name", ""))
-                qd = _clean_match_txt(q_def.get("description", ""))
-                q_nums = _num_tokens(qn)
-                if st_nums and q_nums and st_nums != q_nums:
-                    continue
-                sc = 0
-                if st_title == qn:
-                    sc = 200
-                elif len(st_title) >= 4 and (st_title in qn or qn in st_title):
-                    sc = 140
-                elif st_sub and qd and len(st_sub) >= 5 and (st_sub in qd or qd in st_sub):
-                    sc = 100
-                else:
-                    sw = [w for w in st_title.split() if len(w) > 2]
-                    qw = [w for w in qn.split() if len(w) > 2]
-                    if sw and qw:
-                        ov = len([w for w in sw if w in qw])
-                        if ov >= 2 or (ov == 1 and len(sw) == 1 and len(qw) == 1):
-                            sc = 80 + ov * 10
-                if sc > best_sc:
-                    best_sc = sc
-                    best_qid = qid_c
-            if best_qid and best_sc >= 80 and best_qid not in detected_ids:
-                detected_ids.append(best_qid)
+            best_qid, best_sc = _match_step_to_qid(st_title, st_sub)
+            if not best_qid or best_sc < 80:
+                _ensure_live_achievement_catalog()
+                best_qid, best_sc = _match_step_to_qid(st_title, st_sub)
+
+            if best_qid and best_sc >= 80:
+                if best_qid not in detected_ids:
+                    detected_ids.append(best_qid)
                 if st.get("completed"):
                     step_done_ids.add(best_qid)
                 q_info = quest_map.get(best_qid, {})
@@ -8928,7 +8979,7 @@ def get_portal_single_game_progress():
                     "is_unlocked": is_ach_done,
                     "status": "COMPLETED" if is_ach_done else "PENDING"
                 })
-            elif not best_qid:
+            else:
                 play_store_steps.append({
                     "kind": "info_task",
                     "id": "",
