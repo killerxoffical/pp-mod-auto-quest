@@ -38,18 +38,36 @@ PORTAL_SERVICES_CACHE_TIME = 0
 WARMED_GAME_TOKENS = {}
 
 PORTAL_SERVICES_SYNCING = False
+_PORTAL_SERVICES_LOCK = threading.RLock()
+
+def _non_meta_service_count(d):
+    if not isinstance(d, dict):
+        return 0
+    return sum(1 for k, v in d.items() if not str(k).startswith("__") and isinstance(v, dict))
+
+def _atomic_write_json(path, data):
+    tmp_path = f"{path}.tmp.{os.getpid()}.{threading.get_ident()}"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.flush()
+    os.replace(tmp_path, path)
 
 def _do_sync_portal_services():
     global PORTAL_SERVICES_CACHE, PORTAL_SERVICES_CACHE_TIME
-    local_data = {}
-    if os.path.exists(PORTAL_SERVICES_FILE):
-        try:
-            with open(PORTAL_SERVICES_FILE, "r", encoding="utf-8") as f:
-                content = json.load(f)
-                if isinstance(content, dict):
-                    local_data = content
-        except Exception as e:
-            print(f"[-] Error reading local portal_services: {e}")
+    with _PORTAL_SERVICES_LOCK:
+        local_data = {}
+        for candidate in (PORTAL_SERVICES_FILE, PORTAL_SERVICES_BACKUP_FILE):
+            if os.path.exists(candidate):
+                try:
+                    with open(candidate, "r", encoding="utf-8") as f:
+                        content = json.load(f)
+                        if isinstance(content, dict) and _non_meta_service_count(content) > 0:
+                            local_data = content
+                            break
+                        elif isinstance(content, dict) and not local_data:
+                            local_data = content
+                except Exception as e:
+                    print(f"[-] Error reading {os.path.basename(candidate)}: {e}")
 
     cf_data = None
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) PPMod-Server/2.0"}
@@ -65,66 +83,63 @@ def _do_sync_portal_services():
     except Exception as e:
         print(f"[-] Cloudflare portal-services fetch warning: {e}")
 
-    if cf_data is not None:
-        # Smart Hybrid Merge: Local file is master source of truth for games & achievements
-        # Cloudflare D1 provides dynamic admin state overrides (enabled, no_data, custom additions)
-        for k, cf_entry in cf_data.items():
-            if not isinstance(cf_entry, dict):
-                continue
-            if str(k).startswith("__"):
-                cf_ts = int(cf_entry.get("updated_at", 0) or 0)
-                loc_obj = local_data.get(k)
-                loc_ts = int(loc_obj.get("updated_at", 0) or 0) if isinstance(loc_obj, dict) else 0
-                if k not in local_data or cf_ts >= loc_ts:
+    # Merge Cloudflare D1 + write atomically under lock
+    with _PORTAL_SERVICES_LOCK:
+        if cf_data is not None:
+            for k, cf_entry in cf_data.items():
+                if not isinstance(cf_entry, dict):
+                    continue
+                if str(k).startswith("__"):
+                    cf_ts = int(cf_entry.get("updated_at", 0) or 0)
+                    loc_obj = local_data.get(k)
+                    loc_ts = int(loc_obj.get("updated_at", 0) or 0) if isinstance(loc_obj, dict) else 0
+                    if k not in local_data or cf_ts >= loc_ts:
+                        local_data[k] = cf_entry
+                    continue
+                if k in local_data:
+                    if "enabled" in cf_entry:
+                        local_data[k]["enabled"] = bool(cf_entry["enabled"])
+                    if "no_data" in cf_entry:
+                        local_data[k]["no_data"] = bool(cf_entry["no_data"])
+                    if "is_official" in cf_entry:
+                        local_data[k]["is_official"] = bool(cf_entry["is_official"])
+                    if "unofficial_note" in cf_entry:
+                        local_data[k]["unofficial_note"] = cf_entry["unofficial_note"]
+                    if "sort_order" in cf_entry and cf_entry["sort_order"] is not None:
+                        try:
+                            local_data[k]["sort_order"] = int(cf_entry["sort_order"])
+                        except Exception:
+                            pass
+                    if cf_entry.get("selected_quests") and len(cf_entry.get("selected_quests", [])) > 0:
+                        local_data[k]["selected_quests"] = cf_entry["selected_quests"]
+                        local_data[k]["selected_quest_ids"] = cf_entry.get("selected_quest_ids", [q["id"] for q in cf_entry["selected_quests"]])
+                        local_data[k]["selected_quests_count"] = len(local_data[k]["selected_quests"])
+                else:
                     local_data[k] = cf_entry
-                continue
-            if k in local_data:
-                # Apply dynamic admin state overrides
-                if "enabled" in cf_entry:
-                    local_data[k]["enabled"] = bool(cf_entry["enabled"])
-                if "no_data" in cf_entry:
-                    local_data[k]["no_data"] = bool(cf_entry["no_data"])
-                if "is_official" in cf_entry:
-                    local_data[k]["is_official"] = bool(cf_entry["is_official"])
-                if "unofficial_note" in cf_entry:
-                    local_data[k]["unofficial_note"] = cf_entry["unofficial_note"]
-                if "sort_order" in cf_entry and cf_entry["sort_order"] is not None:
-                    try:
-                        local_data[k]["sort_order"] = int(cf_entry["sort_order"])
-                    except Exception:
-                        pass
-                # Preserve selected quests if cf has explicitly customized quests with count > 0
-                if cf_entry.get("selected_quests") and len(cf_entry.get("selected_quests", [])) > 0:
-                    local_data[k]["selected_quests"] = cf_entry["selected_quests"]
-                    local_data[k]["selected_quest_ids"] = cf_entry.get("selected_quest_ids", [q["id"] for q in cf_entry["selected_quests"]])
-                    local_data[k]["selected_quests_count"] = len(local_data[k]["selected_quests"])
-            else:
-                # Newly added custom game from Cloudflare
-                local_data[k] = cf_entry
+            if _non_meta_service_count(local_data) > 0:
+                try:
+                    _atomic_write_json(PORTAL_SERVICES_FILE, local_data)
+                except Exception:
+                    pass
+
         try:
-            with open(PORTAL_SERVICES_FILE, "w", encoding="utf-8") as f:
-                json.dump(local_data, f, indent=2, ensure_ascii=False)
+            real_db_path = os.path.join(DATA_DIR, "real_achievements_db.json")
+            if os.path.exists(real_db_path):
+                with open(real_db_path, "r", encoding="utf-8") as rdbf:
+                    rdb = json.load(rdbf)
+                    for gid, srv in local_data.items():
+                        if isinstance(srv, dict) and not srv.get("client_sig"):
+                            g_entry = rdb.get(gid) or rdb.get(str(srv.get("game_id", "")))
+                            if not g_entry and srv.get("package"):
+                                g_entry = next((item for item in rdb.values() if isinstance(item, dict) and item.get("package") == srv.get("package")), None)
+                            if g_entry and g_entry.get("client_sig"):
+                                srv["client_sig"] = g_entry["client_sig"]
         except Exception:
             pass
 
-    try:
-        real_db_path = os.path.join(DATA_DIR, "real_achievements_db.json")
-        if os.path.exists(real_db_path):
-            with open(real_db_path, "r", encoding="utf-8") as rdbf:
-                rdb = json.load(rdbf)
-                for gid, srv in local_data.items():
-                    if isinstance(srv, dict) and not srv.get("client_sig"):
-                        g_entry = rdb.get(gid) or rdb.get(str(srv.get("game_id", "")))
-                        if not g_entry and srv.get("package"):
-                            g_entry = next((item for item in rdb.values() if isinstance(item, dict) and item.get("package") == srv.get("package")), None)
-                        if g_entry and g_entry.get("client_sig"):
-                            srv["client_sig"] = g_entry["client_sig"]
-    except Exception:
-        pass
-
-    PORTAL_SERVICES_CACHE = local_data
-    PORTAL_SERVICES_CACHE_TIME = time.time()
-    return local_data
+        PORTAL_SERVICES_CACHE = local_data
+        PORTAL_SERVICES_CACHE_TIME = time.time()
+        return local_data
 
 def load_portal_services(force_refresh=False):
     global PORTAL_SERVICES_CACHE, PORTAL_SERVICES_CACHE_TIME, PORTAL_SERVICES_SYNCING
@@ -148,27 +163,49 @@ def load_portal_services(force_refresh=False):
 
     return _do_sync_portal_services()
 
-def save_portal_services(data):
+def save_portal_services(data, allow_empty=False):
     global PORTAL_SERVICES_CACHE, PORTAL_SERVICES_CACHE_TIME
-    PORTAL_SERVICES_CACHE = dict(data)
-    PORTAL_SERVICES_CACHE_TIME = time.time()
-    _PORTAL_SERVICES_RESP_CACHE.clear()
-    try:
-        USER_PROGRESS_CACHE.clear()
-        PORTAL_PROGRESS_CACHE.clear()
-    except Exception:
-        pass
-    try:
-        with open(PORTAL_SERVICES_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-    except Exception as e:
-        print(f"[-] Error saving portal services: {e}")
+    if not isinstance(data, dict):
+        return False
+    with _PORTAL_SERVICES_LOCK:
+        # Guard against metadata-only background syncs wiping configured games
+        if not allow_empty and _non_meta_service_count(data) == 0:
+            existing_count = _non_meta_service_count(PORTAL_SERVICES_CACHE)
+            if existing_count > 0:
+                print(f"[!] Blocked empty save_portal_services overwrite (preserving {existing_count} games)")
+                return False
+            if os.path.exists(PORTAL_SERVICES_FILE):
+                try:
+                    with open(PORTAL_SERVICES_FILE, "r", encoding="utf-8") as f:
+                        disk_d = json.load(f)
+                    if _non_meta_service_count(disk_d) > 0:
+                        for dk, dv in disk_d.items():
+                            if not str(dk).startswith("__") and dk not in data:
+                                data[dk] = dv
+                except Exception:
+                    pass
+        PORTAL_SERVICES_CACHE = dict(data)
+        PORTAL_SERVICES_CACHE_TIME = time.time()
+        _PORTAL_SERVICES_RESP_CACHE.clear()
+        try:
+            USER_PROGRESS_CACHE.clear()
+            PORTAL_PROGRESS_CACHE.clear()
+        except Exception:
+            pass
+        try:
+            _atomic_write_json(PORTAL_SERVICES_FILE, data)
+        except Exception as e:
+            print(f"[-] Error saving portal services: {e}")
 
-    try:
-        with open(PORTAL_SERVICES_BACKUP_FILE, "w", encoding="utf-8") as bf:
-            json.dump(data, bf, indent=2, ensure_ascii=False)
-    except Exception:
-        pass
+        if _non_meta_service_count(data) > 0:
+            try:
+                _atomic_write_json(PORTAL_SERVICES_BACKUP_FILE, data)
+            except Exception:
+                pass
+
+    if not allow_empty and _non_meta_service_count(data) == 0:
+        print("[!] Skipping Cloudflare D1 overwrite because portal_services payload has 0 games")
+        return False
 
     # Sync to Cloudflare D1 persistent cloud store (synchronous first for instant persistence, fallback to background thread)
     synced = False
@@ -181,12 +218,13 @@ def save_portal_services(data):
         print(f"[-] Synchronous Cloudflare D1 sync error: {e}, falling back to background thread")
 
     if not synced:
+        payload_copy = dict(data)
         def _sync_cf():
             for attempt in range(3):
                 try:
-                    res = requests.post("https://ppmod-api.tredarskvt.workers.dev/api/cloud/portal-services", json={"data": data}, timeout=6, verify=False)
+                    res = requests.post("https://ppmod-api.tredarskvt.workers.dev/api/cloud/portal-services", json={"data": payload_copy}, timeout=6, verify=False)
                     if res.status_code == 200:
-                        print(f"[+] Synced {len(data)} portal services to Cloudflare D1 cloud store (bg).")
+                        print(f"[+] Synced {len(payload_copy)} portal services to Cloudflare D1 cloud store (bg).")
                         break
                 except Exception as e:
                     print(f"[-] Cloudflare D1 portal sync attempt {attempt+1} error: {e}")
@@ -7219,7 +7257,7 @@ def clear_all_portal_services():
     Clears all configured portal services.
     """
     services = {}
-    save_portal_services(services)
+    save_portal_services(services, allow_empty=True)
     try:
         requests.post("https://ppmod-api.tredarskvt.workers.dev/api/cloud/portal-services", json={"data": {}}, timeout=4, verify=False)
     except Exception as e:
@@ -7237,18 +7275,22 @@ def restore_portal_services_backup():
         return jsonify({"ok": False, "error": "No services provided."}), 400
 
     current = load_portal_services()
-    if len(current) > 0 and not data.get("force"):
+    if _non_meta_service_count(current) > 0 and not data.get("force"):
         return jsonify({"ok": True, "message": "Server already has active services.", "services": current})
 
     restored = {}
+    if isinstance(current, dict):
+        for mk, mv in current.items():
+            if str(mk).startswith("__"):
+                restored[mk] = mv
     for s in services_list:
         gid = str(s.get("id") or s.get("game_id") or "").strip()
         if gid:
             restored[gid] = s
 
-    if restored:
+    if _non_meta_service_count(restored) > 0:
         save_portal_services(restored)
-        return jsonify({"ok": True, "message": f"Successfully restored {len(restored)} services to server.", "count": len(restored)})
+        return jsonify({"ok": True, "message": f"Successfully restored {_non_meta_service_count(restored)} services to server.", "count": _non_meta_service_count(restored)})
     return jsonify({"ok": False, "error": "No valid services to restore."}), 400
 
 @app.route("/api/portal/services/set-mode", methods=["POST"])
