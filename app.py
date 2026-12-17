@@ -708,9 +708,11 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/redx")
+@app.route("/redx-admin")
 @app.route("/lhp-admin")
 def lhp_standalone_admin():
-    """Renders standalone PP LHP Admin Panel connected directly to yt-auto-upload5 Firebase."""
+    """Renders standalone PP RED-X Admin Panel connected directly to yt-auto-upload5 Firebase."""
     return render_template("lhp_admin.html")
 
 @app.route("/portal")
@@ -9913,6 +9915,28 @@ LHP_DEFAULT_GAMES = [
         "last_updated": "09 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+    },
+    {
+        "id": "shootsnakes",
+        "title": "Shoot Snakes",
+        "package": "com.tnf.a.shootsnakes",
+        "subtitle": "Weapon Damage Boost • Auto-Lock • Auto-Tap",
+        "access_mode": "ROOT",
+        "min_version_code": 26,
+        "last_updated": "11 Dec 2026",
+        "enabled": True,
+        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+    },
+    {
+        "id": "ballsort",
+        "title": "Ball Sort: Relaxing Puzzle",
+        "package": "com.puzzle.ballsort",
+        "subtitle": "1-Tap Auto Complete • Auto-Loop • Level Bypass",
+        "access_mode": "ROOT",
+        "min_version_code": 34,
+        "last_updated": "17 Dec 2026",
+        "enabled": True,
+        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
     }
 ]
 
@@ -9938,15 +9962,15 @@ def _sanitize_lhp_pricing(raw, fallback=None):
 
 def _default_lhp_app_update():
     return {
-        "latest_version_code": 13,
-        "latest_version_name": "1.12",
-        "min_required_version_code": 13,
-        "latest_build_id": "61542786ABF3",
-        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_LHP_V1_v1.12_b13_61542786ABF3.apk",
-        "release_notes": "PP LHP v1.12 • Overlay license sync fix, device Google picker & modern login.",
+        "latest_version_code": 34,
+        "latest_version_name": "3.8",
+        "min_required_version_code": 34,
+        "latest_build_id": "5AA3C3EC331B",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_RED_X_v3.8_b34_5AA3C3EC331B.apk",
+        "release_notes": "PP RED-X v3.8 • Ball Sort: Relaxing Puzzle 1-Tap Instant Level Complete, Lua Engine & Mobile Island support.",
         "is_force_update": True,
         "maintenance_mode": False,
-        "maintenance_message": "PP LHP is currently under maintenance. Please try again shortly.",
+        "maintenance_message": "PP RED-X is currently under maintenance. Please try again shortly.",
         "admin_telegram": "https://t.me/Blackmoney54"
     }
 
