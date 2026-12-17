@@ -4076,6 +4076,7 @@ def load_quest_version_config():
         "download_url": R2_QUEST_APK_URL,
         "release_notes": "PP QUEST v6.3 Official Release - 100% Cloudflare D1 Unified Balance & History, Instant Completed Order Sync, and Enhanced Stability.",
         "is_force_update": True,
+        "update_push_id": 0,
         "maintenance_mode": False,
         "maintenance_title": "PP QUEST Maintenance",
         "maintenance_message": "PP QUEST অ্যাপটি বর্তমানে আপগ্রেড ও মেইনটেনেন্সের অধীনে আছে। কিছুক্ষণ পর আবার চেষ্টা করুন।",
@@ -4235,6 +4236,7 @@ def get_quest_app_version():
         "download_url": qcfg.get("download_url") or R2_QUEST_APK_URL,
         "release_notes": qcfg.get("release_notes", "PP QUEST Official Release"),
         "is_force_update": bool(qcfg.get("is_force_update", True)),
+        "update_push_id": int(qcfg.get("update_push_id", 0) or 0),
         "maintenance_mode": bool(qcfg.get("maintenance_mode", False)),
         "maintenance_title": qcfg.get("maintenance_title", "PP QUEST Maintenance"),
         "maintenance_message": qcfg.get("maintenance_message", "PP QUEST অ্যাপটি বর্তমানে মেইনটেনেন্সের অধীনে আছে। কিছুক্ষণ পর আবার চেষ্টা করুন।"),
@@ -4269,6 +4271,14 @@ def update_quest_app_version():
         cfg["release_notes"] = str(data["release_notes"]).strip()
 
     cfg["is_force_update"] = bool(data.get("is_force_update", True))
+    # Version-less Force Push support: Admin can push update to ALL users even without bumping version number!
+    if data.get("force_push_same_version") or data.get("bump_push_id"):
+        cfg["update_push_id"] = int(time.time() * 1000)
+    elif "update_push_id" in data and data["update_push_id"] is not None:
+        try:
+            cfg["update_push_id"] = max(0, int(data["update_push_id"]))
+        except Exception:
+            pass
     cfg["updated_at"] = int(time.time())
     save_quest_version_config(cfg)
     return jsonify({
