@@ -1679,10 +1679,16 @@ async function deleteGame(id) {
 
 async function seedDefaultGames() {
   try {
-    await rtdb("/games", "PUT", DEFAULT_GAMES);
-    store.games = JSON.parse(JSON.stringify(DEFAULT_GAMES));
+    let added = 0;
+    for (const [id, defObj] of Object.entries(DEFAULT_GAMES)) {
+      if (!store.games || !store.games[id]) {
+        await rtdb(`/games/${encodeURIComponent(id)}`, "PUT", defObj);
+        store.games[id] = JSON.parse(JSON.stringify(defObj));
+        added++;
+      }
+    }
     refreshUI();
-    showToast("Seeded 12 default games into yt-auto-upload5!", "ok");
+    showToast(added > 0 ? `Synced ${added} missing game(s) without overwriting prices!` : "All 12 default games are already synced!", "ok");
   } catch (e) {
     showToast("Seed failed: " + e.message, "err");
   }
