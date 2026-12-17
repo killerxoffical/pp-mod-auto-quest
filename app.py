@@ -4066,15 +4066,15 @@ def toggle_device_lock():
 VERSION_CONFIG_FILE = os.path.join(DATA_DIR, "app_version_config.json")
 QUEST_VERSION_CONFIG_FILE = os.path.join(DATA_DIR, "quest_app_config.json")
 
-R2_QUEST_APK_URL = "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_quest_apk/PP_Quest_v6.1.apk"
+R2_QUEST_APK_URL = "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_quest_apk/PP_Quest_v6.2.apk"
 
 def load_quest_version_config():
     default_cfg = {
-        "latest_version_code": 61,
-        "latest_version_name": "6.1",
-        "min_required_version_code": 61,
+        "latest_version_code": 62,
+        "latest_version_name": "6.2",
+        "min_required_version_code": 62,
         "download_url": R2_QUEST_APK_URL,
-        "release_notes": "PP QUEST v6.1 Official Release - Popup Touch Fix, Smooth Modal Overlays, and Enhanced Stability.",
+        "release_notes": "PP QUEST v6.2 Official Release - 100% Cloudflare D1 Unified Balance & History, Instant Completed Order Sync, and Enhanced Stability.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_title": "PP QUEST Maintenance",
@@ -4098,10 +4098,10 @@ def load_quest_version_config():
             default_cfg.update(cf_q)
     except Exception:
         pass
-    if int(default_cfg.get("latest_version_code", 0) or 0) < 61:
-        default_cfg["latest_version_code"] = 61
-        default_cfg["min_required_version_code"] = 61
-        default_cfg["latest_version_name"] = "6.1"
+    if int(default_cfg.get("latest_version_code", 0) or 0) < 62:
+        default_cfg["latest_version_code"] = 62
+        default_cfg["min_required_version_code"] = 62
+        default_cfg["latest_version_name"] = "6.2"
         default_cfg["download_url"] = R2_QUEST_APK_URL
         default_cfg["is_force_update"] = True
     if not default_cfg.get("download_url") or "onrender.com/download/PP_Quest.apk" in str(default_cfg.get("download_url", "")):
@@ -4229,9 +4229,9 @@ def get_quest_app_version():
     resp = jsonify({
         "ok": True,
         "app": "pp_quest",
-        "latest_version_code": qcfg.get("latest_version_code", 61),
-        "latest_version_name": qcfg.get("latest_version_name", "6.1"),
-        "min_required_version_code": qcfg.get("min_required_version_code", 61),
+        "latest_version_code": qcfg.get("latest_version_code", 62),
+        "latest_version_name": qcfg.get("latest_version_name", "6.2"),
+        "min_required_version_code": qcfg.get("min_required_version_code", 62),
         "download_url": qcfg.get("download_url") or R2_QUEST_APK_URL,
         "release_notes": qcfg.get("release_notes", "PP QUEST Official Release"),
         "is_force_update": bool(qcfg.get("is_force_update", True)),
