@@ -9937,6 +9937,18 @@ LHP_DEFAULT_GAMES = [
         "last_updated": "17 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+    },
+    {
+        "id": "monkeyhop",
+        "title": "Monkey Hop",
+        "package_name": "com.monkey.hop.dg",
+        "package": "com.monkey.hop.dg",
+        "subtitle": "1-Tap Auto Complete • Auto-Loop • Level Bypass",
+        "access_mode": "ROOT",
+        "min_version_code": 38,
+        "last_updated": "18 Dec 2026",
+        "enabled": True,
+        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
     }
 ]
 
@@ -10149,7 +10161,7 @@ def _lhp_fb_load_all():
                 item["package"] = pkg
                 item["package_name"] = pkg
             g_list.append(item)
-        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3, "pinjam": 4, "dragondown": 5, "wavehold": 6, "crazyaim": 7, "penguinfrost": 8, "deepseadiver": 9}
+        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3, "pinjam": 4, "dragondown": 5, "wavehold": 6, "crazyaim": 7, "penguinfrost": 8, "deepseadiver": 9, "shootsnakes": 10, "ballsort": 11, "monkeyhop": 12}
         g_list.sort(key=lambda x: (rank.get(x["id"], 99), str(x.get("title") or x["id"])))
         if g_list:
             out["games"] = g_list
