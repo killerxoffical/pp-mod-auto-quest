@@ -11856,9 +11856,11 @@ def admin_update_lhp_app():
         cfg["admin_download_url"] = str(data["admin_download_url"]).strip()
     if "admin_release_notes" in data:
         cfg["admin_release_notes"] = str(data.get("admin_release_notes") or "").strip()[:400]
-    if "admin_latest_version_name" in data and str(data["admin_latest_version_name"]).strip():
-        cfg["admin_latest_version_name"] = str(data["admin_latest_version_name"]).strip().lstrip("vV")[:24]
-    if "admin_latest_build_id" in data:
+    if "store_config" in data and isinstance(data["store_config"], dict):
+        cfg["store_config"] = _sanitize_lhp_store_config(data["store_config"])
+    else:
+        cfg["store_config"] = _sanitize_lhp_store_config(cfg.get("store_config"))
+    if "combos" in data:
         cfg["combos"] = _sanitize_lhp_combos(data["combos"], store.get("games"))
     else:
         cfg["combos"] = _sanitize_lhp_combos(cfg.get("combos"), store.get("games"))
