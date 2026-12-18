@@ -11830,6 +11830,19 @@ def admin_update_lhp_app():
         if tg.startswith("@"):
             tg = "https://t.me/" + tg.lstrip("@")
         cfg["admin_telegram"] = tg
+    if "admin_latest_version_name" in data and str(data["admin_latest_version_name"]).strip():
+        cfg["admin_latest_version_name"] = str(data["admin_latest_version_name"]).strip().lstrip("vV")[:24]
+    if "admin_latest_build_id" in data:
+        cfg["admin_latest_build_id"] = re.sub(r"[^A-Z0-9_-]", "", str(data.get("admin_latest_build_id") or "").strip().upper())[:24]
+    if "admin_latest_version_code" in data and data.get("admin_latest_version_code") is not None:
+        try:
+            cfg["admin_latest_version_code"] = max(1, int(data["admin_latest_version_code"]))
+        except Exception:
+            pass
+    if "admin_download_url" in data and str(data["admin_download_url"]).strip():
+        cfg["admin_download_url"] = str(data["admin_download_url"]).strip()
+    if "admin_release_notes" in data:
+        cfg["admin_release_notes"] = str(data.get("admin_release_notes") or "").strip()[:400]
     if "store_config" in data and isinstance(data["store_config"], dict):
         cfg["store_config"] = _sanitize_lhp_store_config(data["store_config"])
     else:
