@@ -10781,12 +10781,12 @@ def lhp_buy_key_gateway():
                 return jsonify({
                     "ok": False,
                     "code": "TRX_DUPLICATE",
-                    "error": "This Transaction ID has already been used in PP Quest or PP LHP!"
+                    "error": "This Transaction ID has already been used in PP Quest or PP RED-X!"
                 }), 409
         except Exception as e:
             return jsonify({"ok": False, "error": f"Unable to verify TrxID lock status: {e}"}), 502
 
-        # 3. Verify incoming SMS in Payment Gateway /api/gateway/recent
+        # 3. Verify incoming SMS in Payment Gateway /api/gateway/recent (NO 30-min expiration!)
         try:
             r_gw = requests.get(f"{LHP_GW_CF_API}/api/gateway/recent", timeout=12)
             gw_data = r_gw.json() if r_gw.content else {}
@@ -10807,21 +10807,12 @@ def lhp_buy_key_gateway():
                 "code": "TRX_NOT_FOUND",
                 "error": "Payment SMS not found yet for this TrxID. Wait 15-30s after sending money and try again."
             }), 404
-        if int(matched.get("claimed") or 0) == 1:
+        if int(matched.get("claimed") or 0) == 1 and str(matched.get("claimType") or "") != "time_expired":
             return jsonify({
                 "ok": False,
                 "code": "TRX_CLAIMED",
-                "error": "This Transaction ID has already been claimed!"
+                "error": "This Transaction ID has already been claimed in PP Quest or PP RED-X!"
             }), 409
-
-        server_ms = int((gw_data.get("stats") or {}).get("serverTime") or int(time.time() * 1000))
-        recv_ms = int(matched.get("receivedAt") or 0)
-        if recv_ms > 0 and (server_ms - recv_ms) > 30 * 60 * 1000:
-            return jsonify({
-                "ok": False,
-                "code": "TRX_EXPIRED",
-                "error": "This payment SMS is older than 30 minutes (expired). Contact Admin @Blackmoney54."
-            }), 400
 
         tx_method = str(matched.get("method") or "").strip().lower()
         if tx_method in ("bkash", "nagad", "rocket") and tx_method != method_low:
@@ -10842,36 +10833,29 @@ def lhp_buy_key_gateway():
                 "error": f"Insufficient amount: received Tk{tx_amt:g}, required Tk{amount_bdt} for {game_title}."
             }), 400
 
-        # 4. Lock TrxID atomically in Cloudflare D1 (shared with PP Quest) + Gateway
+        # 4. Atomically lock TrxID in Cloudflare D1 (used_trx + gateway_sms claimed=1) so PP Quest CANNOT reuse it!
         try:
             r_lock = requests.post(
-                f"{LHP_GW_CF_API}/api/trx/check-lock",
-                json={"trxId": trx_id, "uid": f"LHP:{email}", "amount": amount_bdt, "lockNow": True},
-                timeout=12
-            )
-            lock_data = r_lock.json() if r_lock.content else {}
-            if not r_lock.ok or not lock_data.get("ok") or lock_data.get("duplicate"):
-                return jsonify({
-                    "ok": False,
-                    "code": "TRX_LOCK_FAILED",
-                    "error": "Transaction ID could not be locked (possibly just used elsewhere)."
-                }), 409
-        except Exception as e:
-            return jsonify({"ok": False, "error": f"Failed to lock TrxID in D1: {e}"}), 502
-
-        try:
-            requests.post(
                 f"{LHP_GW_CF_API}/api/gateway/admin-claim",
                 json={
                     "trxId": trx_id,
-                    "uid": f"LHP:{email}",
-                    "coins": 0,
-                    "adminName": f"PP LHP Auto ({game_title})"
+                    "lockOnly": True,
+                    "amount": amount_bdt,
+                    "method": method,
+                    "adminName": f"PP RED-X ({game_title})",
+                    "reason": f"PP RED-X ({game_title} • {email})"
                 },
-                timeout=8
+                timeout=12
             )
+            lock_data = r_lock.json() if r_lock.content else {}
+            if not r_lock.ok or not lock_data.get("ok") or lock_data.get("alreadyUsed") or lock_data.get("alreadyLocked"):
+                return jsonify({
+                    "ok": False,
+                    "code": "TRX_LOCK_FAILED",
+                    "error": lock_data.get("error") or "This Transaction ID has already been claimed in PP Quest or PP RED-X!"
+                }), 409
         except Exception as e:
-            print(f"[!] Gateway admin-claim warning for {trx_id}: {e}")
+            return jsonify({"ok": False, "error": f"Failed to lock TrxID in D1: {e}"}), 502
 
         # 5. Generate unique 2-device license key & save in Firebase RTDB
         now_ts = int(time.time())
