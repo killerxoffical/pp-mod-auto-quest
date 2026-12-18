@@ -9962,17 +9962,109 @@ def _sanitize_lhp_pricing(raw, fallback=None):
 
 def _default_lhp_app_update():
     return {
-        "latest_version_code": 34,
-        "latest_version_name": "3.8",
-        "min_required_version_code": 34,
-        "latest_build_id": "5AA3C3EC331B",
-        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_RED_X_v3.8_b34_5AA3C3EC331B.apk",
-        "release_notes": "PP RED-X v3.8 • Ball Sort: Relaxing Puzzle 1-Tap Instant Level Complete, Lua Engine & Mobile Island support.",
+        "latest_version_code": 36,
+        "latest_version_name": "4.0",
+        "min_required_version_code": 36,
+        "latest_build_id": "",
+        "download_url": "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_lhp_apk/PP_RED_X.apk",
+        "release_notes": "PP RED-X v4.0 • New official package (com.pp.redx), persistent login fix, clean UI & Custom Trial Keys.",
         "is_force_update": True,
         "maintenance_mode": False,
         "maintenance_message": "PP RED-X is currently under maintenance. Please try again shortly.",
         "admin_telegram": "https://t.me/Blackmoney54"
     }
+
+
+def _lhp_same_device(bound_id, device_id):
+    b = str(bound_id or "").strip()
+    d = str(device_id or "").strip()
+    if not b or not d:
+        return False
+    if b == d:
+        return True
+    if b.startswith("LHP-") and d.startswith("REDX-") and b[4:] == d[5:]:
+        return True
+    if b.startswith("REDX-") and d.startswith("LHP-") and b[5:] == d[4:]:
+        return True
+    return False
+
+
+def _lhp_pkg_allowed(data):
+    pkg = str((data or {}).get("app_pkg") or request.headers.get("X-App-Package") or "").strip().lower()
+    return pkg in ("com.pp.redx", "com.pp.redx.admin")
+
+
+def _lhp_compute_duration_spec(data):
+    unit = str((data or {}).get("duration_unit") or "").strip().lower()
+    val_raw = (data or {}).get("duration_value")
+    dur_sec = 0
+    dur_mins = 0
+    dur_days = 0
+    label = "Lifetime"
+    if unit in ("minutes", "min", "mins", "m"):
+        try:
+            v = max(1, int(val_raw or (data or {}).get("duration_minutes") or 1))
+        except Exception:
+            v = 30
+        dur_mins = v
+        dur_sec = v * 60
+        label = f"{v} Min" if v == 1 else f"{v} Mins"
+    elif unit in ("hours", "hour", "hr", "hrs", "h"):
+        try:
+            v = max(1, int(val_raw or 1))
+        except Exception:
+            v = 1
+        dur_mins = v * 60
+        dur_sec = v * 3600
+        label = f"{v} Hour" if v == 1 else f"{v} Hours"
+    elif unit in ("days", "day", "d"):
+        try:
+            v = max(0, int(val_raw if val_raw is not None else ((data or {}).get("days", 0) or 0)))
+        except Exception:
+            v = 0
+        dur_days = v
+        dur_mins = v * 1440
+        dur_sec = v * 86400
+        label = "Lifetime" if v <= 0 else (f"{v} Day" if v == 1 else f"{v} Days")
+    elif unit in ("lifetime", "life", "forever", "0"):
+        dur_days = 0
+        dur_mins = 0
+        dur_sec = 0
+        label = "Lifetime"
+    else:
+        try:
+            sec_in = max(0, int((data or {}).get("duration_seconds") or 0))
+        except Exception:
+            sec_in = 0
+        try:
+            min_in = max(0, int((data or {}).get("duration_minutes") or 0))
+        except Exception:
+            min_in = 0
+        try:
+            days_in = max(0, int((data or {}).get("days", (data or {}).get("duration_days", 0)) or 0))
+        except Exception:
+            days_in = 0
+        if sec_in > 0:
+            dur_sec = sec_in
+            dur_mins = max(1, sec_in // 60)
+            if sec_in % 86400 == 0:
+                dur_days = sec_in // 86400
+                label = f"{dur_days} Day" if dur_days == 1 else f"{dur_days} Days"
+            elif sec_in % 3600 == 0:
+                h = sec_in // 3600
+                label = f"{h} Hour" if h == 1 else f"{h} Hours"
+            else:
+                label = f"{dur_mins} Min" if dur_mins == 1 else f"{dur_mins} Mins"
+        elif min_in > 0:
+            dur_mins = min_in
+            dur_sec = min_in * 60
+            label = f"{min_in} Min" if min_in == 1 else f"{min_in} Mins"
+        elif days_in > 0:
+            dur_days = days_in
+            dur_mins = days_in * 1440
+            dur_sec = days_in * 86400
+            label = f"{days_in} Day" if days_in == 1 else f"{days_in} Days"
+    return dur_sec, dur_mins, dur_days, label
 
 
 def _default_lhp_store():
@@ -10541,6 +10633,8 @@ def lhp_account_google_device():
 @app.route("/api/lhp/account/status", methods=["POST"])
 def lhp_account_status():
     data = request.get_json(silent=True) or {}
+    if not _lhp_pkg_allowed(data):
+        return jsonify({"ok": False, "code": "PKG_DISCONTINUED", "error": "Old PP RED-X package is discontinued. Please install the new PP RED-X v4.0 update!"}), 426
     email = str(data.get("email") or "").strip().lower()
     device_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(data.get("device_id") or "").strip())[:96]
     device_model = str(data.get("device_model") or data.get("model") or "").strip()[:80]
@@ -10560,7 +10654,7 @@ def lhp_account_status():
     bound_id = str(acc.get("bound_device_id") or "").strip()
     if not bound_id:
         return jsonify({"ok": False, "code": "DEVICE_UNBOUND", "error": "Device was unbound by admin. Please log in again."}), 403
-    if bound_id != device_id:
+    if not _lhp_same_device(bound_id, device_id):
         return jsonify({"ok": False, "code": "ACCOUNT_DEVICE_LOCKED", "error": "Account is locked to another device. Login blocked."}), 403
     now_ts = int(time.time())
     if device_model:
@@ -10583,6 +10677,8 @@ def lhp_account_status():
 @app.route("/api/lhp/account/redeem", methods=["POST"])
 def lhp_account_redeem():
     data = request.get_json(silent=True) or {}
+    if not _lhp_pkg_allowed(data):
+        return jsonify({"ok": False, "code": "PKG_DISCONTINUED", "error": "Old PP RED-X package is discontinued. Please install the new PP RED-X v4.0 update!"}), 426
     email = str(data.get("email") or "").strip().lower()
     device_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(data.get("device_id") or "").strip())[:96]
     key = _normalize_lhp_key(data.get("redeem_key") or data.get("license_key") or data.get("key") or "")
@@ -10597,7 +10693,7 @@ def lhp_account_redeem():
     acc = accounts.get(email)
     if not isinstance(acc, dict) or not bool(acc.get("active", True)):
         return jsonify({"ok": False, "code": "ACCOUNT_INVALID", "error": "Account not active. Please login again."}), 403
-    if str(acc.get("bound_device_id") or "").strip() != device_id:
+    if not _lhp_same_device(acc.get("bound_device_id"), device_id):
         return jsonify({"ok": False, "code": "ACCOUNT_DEVICE_LOCKED", "error": "This account is locked to another device."}), 403
 
     licenses = store.get("licenses") or {}
@@ -10632,23 +10728,28 @@ def lhp_account_redeem():
         }), 400
 
     dur_days = int(lic.get("duration_days") or 0)
+    dur_sec = int(lic.get("duration_seconds") or 0)
+    if dur_sec <= 0:
+        dur_mins = int(lic.get("duration_minutes") or 0)
+        if dur_mins > 0:
+            dur_sec = dur_mins * 60
+    if dur_sec <= 0 and dur_days > 0:
+        dur_sec = dur_days * 86400
     lic_exp = int(lic.get("expires_at", 0) or 0)
-    if dur_days > 0 and lic_exp > 0 and now_ts >= lic_exp:
+    if dur_sec > 0 and lic_exp > 0 and now_ts >= lic_exp:
         return jsonify({"ok": False, "code": "KEY_EXPIRED", "error": "This license key has already expired."}), 403
-    if dur_days <= 0 and lic_exp > now_ts:
-        dur_days = max(1, (lic_exp - int(lic.get("created_at", now_ts) or now_ts) + 43200) // 86400)
 
     gl = acc.get("game_licenses")
     if not isinstance(gl, dict):
         gl = {}
     cur = gl.get(raw_single) if isinstance(gl.get(raw_single), dict) else {}
     cur_exp = int(cur.get("expires_at", 0) or 0)
-    if dur_days > 0:
+    if dur_sec > 0:
         if lic_exp > 0:
             new_exp = lic_exp
         else:
             base_ts = max(now_ts, cur_exp) if cur_exp > now_ts else now_ts
-            new_exp = base_ts + dur_days * 86400
+            new_exp = base_ts + dur_sec
     else:
         new_exp = 0 if lic_exp == 0 else lic_exp
 
@@ -10668,7 +10769,7 @@ def lhp_account_redeem():
     lic["redeemed_at"] = now_ts
     if not lic.get("first_redeemed_at"):
         lic["first_redeemed_at"] = now_ts
-    if dur_days > 0 and lic_exp == 0:
+    if dur_sec > 0 and lic_exp == 0:
         lic["expires_at"] = new_exp
     lic["updated_at"] = now_ts
     lic["devices"] = [{
@@ -10682,6 +10783,7 @@ def lhp_account_redeem():
         "game_id": raw_single,
         "expires_at": new_exp,
         "duration_days": dur_days,
+        "duration_seconds": dur_sec,
         "key": key,
         "redeemed_at": now_ts,
         "active": True
@@ -10713,6 +10815,8 @@ LHP_GW_CF_API = "https://ppmod-api.tredarskvt.workers.dev"
 @app.route("/api/lhp/buy-key", methods=["POST"])
 def lhp_buy_key_gateway():
     data = request.get_json(silent=True) or {}
+    if not _lhp_pkg_allowed(data):
+        return jsonify({"ok": False, "code": "PKG_DISCONTINUED", "error": "Old PP RED-X package is discontinued! Please update to the new PP RED-X v4.0 app."}), 426
     email = str(data.get("email") or "").strip().lower()
     uid = str(data.get("uid") or "").strip()[:128]
     game_id = _normalize_lhp_game_id(data.get("game_id") or "")
@@ -11091,10 +11195,11 @@ def admin_create_lhp_license():
     if key in licenses:
         return jsonify({"ok": False, "error": f"License key '{key}' already exists."}), 409
 
+    dur_sec, dur_mins, days, dur_label = _lhp_compute_duration_spec(data)
     try:
-        days = max(0, int(data.get("days", 0) or 0))
+        max_devices = max(1, min(1000, int(data.get("max_devices") or 1)))
     except Exception:
-        days = 0
+        max_devices = 1
 
     raw_target = data.get("game_id") if data.get("game_id") else data.get("allowed_games")
     single_game = _sanitize_single_lhp_game(raw_target, store.get("games", []), allow_reject_all=True)
@@ -11102,17 +11207,21 @@ def admin_create_lhp_license():
         return jsonify({"ok": False, "error": "Per-game licenses must target exactly 1 game ('All Games' is not allowed)."}), 400
 
     now_ts = int(time.time())
-    expires_at = (now_ts + days * 86400) if days > 0 else 0
     note = str(data.get("note") or "").strip()[:120]
 
     licenses[key] = {
         "key": key,
         "game_id": single_game,
-        "max_devices": 1,
+        "max_devices": max_devices,
+        "used_count": 0,
+        "used_devices": {},
         "allowed_games": [single_game],
         "duration_days": days,
+        "duration_minutes": dur_mins,
+        "duration_seconds": dur_sec,
+        "duration_label": dur_label,
         "active": bool(data.get("active", True)),
-        "expires_at": expires_at,
+        "expires_at": 0,
         "redeemed": False,
         "redeemed_by": "",
         "redeemed_email": "",

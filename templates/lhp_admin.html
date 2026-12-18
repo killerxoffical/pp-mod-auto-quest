@@ -371,35 +371,45 @@
           </div>
         </div>
         <div>
-          <label>Duration Preset</label>
+          <label>Duration Preset (Trial / Plan)</label>
           <select id="keyDurationPreset" onchange="syncDurInput()">
-            <option value="7">7 Days</option>
-            <option value="30">30 Days</option>
-            <option value="0">Lifetime (0)</option>
-            <option value="custom">Custom Days</option>
+            <option value="15:minutes">⏱️ 15 Mins (Trial)</option>
+            <option value="30:minutes">⏱️ 30 Mins (Trial)</option>
+            <option value="1:hours">🕐 1 Hour (Trial)</option>
+            <option value="3:hours">🕒 3 Hours (Trial)</option>
+            <option value="6:hours">🕕 6 Hours (Trial)</option>
+            <option value="12:hours">🕛 12 Hours (Trial)</option>
+            <option value="1:days">📅 1 Day</option>
+            <option value="7:days" selected>📅 7 Days</option>
+            <option value="30:days">📅 30 Days</option>
+            <option value="0:lifetime">♾️ Lifetime</option>
+            <option value="custom">✏️ Custom Duration</option>
           </select>
         </div>
         <div>
-          <label>Days (0 = Lifetime)</label>
-          <input id="keyDaysInput" type="number" min="0" value="7">
+          <label>Custom Duration (Min / Hr / Day)</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="keyDaysInput" type="number" min="0" value="7" style="flex:1;min-width:64px;" oninput="onCustomDurChange()">
+            <select id="keyDurUnitInput" style="width:auto;min-width:104px;" onchange="onCustomDurChange()">
+              <option value="minutes">Minutes</option>
+              <option value="hours">Hours</option>
+              <option value="days" selected>Days</option>
+              <option value="lifetime">Lifetime</option>
+            </select>
+          </div>
         </div>
         <div>
           <label>How Many Keys</label>
-          <input id="keyQtyInput" type="number" min="1" max="25" value="1">
+          <input id="keyQtyInput" type="number" min="1" max="50" value="1">
         </div>
         <div>
-          <label>Max Devices per Key</label>
-          <select id="keyMaxDevInput">
-            <option value="1" selected>1 Device (Default)</option>
-            <option value="2">2 Devices</option>
-            <option value="3">3 Devices</option>
-            <option value="5">5 Devices</option>
-          </select>
+          <label>Max Devices per Key (Any Number)</label>
+          <input id="keyMaxDevInput" type="number" min="1" max="1000" value="1" placeholder="e.g. 1, 5, 10, 50">
         </div>
         <div>
           <label>Custom Key (Optional, 1 key only)</label>
           <div style="display:flex;gap:6px;align-items:center;">
-            <input id="keyCustomInput" type="text" placeholder="Auto e.g. PPLHP-XXXX-XXXX" style="flex:1;min-width:0;text-transform:uppercase;">
+            <input id="keyCustomInput" type="text" placeholder="Auto e.g. PPREDX-XXXX-XXXX" style="flex:1;min-width:0;text-transform:uppercase;">
             <button type="button" class="btn btn-sky" style="white-space:nowrap;padding:8px 11px;font-size:12px;" onclick="fillAutoKeyCode()" title="Generate random code">🎲 Gen</button>
           </div>
         </div>
@@ -1084,13 +1094,49 @@ function switchTab(name, btn) {
 
 function syncDurInput() {
   const v = document.getElementById("keyDurationPreset").value;
-  if (v !== "custom") document.getElementById("keyDaysInput").value = v;
+  const valEl = document.getElementById("keyDaysInput");
+  const unitEl = document.getElementById("keyDurUnitInput");
+  if (v === "custom") {
+    if (valEl) valEl.focus();
+    return;
+  }
+  const [numStr, unit] = v.split(":");
+  if (valEl) valEl.value = numStr || "0";
+  if (unitEl) unitEl.value = unit || "days";
+}
+
+function onCustomDurChange() {
+  const presetEl = document.getElementById("keyDurationPreset");
+  const valEl = document.getElementById("keyDaysInput");
+  const unitEl = document.getElementById("keyDurUnitInput");
+  if (!presetEl || !valEl || !unitEl) return;
+  if (unitEl.value === "lifetime") valEl.value = "0";
+  const key = `${valEl.value}:${unitEl.value}`;
+  const hasPreset = Array.from(presetEl.options).some(o => o.value === key);
+  presetEl.value = hasPreset ? key : "custom";
+}
+
+function formatKeyDuration(k) {
+  if (!k) return "Lifetime";
+  if (k.duration_label && String(k.duration_label).trim()) return String(k.duration_label).trim();
+  const sec = Number(k.duration_seconds || 0);
+  if (sec > 0) {
+    if (sec % 86400 === 0) { const d = sec / 86400; return d === 1 ? "1 Day" : `${d} Days`; }
+    if (sec % 3600 === 0) { const h = sec / 3600; return h === 1 ? "1 Hour" : `${h} Hours`; }
+    const m = Math.max(1, Math.round(sec / 60));
+    return m === 1 ? "1 Min" : `${m} Mins`;
+  }
+  const mins = Number(k.duration_minutes || 0);
+  if (mins > 0) return mins === 1 ? "1 Min" : `${mins} Mins`;
+  const days = Number(k.duration_days || 0);
+  if (days > 0) return days === 1 ? "1 Day" : `${days} Days`;
+  return "Lifetime";
 }
 
 function randomKeyCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-  return `PPLHP-${part()}-${part()}`;
+  return `PPREDX-${part()}-${part()}`;
 }
 
 function fillAutoKeyCode() {
@@ -1117,9 +1163,18 @@ async function quickAutoGenAndCreate() {
 async function createRedeemKeys() {
   const gid = document.getElementById("keyGameSelect").value;
   if (!gid) return showToast("Select a target product first!", "err");
-  const days = Math.max(0, parseInt(document.getElementById("keyDaysInput").value || "0", 10));
-  const qty = Math.max(1, Math.min(25, parseInt(document.getElementById("keyQtyInput").value || "1", 10)));
-  const maxDev = Math.max(1, parseInt(document.getElementById("keyMaxDevInput")?.value || "1", 10));
+  const durVal = Math.max(0, parseInt(document.getElementById("keyDaysInput").value || "0", 10));
+  const durUnit = (document.getElementById("keyDurUnitInput")?.value || "days").toLowerCase();
+  let durSec = 0, durMins = 0, durDays = 0, durLabel = "Lifetime";
+  if (durUnit === "minutes" && durVal > 0) {
+    durMins = durVal; durSec = durVal * 60; durLabel = durVal === 1 ? "1 Min" : `${durVal} Mins`;
+  } else if (durUnit === "hours" && durVal > 0) {
+    durMins = durVal * 60; durSec = durVal * 3600; durLabel = durVal === 1 ? "1 Hour" : `${durVal} Hours`;
+  } else if (durUnit === "days" && durVal > 0) {
+    durDays = durVal; durMins = durVal * 1440; durSec = durVal * 86400; durLabel = durVal === 1 ? "1 Day" : `${durVal} Days`;
+  }
+  const qty = Math.max(1, Math.min(50, parseInt(document.getElementById("keyQtyInput").value || "1", 10)));
+  const maxDev = Math.max(1, Math.min(1000, parseInt(document.getElementById("keyMaxDevInput")?.value || "1", 10)));
   const custom = document.getElementById("keyCustomInput").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   const note = document.getElementById("keyNoteInput").value.trim();
   const now = Math.floor(Date.now() / 1000);
@@ -1130,7 +1185,9 @@ async function createRedeemKeys() {
       let k = custom || randomKeyCode();
       while (!custom && store.licenses[k]) k = randomKeyCode();
       const obj = {
-        key: k, game_id: gid, allowed_games: [gid], duration_days: days,
+        key: k, game_id: gid, allowed_games: [gid],
+        duration_days: durDays, duration_minutes: durMins, duration_seconds: durSec,
+        duration_unit: durUnit, duration_value: durVal, duration_label: durLabel,
         max_devices: maxDev, used_count: 0, used_devices: {},
         active: true, redeemed: false, redeemed_by: "", redeemed_email: "",
         redeemed_device: "", redeemed_at: 0, note, created_at: now
@@ -1142,7 +1199,7 @@ async function createRedeemKeys() {
     document.getElementById("keyCustomInput").value = "";
     try { await navigator.clipboard.writeText(created.join("\n")); } catch (_) {}
     refreshUI();
-    showToast(`Created & copied ${created.length} key(s) (${maxDev} dev): ${created[0]}`, "ok");
+    showToast(`Created & copied ${created.length} key(s) (${durLabel} • ${maxDev} dev): ${created[0]}`, "ok");
   } catch (e) {
     showToast("Create failed: " + e.message, "err");
   }
@@ -1222,7 +1279,7 @@ function renderKeys() {
         : (slot.uc > 0
           ? `<span class="pill pill-ok">READY (${slot.uc}/${slot.md} USED • ${slot.md - slot.uc} Left)</span>`
           : `<span class="pill pill-ok">READY (0/${slot.md})</span>`)));
-    const dur = k.duration_days > 0 ? `${k.duration_days} Days` : "Lifetime";
+    const dur = formatKeyDuration(k);
     const expPill = effExp > 0
       ? (isExp
         ? `<span class="pill pill-bad">Expired: ${new Date(effExp * 1000).toLocaleDateString()}</span>`
@@ -1273,8 +1330,8 @@ async function resetKey(k) {
     expAt = Number(store.users[oldUid].game_licenses[gid].expires_at || 0);
   }
   const remMsg = expAt > 0
-    ? (expAt <= now ? "EXPIRED (0d left)" : `${fmtRemainingDur(expAt - now)} left (expires ${new Date(expAt * 1000).toLocaleDateString()})`)
-    : (cur.duration_days > 0 ? `${cur.duration_days} Days (not started yet)` : "Lifetime");
+    ? (expAt <= now ? "EXPIRED (0m left)" : `${fmtRemainingDur(expAt - now)} left (expires ${new Date(expAt * 1000).toLocaleString()})`)
+    : `${formatKeyDuration(cur)} (not started yet)`;
 
   if (!confirm(`Reset key ${k}?\n\n• User can redeem this key again on new devices (slots cleared to 0/${cur.max_devices || 1}).\n• Remaining validity will STAY AS IS (${remMsg}) — expiry will NOT reset or increase.\n• All previous device bindings will be cleared.`)) return;
 
