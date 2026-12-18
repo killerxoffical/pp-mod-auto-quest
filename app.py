@@ -9811,6 +9811,7 @@ LHP_DEFAULT_GAMES = [
         "title": "Gossip Harbor",
         "package": "com.mergegames.gossipharbor",
         "subtitle": "Energy • Coins • Gems • Smart AI",
+        "category": "league",
         "access_mode": "ROOT",
         "min_version_code": 1,
         "last_updated": "07 Dec 2026",
@@ -9822,135 +9823,303 @@ LHP_DEFAULT_GAMES = [
         "title": "Rocket Hit",
         "package": "com.rocket.hit",
         "subtitle": "Safe Coins • Stage • Infinite Rockets • Auto-Fire",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 2,
         "last_updated": "07 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 2, "d7_bdt": 250, "d30_usd": 6, "d30_bdt": 700, "life_usd": 15, "life_bdt": 1800}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "chaoscruiser",
         "title": "Chaos Cruiser",
         "package": "com.RayGaming.ChaosCruiser",
         "subtitle": "Coins • Fuel Lock • Boost • Auto-Drive",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 4,
         "last_updated": "07 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 300, "d30_usd": 7, "d30_bdt": 850, "life_usd": 18, "life_bdt": 2100}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "cryptominer",
         "title": "Crypto Miner Tycoon",
         "package": "com.mysterytag.cryptominer",
         "subtitle": "Coins • Gems • Energy Surge • Auto-Tap",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 7,
         "last_updated": "07 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "pinjam",
         "title": "Pin Jam",
         "package": "com.pin.jam",
         "subtitle": "Auto Coins • Boosters • Stage Bypass • Auto-Tap",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 19,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "dragondown",
         "title": "Dragon Down",
         "package": "com.game.dragondown",
         "subtitle": "Coins • Gems • Stamina • Stage Bypass • Auto-Tap",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 19,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "wavehold",
         "title": "Wavehold:Last Stand",
         "package": "com.and.aym.wls",
         "subtitle": "Wave Clear • Coins • Gems • Upgrades • Auto-Tap",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 19,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "crazyaim",
         "title": "Crazy Aim",
         "package": "com.game.crazy.aim",
         "subtitle": "Coins • Ammo Boost • Gems • Stage Bypass • Auto-Tap",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 22,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "penguinfrost",
         "title": "Penguin Frost Fall",
         "package": "com.penguin.frost.fall.dg",
         "subtitle": "Coins • Energy Boost • Gems • Stage Bypass • Auto-Tap",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 26,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "deepseadiver",
         "title": "Deep Sea Diver",
         "package": "com.deep.sea.diver.dg",
         "subtitle": "Coins • Oxygen Boost • Gems • Stage Bypass • Auto-Tap",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 26,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "shootsnakes",
         "title": "Shoot Snakes",
         "package": "com.tnf.a.shootsnakes",
         "subtitle": "Weapon Damage Boost • Auto-Lock • Auto-Tap",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 26,
         "last_updated": "11 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "ballsort",
         "title": "Ball Sort: Relaxing Puzzle",
         "package": "com.puzzle.ballsort",
         "subtitle": "1-Tap Auto Complete • Auto-Loop • Level Bypass",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 34,
         "last_updated": "17 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "monkeyhop",
         "title": "Monkey Hop",
-        "package_name": "com.monkey.hop.dg",
         "package": "com.monkey.hop.dg",
+        "package_name": "com.monkey.hop.dg",
         "subtitle": "1-Tap Auto Complete • Auto-Loop • Level Bypass",
+        "category": "offerwall",
         "access_mode": "ROOT",
         "min_version_code": 38,
         "last_updated": "18 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 3, "d7_bdt": 350, "d30_usd": 8, "d30_bdt": 950, "life_usd": 20, "life_bdt": 2400}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     }
 ]
+
+
+def _sanitize_lhp_category(raw, gid=""):
+    s = str(raw or "").strip().lower()
+    if s in ("league", "play_league", "play league", "playleague"):
+        return "league"
+    if s in ("offerwall", "offer_wall", "offer wall", "wall"):
+        return "offerwall"
+    return "league" if str(gid or "").strip().lower() == "gossipharbor" else "offerwall"
+
+
+def _default_lhp_store_config():
+    return {
+        "min_combo_games": 2,
+        "offerwall_default_pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500},
+        "combo_tiers": [
+            {"min_games": 2, "discount_pct": 5},
+            {"min_games": 5, "discount_pct": 8},
+            {"min_games": 10, "discount_pct": 10}
+        ]
+    }
+
+
+def _sanitize_lhp_store_config(raw):
+    dflt = _default_lhp_store_config()
+    if not isinstance(raw, dict):
+        return dflt
+    tiers = []
+    seen_mins = set()
+    raw_tiers = raw.get("combo_tiers")
+    if isinstance(raw_tiers, list):
+        for t in raw_tiers:
+            if not isinstance(t, dict):
+                continue
+            try:
+                mg = max(2, int(t.get("min_games") or 0))
+                dpct = max(0, min(80, int(round(float(t.get("discount_pct") or 0)))))
+            except Exception:
+                continue
+            if mg not in seen_mins and dpct > 0:
+                seen_mins.add(mg)
+                tiers.append({"min_games": mg, "discount_pct": dpct})
+    tiers.sort(key=lambda x: x["min_games"])
+    if not tiers:
+        tiers = dflt["combo_tiers"]
+    try:
+        min_cg = max(2, min(10, int(raw.get("min_combo_games") or 2)))
+    except Exception:
+        min_cg = 2
+    return {
+        "min_combo_games": min_cg,
+        "offerwall_default_pricing": _sanitize_lhp_pricing(raw.get("offerwall_default_pricing"), dflt["offerwall_default_pricing"]),
+        "combo_tiers": tiers
+    }
+
+
+def _sanitize_lhp_combos(raw, games_list=None):
+    games_map = {
+        str(g.get("id") or "").strip().lower(): g
+        for g in (games_list or LHP_DEFAULT_GAMES)
+        if isinstance(g, dict) and g.get("id")
+    }
+    items = []
+    if isinstance(raw, dict):
+        for cid, v in raw.items():
+            if isinstance(v, dict):
+                c = dict(v)
+                c.setdefault("id", cid)
+                items.append(c)
+    elif isinstance(raw, list):
+        for idx, v in enumerate(raw):
+            if isinstance(v, dict):
+                c = dict(v)
+                c.setdefault("id", f"combo_{idx+1}")
+                items.append(c)
+    out = {}
+    for c in items:
+        cid = re.sub(r"[^a-z0-9_-]", "", str(c.get("id") or "").strip().lower())
+        if not cid:
+            continue
+        raw_gids = c.get("game_ids") or c.get("games") or []
+        if isinstance(raw_gids, str):
+            raw_gids = [x.strip() for x in raw_gids.split(",") if x.strip()]
+        clean_gids = []
+        for g in (raw_gids if isinstance(raw_gids, list) else []):
+            gn = re.sub(r"[^a-z0-9_-]", "", str(g or "").strip().lower())
+            if not gn or gn in ("all", "*") or gn in clean_gids:
+                continue
+            gobj = games_map.get(gn)
+            if gobj and _sanitize_lhp_category(gobj.get("category"), gn) == "league":
+                continue
+            clean_gids.append(gn)
+        if len(clean_gids) < 2:
+            continue
+        try:
+            dur = int(c.get("duration_days", 7))
+        except Exception:
+            dur = 7
+        if dur not in (0, 7, 30):
+            dur = 7
+        try:
+            pb = max(1, int(float(c.get("price_bdt") or 250)))
+        except Exception:
+            pb = 250
+        try:
+            pu = max(0.5, round(float(c.get("price_usd") or round(pb / 115.0, 2)), 2))
+        except Exception:
+            pu = round(pb / 115.0, 2)
+        out[cid] = {
+            "id": cid,
+            "title": str(c.get("title") or f"{len(clean_gids)}-Game Offerwall Combo").strip()[:64],
+            "badge": str(c.get("badge") or "COMBO OFFER").strip()[:32],
+            "subtitle": str(c.get("subtitle") or "").strip()[:96],
+            "game_ids": clean_gids,
+            "duration_days": dur,
+            "price_bdt": pb,
+            "price_usd": pu,
+            "enabled": bool(c.get("enabled", True)),
+            "created_at": int(c.get("created_at") or 0)
+        }
+    return out
+
+
+def _compute_lhp_combo_discount_pct(num_games, store_cfg=None):
+    cfg = _sanitize_lhp_store_config(store_cfg)
+    best = 0
+    for t in cfg["combo_tiers"]:
+        if num_games >= t["min_games"]:
+            best = max(best, t["discount_pct"])
+    return best
+
+
+def _extract_lic_allowed_games(lic):
+    if not isinstance(lic, dict):
+        return []
+    raw_ag = lic.get("allowed_games")
+    out = []
+    if isinstance(raw_ag, list):
+        for x in raw_ag:
+            xn = _normalize_lhp_game_id(x)
+            if xn and xn not in out:
+                out.append(xn)
+    elif isinstance(raw_ag, dict):
+        for k in raw_ag.keys():
+            kn = _normalize_lhp_game_id(raw_ag[k] if isinstance(raw_ag[k], str) else k)
+            if kn and kn not in out:
+                out.append(kn)
+    elif isinstance(raw_ag, str):
+        for p in re.split(r"[,\s]+", raw_ag):
+            pn = _normalize_lhp_game_id(p)
+            if pn and pn not in out:
+                out.append(pn)
+    gid = _normalize_lhp_game_id(lic.get("game_id") or "")
+    if gid and gid not in ("combo", "all", "*") and gid not in out:
+        out.append(gid)
+    return out
 
 
 def _sanitize_lhp_pricing(raw, fallback=None):
@@ -10172,11 +10341,12 @@ def _lhp_fb_load_all():
                 if isinstance(v, dict):
                     item = dict(v)
                     item["key"] = str(item.get("key") or k).strip().upper()
+                    ag_list = _extract_lic_allowed_games(item)
                     gid = str(item.get("game_id") or "").strip().lower()
-                    if not gid and isinstance(item.get("allowed_games"), list) and item["allowed_games"]:
-                        gid = str(item["allowed_games"][0] or "").strip().lower()
+                    if not gid and ag_list:
+                        gid = ag_list[0] if len(ag_list) == 1 else "combo"
                     item["game_id"] = gid
-                    item["allowed_games"] = [gid] if gid else []
+                    item["allowed_games"] = ag_list if ag_list else ([gid] if gid and gid not in ("combo", "all", "*") else [])
                     item["active"] = bool(item.get("active", True))
                     item["max_devices"] = max(1, int(item.get("max_devices") or 1))
                     ud = item.get("used_devices") if isinstance(item.get("used_devices"), dict) else {}
@@ -10283,6 +10453,7 @@ def load_lhp_store(force_refresh=False):
                 g["min_version_code"] = dg.get("min_version_code", 1)
             if not g.get("access_mode"):
                 g["access_mode"] = dg.get("access_mode", "ROOT")
+            g["category"] = _sanitize_lhp_category(g.get("category") or dg.get("category"), gid_l)
             if not str(g.get("last_updated") or "").strip():
                 g["last_updated"] = dg.get("last_updated", "07 Dec 2026")
             g["pricing"] = _sanitize_lhp_pricing(g.get("pricing"), dg.get("pricing"))
@@ -10290,6 +10461,8 @@ def load_lhp_store(force_refresh=False):
             store["app_update"] = _default_lhp_app_update()
         elif not str(store["app_update"].get("admin_telegram") or "").strip():
             store["app_update"]["admin_telegram"] = _default_lhp_app_update()["admin_telegram"]
+        store["app_update"]["store_config"] = _sanitize_lhp_store_config(store["app_update"].get("store_config"))
+        store["app_update"]["combos"] = _sanitize_lhp_combos(store["app_update"].get("combos"), store["games"])
         if not isinstance(store.get("licenses"), dict):
             store["licenses"] = {}
         if not isinstance(store.get("accounts"), dict):
@@ -10693,19 +10866,21 @@ def lhp_account_redeem():
         return jsonify({"ok": False, "code": "PKG_DISCONTINUED", "error": "Old PP RED-X package is discontinued. Please install the new PP RED-X v4.0 update!"}), 426
     email = str(data.get("email") or "").strip().lower()
     device_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(data.get("device_id") or "").strip())[:96]
+    legacy_dev_id = re.sub(r"[^a-zA-Z0-9_.:-]", "", str(data.get("legacy_device_id") or "").strip())[:96]
     key = _normalize_lhp_key(data.get("redeem_key") or data.get("license_key") or data.get("key") or "")
     target_gid = _normalize_lhp_game_id(data.get("game_id") or "")
     if not email or not device_id or len(device_id) < 6:
-        return jsonify({"ok": False, "code": "NOT_LOGGED_IN", "error": "Please login with your PP Quest account first."}), 401
+        return jsonify({"ok": False, "code": "NOT_LOGGED_IN", "error": "Please login with your PP RED-X account first."}), 401
     if not key:
         return jsonify({"ok": False, "code": "KEY_REQUIRED", "error": "Please enter a valid redeem key."}), 400
 
     store = load_lhp_store(force_refresh=True)
     accounts = store.get("accounts") or {}
     acc = accounts.get(email)
-    if not isinstance(acc, dict) or not bool(acc.get("active", True)):
+    if not isinstance(acc, dict) or not bool(acc.get("active", True)) or bool(acc.get("banned", False)):
         return jsonify({"ok": False, "code": "ACCOUNT_INVALID", "error": "Account not active. Please login again."}), 403
-    if not _lhp_same_device(acc.get("bound_device_id"), device_id):
+    bound_cands = [acc.get("bound_device_id"), acc.get("bound_hw_root"), acc.get("bound_hw_unpriv")]
+    if not any(_lhp_same_device(b, device_id) or (legacy_dev_id and _lhp_same_device(b, legacy_dev_id)) for b in bound_cands if b):
         return jsonify({"ok": False, "code": "ACCOUNT_DEVICE_LOCKED", "error": "This account is locked to another device."}), 403
 
     licenses = store.get("licenses") or {}
@@ -10719,24 +10894,32 @@ def lhp_account_redeem():
     if not used_devices and bool(lic.get("redeemed")) and str(lic.get("redeemed_device") or "").strip():
         ldev = str(lic.get("redeemed_device") or "").strip()
         used_devices[ldev] = {"device_id": ldev, "uid": lic.get("redeemed_by", ""), "email": lic.get("redeemed_email", "")}
-    if device_id in used_devices:
+    if any((d and (d in used_devices or _lhp_same_device(k_d, d))) for k_d in used_devices.keys() for d in (device_id, legacy_dev_id) if d):
         return jsonify({"ok": False, "code": "KEY_ALREADY_USED_DEVICE", "error": "This license key is already activated on this device."}), 409
     cur_used_cnt = max(len(used_devices), int(lic.get("used_count") or 0))
     if cur_used_cnt >= max_dev or (max_dev <= 1 and bool(lic.get("redeemed"))):
         return jsonify({"ok": False, "code": "KEY_ALREADY_REDEEMED", "error": f"This key reached its max device limit ({cur_used_cnt}/{max_dev})."}), 409
 
     now_ts = int(time.time())
-    key_games = lic.get("allowed_games") or []
-    raw_single = _normalize_lhp_game_id(lic.get("game_id") or (key_games[0] if isinstance(key_games, list) and key_games else ""))
-    if not raw_single or raw_single in ("all", "*"):
-        return jsonify({"ok": False, "code": "MULTI_GAME_DISABLED", "error": "Global 'All Games' keys are disabled. Only per-game keys are allowed."}), 400
+    lic_games = [g for g in _extract_lic_allowed_games(lic) if g not in ("all", "*")]
+    raw_gid = _normalize_lhp_game_id(lic.get("game_id") or "")
+    if raw_gid in ("all", "*") or not lic_games:
+        return jsonify({"ok": False, "code": "MULTI_GAME_DISABLED", "error": "Global 'All Games' keys are disabled. Only selected game or Offerwall combo keys are valid."}), 400
 
-    games_map = {str(g.get("id", "")).lower(): str(g.get("title") or g.get("id")) for g in (store.get("games") or []) if isinstance(g, dict)}
-    if target_gid and target_gid != raw_single:
+    games_objs = {str(g.get("id", "")).lower(): g for g in (store.get("games") or []) if isinstance(g, dict)}
+    games_map = {gid_k: str(gobj.get("title") or gid_k) for gid_k, gobj in games_objs.items()}
+    if len(lic_games) > 1:
+        for lg in lic_games:
+            cat = _sanitize_lhp_category((games_objs.get(lg) or {}).get("category"), lg)
+            if cat == "league":
+                return jsonify({"ok": False, "code": "LEAGUE_NO_COMBO", "error": f"Play League game '{games_map.get(lg, lg)}' cannot be bundled in a combo."}), 400
+
+    if target_gid and target_gid not in ("combo", "all", "*") and target_gid not in lic_games:
+        allowed_titles = ", ".join(games_map.get(x, x) for x in lic_games[:3]) + ("..." if len(lic_games) > 3 else "")
         return jsonify({
             "ok": False,
             "code": "GAME_MISMATCH",
-            "error": f"This key is for '{games_map.get(raw_single, raw_single)}', not '{games_map.get(target_gid, target_gid)}'."
+            "error": f"This key is for '{allowed_titles}', not '{games_map.get(target_gid, target_gid)}'."
         }), 400
 
     dur_days = int(lic.get("duration_days") or 0)
@@ -10754,20 +10937,36 @@ def lhp_account_redeem():
     gl = acc.get("game_licenses")
     if not isinstance(gl, dict):
         gl = {}
-    cur = gl.get(raw_single) if isinstance(gl.get(raw_single), dict) else {}
-    cur_exp = int(cur.get("expires_at", 0) or 0)
-    if dur_sec > 0:
-        if lic_exp > 0:
-            new_exp = lic_exp
+    uid = str(acc.get("uid") or "").strip()
+    rep_exp = 0
+    for gid_item in lic_games:
+        cur = gl.get(gid_item) if isinstance(gl.get(gid_item), dict) else {}
+        cur_exp = int(cur.get("expires_at", 0) or 0)
+        if dur_sec > 0:
+            if lic_exp > 0:
+                new_exp = lic_exp
+            else:
+                base_ts = max(now_ts, cur_exp) if cur_exp > now_ts else now_ts
+                new_exp = base_ts + dur_sec
         else:
-            base_ts = max(now_ts, cur_exp) if cur_exp > now_ts else now_ts
-            new_exp = base_ts + dur_sec
-    else:
-        new_exp = 0 if lic_exp == 0 else lic_exp
+            new_exp = 0 if lic_exp == 0 else lic_exp
+        rep_exp = new_exp
+        entry = {
+            "game_id": gid_item,
+            "expires_at": new_exp,
+            "duration_days": dur_days,
+            "duration_seconds": dur_sec,
+            "key": key,
+            "redeemed_at": now_ts,
+            "active": True
+        }
+        gl[gid_item] = entry
+        if uid:
+            _lhp_fb_req(f"/users/{requests.utils.quote(uid)}/game_licenses/{requests.utils.quote(gid_item)}", "PUT", entry)
 
     used_devices[device_id] = {
         "device_id": device_id,
-        "uid": str(acc.get("uid") or ""),
+        "uid": uid,
         "email": email,
         "redeemed_at": now_ts
     }
@@ -10776,30 +10975,28 @@ def lhp_account_redeem():
     lic["used_count"] = new_used_cnt
     lic["max_devices"] = max_dev
     lic["redeemed"] = (new_used_cnt >= max_dev)
-    lic["redeemed_by"] = email
+    lic["redeemed_by"] = uid or email
+    lic["redeemed_email"] = email
     lic["redeemed_device"] = device_id
     lic["redeemed_at"] = now_ts
     if not lic.get("first_redeemed_at"):
         lic["first_redeemed_at"] = now_ts
     if dur_sec > 0 and lic_exp == 0:
-        lic["expires_at"] = new_exp
+        lic["expires_at"] = rep_exp
     lic["updated_at"] = now_ts
-    lic["devices"] = [{
-        "device_id": device_id,
-        "model": acc.get("device_model", "Android Device"),
-        "app_version": acc.get("app_version", "2.0"),
-        "bound_at": now_ts,
-        "last_seen": now_ts
-    }]
-    gl[raw_single] = {
-        "game_id": raw_single,
-        "expires_at": new_exp,
-        "duration_days": dur_days,
-        "duration_seconds": dur_sec,
-        "key": key,
+    _lhp_fb_req(f"/licenses/{requests.utils.quote(key)}", "PATCH", {
+        "used_devices": used_devices,
+        "used_count": new_used_cnt,
+        "max_devices": max_dev,
+        "redeemed": lic["redeemed"],
+        "redeemed_by": lic["redeemed_by"],
+        "redeemed_email": email,
+        "redeemed_device": device_id,
         "redeemed_at": now_ts,
-        "active": True
-    }
+        "first_redeemed_at": lic["first_redeemed_at"],
+        "expires_at": lic.get("expires_at", 0)
+    })
+
     acc["game_licenses"] = gl
     acc["last_login"] = now_ts
     accounts[email] = acc
@@ -10807,12 +11004,17 @@ def lhp_account_redeem():
     store["accounts"] = accounts
     store["licenses"] = licenses
     save_lhp_store(store)
-    g_title = games_map.get(raw_single, raw_single)
+    primary_gid = target_gid if (target_gid and target_gid in lic_games) else lic_games[0]
+    g_title = str(lic.get("combo_title") or "").strip() if len(lic_games) > 1 else games_map.get(primary_gid, primary_gid)
+    if not g_title:
+        g_title = f"{len(lic_games)} Offerwall Games Combo"
     return jsonify({
         "ok": True,
-        "redeemed_game": raw_single,
+        "redeemed_game": primary_gid,
+        "redeemed_games": lic_games,
         "redeemed_game_title": g_title,
-        "expires_at": new_exp,
+        "duration_days": dur_days,
+        "expires_at": rep_exp,
         "account": _serialize_lhp_account(acc, now_ts),
         "games": store.get("games", []),
         "app_update": store.get("app_update") or _default_lhp_app_update(),
@@ -10831,7 +11033,9 @@ def lhp_buy_key_gateway():
         return jsonify({"ok": False, "code": "PKG_DISCONTINUED", "error": "Old PP RED-X package is discontinued! Please update to the new PP RED-X v4.0 app."}), 426
     email = str(data.get("email") or "").strip().lower()
     uid = str(data.get("uid") or "").strip()[:128]
-    game_id = _normalize_lhp_game_id(data.get("game_id") or "")
+    combo_id = re.sub(r"[^a-z0-9_-]", "", str(data.get("combo_id") or "").strip().lower())
+    raw_game_ids = data.get("game_ids")
+    single_game_id = _normalize_lhp_game_id(data.get("game_id") or "")
     try:
         dur_days = int(data.get("duration_days"))
     except Exception:
@@ -10842,10 +11046,6 @@ def lhp_buy_key_gateway():
 
     if not email or "@" not in email:
         return jsonify({"ok": False, "error": "Please sign in first before purchasing."}), 401
-    if not game_id:
-        return jsonify({"ok": False, "error": "Invalid game selected."}), 400
-    if dur_days not in (0, 7, 30):
-        return jsonify({"ok": False, "error": "Invalid license plan selected (choose 7d, 30d, or Lifetime)."}), 400
     if method_low in ("other", "other country", "international"):
         return jsonify({"ok": False, "error": "Please contact Admin (@Blackmoney54) on Telegram for international payments."}), 400
     if method_low not in ("bkash", "nagad", "rocket"):
@@ -10855,27 +11055,74 @@ def lhp_buy_key_gateway():
 
     store = load_lhp_store(force_refresh=True)
     games_list = store.get("games") or LHP_DEFAULT_GAMES
-    target_game = None
-    for g in games_list:
-        if isinstance(g, dict) and str(g.get("id") or "").strip().lower() == game_id:
-            target_game = g
-            break
-    if not target_game:
-        for dg in LHP_DEFAULT_GAMES:
-            if dg["id"] == game_id:
-                target_game = dg
-                break
-    if not target_game:
-        return jsonify({"ok": False, "error": f"Unknown game '{game_id}'."}), 404
+    games_by_id = {str(g.get("id") or "").strip().lower(): g for g in games_list if isinstance(g, dict) and g.get("id")}
+    for dg in LHP_DEFAULT_GAMES:
+        games_by_id.setdefault(dg["id"], dg)
 
-    game_title = str(target_game.get("title") or game_id)
-    pricing = _sanitize_lhp_pricing(target_game.get("pricing"))
-    if dur_days == 7:
-        amount_bdt = int(pricing.get("d7_bdt", 350))
-    elif dur_days == 30:
-        amount_bdt = int(pricing.get("d30_bdt", 950))
+    app_upd = store.get("app_update") or {}
+    store_cfg = _sanitize_lhp_store_config(app_upd.get("store_config"))
+    combos_map = _sanitize_lhp_combos(app_upd.get("combos"), games_list)
+
+    target_gids = []
+    combo_title = ""
+    discount_pct = 0
+    original_bdt = 0
+    amount_bdt = 0
+
+    if combo_id:
+        combo_obj = combos_map.get(combo_id)
+        if not combo_obj or not combo_obj.get("enabled", True):
+            return jsonify({"ok": False, "error": "Selected combo offer is no longer available."}), 404
+        target_gids = list(combo_obj["game_ids"])
+        dur_days = int(combo_obj["duration_days"])
+        amount_bdt = int(combo_obj["price_bdt"])
+        combo_title = str(combo_obj["title"])
+        for gid_x in target_gids:
+            gx = games_by_id.get(gid_x)
+            if not gx:
+                return jsonify({"ok": False, "error": f"Unknown game '{gid_x}' in combo."}), 404
+            px = _sanitize_lhp_pricing(gx.get("pricing"))
+            original_bdt += int(px.get("d7_bdt", 150) if dur_days == 7 else (px.get("d30_bdt", 500) if dur_days == 30 else px.get("life_bdt", 4500)))
+        if original_bdt > amount_bdt and original_bdt > 0:
+            discount_pct = max(1, int(round((original_bdt - amount_bdt) * 100.0 / original_bdt)))
     else:
-        amount_bdt = int(pricing.get("life_bdt", 2400))
+        if dur_days not in (0, 7, 30):
+            return jsonify({"ok": False, "error": "Invalid license plan selected (choose 7d, 30d, or Lifetime)."}), 400
+        if isinstance(raw_game_ids, list):
+            cand = raw_game_ids
+        elif isinstance(raw_game_ids, str) and raw_game_ids.strip():
+            cand = [x.strip() for x in re.split(r"[,\s]+", raw_game_ids) if x.strip()]
+        else:
+            cand = [single_game_id] if single_game_id else []
+        for x in cand:
+            xn = _normalize_lhp_game_id(x)
+            if xn and xn not in ("combo", "all", "*") and xn not in target_gids:
+                target_gids.append(xn)
+        if not target_gids:
+            return jsonify({"ok": False, "error": "No valid game selected."}), 400
+
+        is_multi = len(target_gids) > 1
+        sum_bdt = 0
+        for gid_x in target_gids:
+            gx = games_by_id.get(gid_x)
+            if not gx:
+                return jsonify({"ok": False, "error": f"Unknown game '{gid_x}'."}), 404
+            cat = _sanitize_lhp_category(gx.get("category"), gid_x)
+            if is_multi and cat == "league":
+                return jsonify({"ok": False, "code": "LEAGUE_NO_COMBO", "error": f"Play League game '{gx.get('title', gid_x)}' is Single Subscription only and cannot be added to combos."}), 400
+            px = _sanitize_lhp_pricing(gx.get("pricing"))
+            sum_bdt += int(px.get("d7_bdt", 150) if dur_days == 7 else (px.get("d30_bdt", 500) if dur_days == 30 else px.get("life_bdt", 4500)))
+
+        original_bdt = sum_bdt
+        if is_multi:
+            discount_pct = _compute_lhp_combo_discount_pct(len(target_gids), store_cfg)
+            amount_bdt = max(1, int(round(sum_bdt * (100 - discount_pct) / 100.0)))
+            combo_title = f"Custom {len(target_gids)}-Game Offerwall Combo"
+        else:
+            amount_bdt = sum_bdt
+
+    primary_game_id = target_gids[0] if len(target_gids) == 1 else "combo"
+    game_title = combo_title if len(target_gids) > 1 else str((games_by_id.get(target_gids[0]) or {}).get("title") or target_gids[0])
     if amount_bdt <= 0:
         return jsonify({"ok": False, "error": "Invalid plan price configuration."}), 400
 
@@ -10973,7 +11220,7 @@ def lhp_buy_key_gateway():
         except Exception as e:
             return jsonify({"ok": False, "error": f"Failed to lock TrxID in D1: {e}"}), 502
 
-        # 5. Generate unique 2-device license key & save in Firebase RTDB
+        # 5. Generate unique 1-device license key & save in Firebase RTDB
         now_ts = int(time.time())
         licenses = store.get("licenses") or {}
         _, raw_fb_lics = _lhp_fb_req("/licenses", "GET")
@@ -10984,8 +11231,10 @@ def lhp_buy_key_gateway():
 
         lic_record = {
             "key": new_key,
-            "game_id": game_id,
-            "allowed_games": [game_id],
+            "game_id": primary_game_id,
+            "allowed_games": target_gids,
+            "combo_id": combo_id,
+            "combo_title": combo_title,
             "duration_days": dur_days,
             "max_devices": 1,
             "used_count": 0,
@@ -10999,13 +11248,15 @@ def lhp_buy_key_gateway():
             "payment_method": method,
             "payment_trx": trx_id,
             "amount_bdt": amount_bdt,
-            "note": f"Auto Buy ({method} Trx:{trx_id} • Tk{amount_bdt})"
+            "note": f"Auto Buy ({game_title} • {method} Trx:{trx_id} • Tk{amount_bdt})"
         }
         used_trx_rec = {
             "trx_id": trx_id,
             "email": email,
             "uid": uid,
-            "game_id": game_id,
+            "game_id": primary_game_id,
+            "allowed_games": target_gids,
+            "combo_id": combo_id,
             "duration_days": dur_days,
             "amount_bdt": amount_bdt,
             "method": method,
@@ -11025,9 +11276,14 @@ def lhp_buy_key_gateway():
         return jsonify({
             "ok": True,
             "key": new_key,
-            "game_id": game_id,
+            "game_id": primary_game_id,
+            "allowed_games": target_gids,
+            "combo_id": combo_id,
+            "combo_title": combo_title,
             "game_title": game_title,
             "duration_days": dur_days,
+            "discount_pct": discount_pct,
+            "original_bdt": original_bdt,
             "amount_bdt": amount_bdt,
             "max_devices": 1,
             "trx_id": trx_id
@@ -11037,10 +11293,13 @@ def lhp_buy_key_gateway():
 @app.route("/api/lhp/games", methods=["GET"])
 def get_lhp_games():
     store = load_lhp_store(force_refresh=request.args.get("refresh") == "1")
+    au = store.get("app_update") or _default_lhp_app_update()
     resp = jsonify({
         "ok": True,
         "games": store.get("games", []),
-        "app_update": store.get("app_update") or _default_lhp_app_update(),
+        "combos": list((au.get("combos") or {}).values()) if isinstance(au.get("combos"), dict) else [],
+        "store_config": au.get("store_config") or _default_lhp_store_config(),
+        "app_update": au,
         "updated_at": store.get("updated_at", 0)
     })
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
@@ -11213,21 +11472,42 @@ def admin_create_lhp_license():
     except Exception:
         max_devices = 1
 
-    raw_target = data.get("game_id") if data.get("game_id") else data.get("allowed_games")
-    single_game = _sanitize_single_lhp_game(raw_target, store.get("games", []), allow_reject_all=True)
-    if not single_game:
-        return jsonify({"ok": False, "error": "Per-game licenses must target exactly 1 game ('All Games' is not allowed)."}), 400
+    raw_target = data.get("allowed_games") or data.get("game_ids") or data.get("game_id")
+    multi_games = []
+    if isinstance(raw_target, list):
+        for x in raw_target:
+            xn = _normalize_lhp_game_id(x)
+            if xn and xn not in ("all", "*", "combo") and xn not in multi_games:
+                multi_games.append(xn)
+    elif isinstance(raw_target, str) and "," in raw_target:
+        for x in raw_target.split(","):
+            xn = _normalize_lhp_game_id(x)
+            if xn and xn not in ("all", "*", "combo") and xn not in multi_games:
+                multi_games.append(xn)
+    if not multi_games:
+        sg = _sanitize_single_lhp_game(raw_target, store.get("games", []), allow_reject_all=True)
+        if not sg:
+            return jsonify({"ok": False, "error": "Select at least 1 valid game ('All Games' is not allowed)."}), 400
+        multi_games = [sg]
+    if len(multi_games) > 1:
+        games_objs = {str(g.get("id", "")).lower(): g for g in (store.get("games") or []) if isinstance(g, dict)}
+        for mg in multi_games:
+            if _sanitize_lhp_category((games_objs.get(mg) or {}).get("category"), mg) == "league":
+                return jsonify({"ok": False, "error": f"Play League game '{mg}' is single-subscription only."}), 400
+    primary_gid = multi_games[0] if len(multi_games) == 1 else "combo"
+    combo_title = str(data.get("combo_title") or "").strip()[:64]
 
     now_ts = int(time.time())
     note = str(data.get("note") or "").strip()[:120]
 
     licenses[key] = {
         "key": key,
-        "game_id": single_game,
+        "game_id": primary_gid,
         "max_devices": max_devices,
         "used_count": 0,
         "used_devices": {},
-        "allowed_games": [single_game],
+        "allowed_games": multi_games,
+        "combo_title": combo_title,
         "duration_days": days,
         "duration_minutes": dur_mins,
         "duration_seconds": dur_sec,
@@ -11247,7 +11527,7 @@ def admin_create_lhp_license():
     fb_ok, _ = _lhp_fb_req(f"/licenses/{requests.utils.quote(key)}", "PUT", licenses[key])
     store["licenses"] = licenses
     save_lhp_store(store)
-    return jsonify({"ok": True, "license": licenses[key], "firebase_synced": fb_ok, "message": f"Created 1-game redeem key {key} ({single_game})"}), 200
+    return jsonify({"ok": True, "license": licenses[key], "firebase_synced": fb_ok, "message": f"Created redeem key {key} ({', '.join(multi_games)})"}), 200
 
 
 @app.route("/api/admin/lhp/licenses/update", methods=["POST"])
@@ -11270,9 +11550,15 @@ def admin_update_lhp_license():
         except Exception:
             pass
     if "allowed_games" in data or "game_id" in data:
-        sg = _sanitize_single_lhp_game(data.get("game_id") or data.get("allowed_games"), store.get("games", []), allow_reject_all=False)
-        lic["game_id"] = sg
-        lic["allowed_games"] = [sg]
+        raw_ag = data.get("allowed_games")
+        if isinstance(raw_ag, list) and len(raw_ag) > 1:
+            mg = [_normalize_lhp_game_id(x) for x in raw_ag if _normalize_lhp_game_id(x) not in ("", "all", "*", "combo")]
+            lic["game_id"] = mg[0] if len(mg) == 1 else "combo"
+            lic["allowed_games"] = mg
+        else:
+            sg = _sanitize_single_lhp_game(data.get("game_id") or raw_ag, store.get("games", []), allow_reject_all=False)
+            lic["game_id"] = sg
+            lic["allowed_games"] = [sg]
     if "active" in data:
         lic["active"] = bool(data.get("active"))
     if "note" in data:
@@ -11459,6 +11745,7 @@ def admin_save_lhp_game():
     subtitle = str(data.get("subtitle") or "Mod Boost • Auto Play").strip()[:96]
     raw_mode = str(data.get("access_mode") or data.get("mode") or "ROOT").strip().upper()
     access_mode = "NON-ROOT" if raw_mode in ("NON-ROOT", "NON_ROOT", "NONROOT", "NO_ROOT") else "ROOT"
+    category = _sanitize_lhp_category(data.get("category") or data.get("section"), gid)
     last_updated = str(data.get("last_updated") or datetime.now().strftime("%d %b %Y")).strip()[:32]
     enabled = bool(data.get("enabled", True))
     try:
@@ -11475,6 +11762,7 @@ def admin_save_lhp_game():
                 g["package"] = package
                 g["package_name"] = package
             g["subtitle"] = subtitle
+            g["category"] = category
             g["access_mode"] = access_mode
             g["min_version_code"] = min_ver
             g["last_updated"] = last_updated
@@ -11493,6 +11781,7 @@ def admin_save_lhp_game():
             "package": package,
             "package_name": package,
             "subtitle": subtitle,
+            "category": category,
             "access_mode": access_mode,
             "min_version_code": min_ver,
             "last_updated": last_updated,
@@ -11541,6 +11830,14 @@ def admin_update_lhp_app():
         if tg.startswith("@"):
             tg = "https://t.me/" + tg.lstrip("@")
         cfg["admin_telegram"] = tg
+    if "store_config" in data and isinstance(data["store_config"], dict):
+        cfg["store_config"] = _sanitize_lhp_store_config(data["store_config"])
+    else:
+        cfg["store_config"] = _sanitize_lhp_store_config(cfg.get("store_config"))
+    if "combos" in data:
+        cfg["combos"] = _sanitize_lhp_combos(data["combos"], store.get("games"))
+    else:
+        cfg["combos"] = _sanitize_lhp_combos(cfg.get("combos"), store.get("games"))
 
     fb_ok, _ = _lhp_fb_req("/app_update", "PUT", cfg)
     store["app_update"] = cfg

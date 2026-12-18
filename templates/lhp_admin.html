@@ -340,6 +340,7 @@
     <button id="tbtn-keys" type="button" class="tab-btn" onclick="switchTab('keys', this)">🎟️ Redeem Keys</button>
     <button id="tbtn-users" type="button" class="tab-btn" onclick="switchTab('users', this)">👤 Users &amp; Devices</button>
     <button id="tbtn-games" type="button" class="tab-btn" onclick="switchTab('games', this)">⚙️ Manage Products</button>
+    <button id="tbtn-combos" type="button" class="tab-btn" onclick="switchTab('combos', this)">🎁 Combos &amp; Pricing</button>
     <button id="tbtn-ota" type="button" class="tab-btn" onclick="switchTab('ota', this)">📲 App OTA &amp; Config</button>
   </div>
 
@@ -357,10 +358,26 @@
   <!-- TAB: KEYS -->
   <div id="tab-keys" class="hidden">
     <div class="card">
-      <h3>➕ Generate Single-Product Redeem Keys</h3>
+      <h3>➕ Generate Redeem Keys (Single or Offerwall Combo)</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <button type="button" id="keyModeSingleBtn" class="btn btn-sm btn-primary" onclick="setKeyTargetMode('single')">🎮 Single Game Key</button>
+        <button type="button" id="keyModeComboBtn" class="btn btn-sm btn-ghost" onclick="setKeyTargetMode('combo')">🎁 Multi-Game Offerwall Combo Key</button>
+        <span class="pill pill-info" id="keyComboSummaryPill" style="display:none;">0 Offerwall games selected</span>
+      </div>
+      <div id="keyComboMultiWrap" class="hidden" style="background:var(--sub-bg);border:1px solid var(--border-strong);border-radius:var(--r-md);padding:12px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <strong style="font-size:12.5px;">Select 2+ Offerwall Games (Play League is Single-Only)</strong>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="keyComboTitleInput" type="text" placeholder="Optional Combo Name (e.g. Starter Trio)" style="width:220px;padding:5px 9px;font-size:12px;">
+            <button type="button" class="btn btn-sm btn-ghost" onclick="selectAllOfferwallForKey(true)">Select All Offerwall</button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="selectAllOfferwallForKey(false)">Clear</button>
+          </div>
+        </div>
+        <div id="keyComboCheckList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;"></div>
+      </div>
       <div class="grid-3" style="margin-bottom:12px;">
-        <div>
-          <label>Target Product (1 Game Only)</label>
+        <div id="keySingleGameWrap">
+          <label>Target Product (1 Game)</label>
           <select id="keyGameSelect" class="hidden"></select>
           <div id="keyGameDropdown" class="kg-dd-wrap">
             <button type="button" id="keyGameDdBtn" class="kg-dd-btn" onclick="toggleKeyGameDropdown(event)">
@@ -506,6 +523,7 @@
         <div><label>Game ID (slug)</label><input id="gId" type="text" placeholder="e.g. gossipharbor"></div>
         <div><label>Game Title</label><input id="gTitle" type="text" placeholder="Gossip Harbor"></div>
         <div><label>Package Name</label><input id="gPkg" type="text" placeholder="com.mergegames.gossipharbor"></div>
+        <div><label>Store Section (Category)</label><select id="gCategory"><option value="offerwall">Offerwall (Single + Combo)</option><option value="league">Play League (Single Only)</option></select></div>
         <div><label>Access Mode</label><select id="gMode"><option value="ROOT">ROOT</option><option value="NON-ROOT">NON-ROOT</option></select></div>
         <div><label>Last Updated Date</label><input id="gUpdated" type="text" placeholder="07 Dec 2026" value="07 Dec 2026"></div>
         <div><label>Min App Build</label><input id="gMinVer" type="number" min="1" value="1"></div>
@@ -535,6 +553,79 @@
           <button type="button" class="btn btn-primary" onclick="saveGame()">💾 Save Product</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- TAB: COMBOS & OFFERWALL PRICING -->
+  <div id="tab-combos" class="hidden">
+    <div class="card">
+      <h3>
+        <span>💰 Offerwall Global Pricing Control &amp; Combo Tier Discounts</span>
+        <span class="pill pill-info">Offerwall Combo Rules</span>
+      </h3>
+      <div style="font-size:12px;color:var(--secondary);margin-bottom:12px;">
+        Control default pricing for Offerwall games (<b>7d / 30d / Lifetime</b>) &amp; automatic multi-game discount tiers (e.g. <b>10+ games = 10% OFF</b>). Play League games always stay Single Subscription.
+      </div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div><label>Default 7d BDT (৳)</label><input id="sc7Bdt" type="number" value="150"></div>
+        <div><label>Default 7d USD ($)</label><input id="sc7Usd" type="number" step="0.1" value="1.5"></div>
+        <div><label>Default 30d BDT (৳)</label><input id="sc30Bdt" type="number" value="500"></div>
+        <div><label>Default 30d USD ($)</label><input id="sc30Usd" type="number" step="0.1" value="4.5"></div>
+        <div><label>Default Lifetime BDT (৳)</label><input id="scLifeBdt" type="number" value="4500"></div>
+        <div><label>Default Lifetime USD ($)</label><input id="scLifeUsd" type="number" step="0.1" value="38"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+        <button type="button" class="btn btn-amber" onclick="applyBulkOfferwallPricing()">⚡ Apply This Pricing to ALL Offerwall Games Now</button>
+        <button type="button" class="btn btn-primary" onclick="saveStoreConfig()">💾 Save Pricing &amp; Discount Tiers</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+        <strong style="font-size:13px;">🏷️ Custom Combo Quantity Discount Tiers</strong>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="addComboTierRow()">➕ Add Tier</button>
+      </div>
+      <div id="comboTiersEditor" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span id="comboFormHdr">🎁 Create / Edit Home Screen Combo Offer</span>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="resetComboForm()">✨ New Combo</button>
+      </h3>
+      <input type="hidden" id="cEditId" value="">
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div><label>Offer Title</label><input id="cTitle" type="text" placeholder="e.g. Starter Offerwall Duo"></div>
+        <div><label>Promo Badge (Home Pill)</label><input id="cBadge" type="text" placeholder="HOT OFFER • SAVE ৳50"></div>
+        <div><label>Subtitle (Optional)</label><input id="cSubtitle" type="text" placeholder="Rocket Hit + Ball Sort • Offerwall Bundle"></div>
+        <div>
+          <label>Duration</label>
+          <select id="cDuration" onchange="updateComboOrigPreview()">
+            <option value="7">7 Days</option>
+            <option value="30">30 Days</option>
+            <option value="0">Lifetime</option>
+          </select>
+        </div>
+        <div><label>Combo Offer Price BDT (৳)</label><input id="cPriceBdt" type="number" min="1" value="250" oninput="updateComboOrigPreview()"></div>
+        <div><label>Combo Offer Price USD ($)</label><input id="cPriceUsd" type="number" step="0.1" min="0.5" value="2.5"></div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+          <label style="margin:0;">Included Offerwall Games (Pick 2+)</label>
+          <span id="cOrigPreview" class="pill pill-sky">Normal Total: ৳0</span>
+        </div>
+        <div id="comboGamePickGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:6px;background:var(--sub-bg);border:1px solid var(--border);border-radius:var(--r-md);padding:10px;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;"><input id="cEnabled" type="checkbox" checked style="width:auto;"> Show Live on Home Screen</label>
+        <button type="button" class="btn btn-green" onclick="saveComboOffer()">💾 Save Combo Offer</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span>🔥 Active &amp; Saved Combo Deals (Shown on App Home)</span>
+        <span id="comboCountPill" class="pill pill-info">0 Combos</span>
+      </h3>
+      <div id="combosList"></div>
     </div>
   </div>
 
@@ -574,7 +665,7 @@ const FB_DB_BASE = "https://yt-auto-upload5-default-rtdb.firebaseio.com/pp_lhp";
 const DEFAULT_GAMES = {
   gossipharbor: {
     id: "gossipharbor", title: "Gossip Harbor", package_name: "com.mergegames.gossipharbor",
-    subtitle: "Energy • Coins • Gems • Level Bypass • Smart AI", access_mode: "ROOT", min_version_code: 1,
+    subtitle: "Energy • Coins • Gems • Level Bypass • Smart AI", category: "league", access_mode: "ROOT", min_version_code: 1,
     enabled: true, last_updated: "07 Dec 2026",
     pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
     features: ["⚡ Auto Energy, Coins & Custom Gems Injector", "🆙 Smart Level Bypass (Lv. 1–200 Max Cap)", "🤖 Smart AI Auto-Serve & Speed Selector"],
@@ -582,97 +673,97 @@ const DEFAULT_GAMES = {
   },
   rockethit: {
     id: "rockethit", title: "Rocket Hit", package_name: "com.rocket.hit",
-    subtitle: "Auto Coins • Rockets • Stage Bypass • Auto-Fire", access_mode: "ROOT", min_version_code: 1,
+    subtitle: "Auto Coins • Rockets • Stage Bypass • Auto-Fire", category: "offerwall", access_mode: "ROOT", min_version_code: 1,
     enabled: true, last_updated: "07 Dec 2026",
-    pricing: { d7_usd: 2, d7_bdt: 250, d30_usd: 6, d30_bdt: 700, life_usd: 15, life_bdt: 1800 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["💰 Auto Coins & Rockets / Ammo Boost", "🆙 Smart Stage / Level Bypass (Lv. 1–250)", "🚀 Auto-Fire & Speed Selector (Safe/Fast/Turbo)"],
     guide: "1. Tap 'Launch Rocket Hit + Open Panel' to auto-sync.\n2. Enter any custom Coins or Rockets & tap Apply or Lock ON.\n3. Use Stage tab to bypass stages cleanly (Max Lv. 250)!"
   },
   chaoscruiser: {
     id: "chaoscruiser", title: "Chaos Cruiser", package_name: "com.RayGaming.ChaosCruiser",
-    subtitle: "Auto Coins • Fuel Lock • Boost • Level Bypass", access_mode: "ROOT", min_version_code: 1,
+    subtitle: "Auto Coins • Fuel Lock • Boost • Level Bypass", category: "offerwall", access_mode: "ROOT", min_version_code: 1,
     enabled: true, last_updated: "07 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 300, d30_usd: 7, d30_bdt: 850, life_usd: 18, life_bdt: 2100 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["💰 Auto Coins & Cash Injector", "⛽ Unlimited Fuel Lock & Score Boost", "🆙 Smart Level Bypass (Lv. 1–100) + Auto-Drive"],
     guide: "1. Tap 'Launch Chaos Cruiser + Open Panel' to auto-sync.\n2. Enter custom Coins / Fuel / Boost & tap Apply or Boost All.\n3. Use Level tab for Level Bypass (Max Lv. 100) & Auto-Drive!"
   },
   cryptominer: {
     id: "cryptominer", title: "Crypto Miner Tycoon", package_name: "com.mysterytag.cryptominer",
-    subtitle: "Auto Coins • Gems • Surge • Level Bypass", access_mode: "ROOT", min_version_code: 1,
+    subtitle: "Auto Coins • Gems • Surge • Level Bypass", category: "offerwall", access_mode: "ROOT", min_version_code: 1,
     enabled: true, last_updated: "07 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["💰 Auto Miner Coins & Crypto Gems", "⚡ Power Surge Boost & 1-Tap Boost All", "🆙 Smart Level Bypass (Lv. 1–200) + Auto-Tap"],
     guide: "1. Tap 'Launch Crypto Miner Tycoon + Open Panel' to auto-connect.\n2. Enter custom Coins / Surge / Gems & tap Apply or Lock ON.\n3. Use Level tab for Level Bypass (Max Lv. 200) & Speed Selector!"
   },
   pinjam: {
     id: "pinjam", title: "Pin Jam", package_name: "com.pin.jam",
-    subtitle: "Auto Coins • Boosters • Stage Bypass • Auto-Tap", access_mode: "ROOT", min_version_code: 19,
+    subtitle: "Auto Coins • Boosters • Stage Bypass • Auto-Tap", category: "offerwall", access_mode: "ROOT", min_version_code: 19,
     enabled: true, last_updated: "09 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["💰 Auto Coins & Boosters Injector", "📌 Pins / Lives Boost & Lock Value", "🆙 Smart Stage Bypass (Lv. 1–250) + Auto-Tap"],
     guide: "1. Tap 'Launch Pin Jam + Open Panel' to auto-connect.\n2. Enter custom Coins / Boosters / Pins & tap Apply or Lock ON.\n3. Use Stage tab for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
   },
   dragondown: {
     id: "dragondown", title: "Dragon Down", package_name: "com.game.dragondown",
-    subtitle: "Coins • Gems • Stamina • Stage Bypass • Auto-Tap", access_mode: "ROOT", min_version_code: 19,
+    subtitle: "Coins • Gems • Stamina • Stage Bypass • Auto-Tap", category: "offerwall", access_mode: "ROOT", min_version_code: 19,
     enabled: true, last_updated: "09 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["💰 Auto Coins & Gems Injector", "⚡ Stamina Boost & Lock Value", "🆙 Smart Stage Bypass (Lv. 1–250) + Auto-Tap"],
     guide: "1. Tap 'Launch Dragon Down + Open Panel' to auto-connect.\n2. Enter custom Coins / Stamina / Gems & tap Apply or Lock ON.\n3. Use Stage tab for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
   },
   wavehold: {
     id: "wavehold", title: "Wavehold:Last Stand", package_name: "com.and.aym.wls",
-    subtitle: "Wave Clear • Coins • Gems • Upgrades • Auto-Tap", access_mode: "ROOT", min_version_code: 19,
+    subtitle: "Wave Clear • Coins • Gems • Upgrades • Auto-Tap", category: "offerwall", access_mode: "ROOT", min_version_code: 19,
     enabled: true, last_updated: "09 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["🪙 Wave Gold & Gems Injector", "🛡️ Upgrade / Skill Boost & Lock Value", "🌊 Smart Wave Clear (Wave 1–250) + Auto-Tap"],
     guide: "1. Tap 'Launch Wavehold:Last Stand + Open Panel' to auto-connect.\n2. Enter custom Coins / Gems / Damage & tap Apply or Lock ON.\n3. Use Wave tab for Wave Bypass (Max Wave 250) & Auto-Tap Speed!"
   },
   crazyaim: {
     id: "crazyaim", title: "Crazy Aim", package_name: "com.game.crazy.aim",
-    subtitle: "Coins • Ammo Boost • Gems • Stage Bypass • Auto-Tap", access_mode: "ROOT", min_version_code: 22,
+    subtitle: "Coins • Ammo Boost • Gems • Stage Bypass • Auto-Tap", category: "offerwall", access_mode: "ROOT", min_version_code: 22,
     enabled: true, last_updated: "09 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["🪙 Auto Coins & Gems Injector", "🔫 Ammo / Energy Boost & Lock Value", "🎯 Smart Stage Bypass (Lv. 1–250) + Auto-Tap"],
     guide: "1. Tap 'Launch Crazy Aim + Open Panel' to auto-connect.\n2. Enter custom Coins / Ammo / Gems & tap Apply or Lock ON.\n3. Use Stage tab for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
   },
   penguinfrost: {
     id: "penguinfrost", title: "Penguin Frost Fall", package_name: "com.penguin.frost.fall.dg",
-    subtitle: "Coins • Energy Boost • Gems • Stage Bypass • Auto-Tap", access_mode: "ROOT", min_version_code: 26,
+    subtitle: "Coins • Energy Boost • Gems • Stage Bypass • Auto-Tap", category: "offerwall", access_mode: "ROOT", min_version_code: 26,
     enabled: true, last_updated: "09 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["🪙 Auto Coins & Gems Injector", "⚡ Energy Boost & Lock Value", "🐧 Smart Stage Bypass (Lv. 1–250) + Auto-Tap"],
     guide: "1. Tap 'Launch Penguin Frost Fall + Open Panel' to auto-connect.\n2. Enter custom Coins / Energy / Gems & tap Apply or Lock ON.\n3. Use Stage tab for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
   },
   deepseadiver: {
     id: "deepseadiver", title: "Deep Sea Diver", package_name: "com.deep.sea.diver.dg",
-    subtitle: "Coins • Oxygen Boost • Gems • Stage Bypass • Auto-Tap", access_mode: "ROOT", min_version_code: 26,
+    subtitle: "Coins • Oxygen Boost • Gems • Stage Bypass • Auto-Tap", category: "offerwall", access_mode: "ROOT", min_version_code: 26,
     enabled: true, last_updated: "09 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["🪙 Auto Coins & Gems Injector", "🤿 Oxygen / Energy Boost & Lock Value", "🌊 Smart Stage Bypass (Lv. 1–250) + Auto-Tap"],
     guide: "1. Tap 'Launch Deep Sea Diver + Open Panel' to auto-connect.\n2. Enter custom Coins / Oxygen / Gems & tap Apply or Lock ON.\n3. Use Stage tab for Stage Bypass (Max Lv. 250) & Auto-Tap Speed!"
   },
   shootsnakes: {
     id: "shootsnakes", title: "Shoot Snakes", package_name: "com.tnf.a.shootsnakes",
-    subtitle: "Weapon Damage Boost • Auto-Lock • Auto-Tap", access_mode: "ROOT", min_version_code: 26,
+    subtitle: "Weapon Damage Boost • Auto-Lock • Auto-Tap", category: "offerwall", access_mode: "ROOT", min_version_code: 26,
     enabled: true, last_updated: "11 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["⚔️ Auto Weapon / Hero Damage Multiplier", "🔒 Live Memory Lock Value & Auto-Reapply", "👆 Auto-Tap Combat Helper"],
     guide: "1. Tap 'Launch Shoot Snakes + Open Panel' to auto-connect.\n2. Enter desired Attack / Damage & tap Lock Value.\n3. Start battle for instant high-damage clear!"
   },
   ballsort: {
     id: "ballsort", title: "Ball Sort: Relaxing Puzzle", package_name: "com.puzzle.ballsort",
-    subtitle: "1-Tap Auto Complete • Auto-Loop • Level Bypass", access_mode: "ROOT", min_version_code: 34,
+    subtitle: "1-Tap Auto Complete • Auto-Loop • Level Bypass", category: "offerwall", access_mode: "ROOT", min_version_code: 34,
     enabled: true, last_updated: "17 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["⚡ 1-Tap Instant Level Complete (0.1s) + Ad-Free Next", "🔁 Optional Auto-Win Loop", "🆙 Level Bypass (Lv. 1–500)"],
     guide: "1. Open Ball Sort and enter any level.\n2. Tap 'Complete Level (0.1s)' inside the overlay for instant win + Ad-Free Next.\n3. Or use Level Bypass anytime!"
   },
   monkeyhop: {
     id: "monkeyhop", title: "Monkey Hop", package_name: "com.monkey.hop.dg",
-    subtitle: "1-Tap Auto Complete • Auto-Loop • Level Bypass", access_mode: "ROOT", min_version_code: 38,
+    subtitle: "1-Tap Auto Complete • Auto-Loop • Level Bypass", category: "offerwall", access_mode: "ROOT", min_version_code: 38,
     enabled: true, last_updated: "18 Dec 2026",
-    pricing: { d7_usd: 3, d7_bdt: 350, d30_usd: 8, d30_bdt: 950, life_usd: 20, life_bdt: 2400 },
+    pricing: { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 },
     features: ["⚡ 1-Tap Instant Level Complete (0.1s) + Real Milestone Tracking", "🔁 Auto-Win Loop with Ad-Free Next Level", "🆙 Level Bypass (Lv. 1–500) + Unlimited Gems"],
     guide: "1. Open Monkey Hop and enter any level.\n2. Tap 'Complete Level (0.1s)' for instant completion + Coin reward.\n3. Turn ON 'Auto-Win Loop' for Ad-Free auto next level, or use Level Bypass (Lv. 1–500)!"
   }
@@ -693,8 +784,22 @@ function getLogoForGame(gid) {
   return GAME_LOGOS[id] || GAME_LOGOS.app;
 }
 
-function getTitleForGame(gid) {
+function getGameCategory(gOrId) {
+  const obj = typeof gOrId === "string" ? (store.games[gOrId.toLowerCase()] || DEFAULT_GAMES[gOrId.toLowerCase()]) : gOrId;
+  const raw = String((obj && obj.category) || "").toLowerCase();
+  if (raw === "league" || raw === "play_league") return "league";
+  if (raw === "offerwall") return "offerwall";
+  const id = String((obj && obj.id) || (typeof gOrId === "string" ? gOrId : "")).toLowerCase();
+  return id === "gossipharbor" ? "league" : "offerwall";
+}
+
+function getTitleForGame(gid, keyObj) {
   const id = String(gid || "").toLowerCase();
+  if (id === "combo" && keyObj) {
+    if (keyObj.combo_title) return keyObj.combo_title;
+    const ag = Array.isArray(keyObj.allowed_games) ? keyObj.allowed_games : [];
+    if (ag.length) return `Combo (${ag.length} Games)`;
+  }
   const g = store.games[id] || DEFAULT_GAMES[id];
   return (g && g.title) ? g.title : gid;
 }
@@ -938,10 +1043,12 @@ function refreshUI() {
   if (prevUF && [...uFilter.options].some(o => o.value === prevUF)) uFilter.value = prevUF;
 
   renderGamesOverview(statsMap);
+  renderKeyComboCheckList();
   renderKeys();
   renderUsers();
   renderBannedDevices();
   renderGames();
+  renderCombosTab();
   fillOtaForm();
 }
 
@@ -1034,7 +1141,10 @@ function renderGamesOverview(statsMap) {
         <div style="flex:1; min-width:0;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
             <div style="font-size:15.5px; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(g.title)}</div>
-            <div style="display:flex; gap:4px; flex-shrink:0;">${modePill} ${enPill}</div>
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <span class="pill ${getGameCategory(g) === "league" ? "pill-info" : "pill-sky"}">${getGameCategory(g) === "league" ? "PLAY LEAGUE" : "OFFERWALL"}</span>
+              ${modePill} ${enPill}
+            </div>
           </div>
           <div class="mono" style="font-size:11px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(g.package_name || g.id)}</div>
         </div>
@@ -1099,8 +1209,9 @@ function closeGameModal() {
 }
 
 function switchTab(name, btn) {
-  ["overview", "keys", "users", "games", "ota"].forEach(t => {
-    document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+  ["overview", "keys", "users", "games", "combos", "ota"].forEach(t => {
+    const el = document.getElementById("tab-" + t);
+    if (el) el.classList.toggle("hidden", t !== name);
   });
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
@@ -1174,9 +1285,57 @@ async function quickAutoGenAndCreate() {
   await createRedeemKeys();
 }
 
+let keyTargetMode = "single";
+function setKeyTargetMode(mode) {
+  keyTargetMode = mode === "combo" ? "combo" : "single";
+  const isC = keyTargetMode === "combo";
+  document.getElementById("keyComboMultiWrap").classList.toggle("hidden", !isC);
+  document.getElementById("keySingleGameWrap").classList.toggle("hidden", isC);
+  document.getElementById("keyModeSingleBtn").className = isC ? "btn btn-sm btn-ghost" : "btn btn-sm btn-primary";
+  document.getElementById("keyModeComboBtn").className = isC ? "btn btn-sm btn-primary" : "btn btn-sm btn-ghost";
+  document.getElementById("keyComboSummaryPill").style.display = isC ? "inline-flex" : "none";
+  if (isC) renderKeyComboCheckList();
+}
+
+function renderKeyComboCheckList() {
+  const grid = document.getElementById("keyComboCheckList");
+  if (!grid) return;
+  const prevChecked = new Set(Array.from(document.querySelectorAll(".key-combo-chk:checked")).map(x => x.value));
+  const list = (Object.values(store.games).length ? Object.values(store.games) : Object.values(DEFAULT_GAMES))
+    .filter(g => getGameCategory(g) === "offerwall");
+  grid.innerHTML = list.map(g => `<label style="display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;margin:0;cursor:pointer;font-size:12px;">
+    <input type="checkbox" class="key-combo-chk" value="${esc(g.id)}" ${prevChecked.has(g.id) ? "checked" : ""} style="width:auto;" onchange="updateKeyComboCount()">
+    <img src="${esc(getLogoForGame(g.id))}" class="game-logo-xs" alt="">
+    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(g.title)}</span>
+  </label>`).join("");
+  updateKeyComboCount();
+}
+
+function selectAllOfferwallForKey(sel) {
+  document.querySelectorAll(".key-combo-chk").forEach(c => { c.checked = !!sel; });
+  updateKeyComboCount();
+}
+
+function updateKeyComboCount() {
+  const cnt = document.querySelectorAll(".key-combo-chk:checked").length;
+  const p = document.getElementById("keyComboSummaryPill");
+  if (p) p.textContent = `${cnt} Offerwall games selected`;
+}
+
 async function createRedeemKeys() {
-  const gid = document.getElementById("keyGameSelect").value;
-  if (!gid) return showToast("Select a target product first!", "err");
+  let allowedGames = [];
+  let gid = "";
+  let comboTitle = "";
+  if (keyTargetMode === "combo") {
+    allowedGames = Array.from(document.querySelectorAll(".key-combo-chk:checked")).map(c => c.value);
+    if (allowedGames.length < 2) return showToast("Select at least 2 Offerwall games for a Combo key!", "err");
+    gid = "combo";
+    comboTitle = (document.getElementById("keyComboTitleInput")?.value || "").trim() || `${allowedGames.length}-Game Offerwall Combo`;
+  } else {
+    gid = document.getElementById("keyGameSelect").value;
+    if (!gid) return showToast("Select a target product first!", "err");
+    allowedGames = [gid];
+  }
   const durVal = Math.max(0, parseInt(document.getElementById("keyDaysInput").value || "0", 10));
   const durUnit = (document.getElementById("keyDurUnitInput")?.value || "days").toLowerCase();
   let durSec = 0, durMins = 0, durDays = 0, durLabel = "Lifetime";
@@ -1199,7 +1358,7 @@ async function createRedeemKeys() {
       let k = custom || randomKeyCode();
       while (!custom && store.licenses[k]) k = randomKeyCode();
       const obj = {
-        key: k, game_id: gid, allowed_games: [gid],
+        key: k, game_id: gid, allowed_games: allowedGames, combo_title: comboTitle,
         duration_days: durDays, duration_minutes: durMins, duration_seconds: durSec,
         duration_unit: durUnit, duration_value: durVal, duration_label: durLabel,
         max_devices: maxDev, used_count: 0, used_devices: {},
@@ -1260,12 +1419,15 @@ function renderKeys() {
     return { md, um, ul, uc, isFull: !!x.redeemed || uc >= md };
   };
   let arr = Object.values(store.licenses).filter(Boolean).sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
-  if (gf && gf !== "all") arr = arr.filter(x => String(x.game_id || "").toLowerCase() === gf.toLowerCase());
+  if (gf && gf !== "all") arr = arr.filter(x => {
+    const ag = Array.isArray(x.allowed_games) ? x.allowed_games.map(y => String(y || "").toLowerCase()) : [];
+    return String(x.game_id || "").toLowerCase() === gf.toLowerCase() || ag.includes(gf.toLowerCase());
+  });
   if (filter === "ready") arr = arr.filter(x => !keySlotInfo(x).isFull && x.active !== false && !(x.expires_at > 0 && x.expires_at <= now));
   if (filter === "redeemed") arr = arr.filter(x => keySlotInfo(x).uc > 0 || !!x.redeemed);
   if (filter === "expired") arr = arr.filter(x => x.expires_at > 0 && x.expires_at <= now);
   if (filter === "disabled") arr = arr.filter(x => x.active === false);
-  if (q) arr = arr.filter(x => (JSON.stringify(x) + " " + getTitleForGame(x.game_id)).toLowerCase().includes(q));
+  if (q) arr = arr.filter(x => (JSON.stringify(x) + " " + getTitleForGame(x.game_id, x)).toLowerCase().includes(q));
   if (!arr.length) {
     box.innerHTML = `<div style="color:var(--muted);font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <span>No matching keys found.</span>
@@ -1305,7 +1467,7 @@ function renderKeys() {
         <div>
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <span class="mono" style="font-weight:800;font-size:13.5px;">${esc(k.key)}</span>
-            <span class="pill pill-warn">${esc(getTitleForGame(k.game_id))}</span>
+            <span class="pill pill-warn">${esc(getTitleForGame(k.game_id, k))}</span>
             <span class="pill pill-sky">${dur}</span>
             ${badge}
             ${expPill}
@@ -1660,11 +1822,12 @@ function renderGames() {
       <div>
         <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
           <strong>${esc(g.title)}</strong>
+          <span class="pill ${getGameCategory(g) === "league" ? "pill-info" : "pill-sky"}">${getGameCategory(g) === "league" ? "PLAY LEAGUE" : "OFFERWALL"}</span>
           <span class="pill pill-warn">${esc(g.access_mode || "ROOT")}</span>
           <span class="pill pill-info">${esc(g.last_updated || "07 Dec 2026")}</span>
           <span class="pill ${g.enabled === false ? "pill-bad" : "pill-ok"}">${g.enabled === false ? "DISABLED" : "ENABLED"}</span>
         </div>
-        <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(g.id)} • ${esc(g.package_name || "")}</div>
+        <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(g.id)} • ${esc(g.package_name || "")} • 7d: ৳${g.pricing?.d7_bdt ?? 150} | 30d: ৳${g.pricing?.d30_bdt ?? 500} | Life: ৳${g.pricing?.life_bdt ?? 4500}</div>
       </div>
     </div>
     <div style="display:flex;gap:6px;">
@@ -1680,6 +1843,7 @@ function editGame(id) {
   document.getElementById("gId").readOnly = true;
   document.getElementById("gTitle").value = g.title || "";
   document.getElementById("gPkg").value = g.package_name || "";
+  document.getElementById("gCategory").value = getGameCategory(g);
   document.getElementById("gMode").value = g.access_mode || "ROOT";
   document.getElementById("gUpdated").value = g.last_updated || "07 Dec 2026";
   document.getElementById("gMinVer").value = g.min_version_code || 1;
@@ -1703,14 +1867,15 @@ function editGame(id) {
 function resetGameForm() {
   ["gId","gTitle","gPkg","gSub","gIconUrl","gFeatures","gGuide"].forEach(id => document.getElementById(id).value = "");
   document.getElementById("gId").readOnly = false;
+  document.getElementById("gCategory").value = "offerwall";
   document.getElementById("gMode").value = "ROOT";
   document.getElementById("gMinVer").value = "1";
-  document.getElementById("g7Usd").value = "3";
-  document.getElementById("g7Bdt").value = "350";
-  document.getElementById("g30Usd").value = "8";
-  document.getElementById("g30Bdt").value = "950";
-  document.getElementById("gLifeUsd").value = "20";
-  document.getElementById("gLifeBdt").value = "2400";
+  document.getElementById("g7Usd").value = "1.5";
+  document.getElementById("g7Bdt").value = "150";
+  document.getElementById("g30Usd").value = "4.5";
+  document.getElementById("g30Bdt").value = "500";
+  document.getElementById("gLifeUsd").value = "38";
+  document.getElementById("gLifeBdt").value = "4500";
   document.getElementById("gUpdated").value = "07 Dec 2026";
   document.getElementById("gEnabled").checked = true;
 }
@@ -1722,6 +1887,7 @@ async function saveGame() {
   const obj = {
     id, title,
     package_name: document.getElementById("gPkg").value.trim(),
+    category: document.getElementById("gCategory").value || "offerwall",
     access_mode: document.getElementById("gMode").value,
     last_updated: document.getElementById("gUpdated").value.trim() || "07 Dec 2026",
     min_version_code: parseInt(document.getElementById("gMinVer").value || "1", 10),
@@ -1789,7 +1955,9 @@ function fillOtaForm() {
 }
 
 async function saveOtaConfig() {
+  const prevAu = store.app_update || {};
   const obj = {
+    ...prevAu,
     latest_version_code: parseInt(document.getElementById("otaVerCode").value || "14", 10),
     latest_version_name: document.getElementById("otaVerName").value.trim() || "2.0",
     min_required_version_code: parseInt(document.getElementById("otaMinCode").value || "14", 10),
@@ -1805,6 +1973,243 @@ async function saveOtaConfig() {
   store.app_update = obj;
   fillOtaForm();
   showToast("OTA & App Config saved to Firebase!", "ok");
+}
+
+function getStoreConfigSafe() {
+  const sc = (store.app_update && store.app_update.store_config) || {};
+  const dfltPr = { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 };
+  const tiers = Array.isArray(sc.combo_tiers) && sc.combo_tiers.length
+    ? sc.combo_tiers
+    : [{ min_games: 2, discount_pct: 5 }, { min_games: 5, discount_pct: 8 }, { min_games: 10, discount_pct: 10 }];
+  return {
+    min_combo_games: Number(sc.min_combo_games || 2),
+    offerwall_default_pricing: { ...dfltPr, ...(sc.offerwall_default_pricing || {}) },
+    combo_tiers: tiers.map(t => ({ min_games: Math.max(2, Number(t.min_games || 2)), discount_pct: Math.max(1, Math.min(80, Number(t.discount_pct || 5))) }))
+  };
+}
+
+let draftComboTiers = [];
+function renderCombosTab() {
+  const sc = getStoreConfigSafe();
+  const dp = sc.offerwall_default_pricing;
+  document.getElementById("sc7Bdt").value = dp.d7_bdt;
+  document.getElementById("sc7Usd").value = dp.d7_usd;
+  document.getElementById("sc30Bdt").value = dp.d30_bdt;
+  document.getElementById("sc30Usd").value = dp.d30_usd;
+  document.getElementById("scLifeBdt").value = dp.life_bdt;
+  document.getElementById("scLifeUsd").value = dp.life_usd;
+  draftComboTiers = JSON.parse(JSON.stringify(sc.combo_tiers));
+  renderComboTiersEditor();
+  renderComboGamePicker();
+  renderCombosList();
+}
+
+function renderComboTiersEditor() {
+  const box = document.getElementById("comboTiersEditor");
+  if (!box) return;
+  box.innerHTML = draftComboTiers.map((t, idx) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--sub-bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;">
+    <span style="font-size:12px;font-weight:700;">Min Games:</span>
+    <input type="number" min="2" max="50" value="${t.min_games}" style="width:80px;padding:5px 8px;" onchange="draftComboTiers[${idx}].min_games = Math.max(2, parseInt(this.value||'2',10))">
+    <span style="font-size:12px;font-weight:700;">Discount %:</span>
+    <input type="number" min="1" max="80" value="${t.discount_pct}" style="width:80px;padding:5px 8px;" onchange="draftComboTiers[${idx}].discount_pct = Math.max(1, Math.min(80, parseInt(this.value||'5',10)))">
+    <span class="pill pill-ok">${t.min_games}+ Offerwall Games → ${t.discount_pct}% OFF</span>
+    <button type="button" class="btn btn-sm btn-red" style="margin-left:auto;" onclick="draftComboTiers.splice(${idx},1);renderComboTiersEditor()">🗑️</button>
+  </div>`).join("") || `<div style="font-size:12px;color:var(--muted);">No discount tiers configured. Click Add Tier above.</div>`;
+}
+
+function addComboTierRow() {
+  const lastMin = draftComboTiers.length ? draftComboTiers[draftComboTiers.length - 1].min_games + 2 : 2;
+  draftComboTiers.push({ min_games: lastMin, discount_pct: 5 });
+  renderComboTiersEditor();
+}
+
+async function saveStoreConfig() {
+  const tiers = draftComboTiers
+    .filter(t => t && Number(t.min_games) >= 2 && Number(t.discount_pct) > 0)
+    .map(t => ({ min_games: Number(t.min_games), discount_pct: Number(t.discount_pct) }))
+    .sort((a, b) => a.min_games - b.min_games);
+  const sc = {
+    min_combo_games: 2,
+    offerwall_default_pricing: {
+      d7_bdt: Math.max(1, parseInt(document.getElementById("sc7Bdt").value || "150", 10)),
+      d7_usd: Math.max(0.5, parseFloat(document.getElementById("sc7Usd").value || "1.5")),
+      d30_bdt: Math.max(1, parseInt(document.getElementById("sc30Bdt").value || "500", 10)),
+      d30_usd: Math.max(0.5, parseFloat(document.getElementById("sc30Usd").value || "4.5")),
+      life_bdt: Math.max(1, parseInt(document.getElementById("scLifeBdt").value || "4500", 10)),
+      life_usd: Math.max(0.5, parseFloat(document.getElementById("scLifeUsd").value || "38"))
+    },
+    combo_tiers: tiers
+  };
+  await rtdb("/app_update/store_config", "PUT", sc);
+  store.app_update = { ...(store.app_update || {}), store_config: sc };
+  showToast("Pricing & Combo Discount Tiers saved!", "ok");
+}
+
+async function applyBulkOfferwallPricing() {
+  const pr = {
+    d7_bdt: Math.max(1, parseInt(document.getElementById("sc7Bdt").value || "150", 10)),
+    d7_usd: Math.max(0.5, parseFloat(document.getElementById("sc7Usd").value || "1.5")),
+    d30_bdt: Math.max(1, parseInt(document.getElementById("sc30Bdt").value || "500", 10)),
+    d30_usd: Math.max(0.5, parseFloat(document.getElementById("sc30Usd").value || "4.5")),
+    life_bdt: Math.max(1, parseInt(document.getElementById("scLifeBdt").value || "4500", 10)),
+    life_usd: Math.max(0.5, parseFloat(document.getElementById("scLifeUsd").value || "38"))
+  };
+  const owGames = Object.values(store.games || {}).filter(g => g && getGameCategory(g) === "offerwall");
+  if (!confirm(`Apply 7d=৳${pr.d7_bdt} / 30d=৳${pr.d30_bdt} / Life=৳${pr.life_bdt} to ALL ${owGames.length} Offerwall game(s)?\n(Play League games will stay unchanged)`)) return;
+  for (const g of owGames) {
+    g.pricing = { ...pr };
+    await rtdb(`/games/${encodeURIComponent(g.id)}/pricing`, "PUT", g.pricing);
+  }
+  await saveStoreConfig();
+  refreshUI();
+  showToast(`Updated pricing on ${owGames.length} Offerwall games!`, "ok");
+}
+
+function renderComboGamePicker(selectedIds) {
+  const grid = document.getElementById("comboGamePickGrid");
+  if (!grid) return;
+  const sel = new Set(selectedIds || Array.from(document.querySelectorAll(".c-game-chk:checked")).map(c => c.value));
+  const list = (Object.values(store.games).length ? Object.values(store.games) : Object.values(DEFAULT_GAMES))
+    .filter(g => getGameCategory(g) === "offerwall");
+  grid.innerHTML = list.map(g => {
+    const p = g.pricing || {};
+    return `<label style="display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;margin:0;cursor:pointer;font-size:12px;">
+      <input type="checkbox" class="c-game-chk" value="${esc(g.id)}" ${sel.has(g.id) ? "checked" : ""} style="width:auto;" onchange="updateComboOrigPreview()">
+      <img src="${esc(getLogoForGame(g.id))}" class="game-logo-xs" alt="">
+      <div style="min-width:0;flex:1;">
+        <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.title)}</div>
+        <div style="font-size:10px;color:var(--muted);">7d:৳${p.d7_bdt ?? 150} • 30d:৳${p.d30_bdt ?? 500}</div>
+      </div>
+    </label>`;
+  }).join("");
+  updateComboOrigPreview();
+}
+
+function updateComboOrigPreview() {
+  const dur = parseInt(document.getElementById("cDuration")?.value || "7", 10);
+  const picked = Array.from(document.querySelectorAll(".c-game-chk:checked")).map(c => c.value);
+  let sum = 0;
+  picked.forEach(gid => {
+    const g = store.games[gid] || DEFAULT_GAMES[gid] || {};
+    const p = g.pricing || {};
+    sum += dur === 7 ? Number(p.d7_bdt ?? 150) : (dur === 30 ? Number(p.d30_bdt ?? 500) : Number(p.life_bdt ?? 4500));
+  });
+  const offerP = parseInt(document.getElementById("cPriceBdt")?.value || "0", 10);
+  const savePct = (sum > offerP && sum > 0) ? Math.round((sum - offerP) * 100 / sum) : 0;
+  const el = document.getElementById("cOrigPreview");
+  if (el) el.textContent = `${picked.length} Games • Normal Total: ৳${sum}` + (savePct > 0 ? ` (${savePct}% OFF)` : "");
+}
+
+function resetComboForm() {
+  document.getElementById("cEditId").value = "";
+  document.getElementById("cTitle").value = "";
+  document.getElementById("cBadge").value = "";
+  document.getElementById("cSubtitle").value = "";
+  document.getElementById("cDuration").value = "7";
+  document.getElementById("cPriceBdt").value = "250";
+  document.getElementById("cPriceUsd").value = "2.5";
+  document.getElementById("cEnabled").checked = true;
+  document.getElementById("comboFormHdr").textContent = "🎁 Create / Edit Home Screen Combo Offer";
+  renderComboGamePicker([]);
+}
+
+function editComboOffer(cid) {
+  const combos = (store.app_update && store.app_update.combos) || {};
+  const c = combos[cid];
+  if (!c) return;
+  document.getElementById("cEditId").value = cid;
+  document.getElementById("cTitle").value = c.title || "";
+  document.getElementById("cBadge").value = c.badge || "";
+  document.getElementById("cSubtitle").value = c.subtitle || "";
+  document.getElementById("cDuration").value = String(c.duration_days ?? 7);
+  document.getElementById("cPriceBdt").value = String(c.price_bdt ?? 250);
+  document.getElementById("cPriceUsd").value = String(c.price_usd ?? 2.5);
+  document.getElementById("cEnabled").checked = c.enabled !== false;
+  document.getElementById("comboFormHdr").textContent = "✏️ Edit Combo: " + (c.title || cid);
+  renderComboGamePicker(Array.isArray(c.game_ids) ? c.game_ids : []);
+}
+
+async function saveComboOffer() {
+  const title = document.getElementById("cTitle").value.trim();
+  const gameIds = Array.from(document.querySelectorAll(".c-game-chk:checked")).map(c => c.value);
+  if (!title) return showToast("Enter a Combo Title!", "err");
+  if (gameIds.length < 2) return showToast("Pick at least 2 Offerwall games for a Combo Offer!", "err");
+  let cid = document.getElementById("cEditId").value.trim();
+  if (!cid) cid = "offer_" + Math.floor(Date.now() / 1000).toString(36);
+  const obj = {
+    id: cid,
+    title,
+    badge: document.getElementById("cBadge").value.trim() || "COMBO OFFER",
+    subtitle: document.getElementById("cSubtitle").value.trim() || gameIds.map(id => getTitleForGame(id)).join(" + "),
+    game_ids: gameIds,
+    duration_days: parseInt(document.getElementById("cDuration").value || "7", 10),
+    price_bdt: Math.max(1, parseInt(document.getElementById("cPriceBdt").value || "250", 10)),
+    price_usd: Math.max(0.5, parseFloat(document.getElementById("cPriceUsd").value || "2.5")),
+    enabled: document.getElementById("cEnabled").checked,
+    created_at: Math.floor(Date.now() / 1000)
+  };
+  await rtdb(`/app_update/combos/${encodeURIComponent(cid)}`, "PUT", obj);
+  if (!store.app_update) store.app_update = {};
+  if (!store.app_update.combos || typeof store.app_update.combos !== "object") store.app_update.combos = {};
+  store.app_update.combos[cid] = obj;
+  resetComboForm();
+  renderCombosList();
+  showToast(`Saved Combo Offer '${title}'!`, "ok");
+}
+
+async function toggleComboOffer(cid) {
+  const combos = (store.app_update && store.app_update.combos) || {};
+  const c = combos[cid];
+  if (!c) return;
+  const nv = !(c.enabled !== false);
+  await rtdb(`/app_update/combos/${encodeURIComponent(cid)}/enabled`, "PUT", nv);
+  c.enabled = nv;
+  renderCombosList();
+  showToast(nv ? "Combo enabled on Home Screen" : "Combo hidden from Home Screen", "ok");
+}
+
+async function deleteComboOffer(cid) {
+  if (!confirm("Delete this Combo Offer?")) return;
+  await rtdb(`/app_update/combos/${encodeURIComponent(cid)}`, "DELETE");
+  if (store.app_update && store.app_update.combos) delete store.app_update.combos[cid];
+  renderCombosList();
+  showToast("Combo Offer deleted", "ok");
+}
+
+function renderCombosList() {
+  const box = document.getElementById("combosList");
+  const pill = document.getElementById("comboCountPill");
+  if (!box) return;
+  const combos = Object.values((store.app_update && store.app_update.combos) || {}).filter(Boolean);
+  if (pill) pill.textContent = `${combos.length} Combo(s)`;
+  if (!combos.length) {
+    box.innerHTML = `<div style="color:var(--muted);font-size:13px;">No combo offers yet. Create one above to show on Home Screen!</div>`;
+    return;
+  }
+  box.innerHTML = combos.map(c => {
+    const gids = Array.isArray(c.game_ids) ? c.game_ids : [];
+    const dur = c.duration_days === 0 ? "Lifetime" : `${c.duration_days} Days`;
+    const logosHtml = gids.slice(0, 5).map(id => `<img src="${esc(getLogoForGame(id))}" class="game-logo-xs" style="width:26px;height:26px;border-radius:5px;border:1px solid var(--border-strong);margin-right:-6px;" alt="">`).join("");
+    return `<div class="item-row">
+      <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:250px;">
+        <div style="display:flex;align-items:center;padding-right:6px;">${logosHtml}</div>
+        <div>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <strong>${esc(c.title)}</strong>
+            <span class="pill pill-warn">${esc(c.badge || "COMBO")}</span>
+            <span class="pill pill-sky">${dur} • ৳${c.price_bdt} ($${c.price_usd})</span>
+            <span class="pill ${c.enabled !== false ? "pill-ok" : "pill-bad"}">${c.enabled !== false ? "LIVE" : "HIDDEN"}</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${gids.map(id => esc(getTitleForGame(id))).join(" + ")}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm btn-ghost" onclick="editComboOffer('${esc(c.id)}')">✏️ Edit</button>
+        <button class="btn btn-sm btn-amber" onclick="toggleComboOffer('${esc(c.id)}')">${c.enabled !== false ? "Hide" : "Show"}</button>
+        <button class="btn btn-sm btn-red" onclick="deleteComboOffer('${esc(c.id)}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join("");
 }
 
 function copyText(t) {
