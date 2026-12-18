@@ -10007,7 +10007,7 @@ def _sanitize_lhp_store_config(raw):
                 seen_mins.add(mg)
                 tiers.append({"min_games": mg, "discount_pct": dpct})
     tiers.sort(key=lambda x: x["min_games"])
-    if not tiers:
+    if "combo_tiers" not in raw:
         tiers = dflt["combo_tiers"]
     try:
         min_cg = max(2, min(10, int(raw.get("min_combo_games") or 2)))

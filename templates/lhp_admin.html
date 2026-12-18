@@ -581,9 +581,15 @@
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
         <strong style="font-size:13px;">🏷️ Custom Combo Quantity Discount Tiers</strong>
-        <button type="button" class="btn btn-sm btn-ghost" onclick="addComboTierRow()">➕ Add Tier</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="addComboTierRow()">➕ Add Tier</button>
+          <button type="button" class="btn btn-sm btn-primary" onclick="saveStoreConfig()">💾 Save Tiers</button>
+        </div>
       </div>
       <div id="comboTiersEditor" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+        <button type="button" class="btn btn-primary" onclick="saveStoreConfig()">💾 Save Discount Tiers</button>
+      </div>
     </div>
 
     <div class="card">
@@ -1978,7 +1984,8 @@ async function saveOtaConfig() {
 function getStoreConfigSafe() {
   const sc = (store.app_update && store.app_update.store_config) || {};
   const dfltPr = { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 };
-  const tiers = Array.isArray(sc.combo_tiers) && sc.combo_tiers.length
+  const hasTiers = Object.prototype.hasOwnProperty.call(sc, "combo_tiers") && Array.isArray(sc.combo_tiers);
+  const tiers = hasTiers
     ? sc.combo_tiers
     : [{ min_games: 2, discount_pct: 5 }, { min_games: 5, discount_pct: 8 }, { min_games: 10, discount_pct: 10 }];
   return {
@@ -2009,12 +2016,12 @@ function renderComboTiersEditor() {
   if (!box) return;
   box.innerHTML = draftComboTiers.map((t, idx) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--sub-bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;">
     <span style="font-size:12px;font-weight:700;">Min Games:</span>
-    <input type="number" min="2" max="50" value="${t.min_games}" style="width:80px;padding:5px 8px;" onchange="draftComboTiers[${idx}].min_games = Math.max(2, parseInt(this.value||'2',10))">
+    <input type="number" min="2" max="50" value="${t.min_games}" style="width:80px;padding:5px 8px;" oninput="draftComboTiers[${idx}].min_games = Math.max(2, parseInt(this.value||'2',10)); document.getElementById('tierPill_${idx}').textContent = draftComboTiers[${idx}].min_games + '+ Offerwall Games → ' + draftComboTiers[${idx}].discount_pct + '% OFF'">
     <span style="font-size:12px;font-weight:700;">Discount %:</span>
-    <input type="number" min="1" max="80" value="${t.discount_pct}" style="width:80px;padding:5px 8px;" onchange="draftComboTiers[${idx}].discount_pct = Math.max(1, Math.min(80, parseInt(this.value||'5',10)))">
-    <span class="pill pill-ok">${t.min_games}+ Offerwall Games → ${t.discount_pct}% OFF</span>
+    <input type="number" min="1" max="80" value="${t.discount_pct}" style="width:80px;padding:5px 8px;" oninput="draftComboTiers[${idx}].discount_pct = Math.max(1, Math.min(80, parseInt(this.value||'5',10))); document.getElementById('tierPill_${idx}').textContent = draftComboTiers[${idx}].min_games + '+ Offerwall Games → ' + draftComboTiers[${idx}].discount_pct + '% OFF'">
+    <span id="tierPill_${idx}" class="pill pill-ok">${t.min_games}+ Offerwall Games → ${t.discount_pct}% OFF</span>
     <button type="button" class="btn btn-sm btn-red" style="margin-left:auto;" onclick="draftComboTiers.splice(${idx},1);renderComboTiersEditor()">🗑️</button>
-  </div>`).join("") || `<div style="font-size:12px;color:var(--muted);">No discount tiers configured. Click Add Tier above.</div>`;
+  </div>`).join("") || `<div style="font-size:12px;color:var(--muted);">No discount tiers configured. Click Add Tier above, then Save Discount Tiers.</div>`;
 }
 
 function addComboTierRow() {
