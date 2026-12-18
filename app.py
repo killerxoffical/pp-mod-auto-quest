@@ -9962,6 +9962,19 @@ LHP_DEFAULT_GAMES = [
         "last_updated": "18 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+    },
+    {
+        "id": "sandwichtower",
+        "title": "Sandwich Tower: Fun Game",
+        "package": "com.sandwich.tower.dg",
+        "package_name": "com.sandwich.tower.dg",
+        "subtitle": "1-Tap Auto Complete • Auto-Loop • Level Bypass",
+        "category": "offerwall",
+        "access_mode": "ROOT",
+        "min_version_code": 44,
+        "last_updated": "18 Dec 2026",
+        "enabled": True,
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
     }
 ]
 
@@ -10330,7 +10343,7 @@ def _lhp_fb_load_all():
                 item["package"] = pkg
                 item["package_name"] = pkg
             g_list.append(item)
-        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3, "pinjam": 4, "dragondown": 5, "wavehold": 6, "crazyaim": 7, "penguinfrost": 8, "deepseadiver": 9, "shootsnakes": 10, "ballsort": 11, "monkeyhop": 12}
+        rank = {"gossipharbor": 0, "rockethit": 1, "chaoscruiser": 2, "cryptominer": 3, "pinjam": 4, "dragondown": 5, "wavehold": 6, "crazyaim": 7, "penguinfrost": 8, "deepseadiver": 9, "shootsnakes": 10, "ballsort": 11, "monkeyhop": 12, "sandwichtower": 13}
         g_list.sort(key=lambda x: (rank.get(x["id"], 99), str(x.get("title") or x["id"])))
         if g_list:
             out["games"] = g_list
@@ -11843,11 +11856,9 @@ def admin_update_lhp_app():
         cfg["admin_download_url"] = str(data["admin_download_url"]).strip()
     if "admin_release_notes" in data:
         cfg["admin_release_notes"] = str(data.get("admin_release_notes") or "").strip()[:400]
-    if "store_config" in data and isinstance(data["store_config"], dict):
-        cfg["store_config"] = _sanitize_lhp_store_config(data["store_config"])
-    else:
-        cfg["store_config"] = _sanitize_lhp_store_config(cfg.get("store_config"))
-    if "combos" in data:
+    if "admin_latest_version_name" in data and str(data["admin_latest_version_name"]).strip():
+        cfg["admin_latest_version_name"] = str(data["admin_latest_version_name"]).strip().lstrip("vV")[:24]
+    if "admin_latest_build_id" in data:
         cfg["combos"] = _sanitize_lhp_combos(data["combos"], store.get("games"))
     else:
         cfg["combos"] = _sanitize_lhp_combos(cfg.get("combos"), store.get("games"))
