@@ -288,6 +288,12 @@
           "bound_device_id": {
             ".write": "auth.token.email === 'pplhp.admin.console@ytapp-internal.com' || (auth != null && auth.uid === $uid && (!data.exists() || data.val() === '' || newData.val() === data.val()))"
           },
+          "bound_hw_root": {
+            ".write": "auth.token.email === 'pplhp.admin.console@ytapp-internal.com' || (auth != null && auth.uid === $uid && (!data.exists() || data.val() === '' || newData.val() === data.val()))"
+          },
+          "bound_hw_unpriv": {
+            ".write": "auth.token.email === 'pplhp.admin.console@ytapp-internal.com' || (auth != null && auth.uid === $uid && (!data.exists() || data.val() === '' || newData.val() === data.val()))"
+          },
           "device_model": { ".write": "auth != null && auth.uid === $uid" },
           "app_version": { ".write": "auth != null && auth.uid === $uid" },
           "last_login": { ".write": "auth != null && auth.uid === $uid" },
@@ -1531,8 +1537,14 @@ async function revokeUserGame(uid, gid) {
 }
 
 async function unbindUserDevice(uid) {
-  await rtdb(`/users/${encodeURIComponent(uid)}/bound_device_id`, "PUT", "");
+  await rtdb(`/users/${encodeURIComponent(uid)}`, "PATCH", {
+    bound_device_id: "",
+    bound_hw_root: "",
+    bound_hw_unpriv: ""
+  });
   store.users[uid].bound_device_id = "";
+  store.users[uid].bound_hw_root = "";
+  store.users[uid].bound_hw_unpriv = "";
   refreshUI();
   showToast("Login reset! User can log in on a new device.", "ok");
 }
