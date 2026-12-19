@@ -9991,12 +9991,9 @@ def _sanitize_lhp_category(raw, gid=""):
 def _default_lhp_store_config():
     return {
         "min_combo_games": 2,
-        "offerwall_default_pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500},
-        "combo_tiers": [
-            {"min_games": 2, "discount_pct": 5},
-            {"min_games": 5, "discount_pct": 8},
-            {"min_games": 10, "discount_pct": 10}
-        ]
+        "offerwall_default_pricing": {"d7_usd": 2.5, "d7_bdt": 250, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500},
+        "offerwall_combo_pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.0, "d30_bdt": 400, "life_usd": 30, "life_bdt": 3500},
+        "combo_tiers": []
     }
 
 
@@ -10029,6 +10026,7 @@ def _sanitize_lhp_store_config(raw):
     return {
         "min_combo_games": min_cg,
         "offerwall_default_pricing": _sanitize_lhp_pricing(raw.get("offerwall_default_pricing"), dflt["offerwall_default_pricing"]),
+        "offerwall_combo_pricing": _sanitize_lhp_pricing(raw.get("offerwall_combo_pricing"), dflt["offerwall_combo_pricing"]),
         "combo_tiers": tiers
     }
 
@@ -11116,6 +11114,9 @@ def lhp_buy_key_gateway():
 
         is_multi = len(target_gids) > 1
         sum_bdt = 0
+        combo_base_bdt = 0
+        combo_px = store_cfg.get("offerwall_combo_pricing") or {}
+        combo_unit = int(combo_px.get("d7_bdt", 150) if dur_days == 7 else (combo_px.get("d30_bdt", 400) if dur_days == 30 else combo_px.get("life_bdt", 3500)))
         for gid_x in target_gids:
             gx = games_by_id.get(gid_x)
             if not gx:
@@ -11124,12 +11125,14 @@ def lhp_buy_key_gateway():
             if is_multi and cat == "league":
                 return jsonify({"ok": False, "code": "LEAGUE_NO_COMBO", "error": f"Play League game '{gx.get('title', gid_x)}' is Single Subscription only and cannot be added to combos."}), 400
             px = _sanitize_lhp_pricing(gx.get("pricing"))
-            sum_bdt += int(px.get("d7_bdt", 150) if dur_days == 7 else (px.get("d30_bdt", 500) if dur_days == 30 else px.get("life_bdt", 4500)))
+            unit_b = int(px.get("d7_bdt", 250) if dur_days == 7 else (px.get("d30_bdt", 500) if dur_days == 30 else px.get("life_bdt", 4500)))
+            sum_bdt += unit_b
+            combo_base_bdt += min(unit_b, combo_unit)
 
         original_bdt = sum_bdt
         if is_multi:
             discount_pct = _compute_lhp_combo_discount_pct(len(target_gids), store_cfg)
-            amount_bdt = max(1, int(round(sum_bdt * (100 - discount_pct) / 100.0)))
+            amount_bdt = max(1, int(round(combo_base_bdt * (100 - discount_pct) / 100.0)))
             combo_title = f"Custom {len(target_gids)}-Game Offerwall Combo"
         else:
             amount_bdt = sum_bdt
