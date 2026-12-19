@@ -10023,10 +10023,25 @@ def _sanitize_lhp_store_config(raw):
         min_cg = max(2, min(10, int(raw.get("min_combo_games") or 2)))
     except Exception:
         min_cg = 2
+    custom_plans = []
+    raw_cp = raw.get("offerwall_custom_plans")
+    if isinstance(raw_cp, list):
+        for cp in raw_cp:
+            if not isinstance(cp, dict):
+                continue
+            try:
+                days = max(1, int(cp.get("days") or 0))
+                pb = max(1, int(cp.get("price_bdt") or 0))
+                pu = max(0.5, round(float(cp.get("price_usd") or 1.0), 2))
+                lbl = str(cp.get("label") or f"{days} Days Pass").strip()[:60]
+            except Exception:
+                continue
+            custom_plans.append({"label": lbl, "days": days, "price_bdt": pb, "price_usd": pu})
     return {
         "min_combo_games": min_cg,
         "offerwall_default_pricing": _sanitize_lhp_pricing(raw.get("offerwall_default_pricing"), dflt["offerwall_default_pricing"]),
         "offerwall_combo_pricing": _sanitize_lhp_pricing(raw.get("offerwall_combo_pricing"), dflt["offerwall_combo_pricing"]),
+        "offerwall_custom_plans": custom_plans,
         "combo_tiers": tiers
     }
 
@@ -11097,48 +11112,57 @@ def lhp_buy_key_gateway():
         if original_bdt > amount_bdt and original_bdt > 0:
             discount_pct = max(1, int(round((original_bdt - amount_bdt) * 100.0 / original_bdt)))
     else:
-        if dur_days not in (0, 7, 30):
+        if not is_offerwall_pass and dur_days not in (0, 7, 30):
             return jsonify({"ok": False, "error": "Invalid license plan selected (choose 7d, 30d, or Lifetime)."}), 400
-        if isinstance(raw_game_ids, list):
-            cand = raw_game_ids
-        elif isinstance(raw_game_ids, str) and raw_game_ids.strip():
-            cand = [x.strip() for x in re.split(r"[,\s]+", raw_game_ids) if x.strip()]
+        if is_offerwall_pass:
+            ow_px = _sanitize_lhp_pricing(store_cfg.get("offerwall_default_pricing"))
+            target_gids = ["offerwall"]
+            matched_custom = next((cp for cp in (store_cfg.get("offerwall_custom_plans") or []) if int(cp.get("days") or -1) == dur_days), None)
+            if matched_custom and dur_days not in (0, 7, 30):
+                amount_bdt = int(matched_custom["price_bdt"])
+            elif dur_days in (0, 7, 30):
+                amount_bdt = int(ow_px.get("d7_bdt", 250) if dur_days == 7 else (ow_px.get("d30_bdt", 500) if dur_days == 30 else ow_px.get("life_bdt", 4500)))
+            else:
+                return jsonify({"ok": False, "error": "Invalid Offerwall Pass plan duration."}), 400
+            original_bdt = amount_bdt
+            primary_game_id = "offerwall"
+            game_title = "Offerwall All-Games Pass"
         else:
-            cand = [single_game_id] if single_game_id else []
-        for x in cand:
-            xn = _normalize_lhp_game_id(x)
-            if xn and xn not in ("combo", "all", "*") and xn not in target_gids:
-                target_gids.append(xn)
-        if not target_gids:
-            return jsonify({"ok": False, "error": "No valid game selected."}), 400
+            for x in cand:
+                xn = _normalize_lhp_game_id(x)
+                if xn and xn not in ("combo", "all", "*") and xn not in target_gids:
+                    target_gids.append(xn)
+            if not target_gids:
+                return jsonify({"ok": False, "error": "No valid game selected."}), 400
 
-        is_multi = len(target_gids) > 1
-        sum_bdt = 0
-        combo_base_bdt = 0
-        combo_px = store_cfg.get("offerwall_combo_pricing") or {}
-        combo_unit = int(combo_px.get("d7_bdt", 150) if dur_days == 7 else (combo_px.get("d30_bdt", 400) if dur_days == 30 else combo_px.get("life_bdt", 3500)))
-        for gid_x in target_gids:
-            gx = games_by_id.get(gid_x)
-            if not gx:
-                return jsonify({"ok": False, "error": f"Unknown game '{gid_x}'."}), 404
-            cat = _sanitize_lhp_category(gx.get("category"), gid_x)
-            if is_multi and cat == "league":
-                return jsonify({"ok": False, "code": "LEAGUE_NO_COMBO", "error": f"Play League game '{gx.get('title', gid_x)}' is Single Subscription only and cannot be added to combos."}), 400
-            px = _sanitize_lhp_pricing(gx.get("pricing"))
-            unit_b = int(px.get("d7_bdt", 250) if dur_days == 7 else (px.get("d30_bdt", 500) if dur_days == 30 else px.get("life_bdt", 4500)))
-            sum_bdt += unit_b
-            combo_base_bdt += min(unit_b, combo_unit)
+            is_multi = len(target_gids) > 1
+            sum_bdt = 0
+            combo_base_bdt = 0
+            combo_px = store_cfg.get("offerwall_combo_pricing") or {}
+            combo_unit = int(combo_px.get("d7_bdt", 150) if dur_days == 7 else (combo_px.get("d30_bdt", 400) if dur_days == 30 else combo_px.get("life_bdt", 3500)))
+            for gid_x in target_gids:
+                gx = games_by_id.get(gid_x)
+                if not gx:
+                    return jsonify({"ok": False, "error": f"Unknown game '{gid_x}'."}), 404
+                cat = _sanitize_lhp_category(gx.get("category"), gid_x)
+                if is_multi and cat == "league":
+                    return jsonify({"ok": False, "code": "LEAGUE_NO_COMBO", "error": f"Play League game '{gx.get('title', gid_x)}' is Single Subscription only and cannot be added to combos."}), 400
+                px = _sanitize_lhp_pricing(gx.get("pricing"))
+                unit_b = int(px.get("d7_bdt", 250) if dur_days == 7 else (px.get("d30_bdt", 500) if dur_days == 30 else px.get("life_bdt", 4500)))
+                sum_bdt += unit_b
+                combo_base_bdt += min(unit_b, combo_unit)
 
-        original_bdt = sum_bdt
-        if is_multi:
-            discount_pct = _compute_lhp_combo_discount_pct(len(target_gids), store_cfg)
-            amount_bdt = max(1, int(round(combo_base_bdt * (100 - discount_pct) / 100.0)))
-            combo_title = f"Custom {len(target_gids)}-Game Offerwall Combo"
-        else:
-            amount_bdt = sum_bdt
+            original_bdt = sum_bdt
+            if is_multi:
+                discount_pct = _compute_lhp_combo_discount_pct(len(target_gids), store_cfg)
+                amount_bdt = max(1, int(round(combo_base_bdt * (100 - discount_pct) / 100.0)))
+                combo_title = f"Custom {len(target_gids)}-Game Offerwall Combo"
+            else:
+                amount_bdt = sum_bdt
 
-    primary_game_id = target_gids[0] if len(target_gids) == 1 else "combo"
-    game_title = combo_title if len(target_gids) > 1 else str((games_by_id.get(target_gids[0]) or {}).get("title") or target_gids[0])
+    if not is_offerwall_pass if "is_offerwall_pass" in locals() else True:
+        primary_game_id = target_gids[0] if len(target_gids) == 1 else "combo"
+        game_title = combo_title if len(target_gids) > 1 else str((games_by_id.get(target_gids[0]) or {}).get("title") or target_gids[0])
     if amount_bdt <= 0:
         return jsonify({"ok": False, "error": "Invalid plan price configuration."}), 400
 

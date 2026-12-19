@@ -340,7 +340,7 @@
     <button id="tbtn-keys" type="button" class="tab-btn" onclick="switchTab('keys', this)">🎟️ Redeem Keys</button>
     <button id="tbtn-users" type="button" class="tab-btn" onclick="switchTab('users', this)">👤 Users &amp; Devices</button>
     <button id="tbtn-games" type="button" class="tab-btn" onclick="switchTab('games', this)">⚙️ Manage Products</button>
-    <button id="tbtn-combos" type="button" class="tab-btn" onclick="switchTab('combos', this)">🎁 Combos &amp; Pricing</button>
+    <button id="tbtn-combos" type="button" class="tab-btn" onclick="switchTab('combos', this)">🔑 Offerwall Pass &amp; Pricing</button>
     <button id="tbtn-ota" type="button" class="tab-btn" onclick="switchTab('ota', this)">📲 App OTA &amp; Config</button>
   </div>
 
@@ -358,22 +358,14 @@
   <!-- TAB: KEYS -->
   <div id="tab-keys" class="hidden">
     <div class="card">
-      <h3>➕ Generate Redeem Keys (Single or Offerwall Combo)</h3>
+      <h3>➕ Generate Redeem Keys (Single Key or All-in-One Offerwall Key)</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
         <button type="button" id="keyModeSingleBtn" class="btn btn-sm btn-primary" onclick="setKeyTargetMode('single')">🎮 Single Game Key</button>
-        <button type="button" id="keyModeComboBtn" class="btn btn-sm btn-ghost" onclick="setKeyTargetMode('combo')">🎁 Multi-Game Offerwall Combo Key</button>
-        <span class="pill pill-info" id="keyComboSummaryPill" style="display:none;">0 Offerwall games selected</span>
+        <button type="button" id="keyModeComboBtn" class="btn btn-sm btn-ghost" onclick="setKeyTargetMode('all_offerwall')">🔑 All-in-One Offerwall Key</button>
+        <span class="pill pill-ok" id="keyComboSummaryPill" style="display:none;">Unlocks ALL Offerwall Games (1 Key)</span>
       </div>
-      <div id="keyComboMultiWrap" class="hidden" style="background:var(--sub-bg);border:1px solid var(--border-strong);border-radius:var(--r-md);padding:12px;margin-bottom:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <strong style="font-size:12.5px;">Select 2+ Offerwall Games (Play League is Single-Only)</strong>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <input id="keyComboTitleInput" type="text" placeholder="Optional Combo Name (e.g. Starter Trio)" style="width:220px;padding:5px 9px;font-size:12px;">
-            <button type="button" class="btn btn-sm btn-ghost" onclick="selectAllOfferwallForKey(true)">Select All Offerwall</button>
-            <button type="button" class="btn btn-sm btn-ghost" onclick="selectAllOfferwallForKey(false)">Clear</button>
-          </div>
-        </div>
-        <div id="keyComboCheckList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;"></div>
+      <div id="keyComboMultiWrap" class="hidden" style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:var(--r-md);padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:#065F46;font-weight:700;">
+        🔑 All-in-One Offerwall Key selected — this single key unlocks ALL Offerwall games!
       </div>
       <div class="grid-3" style="margin-bottom:12px;">
         <div id="keySingleGameWrap">
@@ -545,9 +537,14 @@
         <div><label>How to Use Guide</label><textarea id="gGuide" rows="3" placeholder="1. Tap Launch Game..."></textarea></div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:12px; border-top:1px solid var(--border);">
-        <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
-          <input id="gEnabled" type="checkbox" checked style="width:auto;"> Enabled in App
-        </label>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input id="gEnabled" type="checkbox" checked style="width:auto;"> Enabled in App
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:#059669; font-weight:700;">
+            <input id="gIsFree" type="checkbox" style="width:auto;"> Free Game (No Buy Needed)
+          </label>
+        </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn btn-ghost" onclick="closeGameModal()">Cancel</button>
           <button type="button" class="btn btn-primary" onclick="saveGame()">💾 Save Product</button>
@@ -560,25 +557,45 @@
   <div id="tab-combos" class="hidden">
     <div class="card">
       <h3>
-        <span>💰 Offerwall Global Pricing Control &amp; Combo Tier Discounts</span>
-        <span class="pill pill-info">Offerwall Combo Rules</span>
+        <span>🔑 Offerwall All-Games Pass Pricing &amp; Custom Plans</span>
+        <span class="pill pill-ok">All-in-One Offerwall Pass</span>
       </h3>
       <div style="font-size:12px;color:var(--secondary);margin-bottom:12px;">
-        Control default pricing for Offerwall games (<b>7d / 30d / Lifetime</b>) &amp; automatic multi-game discount tiers (e.g. <b>10+ games = 10% OFF</b>). Play League games always stay Single Subscription.
+        Set pricing for the <b>Offerwall All-Games Pass</b> (<b>7d / 30d / Lifetime</b> + any <b>Custom Time Plans</b>). Buying 1 Pass unlocks ALL paid Offerwall games! Play League games stay Single Subscription.
       </div>
+      <div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:6px;">🔑 Offerwall All-Games Pass (7d / 30d / Lifetime)</div>
       <div class="grid-3" style="margin-bottom:12px;">
-        <div><label>Default 7d BDT (৳)</label><input id="sc7Bdt" type="number" value="150"></div>
-        <div><label>Default 7d USD ($)</label><input id="sc7Usd" type="number" step="0.1" value="1.5"></div>
-        <div><label>Default 30d BDT (৳)</label><input id="sc30Bdt" type="number" value="500"></div>
-        <div><label>Default 30d USD ($)</label><input id="sc30Usd" type="number" step="0.1" value="4.5"></div>
-        <div><label>Default Lifetime BDT (৳)</label><input id="scLifeBdt" type="number" value="4500"></div>
-        <div><label>Default Lifetime USD ($)</label><input id="scLifeUsd" type="number" step="0.1" value="38"></div>
+        <div><label>Single 7d BDT (৳)</label><input id="sc7Bdt" type="number" value="250"></div>
+        <div><label>Single 7d USD ($)</label><input id="sc7Usd" type="number" step="0.1" value="2.5"></div>
+        <div><label>Single 30d BDT (৳)</label><input id="sc30Bdt" type="number" value="500"></div>
+        <div><label>Single 30d USD ($)</label><input id="sc30Usd" type="number" step="0.1" value="4.5"></div>
+        <div><label>Single Lifetime BDT (৳)</label><input id="scLifeBdt" type="number" value="4500"></div>
+        <div><label>Single Lifetime USD ($)</label><input id="scLifeUsd" type="number" step="0.1" value="38"></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border);">
-        <button type="button" class="btn btn-amber" onclick="applyBulkOfferwallPricing()">⚡ Apply This Pricing to ALL Offerwall Games Now</button>
-        <button type="button" class="btn btn-primary" onclick="saveStoreConfig()">💾 Save Pricing &amp; Discount Tiers</button>
+      <div style="display:none;">
+      <div style="font-size:12px;font-weight:700;color:#059669;margin-bottom:6px;">🧩 Combo Per-Game Price (Only When Buying 2+ Games Together)</div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div><label>Combo 7d BDT / Game (৳)</label><input id="scCombo7Bdt" type="number" value="150"></div>
+        <div><label>Combo 7d USD / Game ($)</label><input id="scCombo7Usd" type="number" step="0.1" value="1.5"></div>
+        <div><label>Combo 30d BDT / Game (৳)</label><input id="scCombo30Bdt" type="number" value="400"></div>
+        <div><label>Combo 30d USD / Game ($)</label><input id="scCombo30Usd" type="number" step="0.1" value="4.0"></div>
+        <div><label>Combo Life BDT / Game (৳)</label><input id="scComboLifeBdt" type="number" value="3500"></div>
+        <div><label>Combo Life USD / Game ($)</label><input id="scComboLifeUsd" type="number" step="0.1" value="30"></div>
+      </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><label>🔐 Admin App PIN (Changing PIN re-locks all Admin App devices)</label><input id="scAdminPin" type="text" value="016016" placeholder="016016"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px 0;flex-wrap:wrap;gap:8px;">
+        <strong style="font-size:13px;">⏱️ Custom Offerwall Pass Plans (Any Days + Price)</strong>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="addCustomPassPlanRow()">➕ Add Custom Plan</button>
+      </div>
+      <div id="customPassPlansEditor" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <button type="button" class="btn btn-primary" onclick="saveStoreConfig()">💾 Save Offerwall Pass Pricing &amp; Custom Plans</button>
       </div>
 
+      <div style="display:none;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
         <strong style="font-size:13px;">🏷️ Custom Combo Quantity Discount Tiers</strong>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -590,9 +607,10 @@
       <div style="display:flex;justify-content:flex-end;margin-top:10px;">
         <button type="button" class="btn btn-primary" onclick="saveStoreConfig()">💾 Save Discount Tiers</button>
       </div>
+      </div>
     </div>
 
-    <div class="card">
+    <div class="card" style="display:none;">
       <h3>
         <span id="comboFormHdr">🎁 Create / Edit Home Screen Combo Offer</span>
         <button type="button" class="btn btn-sm btn-ghost" onclick="resetComboForm()">✨ New Combo</button>
@@ -626,7 +644,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" style="display:none;">
       <h3>
         <span>🔥 Active &amp; Saved Combo Deals (Shown on App Home)</span>
         <span id="comboCountPill" class="pill pill-info">0 Combos</span>
@@ -1301,50 +1319,27 @@ async function quickAutoGenAndCreate() {
 
 let keyTargetMode = "single";
 function setKeyTargetMode(mode) {
-  keyTargetMode = mode === "combo" ? "combo" : "single";
-  const isC = keyTargetMode === "combo";
+  keyTargetMode = (mode === "combo" || mode === "all_offerwall") ? "all_offerwall" : "single";
+  const isC = keyTargetMode === "all_offerwall";
   document.getElementById("keyComboMultiWrap").classList.toggle("hidden", !isC);
   document.getElementById("keySingleGameWrap").classList.toggle("hidden", isC);
   document.getElementById("keyModeSingleBtn").className = isC ? "btn btn-sm btn-ghost" : "btn btn-sm btn-primary";
   document.getElementById("keyModeComboBtn").className = isC ? "btn btn-sm btn-primary" : "btn btn-sm btn-ghost";
   document.getElementById("keyComboSummaryPill").style.display = isC ? "inline-flex" : "none";
-  if (isC) renderKeyComboCheckList();
 }
 
-function renderKeyComboCheckList() {
-  const grid = document.getElementById("keyComboCheckList");
-  if (!grid) return;
-  const prevChecked = new Set(Array.from(document.querySelectorAll(".key-combo-chk:checked")).map(x => x.value));
-  const list = (Object.values(store.games).length ? Object.values(store.games) : Object.values(DEFAULT_GAMES))
-    .filter(g => getGameCategory(g) === "offerwall");
-  grid.innerHTML = list.map(g => `<label style="display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;margin:0;cursor:pointer;font-size:12px;">
-    <input type="checkbox" class="key-combo-chk" value="${esc(g.id)}" ${prevChecked.has(g.id) ? "checked" : ""} style="width:auto;" onchange="updateKeyComboCount()">
-    <img src="${esc(getLogoForGame(g.id))}" class="game-logo-xs" alt="">
-    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(g.title)}</span>
-  </label>`).join("");
-  updateKeyComboCount();
-}
-
-function selectAllOfferwallForKey(sel) {
-  document.querySelectorAll(".key-combo-chk").forEach(c => { c.checked = !!sel; });
-  updateKeyComboCount();
-}
-
-function updateKeyComboCount() {
-  const cnt = document.querySelectorAll(".key-combo-chk:checked").length;
-  const p = document.getElementById("keyComboSummaryPill");
-  if (p) p.textContent = `${cnt} Offerwall games selected`;
-}
+function renderKeyComboCheckList() {}
+function selectAllOfferwallForKey() {}
+function updateKeyComboCount() {}
 
 async function createRedeemKeys() {
   let allowedGames = [];
   let gid = "";
   let comboTitle = "";
-  if (keyTargetMode === "combo") {
-    allowedGames = Array.from(document.querySelectorAll(".key-combo-chk:checked")).map(c => c.value);
-    if (allowedGames.length < 2) return showToast("Select at least 2 Offerwall games for a Combo key!", "err");
-    gid = "combo";
-    comboTitle = (document.getElementById("keyComboTitleInput")?.value || "").trim() || `${allowedGames.length}-Game Offerwall Combo`;
+  if (keyTargetMode === "all_offerwall") {
+    allowedGames = ["offerwall"];
+    gid = "offerwall";
+    comboTitle = "Offerwall All-Games Pass";
   } else {
     gid = document.getElementById("keyGameSelect").value;
     if (!gid) return showToast("Select a target product first!", "err");
@@ -1839,6 +1834,7 @@ function renderGames() {
           <span class="pill ${getGameCategory(g) === "league" ? "pill-info" : "pill-sky"}">${getGameCategory(g) === "league" ? "PLAY LEAGUE" : "OFFERWALL"}</span>
           <span class="pill pill-warn">${esc(g.access_mode || "ROOT")}</span>
           <span class="pill pill-info">${esc(g.last_updated || "07 Dec 2026")}</span>
+          <span class="pill ${g.is_free ? "pill-ok" : "pill-info"}">${g.is_free ? "FREE" : "PAID"}</span>
           <span class="pill ${g.enabled === false ? "pill-bad" : "pill-ok"}">${g.enabled === false ? "DISABLED" : "ENABLED"}</span>
         </div>
         <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(g.id)} • ${esc(g.package_name || "")} • 7d: ৳${g.pricing?.d7_bdt ?? 150} | 30d: ৳${g.pricing?.d30_bdt ?? 500} | Life: ৳${g.pricing?.life_bdt ?? 4500}</div>
@@ -1873,6 +1869,8 @@ function editGame(id) {
   document.getElementById("gFeatures").value = (g.features || []).join("\n");
   document.getElementById("gGuide").value = g.guide || "";
   document.getElementById("gEnabled").checked = g.enabled !== false;
+  const fEl = document.getElementById("gIsFree");
+  if (fEl) fEl.checked = Boolean(g.is_free);
   document.getElementById("gameFormTitle").textContent = "✏️ Edit: " + (g.title || g.id);
   document.getElementById("gameModalLogo").src = getLogoForGame(g.id);
   document.getElementById("gameModalBackdrop").classList.remove("hidden");
@@ -1908,6 +1906,7 @@ async function saveGame() {
     subtitle: document.getElementById("gSub").value.trim(),
     icon_url: document.getElementById("gIconUrl").value.trim(),
     enabled: document.getElementById("gEnabled").checked,
+    is_free: Boolean(document.getElementById("gIsFree") && document.getElementById("gIsFree").checked),
     pricing: {
       d7_usd: parseFloat(document.getElementById("g7Usd").value || "3"),
       d7_bdt: parseInt(document.getElementById("g7Bdt").value || "350", 10),
@@ -1991,32 +1990,68 @@ async function saveOtaConfig() {
 
 function getStoreConfigSafe() {
   const sc = (store.app_update && store.app_update.store_config) || {};
-  const dfltPr = { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 };
+  const dfltPr = { d7_usd: 2.5, d7_bdt: 250, d30_usd: 4.5, d30_bdt: 500, life_usd: 38, life_bdt: 4500 };
+  const dfltComboPr = { d7_usd: 1.5, d7_bdt: 150, d30_usd: 4.0, d30_bdt: 400, life_usd: 30, life_bdt: 3500 };
   const hasTiers = Object.prototype.hasOwnProperty.call(sc, "combo_tiers") && Array.isArray(sc.combo_tiers);
   const tiers = hasTiers
     ? sc.combo_tiers
-    : [{ min_games: 2, discount_pct: 5 }, { min_games: 5, discount_pct: 8 }, { min_games: 10, discount_pct: 10 }];
+    : [];
   return {
     min_combo_games: Number(sc.min_combo_games || 2),
+    admin_pin: String(sc.admin_pin || "016016").trim() || "016016",
     offerwall_default_pricing: { ...dfltPr, ...(sc.offerwall_default_pricing || {}) },
-    combo_tiers: tiers.map(t => ({ min_games: Math.max(2, Number(t.min_games || 2)), discount_pct: Math.max(1, Math.min(80, Number(t.discount_pct || 5))) }))
+    offerwall_combo_pricing: { ...dfltComboPr, ...(sc.offerwall_combo_pricing || {}) },
+    offerwall_custom_plans: Array.isArray(sc.offerwall_custom_plans) ? sc.offerwall_custom_plans : [],
+    combo_tiers: tiers.map(t => ({ min_games: Math.max(2, Number(t.min_games || 2)), discount_pct: Math.max(0, Math.min(80, Number(t.discount_pct || 0))) }))
   };
 }
 
 let draftComboTiers = [];
+let draftCustomPassPlans = [];
 function renderCombosTab() {
   const sc = getStoreConfigSafe();
   const dp = sc.offerwall_default_pricing;
+  const cp = sc.offerwall_combo_pricing;
   document.getElementById("sc7Bdt").value = dp.d7_bdt;
   document.getElementById("sc7Usd").value = dp.d7_usd;
   document.getElementById("sc30Bdt").value = dp.d30_bdt;
   document.getElementById("sc30Usd").value = dp.d30_usd;
   document.getElementById("scLifeBdt").value = dp.life_bdt;
   document.getElementById("scLifeUsd").value = dp.life_usd;
+  document.getElementById("scCombo7Bdt").value = cp.d7_bdt;
+  document.getElementById("scCombo7Usd").value = cp.d7_usd;
+  document.getElementById("scCombo30Bdt").value = cp.d30_bdt;
+  document.getElementById("scCombo30Usd").value = cp.d30_usd;
+  document.getElementById("scComboLifeBdt").value = cp.life_bdt;
+  document.getElementById("scComboLifeUsd").value = cp.life_usd;
+  const apEl = document.getElementById("scAdminPin");
+  if (apEl) apEl.value = sc.admin_pin || "016016";
   draftComboTiers = JSON.parse(JSON.stringify(sc.combo_tiers));
+  draftCustomPassPlans = JSON.parse(JSON.stringify(sc.offerwall_custom_plans || []));
+  renderCustomPassPlansEditor();
   renderComboTiersEditor();
   renderComboGamePicker();
   renderCombosList();
+}
+
+function renderCustomPassPlansEditor() {
+  const box = document.getElementById("customPassPlansEditor");
+  if (!box) return;
+  box.innerHTML = draftCustomPassPlans.map((p, idx) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--sub-bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;">
+    <input type="text" value="${esc(p.label || "")}" placeholder="Plan Name (e.g. 3 Days Pass)" style="flex:1;min-width:140px;padding:5px 8px;" oninput="draftCustomPassPlans[${idx}].label = this.value">
+    <span style="font-size:12px;font-weight:700;">Days:</span>
+    <input type="number" min="1" max="3650" value="${Number(p.days || 1)}" style="width:72px;padding:5px 8px;" oninput="draftCustomPassPlans[${idx}].days = Math.max(1, parseInt(this.value||'1',10))">
+    <span style="font-size:12px;font-weight:700;">৳:</span>
+    <input type="number" min="1" value="${Number(p.price_bdt || 100)}" style="width:78px;padding:5px 8px;" oninput="draftCustomPassPlans[${idx}].price_bdt = Math.max(1, parseInt(this.value||'100',10))">
+    <span style="font-size:12px;font-weight:700;">$:</span>
+    <input type="number" min="0.5" step="0.1" value="${Number(p.price_usd || 1.0)}" style="width:70px;padding:5px 8px;" oninput="draftCustomPassPlans[${idx}].price_usd = Math.max(0.5, parseFloat(this.value||'1.0'))">
+    <button type="button" class="btn btn-sm btn-red" onclick="draftCustomPassPlans.splice(${idx},1);renderCustomPassPlansEditor()">🗑️</button>
+  </div>`).join("") || `<div style="font-size:12px;color:var(--muted);">No custom duration plans yet. Click ➕ Add Custom Plan to create any custom time (e.g. 1 Day, 3 Days, 15 Days).</div>`;
+}
+
+function addCustomPassPlanRow() {
+  draftCustomPassPlans.push({ label: "3 Days Pass", days: 3, price_bdt: 120, price_usd: 1.2 });
+  renderCustomPassPlansEditor();
 }
 
 function renderComboTiersEditor() {
@@ -2045,14 +2080,31 @@ async function saveStoreConfig() {
     .sort((a, b) => a.min_games - b.min_games);
   const sc = {
     min_combo_games: 2,
+    admin_pin: String((document.getElementById("scAdminPin") && document.getElementById("scAdminPin").value) || "016016").trim() || "016016",
     offerwall_default_pricing: {
-      d7_bdt: Math.max(1, parseInt(document.getElementById("sc7Bdt").value || "150", 10)),
-      d7_usd: Math.max(0.5, parseFloat(document.getElementById("sc7Usd").value || "1.5")),
+      d7_bdt: Math.max(1, parseInt(document.getElementById("sc7Bdt").value || "250", 10)),
+      d7_usd: Math.max(0.5, parseFloat(document.getElementById("sc7Usd").value || "2.5")),
       d30_bdt: Math.max(1, parseInt(document.getElementById("sc30Bdt").value || "500", 10)),
       d30_usd: Math.max(0.5, parseFloat(document.getElementById("sc30Usd").value || "4.5")),
       life_bdt: Math.max(1, parseInt(document.getElementById("scLifeBdt").value || "4500", 10)),
       life_usd: Math.max(0.5, parseFloat(document.getElementById("scLifeUsd").value || "38"))
     },
+    offerwall_combo_pricing: {
+      d7_bdt: Math.max(1, parseInt(document.getElementById("scCombo7Bdt").value || "150", 10)),
+      d7_usd: Math.max(0.5, parseFloat(document.getElementById("scCombo7Usd").value || "1.5")),
+      d30_bdt: Math.max(1, parseInt(document.getElementById("scCombo30Bdt").value || "400", 10)),
+      d30_usd: Math.max(0.5, parseFloat(document.getElementById("scCombo30Usd").value || "4.0")),
+      life_bdt: Math.max(1, parseInt(document.getElementById("scComboLifeBdt").value || "3500", 10)),
+      life_usd: Math.max(0.5, parseFloat(document.getElementById("scComboLifeUsd").value || "30"))
+    },
+    offerwall_custom_plans: (draftCustomPassPlans || [])
+      .filter(p => p && Number(p.days) >= 1 && Number(p.price_bdt) >= 1)
+      .map(p => ({
+        label: String(p.label || (p.days + " Days Pass")).trim(),
+        days: Math.max(1, parseInt(p.days, 10)),
+        price_bdt: Math.max(1, parseInt(p.price_bdt, 10)),
+        price_usd: Math.max(0.5, parseFloat(p.price_usd || "1.0"))
+      })),
     combo_tiers: tiers
   };
   await rtdb("/app_update/store_config", "PUT", sc);
