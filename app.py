@@ -11127,8 +11127,8 @@ def lhp_buy_key_gateway():
         if original_bdt > amount_bdt and original_bdt > 0:
             discount_pct = max(1, int(round((original_bdt - amount_bdt) * 100.0 / original_bdt)))
     else:
-        if not is_offerwall_pass and dur_days not in (0, 7, 30):
-            return jsonify({"ok": False, "error": "Invalid license plan selected (choose 7d, 30d, or Lifetime)."}), 400
+        if not is_offerwall_pass and dur_days not in (0, 7, 20, 30):
+            return jsonify({"ok": False, "error": "Invalid license plan selected."}), 400
         if is_offerwall_pass:
             if dur_days in (0, 7):
                 return jsonify({"ok": False, "error": "Offerwall Pass is only available as a 30-Day plan (৳200). Lifetime keys are issued by Admin only."}), 400
@@ -11165,7 +11165,14 @@ def lhp_buy_key_gateway():
                 if is_multi and cat == "league":
                     return jsonify({"ok": False, "code": "LEAGUE_NO_COMBO", "error": f"Play League game '{gx.get('title', gid_x)}' is Single Subscription only and cannot be added to combos."}), 400
                 px = _sanitize_lhp_pricing(gx.get("pricing"))
-                unit_b = int(px.get("d7_bdt", 250) if dur_days == 7 else (px.get("d30_bdt", 500) if dur_days == 30 else px.get("life_bdt", 4500)))
+                if cat == "offerwall" and not is_multi:
+                    if dur_days != 20:
+                        return jsonify({"ok": False, "error": "Single Offerwall game is only available as a 20-Day plan. Use All-Games Pass for 30 Days."}), 400
+                    unit_b = max(1, int(px.get("d7_bdt") or 150))
+                else:
+                    if dur_days == 20:
+                        return jsonify({"ok": False, "error": "20-Day plan is only for Single Offerwall games."}), 400
+                    unit_b = int(px.get("d7_bdt", 250) if dur_days == 7 else (px.get("d30_bdt", 500) if dur_days == 30 else px.get("life_bdt", 4500)))
                 sum_bdt += unit_b
                 combo_base_bdt += min(unit_b, combo_unit)
 
