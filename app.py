@@ -9975,6 +9975,19 @@ LHP_DEFAULT_GAMES = [
         "last_updated": "18 Dec 2026",
         "enabled": True,
         "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+    },
+    {
+        "id": "multiprofile",
+        "title": "Multi-Profile + IP Reset",
+        "package": "com.pp.redx",
+        "package_name": "com.pp.redx",
+        "subtitle": "Root Multi-Profile Creator & Switcher + 1-Tap IP Reset (No Lifetime)",
+        "category": "addon",
+        "access_mode": "ROOT",
+        "min_version_code": 50,
+        "last_updated": "20 Dec 2026",
+        "enabled": True,
+        "pricing": {"d7_usd": 0.6, "d7_bdt": 60, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 0, "life_bdt": 0}
     }
 ]
 
@@ -9983,6 +9996,8 @@ def _sanitize_lhp_category(raw, gid=""):
     s = str(raw or "").strip().lower()
     if s in ("league", "play_league", "play league", "playleague"):
         return "league"
+    if s in ("addon", "add_on", "tool") or str(gid or "").strip().lower() == "multiprofile":
+        return "addon"
     if s in ("offerwall", "offer_wall", "offer wall", "wall"):
         return "offerwall"
     return "league" if str(gid or "").strip().lower() == "gossipharbor" else "offerwall"
