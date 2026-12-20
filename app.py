@@ -11104,6 +11104,9 @@ def lhp_buy_key_gateway():
     store_cfg = _sanitize_lhp_store_config(app_upd.get("store_config"))
     combos_map = _sanitize_lhp_combos(app_upd.get("combos"), games_list)
 
+    cand = list(raw_game_ids) if isinstance(raw_game_ids, list) else ([single_game_id] if single_game_id else [])
+    is_offerwall_pass = any(_normalize_lhp_game_id(x) in ("offerwall", "all", "*") for x in cand) or single_game_id in ("offerwall", "all", "*")
+
     target_gids = []
     combo_title = ""
     discount_pct = 0
