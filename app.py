@@ -10006,7 +10006,7 @@ def _sanitize_lhp_category(raw, gid=""):
 def _default_lhp_store_config():
     return {
         "min_combo_games": 2,
-        "offerwall_default_pricing": {"d7_usd": 2.5, "d7_bdt": 250, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500},
+        "offerwall_default_pricing": {"d7_usd": 0, "d7_bdt": 0, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 0, "life_bdt": 0},
         "offerwall_combo_pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.0, "d30_bdt": 400, "life_usd": 30, "life_bdt": 3500},
         "combo_tiers": []
     }
@@ -11130,13 +11130,15 @@ def lhp_buy_key_gateway():
         if not is_offerwall_pass and dur_days not in (0, 7, 30):
             return jsonify({"ok": False, "error": "Invalid license plan selected (choose 7d, 30d, or Lifetime)."}), 400
         if is_offerwall_pass:
+            if dur_days in (0, 7):
+                return jsonify({"ok": False, "error": "Offerwall Pass is only available as a 30-Day plan (৳200). Lifetime keys are issued by Admin only."}), 400
             ow_px = _sanitize_lhp_pricing(store_cfg.get("offerwall_default_pricing"))
             target_gids = ["offerwall"]
             matched_custom = next((cp for cp in (store_cfg.get("offerwall_custom_plans") or []) if int(cp.get("days") or -1) == dur_days), None)
-            if matched_custom and dur_days not in (0, 7, 30):
+            if matched_custom and dur_days != 30:
                 amount_bdt = int(matched_custom["price_bdt"])
-            elif dur_days in (0, 7, 30):
-                amount_bdt = int(ow_px.get("d7_bdt", 250) if dur_days == 7 else (ow_px.get("d30_bdt", 500) if dur_days == 30 else ow_px.get("life_bdt", 4500)))
+            elif dur_days == 30:
+                amount_bdt = max(1, int(ow_px.get("d30_bdt") or 200))
             else:
                 return jsonify({"ok": False, "error": "Invalid Offerwall Pass plan duration."}), 400
             original_bdt = amount_bdt
