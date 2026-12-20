@@ -9828,7 +9828,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 2,
         "last_updated": "07 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "chaoscruiser",
@@ -9840,7 +9840,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 4,
         "last_updated": "07 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "cryptominer",
@@ -9852,7 +9852,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 7,
         "last_updated": "07 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "pinjam",
@@ -9864,7 +9864,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 19,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "dragondown",
@@ -9876,7 +9876,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 19,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "wavehold",
@@ -9888,7 +9888,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 19,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "crazyaim",
@@ -9900,7 +9900,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 22,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "penguinfrost",
@@ -9912,7 +9912,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 26,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "deepseadiver",
@@ -9924,7 +9924,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 26,
         "last_updated": "09 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "shootsnakes",
@@ -9936,7 +9936,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 26,
         "last_updated": "11 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "ballsort",
@@ -9948,7 +9948,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 34,
         "last_updated": "17 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "monkeyhop",
@@ -9961,7 +9961,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 38,
         "last_updated": "18 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "sandwichtower",
@@ -9974,7 +9974,7 @@ LHP_DEFAULT_GAMES = [
         "min_version_code": 44,
         "last_updated": "18 Dec 2026",
         "enabled": True,
-        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 4.5, "d30_bdt": 500, "life_usd": 38, "life_bdt": 4500}
+        "pricing": {"d7_usd": 1.5, "d7_bdt": 150, "d30_usd": 2.0, "d30_bdt": 200, "life_usd": 38, "life_bdt": 4500}
     },
     {
         "id": "multiprofile",
@@ -11168,7 +11168,7 @@ def lhp_buy_key_gateway():
                 if cat == "offerwall" and not is_multi:
                     if dur_days != 30:
                         return jsonify({"ok": False, "error": "Single Offerwall game is only available as a 30-Day plan."}), 400
-                    unit_b = max(1, int(px.get("d7_bdt") or 150))
+                    unit_b = max(1, int(px.get("d30_bdt") or 200))
                 else:
                     unit_b = int(px.get("d7_bdt", 250) if dur_days == 7 else (px.get("d30_bdt", 500) if dur_days == 30 else px.get("life_bdt", 4500)))
                 sum_bdt += unit_b
