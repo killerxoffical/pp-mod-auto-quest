@@ -708,6 +708,96 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/api/redx/buy-key", methods=["POST", "OPTIONS"])
+def redx_web_buy_key():
+    if request.method == "OPTIONS":
+        return ("", 204)
+    data = request.get_json(silent=True) or {}
+    id_token = str(data.get("idToken") or "").strip()
+    product_id = str(data.get("productId") or "").strip()
+    product_name = str(data.get("productName") or product_id).strip()
+    days = int(data.get("days") or 30)
+    price = float(data.get("priceBDT") or 0)
+    if not id_token or not product_id or price <= 0:
+        return jsonify({"ok": False, "error": "Invalid purchase parameters."}), 400
+
+    fb_api_key = "AIzaSyCq3GEWdNgutOvq7VSUJ9YaP7oknXY35_Q"
+    fb_db = "https://yt-auto-upload5-default-rtdb.firebaseio.com/pp_lhp"
+    try:
+        lk = requests.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={fb_api_key}",
+            json={"idToken": id_token},
+            timeout=10
+        ).json()
+        users = lk.get("users") or []
+        if not users:
+            return jsonify({"ok": False, "error": "Session expired. Please sign in again."}), 401
+        uid = str(users[0].get("localId") or "").strip()
+        email = str(users[0].get("email") or "").strip()
+        if not uid:
+            return jsonify({"ok": False, "error": "Invalid user session."}), 401
+
+        adm = requests.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={fb_api_key}",
+            json={"email": "pplhp.admin.console@ytapp-internal.com", "password": "PpLhp#Yt5449@Adm!", "returnSecureToken": True},
+            timeout=10
+        ).json()
+        adm_tok = adm.get("idToken")
+        if not adm_tok:
+            return jsonify({"ok": False, "error": "Server auth failed."}), 500
+
+        u_res = requests.get(f"{fb_db}/users/{uid}.json?auth={adm_tok}", timeout=10).json() or {}
+        cur_bal = float(u_res.get("wallet_balance_bdt") or 0)
+        if cur_bal < price:
+            return jsonify({"ok": False, "error": "Insufficient wallet balance."}), 400
+
+        import secrets
+        chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        p1 = "".join(secrets.choice(chars) for _ in range(4))
+        p2 = "".join(secrets.choice(chars) for _ in range(4))
+        new_key = f"PPREDX-{p1}-{p2}"
+        now_sec = int(time.time())
+        expires_at = now_sec + (days * 86400) if days > 0 else 0
+        new_bal = round(cur_bal - price, 2)
+
+        requests.put(f"{fb_db}/licenses/{new_key}.json?auth={adm_tok}", json={
+            "key": new_key,
+            "active": True,
+            "redeemed": True,
+            "redeemed_by": uid,
+            "redeemed_email": email,
+            "redeemed_at": now_sec,
+            "max_devices": 1,
+            "used_devices": {uid: {"uid": uid, "email": email, "redeemed_at": now_sec}},
+            "duration_days": days,
+            "allowed_games": ["all_offerwall"] if product_id == "all_offerwall" else [product_id],
+            "note": f"Web Store Purchase ({product_name})"
+        }, timeout=10).raise_for_status()
+
+        requests.put(f"{fb_db}/users/{uid}/game_licenses/{product_id}.json?auth={adm_tok}", json={
+            "key": new_key,
+            "activated_at": now_sec,
+            "expires_at": expires_at,
+            "duration_days": days,
+            "source": "web_wallet"
+        }, timeout=10).raise_for_status()
+
+        requests.put(f"{fb_db}/users/{uid}/wallet_balance_bdt.json?auth={adm_tok}", json=new_bal, timeout=10).raise_for_status()
+
+        pur_id = f"PUR_{int(time.time() * 1000)}"
+        requests.put(f"{fb_db}/users/{uid}/wallet_history/{pur_id}.json?auth={adm_tok}", json={
+            "id": pur_id,
+            "item": product_name,
+            "license_key": new_key,
+            "amount": price,
+            "created_at": now_sec
+        }, timeout=10).raise_for_status()
+
+        return jsonify({"ok": True, "key": new_key, "new_balance": new_bal})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
 @app.route("/redx")
 @app.route("/redx-admin")
 @app.route("/lhp-admin")
