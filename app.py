@@ -850,12 +850,27 @@ def redx_web_redeem_key():
 
         u_gl = requests.get(f"{fb_db}/users/{uid}/game_licenses.json?auth={adm_tok}", timeout=10).json()
         next_gl = u_gl if isinstance(u_gl, dict) else {}
+        final_exp = expires_at
         for gid in allowed:
+            prev = next_gl.get(gid) if isinstance(next_gl.get(gid), dict) else None
+            if prev:
+                prev_exp = int(prev.get("expires_at") or 0)
+                if prev_exp == 0 or days <= 0:
+                    gid_exp = 0
+                    gid_days = 0
+                else:
+                    base_sec = max(now_sec, prev_exp)
+                    gid_exp = base_sec + (days * 86400)
+                    gid_days = (int(prev.get("duration_days") or 0) + days) if prev_exp > now_sec else days
+            else:
+                gid_exp = expires_at
+                gid_days = days
+            final_exp = gid_exp
             next_gl[gid] = {
                 "key": key,
                 "activated_at": now_sec,
-                "expires_at": expires_at,
-                "duration_days": days,
+                "expires_at": gid_exp,
+                "duration_days": gid_days,
                 "source": "web_redeem"
             }
 
@@ -870,7 +885,7 @@ def redx_web_redeem_key():
         }, timeout=10).raise_for_status()
         requests.put(f"{fb_db}/users/{uid}/game_licenses.json?auth={adm_tok}", json=next_gl, timeout=10).raise_for_status()
 
-        return jsonify({"ok": True, "key": key, "games": allowed, "expires_at": expires_at})
+        return jsonify({"ok": True, "key": key, "games": allowed, "expires_at": final_exp})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 
