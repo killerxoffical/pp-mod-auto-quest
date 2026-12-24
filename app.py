@@ -757,29 +757,19 @@ def redx_web_buy_key():
         p2 = "".join(secrets.choice(chars) for _ in range(4))
         new_key = f"PPREDX-{p1}-{p2}"
         now_sec = int(time.time())
-        expires_at = now_sec + (days * 86400) if days > 0 else 0
         new_bal = round(cur_bal - price, 2)
 
         requests.put(f"{fb_db}/licenses/{new_key}.json?auth={adm_tok}", json={
             "key": new_key,
             "active": True,
-            "redeemed": True,
-            "redeemed_by": uid,
-            "redeemed_email": email,
-            "redeemed_at": now_sec,
+            "redeemed": False,
+            "purchased_by": uid,
+            "purchased_email": email,
+            "created_at": now_sec,
             "max_devices": 1,
-            "used_devices": {uid: {"uid": uid, "email": email, "redeemed_at": now_sec}},
             "duration_days": days,
             "allowed_games": ["all_offerwall"] if product_id == "all_offerwall" else [product_id],
             "note": f"Web Store Purchase ({product_name})"
-        }, timeout=10).raise_for_status()
-
-        requests.put(f"{fb_db}/users/{uid}/game_licenses/{product_id}.json?auth={adm_tok}", json={
-            "key": new_key,
-            "activated_at": now_sec,
-            "expires_at": expires_at,
-            "duration_days": days,
-            "source": "web_wallet"
         }, timeout=10).raise_for_status()
 
         requests.put(f"{fb_db}/users/{uid}/wallet_balance_bdt.json?auth={adm_tok}", json=new_bal, timeout=10).raise_for_status()
@@ -789,11 +779,12 @@ def redx_web_buy_key():
             "id": pur_id,
             "item": product_name,
             "license_key": new_key,
+            "duration_days": days,
             "amount": price,
             "created_at": now_sec
         }, timeout=10).raise_for_status()
 
-        return jsonify({"ok": True, "key": new_key, "new_balance": new_bal})
+        return jsonify({"ok": True, "key": new_key, "product_name": product_name, "days": days, "new_balance": new_bal})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 
