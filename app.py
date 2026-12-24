@@ -8522,12 +8522,20 @@ def auto_claim_game_quest_box():
     claim_res = {"ok": False, "error": ""}
     for try_aid in ([aid] + [a for a in aid_candidates if a != aid]):
         claim_res = perform_fdfe_quest_action(email, master_token, promo_id, action="claim", gsf_android_id=try_aid)
-        if claim_res.get("ok"):
+        det_chk = claim_res.get("details") or {}
+        if claim_res.get("ok") and (det_chk.get("reward_claimed") or claim_res.get("already_claimed")):
             aid = try_aid
             break
-    if not claim_res.get("ok"):
+    det_final = claim_res.get("details") or {}
+    if not claim_res.get("ok") or (not det_final.get("reward_claimed") and not claim_res.get("already_claimed")):
         time.sleep(2.0)
         claim_res = perform_fdfe_quest_action(email, master_token, promo_id, action="claim", gsf_android_id=aid)
+        det_final = claim_res.get("details") or {}
+        if claim_res.get("ok") and not det_final.get("reward_claimed") and not claim_res.get("already_claimed"):
+            # Re-verify via quest list whether Google Play actually marked it claimed
+            chk_q, _ = _portal_resolve_quest_box(email, master_token, [aid], app_package=app_package, game_title=game_title, promo_id_hint=promo_id)
+            if not chk_q or str(chk_q.get("status") or "").lower() != "claimed":
+                claim_res = {"ok": False, "error": "Play Store বক্সটি এখনো ক্লেইম হয়নি। অনুগ্রহ করে Play Store থেকে ক্লেইম করুন অথবা ২ সেকেন্ড পর আবার চেষ্টা করুন।"}
 
     _invalidate_quest_alerts_cache(code=sync_code)
 
@@ -8679,12 +8687,9 @@ def activate_portal_single_step():
         if promo_id:
             try:
                 from play_points_checker import perform_fdfe_quest_action
-                for aid in (android_id, "46e14d2451d85c3f", generate_android_id(email)):
-                    if not aid:
-                        continue
-                    res = perform_fdfe_quest_action(email, master_token, promo_id, action="start", gsf_android_id=aid)
-                    if res.get("ok"):
-                        return jsonify({"ok": True, "kind": "start_quest", "promo_id": promo_id})
+                res = perform_fdfe_quest_action(email, master_token, promo_id, action="start", gsf_android_id=android_id or "46e14d2451d85c3f")
+                if res.get("ok"):
+                    return jsonify({"ok": True, "kind": "start_quest", "promo_id": promo_id})
             except Exception:
                 pass
         return jsonify({"ok": True, "kind": "start_quest"})
