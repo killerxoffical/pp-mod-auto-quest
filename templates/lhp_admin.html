@@ -341,6 +341,7 @@
     <button id="tbtn-users" type="button" class="tab-btn" onclick="switchTab('users', this)">👤 Users &amp; Devices</button>
     <button id="tbtn-games" type="button" class="tab-btn" onclick="switchTab('games', this)">⚙️ Manage Products</button>
     <button id="tbtn-combos" type="button" class="tab-btn" onclick="switchTab('combos', this)">📦 Full Package &amp; Pricing</button>
+    <button id="tbtn-otherapps" type="button" class="tab-btn" onclick="switchTab('otherapps', this)">📱 Other Apps (Free)</button>
     <button id="tbtn-ota" type="button" class="tab-btn" onclick="switchTab('ota', this)">📲 App OTA &amp; Config</button>
   </div>
 
@@ -550,6 +551,47 @@
           <button type="button" class="btn btn-primary" onclick="saveGame()">💾 Save Product</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- TAB: OTHER APPS (FREE) -->
+  <div id="tab-otherapps" class="hidden">
+    <div class="card">
+      <h3>
+        <span>📱 Post Free App (Other Apps Tab)</span>
+        <span class="pill pill-ok">100% Free • Direct Download</span>
+      </h3>
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div><label>App ID (slug)</label><input id="oaId" type="text" placeholder="e.g. quantix_ai"></div>
+        <div><label>App Name *</label><input id="oaName" type="text" placeholder="e.g. QUANTIX AI"></div>
+        <div><label>Category</label><input id="oaCategory" type="text" placeholder="e.g. AI Tool • Free" value="Free App"></div>
+        <div><label>Version</label><input id="oaVersion" type="text" placeholder="e.g. v1.2.0"></div>
+        <div><label>Size</label><input id="oaSize" type="text" placeholder="e.g. 17.6 MB"></div>
+        <div><label>Logo URL *</label><input id="oaLogo" type="url" placeholder="https://.../logo.png"></div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>Direct Download Link (R2 / APK URL) *</label>
+        <input id="oaDownload" type="url" placeholder="https://pub-...r2.dev/pp_other_apps/app.apk">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>Screenshots (Optional • Play Store style — 1 URL per line)</label>
+        <textarea id="oaScreenshots" rows="3" placeholder="https://.../ss1.png&#10;https://.../ss2.png"></textarea>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>Description</label>
+        <textarea id="oaDesc" rows="2" placeholder="Short description of this free app..."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost" onclick="clearOtherAppForm()">Clear</button>
+        <button type="button" class="btn btn-primary" onclick="saveOtherApp()">💾 Save &amp; Post Free App</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>
+        <span>📋 Posted Free Apps</span>
+        <span class="pill pill-info" id="oaCountPill">0 Apps</span>
+      </h3>
+      <div id="otherAppsAdminList"></div>
     </div>
   </div>
 
@@ -1305,7 +1347,7 @@ function closeGameModal() {
 }
 
 function switchTab(name, btn) {
-  ["overview", "keys", "users", "games", "combos", "ota"].forEach(t => {
+  ["overview", "keys", "users", "games", "combos", "otherapps", "ota"].forEach(t => {
     const el = document.getElementById("tab-" + t);
     if (el) el.classList.toggle("hidden", t !== name);
   });
@@ -2128,6 +2170,7 @@ function renderCombosTab() {
   renderComboTiersEditor();
   renderComboGamePicker();
   renderCombosList();
+  renderOtherAppsList();
 }
 
 function renderCustomPassPlansEditor() {
@@ -2317,6 +2360,7 @@ async function saveComboOffer() {
   store.app_update.combos[cid] = obj;
   resetComboForm();
   renderCombosList();
+  renderOtherAppsList();
   showToast(`Saved Combo Offer '${title}'!`, "ok");
 }
 
@@ -2328,6 +2372,7 @@ async function toggleComboOffer(cid) {
   await rtdb(`/app_update/combos/${encodeURIComponent(cid)}/enabled`, "PUT", nv);
   c.enabled = nv;
   renderCombosList();
+  renderOtherAppsList();
   showToast(nv ? "Combo enabled on Home Screen" : "Combo hidden from Home Screen", "ok");
 }
 
@@ -2336,6 +2381,7 @@ async function deleteComboOffer(cid) {
   await rtdb(`/app_update/combos/${encodeURIComponent(cid)}`, "DELETE");
   if (store.app_update && store.app_update.combos) delete store.app_update.combos[cid];
   renderCombosList();
+  renderOtherAppsList();
   showToast("Combo Offer deleted", "ok");
 }
 
@@ -2373,6 +2419,115 @@ function renderCombosList() {
       </div>
     </div>`;
   }).join("");
+}
+
+function clearOtherAppForm() {
+  ["oaId", "oaName", "oaVersion", "oaSize", "oaLogo", "oaDownload", "oaScreenshots", "oaDesc"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  const cEl = document.getElementById("oaCategory");
+  if (cEl) cEl.value = "Free App";
+}
+
+function editOtherApp(id) {
+  const oa = (store.app_update && store.app_update.other_apps && store.app_update.other_apps[id]) || null;
+  if (!oa) return;
+  document.getElementById("oaId").value = oa.id || id;
+  document.getElementById("oaName").value = oa.name || "";
+  document.getElementById("oaCategory").value = oa.category || "Free App";
+  document.getElementById("oaVersion").value = oa.version || "";
+  document.getElementById("oaSize").value = oa.size || "";
+  document.getElementById("oaLogo").value = oa.logo_url || "";
+  document.getElementById("oaDownload").value = oa.download_url || "";
+  document.getElementById("oaScreenshots").value = Array.isArray(oa.screenshots) ? oa.screenshots.join("\n") : "";
+  document.getElementById("oaDesc").value = oa.description || "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function saveOtherApp() {
+  const name = (document.getElementById("oaName").value || "").trim();
+  const logo = (document.getElementById("oaLogo").value || "").trim();
+  const dl = (document.getElementById("oaDownload").value || "").trim();
+  if (!name || !dl) { showToast("App Name and Download Link are required!", "err"); return; }
+  let id = (document.getElementById("oaId").value || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
+  if (!id) id = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || ("app_" + Date.now());
+  const ssRaw = (document.getElementById("oaScreenshots").value || "").split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+  const entry = {
+    id,
+    name,
+    category: (document.getElementById("oaCategory").value || "Free App").trim(),
+    version: (document.getElementById("oaVersion").value || "").trim(),
+    size: (document.getElementById("oaSize").value || "").trim(),
+    logo_url: logo,
+    download_url: dl,
+    screenshots: ssRaw,
+    description: (document.getElementById("oaDesc").value || "").trim(),
+    enabled: true,
+    created_at: Math.floor(Date.now() / 1000)
+  };
+  try {
+    await fbReq(`app_update/other_apps/${id}`, "PUT", entry);
+    if (!store.app_update) store.app_update = {};
+    if (!store.app_update.other_apps) store.app_update.other_apps = {};
+    store.app_update.other_apps[id] = entry;
+    renderOtherAppsList();
+    clearOtherAppForm();
+    showToast(`Saved "${name}" to Other Apps!`, "ok");
+  } catch (e) { showToast("Save failed: " + e.message, "err"); }
+}
+
+async function toggleOtherApp(id) {
+  const oa = store.app_update && store.app_update.other_apps && store.app_update.other_apps[id];
+  if (!oa) return;
+  oa.enabled = oa.enabled === false;
+  try {
+    await fbReq(`app_update/other_apps/${id}/enabled`, "PUT", oa.enabled);
+    renderOtherAppsList();
+    showToast(oa.enabled ? "App shown in RED-X" : "App hidden", "ok");
+  } catch (e) { showToast("Failed: " + e.message, "err"); }
+}
+
+async function deleteOtherApp(id) {
+  if (!confirm("Delete this free app?")) return;
+  try {
+    await fbReq(`app_update/other_apps/${id}`, "DELETE");
+    if (store.app_update && store.app_update.other_apps) delete store.app_update.other_apps[id];
+    renderOtherAppsList();
+    showToast("Deleted!", "ok");
+  } catch (e) { showToast("Delete failed: " + e.message, "err"); }
+}
+
+function renderOtherAppsList() {
+  const box = document.getElementById("otherAppsAdminList");
+  const pill = document.getElementById("oaCountPill");
+  if (!box) return;
+  const list = Object.values((store.app_update && store.app_update.other_apps) || {}).filter(Boolean);
+  if (pill) pill.textContent = `${list.length} App(s)`;
+  if (!list.length) {
+    box.innerHTML = `<div style="color:var(--muted);font-size:13px;">No free apps posted yet.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(a => `
+    <div class="item-row">
+      <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:240px;">
+        <img src="${esc(a.logo_url || '')}" style="width:42px;height:42px;border-radius:10px;object-fit:cover;border:1px solid var(--border-strong);background:#0f172a;" onerror="this.style.display='none'">
+        <div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>${esc(a.name)}</strong>
+            <span class="pill pill-ok">FREE</span>
+            <span class="pill ${a.enabled !== false ? 'pill-sky' : 'pill-bad'}">${a.enabled !== false ? 'LIVE' : 'HIDDEN'}</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(a.category || '')} ${a.version ? '• ' + esc(a.version) : ''} ${a.size ? '• ' + esc(a.size) : ''}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm btn-ghost" onclick="editOtherApp('${esc(a.id)}')">✏️ Edit</button>
+        <button class="btn btn-sm btn-amber" onclick="toggleOtherApp('${esc(a.id)}')">${a.enabled !== false ? 'Hide' : 'Show'}</button>
+        <button class="btn btn-sm btn-red" onclick="deleteOtherApp('${esc(a.id)}')">🗑️</button>
+      </div>
+    </div>
+  `).join("");
 }
 
 function copyText(t) {
