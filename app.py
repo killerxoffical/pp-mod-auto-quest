@@ -892,6 +892,51 @@ def redx_web_redeem_key():
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
+@app.route("/api/playground/weblogin", methods=["POST", "OPTIONS"])
+def api_playground_weblogin():
+    if request.method == "OPTIONS":
+        return ("", 204)
+    import urllib.parse
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email") or "").strip()
+    master_token = str(data.get("master_token") or "").strip()
+    android_id = str(data.get("android_id") or "46e14d2451d85c3f").strip()
+    code = str(data.get("code") or "").strip()
+
+    if (not email or not master_token) and code:
+        try:
+            acc = load_account_by_code(code)
+            if acc:
+                email = email or str(acc.get("email") or "").strip()
+                master_token = master_token or str(acc.get("master_token") or acc.get("token") or "").strip()
+                android_id = str(acc.get("android_id") or android_id).strip()
+        except Exception:
+            pass
+
+    if not email or not master_token:
+        return jsonify({"ok": False, "error": "Missing Google session token."}), 400
+
+    try:
+        import gpsoauth
+        res = gpsoauth.perform_oauth(
+            email,
+            master_token,
+            android_id,
+            service="weblogin:continue=https%3A%2F%2Fplayground.google%2F",
+            app="com.google.android.gms",
+            client_sig="38918a453d07199354f8b19af05ec6562ced5788",
+        )
+        uber = (res or {}).get("Auth") or ""
+        if not uber:
+            err = (res or {}).get("Error") or "Unable to generate Playground session"
+            return jsonify({"ok": False, "error": str(err)}), 400
+        q_uber = urllib.parse.quote(uber, safe="")
+        merge_url = f"https://accounts.google.com/MergeSession?uberauth={q_uber}&continue=https%3A%2F%2Fplayground.google%2F&source=android"
+        return jsonify({"ok": True, "url": merge_url})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
 @app.route("/api/redx/upload-media", methods=["POST", "OPTIONS"])
 def redx_admin_upload_media():
     """Uploads Other App APK, logo, or screenshot from /redx admin to Cloudflare R2."""
