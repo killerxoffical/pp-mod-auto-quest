@@ -2463,7 +2463,7 @@ function compressImageToDataUrl(file, maxDim = 900) {
 }
 
 async function uploadMediaToServer(file, kind) {
-  const tok = await ensureFreshToken();
+  const tok = await getValidToken();
   const rawId = (document.getElementById("oaId").value || document.getElementById("oaName").value || "app").trim();
   const fd = new FormData();
   fd.append("file", file);
@@ -2562,7 +2562,7 @@ async function saveOtherApp() {
     created_at: Math.floor(Date.now() / 1000)
   };
   try {
-    await fbReq(`app_update/other_apps/${id}`, "PUT", entry);
+    await rtdb(`/app_update/other_apps/${id}`, "PUT", entry);
     if (!store.app_update) store.app_update = {};
     if (!store.app_update.other_apps) store.app_update.other_apps = {};
     store.app_update.other_apps[id] = entry;
@@ -2577,7 +2577,7 @@ async function toggleOtherApp(id) {
   if (!oa) return;
   oa.enabled = oa.enabled === false;
   try {
-    await fbReq(`app_update/other_apps/${id}/enabled`, "PUT", oa.enabled);
+    await rtdb(`/app_update/other_apps/${id}/enabled`, "PUT", oa.enabled);
     renderOtherAppsList();
     showToast(oa.enabled ? "App shown in RED-X" : "App hidden", "ok");
   } catch (e) { showToast("Failed: " + e.message, "err"); }
@@ -2586,7 +2586,7 @@ async function toggleOtherApp(id) {
 async function deleteOtherApp(id) {
   if (!confirm("Delete this free app?")) return;
   try {
-    await fbReq(`app_update/other_apps/${id}`, "DELETE");
+    await rtdb(`/app_update/other_apps/${id}`, "DELETE");
     if (store.app_update && store.app_update.other_apps) delete store.app_update.other_apps[id];
     renderOtherAppsList();
     showToast("Deleted!", "ok");
