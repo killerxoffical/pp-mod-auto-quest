@@ -833,9 +833,11 @@ def redx_web_redeem_key():
 
         used_map = lic.get("used_devices") or {}
         max_dev = max(1, int(lic.get("max_devices") or 1))
-        used_by_other = lic.get("redeemed") is True and lic.get("redeemed_by") and lic.get("redeemed_by") != uid and max_dev <= 1
-        if used_by_other or (lic.get("redeemed") and len(used_map) >= max_dev and uid not in used_map):
-            return jsonify({"ok": False, "error": "This key has already been redeemed by another account."}), 409
+        if lic.get("redeemed") is True:
+            if uid in used_map or lic.get("redeemed_by") == uid:
+                return jsonify({"ok": False, "error": "This key has already been redeemed. Each key can only be used once."}), 409
+            if max_dev <= 1 or len(used_map) >= max_dev:
+                return jsonify({"ok": False, "error": "This key has already been redeemed by another account."}), 409
 
         now_sec = int(time.time())
         days = int(lic.get("duration_days") or 30)
