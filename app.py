@@ -789,6 +789,92 @@ def redx_web_buy_key():
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
+@app.route("/api/redx/redeem-key", methods=["POST", "OPTIONS"])
+def redx_web_redeem_key():
+    if request.method == "OPTIONS":
+        return ("", 204)
+    import re
+    data = request.get_json(silent=True) or {}
+    id_token = str(data.get("idToken") or "").strip()
+    key = re.sub(r"[^A-Z0-9_-]", "", str(data.get("key") or "").strip().upper())
+    if not id_token or not key:
+        return jsonify({"ok": False, "error": "Missing token or license key."}), 400
+
+    fb_api_key = "AIzaSyCq3GEWdNgutOvq7VSUJ9YaP7oknXY35_Q"
+    fb_db = "https://yt-auto-upload5-default-rtdb.firebaseio.com/pp_lhp"
+    try:
+        lk = requests.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={fb_api_key}",
+            json={"idToken": id_token},
+            timeout=10
+        ).json()
+        users = lk.get("users") or []
+        if not users:
+            return jsonify({"ok": False, "error": "Session expired. Please sign in again."}), 401
+        uid = str(users[0].get("localId") or "").strip()
+        email = str(users[0].get("email") or "").strip()
+        if not uid:
+            return jsonify({"ok": False, "error": "Invalid user session."}), 401
+
+        adm = requests.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={fb_api_key}",
+            json={"email": "pplhp.admin.console@ytapp-internal.com", "password": "PpLhp#Yt5449@Adm!", "returnSecureToken": True},
+            timeout=10
+        ).json()
+        adm_tok = adm.get("idToken")
+        if not adm_tok:
+            return jsonify({"ok": False, "error": "Server auth failed."}), 500
+
+        lic = requests.get(f"{fb_db}/licenses/{key}.json?auth={adm_tok}", timeout=10).json()
+        if not lic or not isinstance(lic, dict):
+            return jsonify({"ok": False, "error": "Redeem key not found. Check your code."}), 404
+        if lic.get("active") is False:
+            return jsonify({"ok": False, "error": "This license key has been disabled."}), 403
+
+        used_map = lic.get("used_devices") or {}
+        max_dev = max(1, int(lic.get("max_devices") or 1))
+        used_by_other = lic.get("redeemed") is True and lic.get("redeemed_by") and lic.get("redeemed_by") != uid and max_dev <= 1
+        if used_by_other or (lic.get("redeemed") and len(used_map) >= max_dev and uid not in used_map):
+            return jsonify({"ok": False, "error": "This key has already been redeemed by another account."}), 409
+
+        now_sec = int(time.time())
+        days = int(lic.get("duration_days") or 30)
+        expires_at = (now_sec + days * 86400) if days > 0 else 0
+        raw_allowed = lic.get("allowed_games")
+        if isinstance(raw_allowed, list):
+            allowed = [str(g).strip() for g in raw_allowed if str(g).strip()]
+        else:
+            allowed = [g.strip() for g in str(raw_allowed or "all_offerwall").split(",") if g.strip()]
+        if not allowed:
+            allowed = ["all_offerwall"]
+
+        u_gl = requests.get(f"{fb_db}/users/{uid}/game_licenses.json?auth={adm_tok}", timeout=10).json()
+        next_gl = u_gl if isinstance(u_gl, dict) else {}
+        for gid in allowed:
+            next_gl[gid] = {
+                "key": key,
+                "activated_at": now_sec,
+                "expires_at": expires_at,
+                "duration_days": days,
+                "source": "web_redeem"
+            }
+
+        requests.put(f"{fb_db}/licenses/{key}/redeemed.json?auth={adm_tok}", json=True, timeout=10).raise_for_status()
+        requests.put(f"{fb_db}/licenses/{key}/redeemed_by.json?auth={adm_tok}", json=uid, timeout=10).raise_for_status()
+        requests.put(f"{fb_db}/licenses/{key}/redeemed_email.json?auth={adm_tok}", json=email, timeout=10).raise_for_status()
+        requests.put(f"{fb_db}/licenses/{key}/redeemed_at.json?auth={adm_tok}", json=now_sec, timeout=10).raise_for_status()
+        requests.put(f"{fb_db}/licenses/{key}/used_devices/{uid}.json?auth={adm_tok}", json={
+            "uid": uid,
+            "email": email,
+            "redeemed_at": now_sec
+        }, timeout=10).raise_for_status()
+        requests.put(f"{fb_db}/users/{uid}/game_licenses.json?auth={adm_tok}", json=next_gl, timeout=10).raise_for_status()
+
+        return jsonify({"ok": True, "key": key, "games": allowed, "expires_at": expires_at})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
 @app.route("/api/redx/upload-media", methods=["POST", "OPTIONS"])
 def redx_admin_upload_media():
     """Uploads Other App APK, logo, or screenshot from /redx admin to Cloudflare R2."""
