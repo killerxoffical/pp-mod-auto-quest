@@ -798,6 +798,106 @@ def redx_web_buy_key():
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
+@app.route("/api/redx/upload-media", methods=["POST", "OPTIONS"])
+def redx_admin_upload_media():
+    """Uploads Other App APK, logo, or screenshot from /redx admin to Cloudflare R2."""
+    if request.method == "OPTIONS":
+        return jsonify({"ok": True}), 200
+    import hashlib
+    import hmac
+    import re
+    from datetime import datetime, timezone
+
+    id_token = (request.form.get("idToken") or "").strip()
+    kind = (request.form.get("kind") or "file").strip().lower()
+    app_id = re.sub(r"[^a-z0-9_]+", "_", (request.form.get("appId") or "app").strip().lower()).strip("_") or "app"
+    up_file = request.files.get("file")
+
+    if not id_token:
+        return jsonify({"ok": False, "error": "Missing admin auth token."}), 401
+    if not up_file or not up_file.filename:
+        return jsonify({"ok": False, "error": "No file selected."}), 400
+
+    fb_api_key = os.environ.get("LHP_FB_API_KEY", "AIzaSyCq3GEWdNgutOvq7VSUJ9YaP7oknXY35_Q")
+    try:
+        lk = requests.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={fb_api_key}",
+            json={"idToken": id_token},
+            timeout=10,
+        )
+        lk_data = lk.json()
+        users_arr = lk_data.get("users") or []
+        email = (users_arr[0].get("email") or "").lower() if users_arr else ""
+        if not lk.ok or email != "pplhp.admin.console@ytapp-internal.com":
+            return jsonify({"ok": False, "error": "Unauthorized admin session."}), 403
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"Auth check failed: {e}"}), 401
+
+    r2_account = os.environ.get("R2_ACCOUNT_ID", "").strip()
+    r2_access = os.environ.get("R2_ACCESS_KEY_ID", "").strip()
+    r2_secret = os.environ.get("R2_SECRET_ACCESS_KEY", "").strip()
+    r2_bucket = os.environ.get("R2_BUCKET", "pp-mod").strip()
+    r2_public = os.environ.get("R2_PUBLIC_URL", "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev").rstrip("/")
+
+    if not (r2_account and r2_access and r2_secret and r2_bucket):
+        return jsonify({
+            "ok": False,
+            "code": "R2_NOT_CONFIGURED",
+            "error": "R2 keys not configured on server (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET)."
+        }), 503
+
+    raw_name = os.path.basename(up_file.filename)
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", raw_name).strip("._") or "upload.bin"
+    ts_tag = int(time.time())
+    folder = {"apk": "apks", "logo": "logos", "screenshot": "screenshots"}.get(kind, "files")
+    obj_key = f"pp_other_apps/{folder}/{app_id}_{ts_tag}_{safe_name}"
+
+    data_bytes = up_file.read()
+    size_mb = f"{len(data_bytes) / (1024 * 1024):.1f} MB"
+    content_type = up_file.mimetype or "application/octet-stream"
+
+    host = f"{r2_account}.r2.cloudflarestorage.com"
+    endpoint = f"https://{host}/{r2_bucket}/{obj_key}"
+    now_dt = datetime.now(timezone.utc)
+    amz_date = now_dt.strftime("%Y%m%dT%H%M%SZ")
+    date_stamp = now_dt.strftime("%Y%m%d")
+    payload_hash = hashlib.sha256(data_bytes).hexdigest()
+
+    canonical_headers = f"content-type:{content_type}\nhost:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n"
+    signed_headers = "content-type;host;x-amz-content-sha256;x-amz-date"
+    canonical_request = f"PUT\n/{r2_bucket}/{obj_key}\n\n{canonical_headers}\n{signed_headers}\n{payload_hash}"
+    scope = f"{date_stamp}/auto/s3/aws4_request"
+    string_to_sign = f"AWS4-HMAC-SHA256\n{amz_date}\n{scope}\n{hashlib.sha256(canonical_request.encode('utf-8')).hexdigest()}"
+
+    def _sign(key_bytes, msg):
+        return hmac.new(key_bytes, msg.encode("utf-8"), hashlib.sha256).digest()
+
+    k_date = _sign(("AWS4" + r2_secret).encode("utf-8"), date_stamp)
+    k_region = _sign(k_date, "auto")
+    k_service = _sign(k_region, "s3")
+    k_signing = _sign(k_service, "aws4_request")
+    signature = hmac.new(k_signing, string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
+    auth_header = f"AWS4-HMAC-SHA256 Credential={r2_access}/{scope}, SignedHeaders={signed_headers}, Signature={signature}"
+
+    try:
+        r = requests.put(
+            endpoint,
+            data=data_bytes,
+            headers={
+                "Content-Type": content_type,
+                "x-amz-content-sha256": payload_hash,
+                "x-amz-date": amz_date,
+                "Authorization": auth_header,
+            },
+            timeout=120,
+        )
+        if not r.ok:
+            return jsonify({"ok": False, "error": f"R2 upload failed ({r.status_code}): {r.text[:200]}"}), 502
+        return jsonify({"ok": True, "url": f"{r2_public}/{obj_key}", "size_mb": size_mb})
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"R2 upload error: {e}"}), 500
+
+
 @app.route("/redx")
 @app.route("/redx-admin")
 @app.route("/lhp-admin")

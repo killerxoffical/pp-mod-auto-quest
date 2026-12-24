@@ -554,41 +554,48 @@
     </div>
   </div>
 
-  <!-- TAB: OTHER APPS (FREE) -->
+  <!-- TAB: OTHER APPS -->
   <div id="tab-otherapps" class="hidden">
     <div class="card">
       <h3>
-        <span>📱 Post Free App (Other Apps Tab)</span>
-        <span class="pill pill-ok">100% Free • Direct Download</span>
+        <span>📱 Post App (Other Apps Tab)</span>
+        <span class="pill pill-ok">Upload APK • Logo • Screenshots</span>
       </h3>
       <div class="grid-3" style="margin-bottom:10px;">
         <div><label>App ID (slug)</label><input id="oaId" type="text" placeholder="e.g. quantix_ai"></div>
         <div><label>App Name *</label><input id="oaName" type="text" placeholder="e.g. QUANTIX AI"></div>
-        <div><label>Category</label><input id="oaCategory" type="text" placeholder="e.g. AI Tool • Free" value="Free App"></div>
+        <div><label>Category</label><input id="oaCategory" type="text" placeholder="e.g. AI Tool" value="Android App"></div>
         <div><label>Version</label><input id="oaVersion" type="text" placeholder="e.g. v1.2.0"></div>
         <div><label>Size</label><input id="oaSize" type="text" placeholder="e.g. 17.6 MB"></div>
-        <div><label>Logo URL *</label><input id="oaLogo" type="url" placeholder="https://.../logo.png"></div>
+        <div>
+          <label>Logo URL * <button type="button" class="btn btn-sm btn-ghost" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="document.getElementById('oaLogoFile').click()">📤 Upload Logo</button></label>
+          <input id="oaLogo" type="url" placeholder="https://.../logo.png">
+          <input id="oaLogoFile" type="file" accept="image/*" style="display:none;" onchange="uploadOtherAppFile(this, 'logo')">
+        </div>
       </div>
       <div style="margin-bottom:10px;">
-        <label>Direct Download Link (R2 / APK URL) *</label>
+        <label>Direct Download Link (APK URL) * <button type="button" class="btn btn-sm btn-ghost" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="document.getElementById('oaApkFile').click()">📤 Upload APK</button></label>
         <input id="oaDownload" type="url" placeholder="https://pub-...r2.dev/pp_other_apps/app.apk">
+        <input id="oaApkFile" type="file" accept=".apk,application/vnd.android.package-archive" style="display:none;" onchange="uploadOtherAppFile(this, 'apk')">
       </div>
       <div style="margin-bottom:10px;">
-        <label>Screenshots (Optional • Play Store style — 1 URL per line)</label>
+        <label>Screenshots (Optional • Play Store style — 1 URL per line) <button type="button" class="btn btn-sm btn-ghost" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="document.getElementById('oaSsFiles').click()">📤 Upload Screenshots</button></label>
         <textarea id="oaScreenshots" rows="3" placeholder="https://.../ss1.png&#10;https://.../ss2.png"></textarea>
+        <input id="oaSsFiles" type="file" accept="image/*" multiple style="display:none;" onchange="uploadOtherAppScreenshots(this)">
       </div>
       <div style="margin-bottom:12px;">
         <label>Description</label>
-        <textarea id="oaDesc" rows="2" placeholder="Short description of this free app..."></textarea>
+        <textarea id="oaDesc" rows="2" placeholder="App details &amp; features..."></textarea>
       </div>
+      <div id="oaUploadStatus" style="font-size:12px;color:var(--sky);margin-bottom:8px;" class="hidden"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn btn-ghost" onclick="clearOtherAppForm()">Clear</button>
-        <button type="button" class="btn btn-primary" onclick="saveOtherApp()">💾 Save &amp; Post Free App</button>
+        <button type="button" class="btn btn-primary" onclick="saveOtherApp()">💾 Save &amp; Post App</button>
       </div>
     </div>
     <div class="card">
       <h3>
-        <span>📋 Posted Free Apps</span>
+        <span>📋 Posted Apps</span>
         <span class="pill pill-info" id="oaCountPill">0 Apps</span>
       </h3>
       <div id="otherAppsAdminList"></div>
@@ -2427,7 +2434,95 @@ function clearOtherAppForm() {
     if (el) el.value = "";
   });
   const cEl = document.getElementById("oaCategory");
-  if (cEl) cEl.value = "Free App";
+  if (cEl) cEl.value = "Android App";
+}
+
+function compressImageToDataUrl(file, maxDim = 900) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Read failed"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image"));
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/webp", 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadMediaToServer(file, kind) {
+  const tok = await ensureFreshToken();
+  const rawId = (document.getElementById("oaId").value || document.getElementById("oaName").value || "app").trim();
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("kind", kind);
+  fd.append("appId", rawId);
+  fd.append("idToken", tok);
+  const res = await fetch("/api/redx/upload-media", { method: "POST", body: fd });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data.ok && data.url) return data;
+  if (data.code === "R2_NOT_CONFIGURED" && (kind === "logo" || kind === "screenshot")) {
+    const dataUrl = await compressImageToDataUrl(file, kind === "logo" ? 320 : 900);
+    return { ok: true, url: dataUrl, fallback: true };
+  }
+  throw new Error(data.error || "Upload failed");
+}
+
+async function uploadOtherAppFile(input, kind) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const st = document.getElementById("oaUploadStatus");
+  if (st) { st.textContent = `⏳ Uploading ${file.name}...`; st.classList.remove("hidden"); }
+  if (kind === "apk" && !document.getElementById("oaSize").value.trim()) {
+    document.getElementById("oaSize").value = `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  try {
+    const out = await uploadMediaToServer(file, kind);
+    if (kind === "logo") document.getElementById("oaLogo").value = out.url;
+    if (kind === "apk") {
+      document.getElementById("oaDownload").value = out.url;
+      if (out.size_mb) document.getElementById("oaSize").value = out.size_mb;
+    }
+    showToast(`${kind === "apk" ? "APK" : "Logo"} uploaded!`, "ok");
+  } catch (e) {
+    showToast("Upload failed: " + e.message, "err");
+  } finally {
+    if (st) st.classList.add("hidden");
+    input.value = "";
+  }
+}
+
+async function uploadOtherAppScreenshots(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  const st = document.getElementById("oaUploadStatus");
+  const ta = document.getElementById("oaScreenshots");
+  const existing = (ta.value || "").split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+  for (let i = 0; i < files.length; i++) {
+    if (st) { st.textContent = `⏳ Uploading screenshot ${i + 1}/${files.length}...`; st.classList.remove("hidden"); }
+    try {
+      const out = await uploadMediaToServer(files[i], "screenshot");
+      existing.push(out.url);
+      ta.value = existing.join("\n");
+    } catch (e) {
+      showToast(`Screenshot ${i + 1} failed: ${e.message}`, "err");
+    }
+  }
+  if (st) st.classList.add("hidden");
+  input.value = "";
+  showToast("Screenshots uploaded!", "ok");
 }
 
 function editOtherApp(id) {
