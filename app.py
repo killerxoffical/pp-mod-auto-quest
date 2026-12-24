@@ -4068,15 +4068,15 @@ def toggle_device_lock():
 VERSION_CONFIG_FILE = os.path.join(DATA_DIR, "app_version_config.json")
 QUEST_VERSION_CONFIG_FILE = os.path.join(DATA_DIR, "quest_app_config.json")
 
-R2_QUEST_APK_URL = "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_quest_apk/PP_Quest_v6.3.apk"
+R2_QUEST_APK_URL = "https://pub-4c6b2dbf3a0c4862a8964b1546de6283.r2.dev/pp_quest_apk/PP_Quest_v6.4.apk"
 
 def load_quest_version_config():
     default_cfg = {
-        "latest_version_code": 63,
-        "latest_version_name": "6.3",
-        "min_required_version_code": 63,
+        "latest_version_code": 64,
+        "latest_version_name": "6.4",
+        "min_required_version_code": 64,
         "download_url": R2_QUEST_APK_URL,
-        "release_notes": "PP QUEST v6.3 Official Release - 100% Cloudflare D1 Unified Balance & History, Instant Completed Order Sync, and Enhanced Stability.",
+        "release_notes": "PP QUEST v6.4 Update - Fast Auto-Quest Flow, Direct Daily Claim (15s Check), Single Play Game (4 Coins Entry), & Security Hardening.",
         "is_force_update": True,
         "update_push_id": 0,
         "maintenance_mode": False,
@@ -4101,10 +4101,10 @@ def load_quest_version_config():
             default_cfg.update(cf_q)
     except Exception:
         pass
-    if int(default_cfg.get("latest_version_code", 0) or 0) < 63:
-        default_cfg["latest_version_code"] = 63
-        default_cfg["min_required_version_code"] = 63
-        default_cfg["latest_version_name"] = "6.3"
+    if int(default_cfg.get("latest_version_code", 0) or 0) < 64:
+        default_cfg["latest_version_code"] = 64
+        default_cfg["min_required_version_code"] = 64
+        default_cfg["latest_version_name"] = "6.4"
         default_cfg["download_url"] = R2_QUEST_APK_URL
         default_cfg["is_force_update"] = True
     if not default_cfg.get("download_url") or "onrender.com/download/PP_Quest.apk" in str(default_cfg.get("download_url", "")):
